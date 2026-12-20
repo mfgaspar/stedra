@@ -50,6 +50,24 @@ spec:
                   name: compose-secrets
                   key: GH_TOKEN
                   optional: true
+            - name: CURSOR_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: compose-secrets
+                  key: CURSOR_API_KEY
+                  optional: true
+            - name: CODEX_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: compose-secrets
+                  key: CODEX_API_KEY
+                  optional: true
+            - name: GEMINI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: compose-secrets
+                  key: GEMINI_API_KEY
+                  optional: true
             # GitHub HTTPS clones authenticate through a credential helper that reads
             # $GH_TOKEN from the environment when git asks, so the token is never written to
             # .git/config, a remote URL or a log. Kubernetes expands only the $(VAR) syntax,

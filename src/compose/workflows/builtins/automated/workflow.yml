@@ -182,8 +182,15 @@ steps:
                 # only well-formed owner/repo[@skill] names reach npx, one at a time, and
                 # never a test-driven or behaviour-driven development skill
                 run: |
-                  # install for the engine that will use them (Copilot reads .github/skills)
-                  case "$ENGINE" in copilot) agent=github-copilot ;; *) agent=claude-code ;; esac
+                  # install for the engine that will use them (Copilot reads .github/skills;
+                  # Cursor, Codex and Antigravity read .agents/skills)
+                  case "$ENGINE" in
+                    copilot) agent=github-copilot ;;
+                    cursor) agent=cursor ;;
+                    codex) agent=codex ;;
+                    antigravity) agent=antigravity ;;
+                    *) agent=claude-code ;;
+                  esac
                   pkgs=$(awk -v skip="$PROCESS_SKILLS" 'tolower($4) !~ skip' "$SKILLS_FILE" | sed -nE 's|^npx skills add ([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(@[A-Za-z0-9_.:-]+)?)([[:space:]]+#.*)?[[:space:]]*$|\1|p')
                   if [ -z "$pkgs" ] && [ -z "$APPROVED_SKILLS" ]; then echo "no skills to install in $SKILLS_FILE"; exit 0; fi
                   for selected in $APPROVED_SKILLS; do

@@ -29,7 +29,17 @@ class EngineRegistry:
 
 def default_registry() -> EngineRegistry:
     """Engines shipped with compose."""
+    from compose.engines.antigravity.adapter import AntigravityEngine
     from compose.engines.claude.adapter import ClaudeEngine
+    from compose.engines.codex.adapter import CodexEngine
     from compose.engines.copilot.adapter import CopilotEngine
+    from compose.engines.cursor.adapter import CursorEngine
 
-    return EngineRegistry({"claude": ClaudeEngine(), "copilot": CopilotEngine()})
+    engines: list[Engine] = [
+        ClaudeEngine(),
+        CopilotEngine(),
+        CursorEngine(),
+        CodexEngine(),
+        AntigravityEngine(),
+    ]
+    return EngineRegistry({engine.name: engine for engine in engines})

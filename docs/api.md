@@ -82,7 +82,7 @@ so does every refusal (`result: denied`), and a person's first sign-in each day.
 | `GET /server/settings` | `{capacity, slots_in_use}` (any role); `capacity` is the Admin's value, else `server.capacity` from `config.yml`, else 3 |
 | `PUT /server/settings` | `{capacity}`, a whole number from 1 to 50 (422 otherwise). Admin; audited as `server_settings` |
 | `GET /repos/{repo}/settings` | `{test_command, allowed_tools, default_engine, feature_workflow, bug_workflow}` (any role) |
-| `PUT /repos/{repo}/settings` | any of `{test_command, allowed_tools, default_engine, feature_workflow, bug_workflow}`; fields left out are kept, `test_command: null` clears it; `default_engine` is `auto`, `claude` or `copilot`; `feature_workflow` and `bug_workflow` (default `automated` and `bugfix`) are the workflows the repo's new features and bugs run unless they pick another, each one a work item can run (422 otherwise). Superuser; audited as `repo_settings` with the new values |
+| `PUT /repos/{repo}/settings` | any of `{test_command, allowed_tools, default_engine, feature_workflow, bug_workflow}`; fields left out are kept, `test_command: null` clears it; `default_engine` is `auto`, `claude`, `copilot`, `cursor`, `codex` or `antigravity`; `feature_workflow` and `bug_workflow` (default `automated` and `bugfix`) are the workflows the repo's new features and bugs run unless they pick another, each one a work item can run (422 otherwise). Superuser; audited as `repo_settings` with the new values |
 
 A repo's settings feed its work items' runs: `test_command` (a bug can't start without one),
 `allowed_tools`, and `default_engine` for items whose engine is `auto`.
@@ -194,7 +194,7 @@ the confirmed item.
 
 Fields: `priority` is `P0`, `P1` or `P2` (default `P2`); `start_mode` is `manual` (default) or
 `auto`; `queued` is independent of start mode (defaults to true for `auto`, false for `manual`).
-Only queued `auto` items start when capacity permits; `engine` is `auto` (default), `claude` or `copilot`; `workflow` is the workflow the
+Only queued `auto` items start when capacity permits; `engine` is `auto` (default), `claude`, `copilot`, `cursor`, `codex` or `antigravity`; `workflow` is the workflow the
 item runs, one with `work_item: true` in `GET /repos/{repo}/workflows` (422 for any other),
 by default the repo's `feature_workflow` or `bug_workflow` setting (out of the box `automated`
 and `bugfix`; changing a pending item's `type` moves it to the new type's default unless it had

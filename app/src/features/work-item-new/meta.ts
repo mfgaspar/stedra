@@ -1,3 +1,4 @@
+import { engineChoices } from '@/api/engines'
 import type { BacklogProvider, Engine, Priority, StartMode, WorkItemInputs, WorkItemType } from '@/api/types'
 
 /** What the type toggle binds: the branch label and the workflow the server runs. */
@@ -6,11 +7,7 @@ export const TYPE_META: Record<WorkItemType, { label: string; prefix: string; wo
   bug: { label: 'Bug', prefix: 'fix/', workflow: 'bugfix', workflowName: 'Bug fix' },
 }
 
-export const ENGINES: { value: Engine; label: string }[] = [
-  { value: 'auto', label: 'auto' },
-  { value: 'claude', label: 'claude (Claude Code)' },
-  { value: 'copilot', label: 'copilot (GitHub Copilot)' },
-]
+export const ENGINES: { value: Engine; label: string }[] = engineChoices()
 
 export const PRIORITIES: { value: Priority; label: string }[] = [
   { value: 'P0', label: 'P0 — Critical' },

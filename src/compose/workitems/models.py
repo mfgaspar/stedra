@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, ClassVar, Literal
+from typing import Any, ClassVar, Literal, get_args
 
 from pydantic import Field, field_validator, model_validator
 
@@ -13,7 +13,8 @@ from compose.core.models import Record
 ItemType = Literal["feature", "bug"]
 Priority = Literal["P0", "P1", "P2"]
 StartMode = Literal["manual", "auto"]
-EngineName = Literal["auto", "claude", "copilot"]
+EngineName = Literal["auto", "claude", "copilot", "cursor", "codex", "antigravity"]
+ENGINE_NAMES: tuple[str, ...] = get_args(EngineName)
 Source = Literal["manual", "jira", "azure_devops", "github", "rest"]
 
 # the workflow switches a work item may set; a stored item's other keys (older switches) are

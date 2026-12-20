@@ -9,6 +9,7 @@ from typing import Any
 import httpx
 
 from compose.core.config import BacklogHook
+from compose.workitems.models import ENGINE_NAMES
 
 MAX_RESPONSE_BYTES = 5 * 1024 * 1024
 MAX_ITEMS = 500
@@ -94,10 +95,9 @@ def _normalize_item(hook: BacklogHook, raw: Any, index: int) -> dict[str, str]:
         raise BacklogHookError(f"Web hook {hook.id!r} item {index} type must be 'feature' or 'bug'")
     mapped["type"] = item_type
     mapped.setdefault("engine", "auto")
-    if mapped["engine"] not in {"auto", "claude", "copilot"}:
-        raise BacklogHookError(
-            f"Web hook {hook.id!r} item {index} engine must be 'auto', 'claude' or 'copilot'"
-        )
+    if mapped["engine"] not in ENGINE_NAMES:
+        allowed = ", ".join(repr(name) for name in ENGINE_NAMES)
+        raise BacklogHookError(f"Web hook {hook.id!r} item {index} engine must be one of {allowed}")
     return mapped
 
 

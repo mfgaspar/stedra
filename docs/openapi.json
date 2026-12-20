@@ -286,7 +286,10 @@
                 "enum": [
                   "auto",
                   "claude",
-                  "copilot"
+                  "copilot",
+                  "cursor",
+                  "codex",
+                  "antigravity"
                 ],
                 "type": "string"
               },
@@ -533,7 +536,10 @@
             "enum": [
               "auto",
               "claude",
-              "copilot"
+              "copilot",
+              "cursor",
+              "codex",
+              "antigravity"
             ],
             "title": "Engine",
             "type": "string"
@@ -653,7 +659,10 @@
                 "enum": [
                   "auto",
                   "claude",
-                  "copilot"
+                  "copilot",
+                  "cursor",
+                  "codex",
+                  "antigravity"
                 ],
                 "type": "string"
               },

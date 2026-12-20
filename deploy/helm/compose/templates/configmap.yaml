@@ -17,3 +17,6 @@ data:
       public_client_id: {{ .Values.auth.publicClientId | quote }}
       admin_groups: {{ .Values.auth.adminGroups | toJson }}
     {{- end }}
+    {{- with .Values.engines }}
+    engines: {{ toJson . }}
+    {{- end }}

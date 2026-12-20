@@ -55,6 +55,14 @@ spec:
                   name: {{ include "compose.secretName" . }}
                   key: GH_TOKEN
                   optional: true
+            {{- range $name := list "CURSOR_API_KEY" "CODEX_API_KEY" "GEMINI_API_KEY" }}
+            - name: {{ $name }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "compose.secretName" $ }}
+                  key: {{ $name }}
+                  optional: true
+            {{- end }}
             # The git credential helper reads $GH_TOKEN when git asks, so the token is never
             # written to .git/config or a URL. Kubernetes expands only the parenthesised form, so the plain
             # $GH_TOKEN is passed through untouched.

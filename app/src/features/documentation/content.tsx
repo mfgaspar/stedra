@@ -248,7 +248,7 @@ export const DOC_TOPICS: DocumentationTopic[] = [
             read-only context.
           </p>
           <p>
-            The agent uses the configured Claude or Copilot SDK engine, runs in an isolated
+            The agent uses the server&apos;s configured coding agent, runs in an isolated
             session worktree, and writes relevant `.intention/` documents incrementally. The
             conversation and document preview appear side by side on desktop and web. Starting
             a new session archives the previous idle session; documents are not automatically

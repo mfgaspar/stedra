@@ -1,8 +1,9 @@
 # Intention Foundation
 
 The Intention Foundation is the project's set of guidance documents under `.intention/`.
-Create and update them in one shared **Grill** conversation with the project's configured
-Claude or Copilot SDK agent. Open **Intention Foundation** from the project dashboard at
+Create and update them in one shared **Grill** conversation with the server's configured
+coding agent: Claude Code or Copilot through their SDKs, or Cursor, Codex or Antigravity
+through their CLIs. Open **Intention Foundation** from the project dashboard at
 `/p/:repo/foundation`.
 
 The Grill is a coding-agent session, not a workflow run. Start with an intention, then discuss

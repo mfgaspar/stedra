@@ -126,7 +126,7 @@ workflow:
   version: 1.2.0               # X.Y.Z, default 0.0.0
   author: platform-team
   description: Specify, plan, implement and run the tests.
-  engine: claude               # default engine for engine steps and hooks (claude or copilot)
+  engine: claude               # default engine for engine steps and hooks (claude, copilot, cursor, codex or antigravity)
   model: claude-sonnet-5-5     # default model
   reasoning_effort: medium
   limits:
@@ -556,7 +556,7 @@ Every step also exposes its tracking values (see [Tracking](#tracking)):
 | `context.repo.id`, `context.repo.name`, `context.repo.dir` | the repo; `dir` is the run's working directory |
 | `context.feature.id`, `.name`, `.branch`, `.dir` | the feature; `dir` is `specs/<name>` relative to the worktree root. Null in a repo-scoped run |
 | `context.constitution_exists` | whether `.compose/memory/constitution.md` exists |
-| `context.engine` | the workflow's engine (`claude` or `copilot`): its `engine`, else the configured default |
+| `context.engine` | the workflow's engine (`claude`, `copilot`, `cursor`, `codex` or `antigravity`): its `engine`, else the configured default |
 
 Shell steps, hooks and engine steps also get these environment variables:
 
@@ -673,9 +673,9 @@ When a limit is reached compose stops the engine and the step fails with reason
 
 `engine`, `model`, `reasoning_effort` and `engine_options` can be set on the workflow, on
 an engine step, or on a hook. The most specific setting wins; unset values come from the
-workflow, then from `defaults` in `~/.compose/config.yml`. To switch between `claude` and
-`copilot`, set `engine` at one of those levels (a workflow can use both: name the engine on
-the steps that differ); the CLI prints `⚙ Engine: <engine> (<model>)` when a step first uses
+workflow, then from `defaults` in `~/.compose/config.yml`. To switch between `claude`,
+`copilot`, `cursor`, `codex` and `antigravity`, set `engine` at one of those levels (a
+workflow can mix them: name the engine on the steps that differ); the CLI prints `⚙ Engine: <engine> (<model>)` when a step first uses
 one and whenever it changes. `engine_options` are passed to
 the engine adapter. Their values may contain expressions; in a list, an item that is one
 expression giving a list is spliced in, so tools can come from an input:
@@ -743,6 +743,85 @@ What differs from Claude Code:
   a signed-out step fails with Copilot's message.
 - **Skills.** Copilot does not fill in a skill's `$ARGUMENTS`, so compose sends the skill's
   text with the arguments in place.
+
+### Cursor, Codex and Antigravity
+
+compose runs these three as a CLI process with the prompt on stdin, in the same worktree
+and with the same skills, installed in `.agents/skills/` (which all three read). What they
+have in common:
+
+- **Skills.** None of them fills in a skill's `$ARGUMENTS`, so compose sends the skill's
+  text with the arguments in place, as for Copilot.
+- **Unattended.** Nobody can answer a permission question, so each runs in a mode where it
+  does not ask (see each table). `allowed_tools` is accepted everywhere; a
+  `disallowed_tools` rule an agent cannot enforce fails the step rather than being ignored.
+- **Cost and turns.** None of them reports cost. compose records tokens and turns, the cost
+  stays 0, and a `max_cost_usd` or `max_turns` that applies to a step is shown as a warning
+  in the step log instead of being enforced. Use `timeout` on the step (or the run) to bound
+  a step's time.
+- **Activity.** Their tool calls are shown under Claude Code's names (`Bash`, `Read`,
+  `Edit`, `Write` …), so the step log, the Grill and `compose trace` read the same.
+- **Work-item drafting** (the New work item chat) needs `claude` or `copilot` as the
+  server's default engine, because only those two can keep the chat to the attached files.
+  Runs and the Grill work on all five.
+
+For Cursor (`engine: cursor`), compose runs `cursor-agent -p --output-format stream-json
+--trust` (or `agent`, its other name):
+
+| `engine_options` key | Default | Meaning |
+|---|---|---|
+| `permission_mode` | `force` | `force` allows every tool unless the project's `.cursor/cli.json` denies it. `auto-review` lets Cursor's classifier run what it judges safe and refuse the rest. `rules` allows only what `.cursor/cli.json` allows |
+| `allowed_tools` | none | accepted; `force` already allows them |
+| `disallowed_tools` | none | not available per run: the step fails if set. Deny tools in `.cursor/cli.json` |
+| `sandbox` | Cursor's setting | `enabled` or `disabled`: Cursor's terminal sandbox |
+| `approve_mcps` | `true` | approve the project's MCP servers without asking |
+| `add_dirs` | none | extra workspace directories |
+| `stream_text` | `false` | stream the reply as it is written |
+| `cli_path` | `cursor-agent` on PATH, else `agent` | a specific executable |
+
+`model` is a Cursor model name (`cursor-agent --list-models`); `reasoning_effort` is sent
+with it as `model[effort=…]`, so it needs a model. Sign in with `cursor-agent login` or set
+`CURSOR_API_KEY`; `compose check` confirms both.
+
+For OpenAI Codex (`engine: codex`), compose runs `codex exec --json -`:
+
+| `engine_options` key | Default | Meaning |
+|---|---|---|
+| `sandbox` | `workspace-write` | `workspace-write` lets the step write the worktree and the compose home (the skills call the `compose` CLI, which keeps its state there). `read-only` writes nothing. `danger-full-access` and `bypass` (no sandbox and no approvals) are for isolated runners only |
+| `network_access` | `true` | network access in the `workspace-write` sandbox, as the other engines have |
+| `allowed_tools` | none | accepted; the sandbox decides |
+| `disallowed_tools` | none | not available: the step fails if set. Restrict the step with `sandbox` |
+| `add_dirs` | none | extra writable directories |
+| `profile` | none | a profile from the Codex config |
+| `config` | none | extra Codex config overrides, as a mapping (`-c key=value`) |
+| `cli_path` | `codex` on PATH | a specific `codex` executable |
+
+`model` is a Codex model name; `reasoning_effort` is one of `none`, `minimal`, `low`,
+`medium`, `high`, `xhigh`, `max`, `ultra` (what a model accepts varies). Sign in with
+`codex login` or set `CODEX_API_KEY`. Codex sends whole messages, so a reply is not streamed
+as it is written.
+
+For Google Antigravity (`engine: antigravity`), compose runs `agy --input-format
+stream-json --output-format stream-json` and sends the prompt as one `user` line:
+
+| `engine_options` key | Default | Meaning |
+|---|---|---|
+| `permission_mode` | `skip` | `skip` approves every tool call (`--dangerously-skip-permissions`); deny rules still apply. `sandbox` does the same inside Antigravity's terminal sandbox. `rules` uses your Antigravity settings plus `allowed_tools`; anything that needs approval is refused, since nobody can answer |
+| `allowed_tools` | none (`compose` CLI in `rules` mode) | allow rules for this run only, in Antigravity's form (`command(npm test)`, `write_file(/tmp)`) or Claude Code's (`Bash(npm test)`, `Edit`), which is translated |
+| `disallowed_tools` | none | deny rules for this run only, in either form; these win over every allow |
+| `add_dirs` | none | extra workspace directories |
+| `agent` | none | a named Antigravity agent (`agy agents`) |
+| `model_provider` | your Antigravity settings | Antigravity's `modelProvider` for this run; `gemini` signs in with `GEMINI_API_KEY` (set it for every run with `engines: {antigravity: {model_provider: gemini}}` in the server config) |
+| `timeout` | none | stop the run after this long, e.g. `30m`; the step then fails |
+| `stream_text` | `false` | stream the reply as it is written |
+| `cli_path` | `agy` on PATH | a specific `agy` executable |
+
+`model` is an Antigravity model (`agy models`); `reasoning_effort` is one of `low`,
+`medium`, `high`, `xhigh`, `max`. Sign in once with `agy login` in a terminal (headless runs
+use the saved sign-in). On a server or in a container, where there is no browser or keyring, set
+`GEMINI_API_KEY` with `model_provider: gemini`, or `AGY_ADC_AUTH=true` with Google Cloud
+application default credentials.
+On a resumed conversation compose counts only the new run's tokens, not the conversation's.
 
 `reasoning_effort` is one of `low`, `medium`, `high`, `xhigh`, `max`. A step's
 `max_cost_usd`, or what is left of the run's, is passed to Claude Code as its budget, so

@@ -20,6 +20,10 @@ auth:
 # origins of web apps allowed to call the API
 corsOrigins: []
 
+# default engine_options per engine, e.g. Antigravity signed in with secrets.geminiApiKey:
+#   engines: {antigravity: {model_provider: gemini}}
+engines: {}
+
 # The chart's claim is kept on `helm uninstall` (helm.sh/resource-policy: keep). Set
 # `existingClaim` to mount a claim you manage instead (size and storageClass are then unused),
 # e.g. the one a previous release left behind.
@@ -35,12 +39,16 @@ ingress:
   tls: []        # e.g. [{secretName: compose-tls, hosts: [compose.example.com]}]
 
 # Set `existingSecret` to use a Secret you manage (keys: COMPOSE_API_TOKEN, ANTHROPIC_API_KEY,
-# GH_TOKEN, GIT_USER_NAME, GIT_USER_EMAIL). Otherwise the chart creates one from these values.
+# GH_TOKEN, GIT_USER_NAME, GIT_USER_EMAIL, and optionally CURSOR_API_KEY, CODEX_API_KEY,
+# GEMINI_API_KEY). Otherwise the chart creates one from these values.
 # `apiToken` is REQUIRED then and has no default: openssl rand -hex 32
 secrets:
   existingSecret: ""
   anthropicApiKey: ""
   ghToken: ""
+  cursorApiKey: ""   # the Cursor engine
+  codexApiKey: ""    # the OpenAI Codex engine
+  geminiApiKey: ""   # the Antigravity engine (with engines.antigravity.model_provider: gemini)
   apiToken: ""
   gitUserName: compose
   gitUserEmail: compose@example.com

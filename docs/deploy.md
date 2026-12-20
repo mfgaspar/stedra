@@ -1,7 +1,11 @@
 # Deploying the compose server
 
-The server (API, scheduler, Claude Code and Copilot CLIs) ships as one container image built from
-the repository `Dockerfile`: non-root (uid 10001), port 8765, state under `/data`, `GET /health`.
+The server ships as one container image built from the repository `Dockerfile`: the API, the
+scheduler and every engine's CLI (Claude Code, GitHub Copilot, OpenAI Codex, Cursor and
+Antigravity, each the latest at build time; rebuild to update them). The image is: non-root
+(uid 10001), port 8765, state under `/data`, `GET /health`. Each engine signs in from an
+environment variable (see [Secrets each server needs](#secrets-each-server-needs)); set only
+the ones for the engines you use.
 Sign-in uses [Dex](https://dexidp.io); with no `auth.issuer` configured only the shared token
 works.
 
@@ -52,19 +56,22 @@ ingress host. Enable the bundled Dex subchart with `dex.enabled=true`.
 | `COMPOSE_API_TOKEN` | Required. The shared service token (acts as `service`, an Admin). Generate: `openssl rand -hex 32`. No default anywhere. |
 | `ANTHROPIC_API_KEY` | The Claude Code engine. |
 | `GH_TOKEN` | The Copilot CLI engine; also authenticates GitHub HTTPS clones through a git credential helper that reads it when git asks, so it never reaches `.git/config` or a URL. |
+| `CURSOR_API_KEY` | The Cursor engine (a Cursor API key). |
+| `CODEX_API_KEY` | The OpenAI Codex engine (an OpenAI API key). |
+| `GEMINI_API_KEY` | The Antigravity engine, signed in with a Gemini API key. Antigravity reads the key only when its model provider is `gemini`, so also set `engines: {antigravity: {model_provider: gemini}}` in the server config (Helm: `engines` in the values). |
 | `GIT_USER_NAME`, `GIT_USER_EMAIL` | Identity for commits the engines make. |
 
 ## Rotating secrets
 
-The server reads `COMPOSE_API_TOKEN`, `ANTHROPIC_API_KEY` and `GH_TOKEN` from its environment
-when it starts, and Dex reads its config when it starts. A changed value takes effect only once
+The server reads `COMPOSE_API_TOKEN` and the engine keys from its environment when it starts, and Dex reads its config when it starts. A changed value takes effect only once
 the container or pod restarts; a restart stops runs in flight (they show Needs Attention,
 "interrupted by a server restart", and can be retried), so rotate between runs where you can.
 
 - **Shared API token** (`COMPOSE_API_TOKEN`): generate a new one (`openssl rand -hex 32`),
   restart, then update every script and CLI that sends it. There is one token, so the old one
   stops working at the restart.
-- **Engine keys** (`ANTHROPIC_API_KEY`, `GH_TOKEN`): create the new key with the provider,
+- **Engine keys** (`ANTHROPIC_API_KEY`, `GH_TOKEN`, `CURSOR_API_KEY`, `CODEX_API_KEY`,
+  `GEMINI_API_KEY`): create the new key with the provider,
   restart, check a run, then revoke the old key. `GH_TOKEN` is read by the git credential
   helper when git asks, so nothing else (no `.git/config`, no remote URL) holds the old one.
 - **Dex static password**: put a new bcrypt hash

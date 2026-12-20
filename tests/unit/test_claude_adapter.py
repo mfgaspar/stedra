@@ -303,7 +303,7 @@ def test_build_options_rejects(tmp_path: Path, options: EngineOptions, message: 
 
 
 def test_default_registry_has_claude() -> None:
-    assert default_registry().names() == ["claude", "copilot"]
+    assert "claude" in default_registry().names()
 
 
 # ------------------------------------------------------------ run lifecycle

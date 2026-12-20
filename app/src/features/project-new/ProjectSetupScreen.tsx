@@ -1,3 +1,4 @@
+import { engineChoices } from '@/api/engines'
 import * as RadioGroupPrimitive from '@radix-ui/react-radio-group'
 import { ArrowLeftIcon, RocketIcon } from '@radix-ui/react-icons'
 import { useEffect, useState } from 'react'
@@ -52,11 +53,7 @@ export const PROVIDERS: { id: BacklogProvider; name: string; blurb: string }[] =
 
 const PIPELINES = ['automated', 'bugfix'] as const
 
-const ENGINES: { value: Engine; label: string }[] = [
-  { value: 'auto', label: 'auto (Project Default)' },
-  { value: 'claude', label: 'claude (Claude Code)' },
-  { value: 'copilot', label: 'copilot (GitHub Copilot)' },
-]
+const ENGINES = engineChoices('auto (Server default)')
 
 /** Screen 2: backlog sync and configuration (/p/:repo/setup). */
 export function ProjectSetupScreen() {

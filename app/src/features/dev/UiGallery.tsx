@@ -1,3 +1,4 @@
+import { engineChoices } from '@/api/engines'
 import {
   DotsHorizontalIcon,
   GearIcon,
@@ -253,9 +254,11 @@ function Forms() {
             <SelectContent>
               <SelectGroup>
                 <SelectLabel>Engines</SelectLabel>
-                <SelectItem value="auto">auto (Project Default)</SelectItem>
-                <SelectItem value="claude">claude (Claude Code)</SelectItem>
-                <SelectItem value="copilot">copilot (GitHub Copilot)</SelectItem>
+                {engineChoices('auto (Project Default)').map((e) => (
+                  <SelectItem key={e.value} value={e.value}>
+                    {e.label}
+                  </SelectItem>
+                ))}
               </SelectGroup>
             </SelectContent>
           </Select>

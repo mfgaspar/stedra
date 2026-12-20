@@ -1,3 +1,4 @@
+import { engineChoices } from '@/api/engines'
 import { useState, type FormEvent } from 'react'
 import { useCan } from '@/api/access'
 import { errorMessage } from '@/api/client'
@@ -6,7 +7,7 @@ import type { Engine, RepoSettings, RepoSettingsBody, WorkflowSummary } from '@/
 import { Button, Field, Input, Panel, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Skeleton, Tip, toast } from '@/ui'
 import { Notice } from './MembersPanel'
 
-const ENGINES: Engine[] = ['auto', 'claude', 'copilot']
+const ENGINES = engineChoices('auto (Server default)')
 
 interface Draft {
   test_command: string
@@ -121,8 +122,8 @@ function Form({ repo, saved }: { repo: string; saved: RepoSettings }) {
               </SelectTrigger>
               <SelectContent>
                 {ENGINES.map((e) => (
-                  <SelectItem key={e} value={e}>
-                    {e}
+                  <SelectItem key={e.value} value={e.value}>
+                    {e.label}
                   </SelectItem>
                 ))}
               </SelectContent>

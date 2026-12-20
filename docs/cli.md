@@ -8,8 +8,8 @@ current directory. `compose <command> --help` shows the same options.
 
 | command | what it does |
 |---|---|
-| `compose init [--engine claude\|copilot] [--path .]` | install skills and templates (`.claude/skills/` for Claude Code, `.github/skills/` for Copilot), add a starter constitution and `.gitignore` entries, register the repo. Safe to run again; commits nothing |
-| `compose check [--engine claude\|copilot]` | check git, the engine (installed; for Claude Code also signed in) and the current repo; exits 1 if something required is missing, with how to fix it |
+| `compose init [--engine claude\|copilot\|cursor\|codex\|antigravity] [--path .]` | install skills and templates (`.claude/skills/` for Claude Code, `.github/skills/` for Copilot, `.agents/skills/` for Cursor, Codex and Antigravity), add a starter constitution and `.gitignore` entries, register the repo. Safe to run again; commits nothing |
+| `compose check [--engine claude\|copilot\|cursor\|codex\|antigravity]` | check git, the engine (installed; for every engine but Copilot also signed in) and the current repo; exits 1 if something required is missing, with how to fix it |
 
 ## Repos
 
@@ -173,7 +173,7 @@ See [api.md](api.md). Set `server.token` in `~/.compose/config.yml` (or
 
 ```yaml
 defaults:
-  engine: claude             # or copilot: every step without its own or its workflow's `engine`;
+  engine: claude             # or copilot, cursor, codex, antigravity: every step without its own or its workflow's `engine`;
                              # init and check use it when --engine is not given
   model: claude-sonnet-5-5   # used when a workflow or step names none
   workflow: automated        # what compose run and compose build start when none is named

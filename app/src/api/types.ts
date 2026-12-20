@@ -10,7 +10,7 @@
 export type IsoDate = string
 
 export type Role = 'member' | 'tech_lead' | 'superuser'
-export type Engine = 'auto' | 'claude' | 'copilot'
+export type Engine = 'auto' | 'claude' | 'copilot' | 'cursor' | 'codex' | 'antigravity'
 export type Priority = 'P0' | 'P1' | 'P2'
 export type StartMode = 'manual' | 'auto'
 export type WorkItemType = 'feature' | 'bug'

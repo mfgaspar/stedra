@@ -140,6 +140,13 @@ async def draft_turn(
     validated_attachments = validate_uploads(attachments) if attachments else []
     engine_name = server.config.defaults.engine
     engine = server.engines.get(engine_name)
+    if getattr(engine, "drafts_read_only", True) is False:
+        # drafting promises the agent reads only the attachments; this engine can't keep it
+        raise DraftError(
+            f"Drafting a work item needs the claude or copilot engine; the server's default"
+            f" engine is {engine_name}. Describe the work item in Edit mode instead, or set"
+            " defaults.engine to claude or copilot."
+        )
     problems = engine.check()
     if problems:
         raise DraftError(f"{engine_name} is not ready: {'; '.join(problems)}")

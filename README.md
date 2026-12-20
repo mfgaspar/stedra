@@ -2,7 +2,8 @@
 
 # Stedra
 
-A spec-driven software factory for coding engines: Claude Code and GitHub Copilot. Use the
+A spec-driven software factory for coding engines: Claude Code, GitHub Copilot, Cursor,
+OpenAI Codex and Google Antigravity. Use the
 Intention Foundation in the Stedra app to create project guidance in `.intention/`,
 then use `compose build` to deliver work. The session is a shared SDK conversation; it creates
 and updates relevant documents incrementally rather than requiring a fixed document set.
@@ -67,7 +68,13 @@ defaults:
   engine: copilot
 ```
 
-The same skills and workflows run on either engine. **Switching engines**: the most specific
+Cursor (`cursor`), OpenAI Codex (`codex`) and Google Antigravity (`antigravity`) work the
+same way: install the CLI (`cursor-agent`, `codex` or `agy` on your PATH), sign in
+(`cursor-agent login`, `codex login`, `agy login`) and set `engine:` to its name. See
+[Engines and models](docs/workflow-reference.md#engines-and-models) for what each one does
+differently.
+
+The same skills and workflows run on every engine. **Switching engines**: the most specific
 setting wins, in this order: `engine:` on a step, `engine:` on the workflow, then
 `defaults.engine` in the config (`claude` when none is set). `compose init` and
 `compose check` also take `--engine`; `compose build` and `compose run` don't, so to switch
@@ -124,7 +131,7 @@ the repo. Commit those files so your team gets the skills.
 
 Open **Intention Foundation** from the project dashboard. Start with the project's intention,
 choose Lean, Minimum, Shipped defaults, or All as document guidance, and discuss what the
-project needs with the configured Claude or Copilot SDK agent. The conversation and live
+project needs with the configured coding agent. The conversation and live
 document preview are shown together. Presets are references, not checklists; the agent selects
 the documents that fit the project. See [Intention Foundation](docs/intention.md).
 

@@ -169,9 +169,29 @@ describe('RepoSettingsScreen · repo settings', () => {
     const cmd = await screen.findByLabelText('Test command')
     expect(cmd).toHaveValue(fixtures.settingsRepo.test_command)
     await user.clear(cmd)
-    await pick(user, screen.getByRole('combobox', { name: 'Default engine' }), 'copilot')
+    await pick(user, screen.getByRole('combobox', { name: 'Default engine' }), 'copilot (GitHub Copilot)')
     await user.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(puts).toEqual([{ test_command: null, default_engine: 'copilot' }]))
+  })
+
+  it('offers every coding agent as the default engine', async () => {
+    const puts = spySettings()
+    const user = userEvent.setup()
+    render('?tab=settings')
+    const engine = await screen.findByRole('combobox', { name: 'Default engine' })
+    await user.click(engine)
+    const names = (await screen.findAllByRole('option')).map((o) => o.textContent)
+    expect(names).toEqual([
+      'auto (Server default)',
+      'claude (Claude Code)',
+      'copilot (GitHub Copilot)',
+      'cursor (Cursor)',
+      'codex (OpenAI Codex)',
+      'antigravity (Google Antigravity)',
+    ])
+    await user.click(screen.getByRole('option', { name: 'codex (OpenAI Codex)' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(puts).toEqual([{ default_engine: 'codex' }]))
   })
 
   it('sends allowed tools comma-separated', async () => {
