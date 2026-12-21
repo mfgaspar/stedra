@@ -420,6 +420,7 @@ async def review_import_item(repo: str, body: ImportReview, server: S, p: P) -> 
         "type": body.item.type,
         "title": body.item.title,
         "spec": body.item.spec,
+        "workflow": body.item.workflow,
         "engine": body.item.engine,
     }
     payload_hash = _import_payload_hash(

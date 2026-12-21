@@ -513,6 +513,39 @@ def test_import_review_creates_ready_item_immediately(
     assert len(engine.calls) == 1
 
 
+def test_import_review_request_id_rejects_changed_workflow_metadata(
+    client: TestClient, repo: str, admin: dict[str, str]
+) -> None:
+    server = client.app.state.server
+    server.engines.get("fake").default = Script(final_text='{"status":"ready"}')
+    item = {
+        "source_key": "ENG-101",
+        "title": "Password reset",
+        "type": "feature",
+        "workflow": "upstream-choice",
+        "engine": "claude",
+        "spec": "Users can reset passwords by email.",
+    }
+    request = {
+        "provider": "jira",
+        "item": item,
+        "start_mode": "manual",
+        "request_id": "367ebf8b-00a5-4904-a5a2-f71c3a5fb92d",
+    }
+    first = client.post(f"/repos/{repo}/work-items/import/review", json=request, headers=admin)
+    assert first.status_code == 200
+    assert first.json()["status"] == "imported"
+
+    changed = {
+        **request,
+        "item": {**item, "workflow": "different-workflow"},
+    }
+    replay = client.post(f"/repos/{repo}/work-items/import/review", json=changed, headers=admin)
+
+    assert replay.status_code == 409
+    assert len(ok(client.get(BASE, headers=admin))) == 1
+
+
 def test_import_review_does_not_create_needs_discussion_item(
     client: TestClient, repo: str, admin: dict[str, str]
 ) -> None:
