@@ -73,6 +73,7 @@ export function WorkItemForm({ repo, item }: WorkItemFormProps) {
   const [spec, setSpec] = useState(item?.spec ?? '')
   const [confirmedDraft, setConfirmedDraft] = useState<DraftProposal | null>(null)
   const [pendingType, setPendingType] = useState<WorkItemType | null>(null)
+  const [draftHasActivity, setDraftHasActivity] = useState(false)
   const [engine, setEngine] = useState<Engine>(item?.engine ?? 'auto')
   const [priority, setPriority] = useState<Priority>(item?.priority ?? 'P2')
   const [inputs, setInputs] = useState<WorkItemInputs>(item?.inputs ?? {})
@@ -183,6 +184,14 @@ export function WorkItemForm({ repo, item }: WorkItemFormProps) {
   const specId = `spec-${uid}`
   const busy = pending !== null
 
+  function applyTypeChange(next: WorkItemType) {
+    setType(next)
+    setPicked(null)
+    setConfirmedDraft(null)
+    setDraftHasActivity(false)
+    setPendingType(null)
+  }
+
   return (
     <form noValidate onSubmit={onSubmit} className="grid gap-2 lg:grid-cols-[minmax(0,1fr)_380px]">
       <div className="flex min-w-0 flex-col gap-2 lg:col-start-1 lg:row-start-1">
@@ -198,8 +207,10 @@ export function WorkItemForm({ repo, item }: WorkItemFormProps) {
             if (editing) {
               setType(v)
               setConfirmedDraft(null)
-            } else {
+            } else if (draftHasActivity || chosen !== null) {
               setPendingType(v)
+            } else {
+              applyTypeChange(v)
             }
           }}
           className="self-start"
@@ -224,10 +235,7 @@ export function WorkItemForm({ repo, item }: WorkItemFormProps) {
                   variant="primary"
                   onClick={() => {
                     if (!pendingType) return
-                    setType(pendingType)
-                    setPicked(null)
-                    setConfirmedDraft(null)
-                    setPendingType(null)
+                    applyTypeChange(pendingType)
                   }}
                 >
                   Switch to {pendingType ? TYPE_META[pendingType].label : 'new type'}
@@ -302,7 +310,13 @@ export function WorkItemForm({ repo, item }: WorkItemFormProps) {
         />
       </Field>
       </> : (
-        <WorkItemDraft key={type} repo={repo} type={type} onConfirmed={setConfirmedDraft} />
+        <WorkItemDraft
+          key={type}
+          repo={repo}
+          type={type}
+          onConfirmed={setConfirmedDraft}
+          onActivityChange={setDraftHasActivity}
+        />
       )}
 
       {/* Keep the panel out of grid sizing so its height cannot push later fields down. */}

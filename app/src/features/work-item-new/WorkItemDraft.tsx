@@ -1,5 +1,5 @@
 import { PaperPlaneIcon } from '@radix-ui/react-icons'
-import { useState, type KeyboardEvent } from 'react'
+import { useEffect, useState, type KeyboardEvent } from 'react'
 import { useCan } from '@/api/access'
 import { errorMessage } from '@/api/client'
 import { useApiMutation } from '@/api/queries'
@@ -37,10 +37,12 @@ export function WorkItemDraft({
   repo,
   type,
   onConfirmed,
+  onActivityChange,
 }: {
   repo: string
   type: WorkItemType
   onConfirmed: (proposal: DraftProposal | null) => void
+  onActivityChange: (hasActivity: boolean) => void
 }) {
   const { can } = useCan()
   const access = can('work', repo)
@@ -73,6 +75,9 @@ export function WorkItemDraft({
   const [error, setError] = useState<string | null>(null)
   const attachmentAssessment = assessAttachments(attachments)
   const attachmentsValid = attachments.length === 0 || attachmentAssessment.canUpload
+  const hasActivity = messages.length > 0 || draft.trim().length > 0 || attachments.length > 0
+
+  useEffect(() => onActivityChange(hasActivity), [hasActivity, onActivityChange])
 
   const send = async (text: string): Promise<boolean> => {
     const message = text.trim()

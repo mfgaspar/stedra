@@ -80,8 +80,10 @@ async function requestTypeChange(user: ReturnType<typeof userEvent.setup>, type:
 }
 
 async function switchType(user: ReturnType<typeof userEvent.setup>, type: 'Feature' | 'Bug') {
-  await requestTypeChange(user, type)
-  await user.click(await screen.findByRole('button', { name: `Switch to ${type}` }))
+  await user.click(await screen.findByRole('radio', { name: type }))
+  if (screen.queryByRole('dialog')) {
+    await user.click(await screen.findByRole('button', { name: `Switch to ${type}` }))
+  }
 }
 
 describe('Create tab', () => {
@@ -194,6 +196,51 @@ describe('Create tab', () => {
     expect(screen.getByText('Save products to a wishlist')).toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: 'Workflow' })).toHaveTextContent('(automated)')
     expect(screen.getByRole('button', { name: 'Add only' })).toBeEnabled()
+  })
+
+  it('switches type immediately when the form has no activity', async () => {
+    const user = userEvent.setup()
+    renderApp(null, { route: NEW })
+
+    await user.click(await screen.findByRole('radio', { name: 'Bug' }))
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Bug' })).toHaveAttribute('aria-checked', 'true')
+    expect(await screen.findByText('What problem would you like to fix?')).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Workflow' })).toHaveTextContent('(bugfix)')
+  })
+
+  it('confirms before discarding unsent composer text', async () => {
+    const user = userEvent.setup()
+    renderApp(null, { route: NEW })
+    const message = await screen.findByRole('textbox', { name: 'Message' })
+    await waitFor(() => expect(message).toBeEnabled())
+    await user.type(message, 'Add a wishlist')
+
+    await user.click(screen.getByRole('radio', { name: 'Bug' }))
+
+    expect(await screen.findByRole('dialog')).toHaveTextContent(
+      'will discard the current chat and workflow selection.',
+    )
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(message).toHaveValue('Add a wishlist')
+    expect(screen.getByRole('radio', { name: 'Feature' })).toHaveAttribute('aria-checked', 'true')
+  })
+
+  it('confirms before discarding selected attachments', async () => {
+    const user = userEvent.setup()
+    renderApp(null, { route: NEW })
+    const message = await screen.findByRole('textbox', { name: 'Message' })
+    await waitFor(() => expect(message).toBeEnabled())
+    await user.upload(
+      screen.getByLabelText('Choose files'),
+      new File(['Design notes'], 'notes.md', { type: 'text/markdown' }),
+    )
+    expect(screen.getByRole('list', { name: 'Attached files' })).toHaveTextContent('notes.md')
+
+    await user.click(screen.getByRole('radio', { name: 'Bug' }))
+
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
   })
 
   it('clears the current draft and uses type-specific chat guidance after confirming a type change', async () => {
