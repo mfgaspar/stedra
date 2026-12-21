@@ -135,7 +135,7 @@ export function ImportPanel({ repo }: { repo: string }) {
   }
 
   function switchProvider(p: BacklogProvider) {
-    if (reviewingRef.current) return
+    if (reviewingRef.current || importingKey !== null) return
     setProvider(p)
     setSelected(new Set())
     setExpanded(null)
@@ -270,7 +270,7 @@ export function ImportPanel({ repo }: { repo: string }) {
       <div className="flex flex-wrap items-center justify-between gap-4">
         {isMobile ? (
           <Field label="Upstream tracker" className="w-full">
-            <Select value={provider} onValueChange={switchProvider} disabled={reviewing}>
+            <Select value={provider} onValueChange={switchProvider} disabled={reviewing || importingKey !== null}>
               <SelectTrigger />
               <SelectContent>
                 {providerOptions.map((p) => (
@@ -285,7 +285,7 @@ export function ImportPanel({ repo }: { repo: string }) {
           <ToggleGroup
             aria-label="Upstream tracker"
             value={provider}
-            disabled={reviewing}
+            disabled={reviewing || importingKey !== null}
             onValueChange={(v) => switchProvider(v as BacklogProvider)}
           >
             {providerOptions.map((p) => (

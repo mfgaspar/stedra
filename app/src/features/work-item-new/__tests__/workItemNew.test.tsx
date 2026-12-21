@@ -856,6 +856,7 @@ describe('Import tab', () => {
     const reviews: Record<string, unknown>[] = []
     const imports: Record<string, unknown>[] = []
     let fail = true
+    let releaseFailure: (() => void) | undefined
     server.use(
       http.post(`${DEMO_URL}/repos/:repo/work-items/import/review`, async ({ request }) => {
         reviews.push((await request.json()) as Record<string, unknown>)
@@ -872,7 +873,10 @@ describe('Import tab', () => {
         imports.push(body)
         if (fail) {
           fail = false
-          return HttpResponse.json({ detail: 'Import is temporarily unavailable.' }, { status: 503 })
+          return new Promise<Response>((resolve) => {
+            releaseFailure = () =>
+              resolve(HttpResponse.json({ detail: 'Import is temporarily unavailable.' }, { status: 503 }))
+          })
         }
         return HttpResponse.json([{ ...fixtures.items.pending, source_key: items[0].source_key }], { status: 201 })
       }),
@@ -887,6 +891,13 @@ describe('Import tab', () => {
     const sheet = await screen.findByRole('dialog', { name: items[0].title })
     await user.click(await within(sheet).findByRole('button', { name: 'Confirm title and specification' }))
 
+    await waitFor(() => expect(imports).toHaveLength(1))
+    expect(screen.getByRole('radio', { name: 'Jira Cloud', hidden: true })).toBeDisabled()
+    expect(screen.getByRole('radio', { name: 'Azure DevOps', hidden: true })).toBeDisabled()
+    expect(screen.getByRole('radio', { name: 'GitHub Issues', hidden: true })).toBeDisabled()
+    expect(screen.getByRole('radio', { name: 'Jira Cloud', hidden: true })).toHaveAttribute('data-state', 'on')
+
+    releaseFailure?.()
     expect(await within(sheet).findByText('Import is temporarily unavailable.')).toBeInTheDocument()
     expect(within(sheet).getByRole('heading', { name: 'Confirmed title' })).toBeInTheDocument()
     await user.click(within(sheet).getByRole('button', { name: 'Retry import' }))
