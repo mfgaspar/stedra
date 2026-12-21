@@ -1,7 +1,7 @@
 schema_version: "1.0"
 workflow:
   id: automated
-  name: Stedra Automated Flow
+  name: Automated Flow
   version: 1.8.0
   author: gaspar
   description: >

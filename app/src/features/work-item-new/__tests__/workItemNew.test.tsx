@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -65,6 +65,12 @@ function mockDraft() {
   return requests
 }
 
+function rowForSourceKey(sourceKey: string) {
+  const row = screen.getByText(sourceKey).closest('tr')
+  if (!row) throw new Error(`No table row for ${sourceKey}`)
+  return within(row)
+}
+
 async function fillForm(user: ReturnType<typeof userEvent.setup>) {
   mockDraft()
   const message = await screen.findByRole('textbox', { name: 'Message' })
@@ -87,6 +93,122 @@ async function switchType(user: ReturnType<typeof userEvent.setup>, type: 'Featu
 }
 
 describe('Create tab', () => {
+  it('follows the latest turn and offers a jump action with a new-message warning when scrolled up', async () => {
+    const user = userEvent.setup()
+    let turn = 0
+    let scrollHeight = 1000
+    server.use(
+      http.post(`${DEMO_URL}/repos/:repo/work-item-draft/turn`, () => {
+        turn += 1
+        return HttpResponse.json({ reply: `Assistant reply ${turn}`, proposal: null })
+      }),
+    )
+    renderApp(null, { route: NEW })
+
+    const log = await screen.findByRole('log', { name: 'Work item conversation' })
+    Object.defineProperties(log, {
+      scrollHeight: { configurable: true, get: () => scrollHeight },
+      clientHeight: { configurable: true, value: 400 },
+    })
+    const message = screen.getByRole('textbox', { name: 'Message' })
+    await waitFor(() => expect(message).toBeEnabled())
+    await user.type(message, 'First detail')
+    await user.click(screen.getByRole('button', { name: 'Send' }))
+    await within(log).findByText('Assistant reply 1')
+    await waitFor(() => expect(log.scrollTop).toBe(scrollHeight))
+
+    scrollHeight = 1200
+    await user.type(message, 'One more detail')
+    await user.click(screen.getByRole('button', { name: 'Send' }))
+    await within(log).findByText('Assistant reply 2')
+    await waitFor(() => expect(log.scrollTop).toBe(scrollHeight))
+
+    log.scrollTop = 300
+    fireEvent.scroll(log)
+    scrollHeight = 1500
+    await user.type(message, 'A final detail')
+    await user.click(screen.getByRole('button', { name: 'Send' }))
+    await within(log).findByText('Assistant reply 3')
+
+    const jump = await screen.findByRole('button', { name: /Jump to latest/ })
+    expect(log.scrollTop).toBe(300)
+    expect(screen.getByText('New messages', { selector: '[role="status"]' })).toBeVisible()
+    expect(within(jump).getByText('New messages')).toBeVisible()
+
+    await user.click(jump)
+    expect(log.scrollTop).toBe(scrollHeight)
+    expect(screen.queryByText('New messages')).not.toBeInTheDocument()
+  })
+
+  it('preserves a scrolled-up position and announces an incoming assistant reply', async () => {
+    const user = userEvent.setup()
+    let turn = 0
+    let scrollHeight = 1000
+    server.use(
+      http.post(`${DEMO_URL}/repos/:repo/work-item-draft/turn`, () => {
+        turn += 1
+        return HttpResponse.json({ reply: `Assistant reply ${turn}`, proposal: null })
+      }),
+    )
+    renderApp(null, { route: NEW })
+
+    const log = await screen.findByRole('log', { name: 'Work item conversation' })
+    Object.defineProperties(log, {
+      scrollHeight: { configurable: true, get: () => scrollHeight },
+      clientHeight: { configurable: true, value: 400 },
+    })
+    const message = screen.getByRole('textbox', { name: 'Message' })
+    await waitFor(() => expect(message).toBeEnabled())
+    await user.type(message, 'First detail')
+    await user.click(screen.getByRole('button', { name: 'Send' }))
+    await within(log).findByText('Assistant reply 1')
+
+    log.scrollTop = 300
+    fireEvent.scroll(log)
+    scrollHeight = 1300
+    await user.type(message, 'Another detail')
+    await user.click(screen.getByRole('button', { name: 'Send' }))
+    await within(log).findByText('Assistant reply 2')
+
+    const jump = await screen.findByRole('button', { name: /Jump to latest/ })
+    expect(log.scrollTop).toBe(300)
+    expect(screen.getByText('New messages', { selector: '[role="status"]' })).toBeVisible()
+    expect(within(jump).getByText('New messages')).toBeVisible()
+
+    await user.click(jump)
+    expect(log.scrollTop).toBe(scrollHeight)
+    expect(screen.queryByText('New messages')).not.toBeInTheDocument()
+  })
+
+  it('renders an agent-recommended choice in a work-item chat', async () => {
+    const user = userEvent.setup()
+    server.use(
+      http.post(`${DEMO_URL}/repos/:repo/work-item-draft/turn`, () =>
+        HttpResponse.json({
+          reply:
+            'Which approach fits best?\n\n```grill-question\n' +
+            '{"type":"single_select","question":"Which approach?","options":[' +
+            '{"label":"Keep it simple"},' +
+            '{"label":"Add flexibility","description":"This supports later changes without changing existing behavior.","recommended":true}' +
+            ']}\n```',
+          proposal: null,
+        }),
+      ),
+    )
+    renderApp(null, { route: NEW })
+
+    const message = await screen.findByRole('textbox', { name: 'Message' })
+    await waitFor(() => expect(message).toBeEnabled())
+    await user.type(message, 'Compare two approaches')
+    await user.click(screen.getByRole('button', { name: 'Send' }))
+
+    const card = await screen.findByRole('group', { name: 'Agent question: Which approach?' })
+    expect(within(card).getByText('Recommended')).toBeVisible()
+    expect(
+      within(card).getByText('This supports later changes without changing existing behavior.'),
+    ).toBeVisible()
+  })
+
   it('requires a reviewed proposal before enabling creation', async () => {
     const bodies = capture('post', '/repos/:repo/work-items', (b) => created(b))
     renderApp(null, { route: NEW })
@@ -115,7 +237,7 @@ describe('Create tab', () => {
     const helper = await screen.findByTestId('type-helper')
     expect(helper).toHaveTextContent('feat/')
     const workflow = screen.getByRole('combobox', { name: 'Workflow' })
-    expect(workflow).toHaveTextContent('Stedra Automated Flow')
+    expect(workflow).toHaveTextContent('Automated Flow')
     expect(workflow).toHaveTextContent('(automated)')
     expect(await screen.findByRole('switch', { name: 'with_checklist' })).toBeInTheDocument()
     // The two switches that don't apply to a work item are gone.
@@ -560,6 +682,64 @@ describe('Edit mode', () => {
 describe('Import tab', () => {
   const items = fixtures.backlog.items
 
+  it('restores imported status after remount and prevents duplicate review', async () => {
+    const user = userEvent.setup()
+    server.use(
+      http.get(`${DEMO_URL}/repos/:repo/backlog/imported`, () =>
+        HttpResponse.json([items[0].source_key]),
+      ),
+    )
+    const firstMount = renderApp(null, { route: `${NEW}?tab=import` })
+
+    await screen.findByTestId('board')
+    expect(await screen.findByText('Imported')).toBeInTheDocument()
+    await user.click(screen.getByRole('checkbox', { name: `Select ${items[0].source_key}` }))
+    expect(screen.getByRole('button', { name: 'Review selected (0)' })).toBeDisabled()
+
+    firstMount.unmount()
+    renderApp(null, { route: `${NEW}?tab=import` })
+
+    expect(await screen.findByText('Imported')).toBeInTheDocument()
+    expect(rowForSourceKey(items[1].source_key).getByText('Not reviewed')).toBeInTheDocument()
+    await user.click(screen.getByRole('checkbox', { name: `Select ${items[1].source_key}` }))
+    expect(screen.getByRole('button', { name: 'Review selected (1)' })).toBeEnabled()
+  })
+
+  it('scopes persisted import status to the selected provider', async () => {
+    const user = userEvent.setup()
+    server.use(
+      http.get(`${DEMO_URL}/repos/:repo/backlog/imported`, ({ request }) => {
+        const provider = new URL(request.url).searchParams.get('provider')
+        return HttpResponse.json(provider === 'azure_devops' ? [items[0].source_key] : [])
+      }),
+    )
+    renderApp(null, { route: `${NEW}?tab=import` })
+
+    await screen.findByTestId('board')
+    await screen.findByRole('checkbox', { name: `Select ${items[0].source_key}` })
+    expect(rowForSourceKey(items[0].source_key).getByText('Not reviewed')).toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: 'Azure DevOps' }))
+    expect(await rowForSourceKey(items[0].source_key).findByText('Imported')).toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: 'Jira Cloud' }))
+    expect(await rowForSourceKey(items[0].source_key).findByText('Not reviewed')).toBeInTheDocument()
+  })
+
+  it('surfaces imported-status load failures and prevents review', async () => {
+    const user = userEvent.setup()
+    server.use(
+      http.get(`${DEMO_URL}/repos/:repo/backlog/imported`, () =>
+        HttpResponse.json({ detail: 'Import status unavailable.' }, { status: 503 }),
+      ),
+    )
+    renderApp(null, { route: `${NEW}?tab=import` })
+
+    await screen.findByTestId('board')
+    await user.click(await screen.findByRole('checkbox', { name: `Select ${items[0].source_key}` }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Import status unavailable.')
+    expect(screen.getByRole('button', { name: 'Review selected (0)' })).toBeDisabled()
+  })
+
   it('does not assess backlog items until selected items are explicitly reviewed', async () => {
     const user = userEvent.setup()
     const reviews: Record<string, unknown>[] = []
@@ -753,6 +933,36 @@ describe('Import tab', () => {
     expect(requests[0].request_id).toBe(requests[2].request_id)
     expect(requests[0].item).toEqual(requests[2].item)
     expect(screen.getAllByText('Imported')).toHaveLength(2)
+  })
+
+  it('keeps clarification instructions out of chat and asks one decision at a time', async () => {
+    const user = userEvent.setup()
+    const drafts: Record<string, unknown>[] = []
+    server.use(
+      http.post(`${DEMO_URL}/repos/:repo/work-items/import/review`, () =>
+        HttpResponse.json({
+          status: 'needs_discussion',
+          reason:
+            'Specify reset completion, invalid or reused links, and whether unknown email addresses get the same response.',
+        }),
+      ),
+      http.post(`${DEMO_URL}/repos/:repo/work-item-draft/turn`, async ({ request }) => {
+        drafts.push((await request.json()) as Record<string, unknown>)
+        return HttpResponse.json({ reply: 'What should happen after a valid link is opened?', proposal: null })
+      }),
+    )
+    renderApp(null, { route: `${NEW}?tab=import` })
+
+    await screen.findByTestId('board')
+    await user.click(await screen.findByRole('checkbox', { name: `Select ${items[0].source_key}` }))
+    await user.click(screen.getByRole('button', { name: 'Review selected (1)' }))
+    await user.click(await screen.findByRole('button', { name: 'Continue clarification (1)' }))
+
+    const sheet = await screen.findByRole('dialog', { name: items[0].title })
+    await waitFor(() => expect(drafts).toHaveLength(1))
+    expect(within(sheet).queryByText(/Help clarify the acceptance criteria for/)).not.toBeInTheDocument()
+    expect(drafts[0].message).toContain('Ask exactly one focused question')
+    expect(drafts[0].message).toContain('Do not combine separate decisions')
   })
 
   it('clarifies Needs discussion issues in upstream order with isolated source contexts and histories', async () => {

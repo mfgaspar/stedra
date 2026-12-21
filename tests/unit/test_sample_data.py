@@ -55,8 +55,20 @@ def test_on_from_the_environment(
         ok(on.post("/repos", json={"path": str(git_repo), "name": "app"}, headers=admin), 201)
         shown = ok(on.get("/repos/app/backlog", params={"provider": "jira"}, headers=admin))
         assert shown["sample"] is True and shown["connected"] is False and shown["items"]
-        body = {"provider": "jira", "source_keys": ["ENG-101"]}
-        assert len(ok(on.post(f"{BASE}/import", json=body, headers=admin), 201)) == 1
+        source = {item["source_key"]: item for item in shown["items"]}
+        assert source["ENG-102"]["type"] == "feature"
+        assert "Acceptance criteria:" in source["ENG-102"]["spec"]
+        assert "pagination does not limit them" in source["ENG-102"]["spec"]
+        assert source["ENG-105"]["type"] == "bug"
+        assert source["ENG-105"]["spec"] == (
+            "A failed payment webhook that is retried sends the receipt email twice."
+        )
+
+        body = {"provider": "jira", "source_keys": ["ENG-102", "ENG-105"]}
+        imported = ok(on.post(f"{BASE}/import", json=body, headers=admin), 201)
+        assert [(item["source_key"], item["spec"]) for item in imported] == [
+            (key, source[key]["spec"]) for key in body["source_keys"]
+        ]
 
 
 def test_create_app_flag_overrides_the_config(

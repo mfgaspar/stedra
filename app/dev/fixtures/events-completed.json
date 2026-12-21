@@ -16,7 +16,7 @@
       "ts": "2026-12-03T09:07:15.229863+00:00",
       "type": "run_started",
       "run_id": "run_01M8XJGVG9PSR2F67MJFHTFGTQ",
-      "workflow": "Stedra Automated Flow",
+      "workflow": "Automated Flow",
       "feature": "001-when-customer-upgrades-plan",
       "worktree": "/home/demo/.compose/worktrees/billing-engine-v2/001-when-customer-upgrades-plan"
     },
@@ -601,7 +601,7 @@
       "ts": "2026-12-03T09:07:23.908039+00:00",
       "type": "run_started",
       "run_id": "run_01M8XJGVG9PSR2F67MJFHTFGTQ",
-      "workflow": "Stedra Automated Flow",
+      "workflow": "Automated Flow",
       "feature": "001-when-customer-upgrades-plan",
       "worktree": "/home/demo/.compose/worktrees/billing-engine-v2/001-when-customer-upgrades-plan"
     },

@@ -151,6 +151,7 @@ def create(
     inputs: dict[str, Any] | None = None,
     source: str = "manual",
     source_key: str | None = None,
+    source_url: str | None = None,
 ) -> WorkItem:
     """Add a work item (``CB-<n>``) to ``repo``. ``workflow`` defaults to the project's
     workflow for the type (out of the box ``automated`` for a feature, ``bugfix`` for a bug)."""
@@ -169,6 +170,7 @@ def create(
         "inputs": dict(inputs or {}),
         "source": source,
         "source_key": source_key,
+        "source_url": source_url,
         "created_by": by,
     }
     _validated(data)  # before the number is taken

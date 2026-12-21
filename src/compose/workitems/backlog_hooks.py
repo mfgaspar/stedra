@@ -7,6 +7,7 @@ import os
 from typing import Any
 
 import httpx
+from pydantic import AnyHttpUrl, TypeAdapter, ValidationError
 
 from compose.core.config import BacklogHook
 from compose.workitems.models import ENGINE_NAMES
@@ -14,6 +15,7 @@ from compose.workitems.models import ENGINE_NAMES
 MAX_RESPONSE_BYTES = 5 * 1024 * 1024
 MAX_ITEMS = 500
 REQUEST_TIMEOUT_SECONDS = 10
+_HTTP_URL = TypeAdapter(AnyHttpUrl)
 
 
 class BacklogHookError(Exception):
@@ -84,10 +86,22 @@ def _normalize_item(hook: BacklogHook, raw: Any, index: int) -> dict[str, str]:
     mapped: dict[str, str] = {}
     for field, path in hook.fields.items():
         value = _lookup(raw, path)
+        if field == "source_url" and value in (None, ""):
+            continue
         if value is None or isinstance(value, (dict, list, bool)):
             raise BacklogHookError(f"Web hook {hook.id!r} item {index} has an invalid {field}")
         mapped[field] = str(value).strip()
+        if field == "source_url":
+            try:
+                mapped[field] = str(_HTTP_URL.validate_python(mapped[field]))
+            except ValidationError:
+                raise BacklogHookError(
+                    f"Web hook {hook.id!r} item {index} has an invalid source_url"
+                ) from None
         if not mapped[field]:
+            if field == "source_url":
+                mapped.pop(field)
+                continue
             raise BacklogHookError(f"Web hook {hook.id!r} item {index} has an empty {field}")
 
     item_type = mapped["type"].lower()

@@ -21,6 +21,7 @@ from compose.engines.fake import Script
 from compose.grill import store as grill_store
 from compose.repos import registry
 from compose.workitems import samples
+from compose.workitems.backlog_hooks import BacklogHookError, _normalize_item
 from compose.workitems.models import WorkItem
 from tests.unit.oidc_helpers import FakeIssuer
 from tests.unit.test_api_access import db_of, grant, ok, uid
@@ -70,6 +71,33 @@ def test_backlog_web_hook_allows_http_only_for_loopback() -> None:
         BacklogHook(**config, url="https://user:secret@planning.example.test/issues")
     with pytest.raises(ValidationError):
         BacklogHook(**config, url="https://planning.example.test/issues#fragment")
+
+
+def test_backlog_hook_preserves_optional_source_url_and_rejects_invalid_values() -> None:
+    hook = BacklogHook(
+        id="planning",
+        name="Planning API",
+        url="https://planning.example.test/issues",
+        fields={
+            "source_key": "key",
+            "title": "summary",
+            "type": "kind",
+            "spec": "description",
+            "source_url": "html_url",
+        },
+    )
+    item = {
+        "key": "PLN-1",
+        "summary": "Add export",
+        "kind": "feature",
+        "description": "Export invoices.",
+        "html_url": "https://planning.example.test/issues/PLN-1",
+    }
+
+    assert _normalize_item(hook, item, 0)["source_url"] == item["html_url"]
+    assert "source_url" not in _normalize_item(hook, {**item, "html_url": None}, 0)
+    with pytest.raises(BacklogHookError, match="source_url"):
+        _normalize_item(hook, {**item, "html_url": "javascript:alert(1)"}, 0)
 
 
 @pytest.fixture(autouse=True)
@@ -347,6 +375,78 @@ def test_import_creates_items_with_source(
         ]
     eve = {"Authorization": "Bearer " + issuer.token("eve", email="e@example.com", name="Eve")}
     assert client.post(f"{BASE}/import", json=body, headers=eve).status_code == 403
+
+
+def test_imported_backlog_lists_only_keys_for_project_and_provider(
+    client: TestClient, repo: str, admin: dict[str, str]
+) -> None:
+    db = db_of(client)
+    project_id = registry.get_repo(db, repo).id
+    for record_repo, provider, keys in (
+        (project_id, "jira", ["ENG-103", "ENG-101"]),
+        (project_id, "jira", ["ENG-101"]),
+        (project_id, "planning", ["ENG-201"]),
+        ("another-project", "jira", ["ENG-301"]),
+    ):
+        audit.record(
+            db,
+            actor_id="tester",
+            actor_name="Tester",
+            action="work_item_import",
+            repo_id=record_repo,
+            detail={"provider": provider, "source_keys": keys},
+        )
+
+    imported = ok(
+        client.get(
+            f"/repos/{repo}/backlog/imported",
+            params={"provider": "jira"},
+            headers=admin,
+        )
+    )
+
+    assert imported == ["ENG-101", "ENG-103"]
+
+
+def test_imported_backlog_includes_all_import_audit_pages(
+    client: TestClient, repo: str, admin: dict[str, str]
+) -> None:
+    db = db_of(client)
+    project_id = registry.get_repo(db, repo).id
+    keys = [f"ENG-{number:03}" for number in range(250)]
+    for key in keys:
+        audit.record(
+            db,
+            actor_id="tester",
+            actor_name="Tester",
+            action="work_item_import",
+            repo_id=project_id,
+            detail={"provider": "jira", "source_keys": [key]},
+        )
+
+    imported = ok(
+        client.get(
+            f"/repos/{repo}/backlog/imported",
+            params={"provider": "jira"},
+            headers=admin,
+        )
+    )
+
+    assert imported == sorted(keys)
+
+
+def test_imported_backlog_requires_work_access(
+    client: TestClient, repo: str, issuer: FakeIssuer
+) -> None:
+    outsider = {"Authorization": "Bearer " + issuer.token("eve", email="e@example.com", name="Eve")}
+
+    response = client.get(
+        f"/repos/{repo}/backlog/imported",
+        params={"provider": "jira"},
+        headers=outsider,
+    )
+
+    assert response.status_code == 403
 
 
 def test_import_preserves_source_engines_or_applies_batch_override(

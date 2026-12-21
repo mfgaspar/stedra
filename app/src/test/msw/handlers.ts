@@ -220,6 +220,7 @@ export function createHandlers(base = DEMO_URL): HttpHandler[] {
       return item ? HttpResponse.json(item) : notFound(`Work item ${String(params.key)}`)
     }),
     http.get(u('/repos/:repo/backlog'), () => HttpResponse.json(fixtures.backlog)),
+    http.get(u('/repos/:repo/backlog/imported'), () => HttpResponse.json([])),
     http.get(u('/repos/:repo/backlog/providers'), () =>
       HttpResponse.json([
         { id: 'jira', name: 'Jira Cloud', kind: 'provider', sample: true },

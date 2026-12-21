@@ -1,5 +1,5 @@
-import { PaperPlaneIcon } from '@radix-ui/react-icons'
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { ArrowDownIcon, PaperPlaneIcon } from '@radix-ui/react-icons'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useCan } from '@/api/access'
 import { errorMessage } from '@/api/client'
 import { useApiMutation } from '@/api/queries'
@@ -19,6 +19,7 @@ interface DraftMessage {
   role: 'user' | 'assistant'
   text: string
   proposal?: DraftProposal | null
+  hidden?: boolean
 }
 
 interface DraftTurn {
@@ -76,6 +77,11 @@ export function WorkItemDraft({
   )
   const { mutateAsync: runTurn, isPending: turnPending } = turn
   const [messages, setMessages] = useState<DraftMessage[]>([])
+  const [conversationAtLatest, setConversationAtLatest] = useState(true)
+  const followingLatest = useRef(true)
+  const [unreadAgentMessages, setUnreadAgentMessages] = useState(false)
+  const conversationLog = useRef<HTMLDivElement>(null)
+  const seenAssistantMessages = useRef(0)
   const [draft, setDraft] = useState('')
   const [attachments, setAttachments] = useState<File[]>([])
   const [proposal, setProposal] = useState<DraftProposal | null>(null)
@@ -90,7 +96,22 @@ export function WorkItemDraft({
 
   useEffect(() => onActivityChange(hasActivity), [hasActivity, onActivityChange])
 
-  const send = useCallback(async (text: string): Promise<boolean> => {
+  useLayoutEffect(() => {
+    const log = conversationLog.current
+    if (!log) return
+    if (followingLatest.current) log.scrollTop = log.scrollHeight
+    const atLatest = log.scrollHeight - log.scrollTop - log.clientHeight <= 24
+    setConversationAtLatest(atLatest)
+  }, [messages, turnPending])
+
+  useEffect(() => {
+    const assistantMessageCount = messages.filter((entry) => entry.role === 'assistant').length
+    const hasNewAssistantMessage = assistantMessageCount > seenAssistantMessages.current
+    seenAssistantMessages.current = assistantMessageCount
+    if (hasNewAssistantMessage && !followingLatest.current) setUnreadAgentMessages(true)
+  }, [messages])
+
+  const send = useCallback(async (text: string, hideUserMessage = false): Promise<boolean> => {
     const message = text.trim()
     if (!message || turnPending || confirming || confirmationFailed || !access.allowed || !attachmentsValid) {
       return false
@@ -103,7 +124,12 @@ export function WorkItemDraft({
     setConfirmed(false)
     setConfirmationFailed(false)
     onConfirmed(null)
-    setMessages([...previous, { role: 'user', text: message }])
+    const userMessage: DraftMessage = {
+      role: 'user',
+      text: message,
+      ...(hideUserMessage ? { hidden: true } : {}),
+    }
+    setMessages([...previous, userMessage])
     try {
       const result = await runTurn({
         history,
@@ -124,7 +150,7 @@ export function WorkItemDraft({
       })
       setMessages([
         ...previous,
-        { role: 'user', text: message },
+        userMessage,
         { role: 'assistant', text: result.reply, proposal: result.proposal },
       ])
       setProposal(result.proposal)
@@ -152,7 +178,7 @@ export function WorkItemDraft({
   useEffect(() => {
     if (!initialPrompt || initialPromptSent.current) return
     initialPromptSent.current = true
-    void send(initialPrompt)
+    void send(initialPrompt, true)
   }, [initialPrompt, send])
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -174,58 +200,104 @@ export function WorkItemDraft({
             : "Start with a rough idea. We'll ask a few useful questions before proposing a work item."}{' '}
           This conversation is lost when you leave this page.
         </p>
-        <div
-          role="log"
-          aria-label="Work item conversation"
-          aria-live="polite"
-          className="flex max-h-[45vh] min-h-32 flex-col gap-3 overflow-y-auto rounded-sm border border-line p-3"
-        >
-          {messages.length === 0 && (
-            <p className="text-sm text-muted">
-              {sourceContext
-                ? `Clarify the expected outcome for ${sourceContext.item.source_key}.`
-                : type === 'feature'
-                  ? 'What would you like to build?'
-                  : 'What problem would you like to fix?'}
-            </p>
-          )}
-          {messages.map((entry, index) => {
-            const parts = entry.role === 'assistant' ? parseGrillMessage(entry.text).parts : []
-            return (
-              <div
-                key={index}
-                className={`flex max-w-[85%] flex-col gap-2 ${entry.role === 'user' ? 'self-end' : 'self-start'}`}
-              >
-                <span className="font-mono text-xs font-semibold text-muted">
-                  {entry.role === 'user' ? 'You' : 'Assistant'}
+        <div className="relative">
+          <div
+            ref={conversationLog}
+            role="log"
+            aria-label="Work item conversation"
+            aria-live="polite"
+            tabIndex={0}
+            onScroll={() => {
+              const log = conversationLog.current
+              if (!log) return
+              const atLatest = log.scrollHeight - log.scrollTop - log.clientHeight <= 24
+              followingLatest.current = atLatest
+              setConversationAtLatest(atLatest)
+              if (atLatest) setUnreadAgentMessages(false)
+            }}
+            className="flex max-h-[45vh] min-h-32 flex-col gap-3 overflow-y-auto rounded-sm border border-line p-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink"
+          >
+            {messages.length === 0 && (
+              <p className="text-sm text-muted">
+                {sourceContext
+                  ? `Clarify the expected outcome for ${sourceContext.item.source_key}.`
+                  : type === 'feature'
+                    ? 'What would you like to build?'
+                    : 'What problem would you like to fix?'}
+              </p>
+            )}
+            {messages.map((entry, index) => {
+              if (entry.hidden) return null
+              const parts = entry.role === 'assistant' ? parseGrillMessage(entry.text).parts : []
+              return (
+                <div
+                  key={index}
+                  className={`flex max-w-[85%] flex-col gap-2 ${entry.role === 'user' ? 'self-end' : 'self-start'}`}
+                >
+                  <span className="font-mono text-xs font-semibold text-muted">
+                    {entry.role === 'user' ? 'You' : 'Assistant'}
+                  </span>
+                  {entry.role === 'user' ? (
+                    <div className="rounded-sm bg-neutral-tint px-3 py-2 text-sm whitespace-pre-wrap">{entry.text}</div>
+                  ) : (
+                    parts.map((part, partIndex) =>
+                      part.kind === 'text' ? (
+                        <MarkdownContent key={partIndex} text={part.text} className="text-sm" />
+                      ) : (
+                        <GrillQuestionCard
+                          key={partIndex}
+                          question={part.question}
+                          disabled={
+                            turn.isPending ||
+                            confirming ||
+                            confirmationFailed ||
+                            index !== messages.length - 1 ||
+                            confirmed ||
+                            !attachmentsValid
+                          }
+                          onAnswer={(question, answer) => send(`Question: ${question}\nAnswer: ${answer}`)}
+                        />
+                      ),
+                    )
+                  )}
+                </div>
+              )
+            })}
+            {turn.isPending && <p role="status" className="text-sm text-muted">Thinking about your idea...</p>}
+          </div>
+          {!conversationAtLatest && (
+            <>
+              {unreadAgentMessages && (
+                <span role="status" className="sr-only">
+                  New messages
                 </span>
-                {entry.role === 'user' ? (
-                  <div className="rounded-sm bg-neutral-tint px-3 py-2 text-sm whitespace-pre-wrap">{entry.text}</div>
-                ) : (
-                  parts.map((part, partIndex) =>
-                    part.kind === 'text' ? (
-                      <MarkdownContent key={partIndex} text={part.text} className="text-sm" />
-                    ) : (
-                      <GrillQuestionCard
-                        key={partIndex}
-                        question={part.question}
-                        disabled={
-                          turn.isPending ||
-                          confirming ||
-                          confirmationFailed ||
-                          index !== messages.length - 1 ||
-                          confirmed ||
-                          !attachmentsValid
-                        }
-                        onAnswer={(question, answer) => send(`Question: ${question}\nAnswer: ${answer}`)}
-                      />
-                    ),
-                  )
+              )}
+              <Button
+                className="absolute bottom-3 left-1/2 z-10 -translate-x-1/2"
+                size="sm"
+                variant="primary"
+                onClick={() => {
+                  const log = conversationLog.current
+                  if (!log) return
+                  log.scrollTop = log.scrollHeight
+                  followingLatest.current = true
+                  setConversationAtLatest(true)
+                  setUnreadAgentMessages(false)
+                }}
+              >
+                <ArrowDownIcon aria-hidden />
+                Jump to latest
+                {unreadAgentMessages && (
+                  <span
+                    aria-hidden="true"
+                    className="rounded-control bg-attention-ink px-1.5 py-0.5 text-caption text-inverse"
+                  >
+                    New messages
+                  </span>
                 )}
-              </div>
-            )
-          })}
-          {turn.isPending && <p role="status" className="text-sm text-muted">Thinking about your idea...</p>}
+              </Button>
+            </>
+          )}
         </div>
         {error && <ErrorNote>{error}</ErrorNote>}
         <Field label="Message" hint="Enter to send; Shift+Enter for a new line.">

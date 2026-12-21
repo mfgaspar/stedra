@@ -6,6 +6,7 @@ import {
   useBacklog,
   useBacklogProviders,
   useImportWorkItems,
+  useImportedBacklogKeys,
   useReviewImportItem,
   useWorkflows,
 } from '@/api/queries'
@@ -22,6 +23,7 @@ import {
   Button,
   Checkbox,
   EmptyState,
+  ErrorNote,
   Field,
   Input,
   Panel,
@@ -86,6 +88,7 @@ export function ImportPanel({ repo }: { repo: string }) {
     }
   }, [provider, providers.data])
   const backlog = useBacklog(repo, provider)
+  const importedBacklog = useImportedBacklogKeys(repo, provider)
   const workflows = useWorkflows(repo)
   const importItems = useImportWorkItems(repo, { silent: true })
   const reviewItem = useReviewImportItem(repo)
@@ -100,9 +103,12 @@ export function ImportPanel({ repo }: { repo: string }) {
     providers.data ??
     PROVIDERS.map((p) => ({ id: p.value, name: p.label, kind: 'provider' as const, sample: false }))
   const items = useMemo(() => backlog.data?.items ?? [], [backlog.data])
+  const importedKeys = useMemo(() => new Set(importedBacklog.data ?? []), [importedBacklog.data])
+  const reviewStateFor = (key: string): ReviewState | undefined =>
+    importedKeys.has(key) ? { status: 'imported' } : reviewStates[key]
   const activeDetail = items.find((item) => item.source_key === (clarificationKey ?? expanded))
   const clarificationActive = clarificationKey ? activeDetail : undefined
-  const activeReview = clarificationActive ? reviewStates[clarificationActive.source_key] : undefined
+  const activeReview = clarificationActive ? reviewStateFor(clarificationActive.source_key) : undefined
   const activeReason = activeReview?.status === 'needs_discussion' ? activeReview.reason : ''
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -177,9 +183,9 @@ export function ImportPanel({ repo }: { repo: string }) {
   }
 
   async function runReview() {
-    if (reviewingRef.current) return
+    if (reviewingRef.current || importedBacklog.isPending || importedBacklog.isError) return
     const tasks = items
-      .filter((item) => selected.has(item.source_key) && !reviewStates[item.source_key])
+      .filter((item) => selected.has(item.source_key) && !reviewStateFor(item.source_key))
       .map((item) => {
         const body = makeReviewRequest(item)
         reviewRequests.current.set(item.source_key, body)
@@ -206,7 +212,7 @@ export function ImportPanel({ repo }: { repo: string }) {
   }
 
   async function retryReview(key: string) {
-    if (reviewingRef.current) return
+    if (reviewingRef.current || importedBacklog.isPending || importedBacklog.isError) return
     const body = reviewRequests.current.get(key)
     if (!body) return
     reviewingRef.current = true
@@ -237,6 +243,9 @@ export function ImportPanel({ repo }: { repo: string }) {
   }
 
   async function confirmImport(key: string, proposal: DraftProposal) {
+    if (importedBacklog.isPending || importedBacklog.isError) {
+      throw new Error('Imported issue status is unavailable. Refresh it before importing.')
+    }
     const body = reviewRequests.current.get(key)
     if (!body?.request_id) throw new Error('The review request is unavailable. Review this issue again.')
     setImportingKey(key)
@@ -257,13 +266,21 @@ export function ImportPanel({ repo }: { repo: string }) {
     }
   }
 
-  const reviewableCount = items.filter(
-    (item) => selected.has(item.source_key) && !reviewStates[item.source_key],
-  ).length
+  const reviewableCount =
+    importedBacklog.isPending || importedBacklog.isError
+      ? 0
+      : items.filter((item) => selected.has(item.source_key) && !reviewStateFor(item.source_key)).length
   const discussionCount = items.filter(
-    (item) => reviewStates[item.source_key]?.status === 'needs_discussion',
+    (item) => reviewStateFor(item.source_key)?.status === 'needs_discussion',
   ).length
   const importBlocked = !access.allowed ? access.reason : null
+  const reviewDisabledReason = importedBacklog.isPending
+    ? 'Loading imported issue status'
+    : importedBacklog.isError
+      ? 'Imported issue status is unavailable'
+      : reviewableCount === 0
+        ? 'Select unreviewed issues to check'
+        : undefined
 
   return (
     <div className="flex flex-col gap-3">
@@ -308,6 +325,12 @@ export function ImportPanel({ repo }: { repo: string }) {
         </div>
       </div>
 
+      {importedBacklog.isError && (
+        <ErrorNote>
+          Couldn&apos;t load imported issue status: {errorMessage(importedBacklog.error)} Use Refresh to try again.
+        </ErrorNote>
+      )}
+
       <Panel
           flush
           title={
@@ -333,8 +356,14 @@ export function ImportPanel({ repo }: { repo: string }) {
               <Button
                 size="sm"
                 variant="tertiary"
-                onClick={() => void backlog.refetch()}
-                loading={backlog.isFetching && !backlog.isPending}
+                onClick={() => {
+                  void backlog.refetch()
+                  void importedBacklog.refetch()
+                }}
+                loading={
+                  (backlog.isFetching && !backlog.isPending) ||
+                  (importedBacklog.isFetching && !importedBacklog.isPending)
+                }
               >
                 <ReloadIcon aria-hidden />
                 Refresh
@@ -351,7 +380,14 @@ export function ImportPanel({ repo }: { repo: string }) {
           ) : backlog.isError ? (
             <div className="flex flex-col items-start gap-3 p-4">
               <p className="font-mono text-sm text-critical-ink">{errorMessage(backlog.error)}</p>
-              <Button variant="secondary" size="sm" onClick={() => void backlog.refetch()}>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  void backlog.refetch()
+                  void importedBacklog.refetch()
+                }}
+              >
                 Try again
               </Button>
             </div>
@@ -379,7 +415,7 @@ export function ImportPanel({ repo }: { repo: string }) {
                 {visible.map((i) => {
                   const on = selected.has(i.source_key)
                   const isExpanded = expanded === i.source_key
-                  const review = reviewStates[i.source_key]
+                  const review = reviewStateFor(i.source_key)
                   return (
                     <li
                       key={i.source_key}
@@ -428,7 +464,12 @@ export function ImportPanel({ repo }: { repo: string }) {
                                   <Button
                                     size="sm"
                                     variant="tertiary"
-                                    disabled={reviewing || !access.allowed}
+                                    disabled={
+                                      reviewing ||
+                                      !access.allowed ||
+                                      importedBacklog.isPending ||
+                                      importedBacklog.isError
+                                    }
                                     onClick={() => void retryReview(i.source_key)}
                                   >
                                     Retry review for {i.source_key}
@@ -439,6 +480,12 @@ export function ImportPanel({ repo }: { repo: string }) {
                                 <p className="text-xs text-muted">Continue on desktop</p>
                               )}
                             </div>
+                          )}
+                          {!review && importedBacklog.isPending && (
+                            <span className="mt-2 block text-xs text-muted">Loading import status…</span>
+                          )}
+                          {!review && importedBacklog.isError && (
+                            <span className="mt-2 block text-xs text-critical-ink">Status unavailable</span>
                           )}
                           <Button
                             className="mt-2"
@@ -479,7 +526,7 @@ export function ImportPanel({ repo }: { repo: string }) {
                 {visible.map((i) => {
                   const on = selected.has(i.source_key)
                   const isExpanded = expanded === i.source_key
-                  const review = reviewStates[i.source_key]
+                  const review = reviewStateFor(i.source_key)
                   return (
                     <Tr
                       key={i.source_key}
@@ -538,13 +585,22 @@ export function ImportPanel({ repo }: { repo: string }) {
                               <Button
                                 size="sm"
                                 variant="tertiary"
-                                disabled={reviewing || !access.allowed}
+                                disabled={
+                                  reviewing ||
+                                  !access.allowed ||
+                                  importedBacklog.isPending ||
+                                  importedBacklog.isError
+                                }
                                 onClick={() => void retryReview(i.source_key)}
                               >
                                 Retry review for {i.source_key}
                               </Button>
                             </Tip>
                           </div>
+                        ) : importedBacklog.isPending ? (
+                          <span className="text-sm text-muted">Loading import status…</span>
+                        ) : importedBacklog.isError ? (
+                          <span className="text-sm text-critical-ink">Status unavailable</span>
                         ) : (
                           <span className="text-sm text-muted">Not reviewed</span>
                         )}
@@ -601,7 +657,9 @@ export function ImportPanel({ repo }: { repo: string }) {
                         repo={repo}
                         type={clarificationActive.type}
                         sourceContext={{ provider, item: clarificationActive }}
-                        initialPrompt={`Help clarify the acceptance criteria for ${clarificationActive.source_key}. Ask one focused question about the missing decision: ${activeReason}`}
+                        initialPrompt={`Clarify imported issue ${clarificationActive.source_key}. The readiness assessment identified these gaps: ${activeReason}
+
+Ask exactly one focused question about the highest-impact missing decision. Do not combine separate decisions or repeat the assessment reason. If a secure, context-grounded default is clear, present it as the recommended option with a brief rationale and a concise alternative. Ask about remaining gaps only after the user answers.`}
                         onActivityChange={() => {}}
                         onConfirmed={(proposal) =>
                           proposal ? confirmImport(clarificationActive.source_key, proposal) : undefined
@@ -694,11 +752,17 @@ export function ImportPanel({ repo }: { repo: string }) {
               </Button>
             </Tip>
           ))}
-        <Tip content={importBlocked ?? (reviewableCount === 0 ? 'Select unreviewed issues to check' : undefined)}>
+        <Tip content={importBlocked ?? reviewDisabledReason}>
           <Button
             variant="primary"
             className={isMobile ? 'w-full' : undefined}
-            disabled={reviewableCount === 0 || !!importBlocked || reviewing}
+            disabled={
+              reviewableCount === 0 ||
+              !!importBlocked ||
+              reviewing ||
+              importedBacklog.isPending ||
+              importedBacklog.isError
+            }
             loading={reviewing}
             onClick={() => void runReview()}
           >

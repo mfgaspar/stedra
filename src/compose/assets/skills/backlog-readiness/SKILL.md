@@ -16,6 +16,14 @@ acceptance criteria. Criteria may appear anywhere in the source; a dedicated hea
 required. If criteria are missing, ambiguous, or cannot be derived without guessing about a
 material product decision, return `needs_discussion`.
 
+For security-sensitive features, a measurable constraint alone does not make the flow ready.
+Authentication and account-recovery specifications must define the material success and failure
+outcomes, including invalid, expired, or reused credentials and account-enumeration behavior when
+relevant. For example, "Users can request a reset link by email; the link expires after one hour."
+is `needs_discussion`: it does not say how the reset completes, whether the link can be reused, or
+what happens for an unknown email address. Ask about the missing behavior rather than assuming a
+policy or marking the feature ready based only on the expiry criterion.
+
 For a **bug**, establish actual versus expected behavior and enough of a trigger or reproduction
 path to investigate. Include environment and impact when relevant, and a checkable resolution
 outcome. Explicitly record unknown facts rather than manufacturing them. Ask about missing

@@ -9,7 +9,16 @@ import tempfile
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    AnyHttpUrl,
+    BaseModel,
+    ConfigDict,
+    Field,
+    TypeAdapter,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
 
 from compose.engines.base import EngineOptions, EngineTask, ToolCallEvent
 from compose.engines.draft_permissions import is_attachment_path_allowed
@@ -32,6 +41,7 @@ _ASSESSMENT_SKILL = (
 )
 _MAX_CONTEXT = 18_000
 _MAX_HISTORY = 16_000
+_HTTP_URL = TypeAdapter(AnyHttpUrl)
 
 
 class DraftError(ValueError):
@@ -45,6 +55,17 @@ class BacklogReviewItem(BaseModel):
     workflow: str = ""
     engine: EngineName = "auto"
     spec: str = Field(min_length=1)
+    source_url: str | None = None
+
+    @field_validator("source_url")
+    @classmethod
+    def validate_source_url(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        try:
+            return str(_HTTP_URL.validate_python(value))
+        except ValidationError as exc:
+            raise ValueError("source_url must be an absolute HTTP(S) URL") from exc
 
     @model_validator(mode="after")
     def require_nonblank_source_fields(self) -> BacklogReviewItem:

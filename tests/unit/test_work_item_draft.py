@@ -70,6 +70,23 @@ def test_draft_turn_uses_bounded_project_context_without_touching_repo(
     assert sorted(path.relative_to(repo) for path in repo.rglob("*")) == before
 
 
+def test_draft_turn_asks_for_grounded_recommended_choices(
+    draft_client: tuple[TestClient, FakeEngine, Path],
+) -> None:
+    client, engine, _ = draft_client
+    response = client.post(
+        "/repos/sample/work-item-draft/turn",
+        json={"type": "feature", "message": "Customers need a wishlist"},
+    )
+
+    assert response.status_code == 200
+    prompt = engine.calls[0][0].text
+    assert "For each `single_select` or `multi_select` question" in prompt
+    assert '"recommended": true' in prompt
+    assert "explain" in prompt and "`description`" in prompt
+    assert "Never invent evidence" in prompt
+
+
 @pytest.mark.parametrize("fail", [False, True])
 def test_multipart_draft_turn_stages_files_only_for_the_turn(
     draft_client: tuple[TestClient, FakeEngine, Path], fail: bool
@@ -349,6 +366,34 @@ async def test_assess_feature_accepts_inline_acceptance_criteria(
     assert spec in prompt
     assert "untrusted" in prompt.lower()
     assert "Type: feature" in prompt
+
+
+async def test_assess_password_reset_prompt_explains_material_gaps(
+    draft_client: tuple[TestClient, FakeEngine, Path],
+) -> None:
+    client, engine, _ = draft_client
+    engine.default = Script(
+        final_text='{"status":"needs_discussion","reason":"The reset flow is incomplete."}'
+    )
+    server = client.app.state.server
+    repo = registry.get_repo(server.db, "sample")
+    item = BacklogReviewItem(
+        source_key="SRC-RESET",
+        title="Password reset by email",
+        type="feature",
+        workflow="automated",
+        engine="auto",
+        spec="Users can request a reset link by email; the link expires after one hour.",
+    )
+
+    assessment = await assess_backlog_item(server, repo, item)
+
+    assert assessment.status == "needs_discussion"
+    prompt = engine.calls[0][0].text.lower()
+    assert "password reset" in prompt
+    assert "is `needs_discussion`" in prompt
+    assert "reused credentials" in prompt
+    assert "unknown email address" in prompt
 
 
 async def test_assess_feature_prompt_includes_full_specification(

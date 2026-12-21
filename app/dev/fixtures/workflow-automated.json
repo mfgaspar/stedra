@@ -9,7 +9,7 @@
       "reasoning_effort": null,
       "engine_options": {},
       "id": "automated",
-      "name": "Stedra Automated Flow",
+      "name": "Automated Flow",
       "version": "1.7.0",
       "author": "gaspar",
       "description": "Chains specify, clarify, plan, find-skills, tasks, analyze, implement and converge into one guided run with a clarify gate and a post-implement convergence loop. Reports a buggy outcome when the loop ends with tasks still open. The default workflow for compose run.\n",

@@ -77,7 +77,7 @@ class BacklogHook(_Section):
     def validate_mapping(self) -> BacklogHook:
         required = {"source_key", "title", "type", "spec"}
         missing = sorted(required - self.fields.keys())
-        unsupported = sorted(self.fields.keys() - required - {"engine"})
+        unsupported = sorted(self.fields.keys() - required - {"engine", "source_url"})
         empty_paths = sorted(key for key, path in self.fields.items() if not path.strip())
         if missing or unsupported or empty_paths or not self.items_path.strip():
             raise ValueError(

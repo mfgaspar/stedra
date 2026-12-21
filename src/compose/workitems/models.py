@@ -5,7 +5,14 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, ClassVar, Literal, get_args
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import (
+    AnyHttpUrl,
+    Field,
+    TypeAdapter,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
 
 from compose.core.db import utcnow
 from compose.core.models import Record
@@ -22,6 +29,7 @@ Source = Literal["manual", "jira", "azure_devops", "github", "rest"]
 INPUTS = frozenset({"with_checklist"})
 WORKFLOWS: dict[str, str] = {"feature": "automated", "bug": "bugfix"}  # the default per type
 LABELS: dict[str, str] = {"feature": "feat/", "bug": "fix/"}
+_HTTP_URL = TypeAdapter(AnyHttpUrl)
 
 
 class WorkItem(Record):
@@ -42,6 +50,7 @@ class WorkItem(Record):
     inputs: dict[str, bool] = Field(default_factory=dict)
     source: Source = "manual"
     source_key: str | None = None
+    source_url: str | None = None
     created_by: str
     created_at: datetime = Field(default_factory=utcnow)
     updated_at: datetime = Field(default_factory=utcnow)
@@ -57,6 +66,16 @@ class WorkItem(Record):
     @classmethod
     def _known_inputs(cls, value: dict[str, bool]) -> dict[str, bool]:
         return {k: v for k, v in value.items() if k in INPUTS}
+
+    @field_validator("source_url")
+    @classmethod
+    def _valid_source_url(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        try:
+            return str(_HTTP_URL.validate_python(value))
+        except ValidationError as exc:
+            raise ValueError("source_url must be an absolute HTTP(S) URL") from exc
 
     @model_validator(mode="before")
     @classmethod

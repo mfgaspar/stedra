@@ -301,6 +301,35 @@ def backlog(repo: str, provider: str, server: S, p: P) -> dict[str, Any]:
     return _backlog_data(found.name, provider, server)
 
 
+@router.get("/repos/{repo}/backlog/imported")
+def imported_backlog_keys(repo: str, provider: str, server: S, p: P) -> list[str]:
+    """Return imported source keys recorded for this repo and backlog provider."""
+    found = registry.get_repo(server.db, repo)
+    require(server.db, p, Action.WORK, found)
+    imported: set[str] = set()
+    before: str | None = None
+    page_size = 500
+    while True:
+        entries = audit.query(
+            server.db,
+            repo_ids={found.id},
+            action="work_item_import",
+            limit=page_size,
+            before=before,
+        )
+        for entry in entries:
+            detail = entry.detail
+            if detail.get("provider") != provider:
+                continue
+            source_keys = detail.get("source_keys")
+            if isinstance(source_keys, list):
+                imported.update(key for key in source_keys if isinstance(key, str))
+        if len(entries) < page_size:
+            break
+        before = entries[-1].id
+    return sorted(imported)
+
+
 @router.post(
     "/repos/{repo}/work-items/import",
     status_code=201,

@@ -36,7 +36,17 @@ _BACKLOGS: dict[str, list[dict[str, str]]] = {
             "Export orders to CSV",
             "feature",
             "auto",
-            "Add an export button to the orders page that downloads the filtered list as CSV.",
+            """On the Orders page, let a signed-in user download every order matching the current
+search and status filters as a UTF-8 CSV. Include matching orders across every page, not only
+the page currently visible. Include order ID, customer name, status, created date, currency,
+subtotal, tax, and total. Escape commas, quotes, and line breaks using CSV rules. If no orders
+match, download a header-only CSV. Only include orders the signed-in user can access, and keep
+the visible list and filters unchanged.
+
+Acceptance criteria:
+- Current search and status filters determine the exported rows; pagination does not limit them.
+- The CSV contains all listed fields and correctly escapes special characters.
+- No matching orders still downloads a header-only CSV.""",
         ),
         _item(
             "ENG-103",

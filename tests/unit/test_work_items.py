@@ -174,6 +174,19 @@ def test_create_assigns_cb_ids(env: Env) -> None:
     assert service.view(env.db, env.home, second)["label"] == "fix/"
 
 
+def test_source_url_round_trips_and_legacy_items_default_to_none(env: Env) -> None:
+    imported = _item(
+        env,
+        source="jira",
+        source_key="ENG-1",
+        source_url="https://jira.example.test/browse/ENG-1",
+    )
+    legacy = _item(env, source="jira", source_key="ENG-2")
+
+    assert _fresh(env, imported).source_url == "https://jira.example.test/browse/ENG-1"
+    assert _fresh(env, legacy).source_url is None
+
+
 def test_create_rejects_blank_spec(env: Env) -> None:
     with pytest.raises(ValueError, match="spec"):
         _item(env, spec="   ")

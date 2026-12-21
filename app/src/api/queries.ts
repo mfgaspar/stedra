@@ -140,6 +140,8 @@ export const qk = {
   itemFile: (s: string, repo: string, key: string, path: string) =>
     ['srv', s, 'repo', repo, 'item', key, 'files', path] as const,
   backlog: (s: string, repo: string, provider: BacklogProvider) => ['srv', s, 'repo', repo, 'backlog', provider] as const,
+  importedBacklog: (s: string, repo: string, provider: BacklogProvider) =>
+    ['srv', s, 'repo', repo, 'backlog', 'imported', provider] as const,
   backlogProviders: (s: string, repo: string) => ['srv', s, 'repo', repo, 'backlog', 'providers'] as const,
   workflows: (s: string, repo: string) => ['srv', s, 'repo', repo, 'workflows'] as const,
   workflow: (s: string, repo: string, id: string) => ['srv', s, 'repo', repo, 'workflows', id] as const,
@@ -462,7 +464,7 @@ export function useImportWorkItems(repo: string, { silent = false }: { silent?: 
   return useApiMutation((api, body: ImportBody) => api.post<WorkItem[]>(`${repoPath(repo)}/work-items/import`, body), {
     errorTitle: "Couldn't import",
     silent,
-    invalidate: (s) => itemKeys(s, repo),
+    invalidate: (s, body) => [...itemKeys(s, repo), qk.importedBacklog(s, repo, body.provider)],
   })
 }
 
@@ -473,7 +475,7 @@ export function useReviewImportItem(repo: string) {
     {
       errorTitle: "Couldn't review imported issue",
       silent: true,
-      invalidate: (s) => itemKeys(s, repo),
+      invalidate: (s, body) => [...itemKeys(s, repo), qk.importedBacklog(s, repo, body.provider)],
     },
   )
 }
@@ -483,6 +485,13 @@ export const useBacklog = (repo: string | undefined, provider: BacklogProvider) 
     query: { provider },
     enabled: !!repo && !!provider,
   })
+
+export const useImportedBacklogKeys = (repo: string | undefined, provider: BacklogProvider) =>
+  useApiQuery<string[]>(
+    (s) => qk.importedBacklog(s, repo ?? '', provider),
+    `${repoPath(repo ?? '')}/backlog/imported`,
+    { query: { provider }, enabled: !!repo && !!provider },
+  )
 
 export const useBacklogProviders = (repo: string | undefined) =>
   useApiQuery<BacklogProviderInfo[]>(
