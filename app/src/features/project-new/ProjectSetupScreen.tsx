@@ -14,7 +14,15 @@ import {
   useWorkflow,
   useWorkflows,
 } from '@/api/queries'
-import type { BacklogProvider, Engine, RepoSettings, RepoSettingsBody, WorkflowStepDef, WorkflowSummary } from '@/api/types'
+import type {
+  BacklogProvider,
+  Engine,
+  ImportItemSettings,
+  RepoSettings,
+  RepoSettingsBody,
+  WorkflowStepDef,
+  WorkflowSummary,
+} from '@/api/types'
 import { cn } from '@/lib/cn'
 import { projectPath } from '@/shell/format'
 import { Page } from '@/shell/Page'
@@ -43,6 +51,8 @@ import {
   toast,
 } from '@/ui'
 import { NOT_CONNECTED, noBacklog } from '@/features/work-item-new/meta'
+import { BacklogItemSettings } from '@/features/work-item-new/BacklogItemSettings'
+import { DEFAULT_WORKFLOW, WorkflowField } from '@/features/settings/WorkflowField'
 import { StepTransition, WizardOnMobile, WizardSteps } from './WizardSteps'
 
 export const PROVIDERS: { id: BacklogProvider; name: string; blurb: string }[] = [
@@ -64,12 +74,16 @@ export function ProjectSetupScreen() {
 
 interface SettingsDraft {
   default_engine: Engine
+  feature_workflow: string
+  bug_workflow: string
   test_command: string
   allowed_tools: string
 }
 
 const toDraft = (s: RepoSettings): SettingsDraft => ({
   default_engine: s.default_engine,
+  feature_workflow: s.feature_workflow ?? DEFAULT_WORKFLOW.feature,
+  bug_workflow: s.bug_workflow ?? DEFAULT_WORKFLOW.bug,
   test_command: s.test_command ?? '',
   allowed_tools: s.allowed_tools,
 })
@@ -79,6 +93,16 @@ function changes(saved: RepoSettings | undefined, draft: SettingsDraft | null): 
   if (!saved || !draft) return {}
   const body: RepoSettingsBody = {}
   if (draft.default_engine !== saved.default_engine) body.default_engine = draft.default_engine
+  const hasWorkflowDefaults = saved.feature_workflow !== undefined
+  if (
+    hasWorkflowDefaults &&
+    draft.feature_workflow !== (saved.feature_workflow ?? DEFAULT_WORKFLOW.feature)
+  ) {
+    body.feature_workflow = draft.feature_workflow
+  }
+  if (hasWorkflowDefaults && draft.bug_workflow !== (saved.bug_workflow ?? DEFAULT_WORKFLOW.bug)) {
+    body.bug_workflow = draft.bug_workflow
+  }
   const test = draft.test_command.trim() || null
   if (test !== (saved.test_command ?? null)) body.test_command = test
   const tools = draft.allowed_tools
@@ -105,19 +129,28 @@ function ProjectSetup() {
   /** Unchecked keys per provider: everything is checked by default. */
   const [excluded, setExcluded] = useState<Record<string, Set<string>>>({})
   const settings = useRepoSettings(repo)
+  const workflows = useWorkflows(repo)
   const [draft, setDraft] = useState<SettingsDraft | null>(null)
+  const [itemSettings, setItemSettings] = useState<Record<string, ImportItemSettings>>({})
   const put = usePutRepoSettings(repo)
   const importItems = useImportWorkItems(repo)
 
   const current = draft ?? (settings.data ? toDraft(settings.data) : null)
   const diff = changes(settings.data, current)
   const dirty = Object.keys(diff).length > 0
+  const hasWorkflowDefaults = settings.data?.feature_workflow !== undefined
   const settingsAccess = can('repo_settings', repo)
   const work = can('work', repo)
 
   const items = backlog.data?.items ?? []
   const off = excluded[provider] ?? new Set<string>()
-  const selected = items.filter((i) => !off.has(i.source_key)).map((i) => i.source_key)
+  const selectedItems = items.filter((i) => !off.has(i.source_key))
+  const selected = selectedItems.map((i) => i.source_key)
+  const selectedItemSettings: Record<string, ImportItemSettings> = {}
+  for (const item of selectedItems) {
+    const settings = itemSettings[JSON.stringify([provider, item.source_key])]
+    if (settings && Object.keys(settings).length) selectedItemSettings[item.source_key] = settings
+  }
   const providerOptions =
     providers.data ??
     PROVIDERS.map((p) => ({ id: p.id, name: p.name, kind: 'provider' as const, sample: false }))
@@ -145,7 +178,12 @@ function ProjectSetup() {
       if (dirty && settingsAccess.allowed) await saveSettings()
       let imported = 0
       if (selected.length) {
-        const created = await importItems.mutateAsync({ provider, source_keys: selected, start_mode: 'manual' })
+        const created = await importItems.mutateAsync({
+          provider,
+          source_keys: selected,
+          start_mode: 'manual',
+          ...(Object.keys(selectedItemSettings).length ? { item_settings: selectedItemSettings } : {}),
+        })
         imported = created.length
       }
       toast({
@@ -279,7 +317,7 @@ function ProjectSetup() {
                         <Th>Source Key</Th>
                         <Th>Translated Factory Task</Th>
                         <Th>Type</Th>
-                        <Th>Assigned Workflow</Th>
+                        <Th>Workflow &amp; coding agent</Th>
                       </tr>
                     </THead>
                     <TBody>
@@ -297,7 +335,27 @@ function ProjectSetup() {
                           <Td>
                             <Badge variant={i.type === 'bug' ? 'critical' : 'info'}>{i.type === 'bug' ? 'Bug' : 'Feature'}</Badge>
                           </Td>
-                          <Td className="font-mono text-xs">{i.workflow}</Td>
+                          <Td onClick={(event) => event.stopPropagation()}>
+                            <BacklogItemSettings
+                              item={i}
+                              settings={itemSettings[JSON.stringify([provider, i.source_key])]}
+                              defaults={{
+                                workflow:
+                                  i.type === 'bug'
+                                    ? current?.bug_workflow ?? DEFAULT_WORKFLOW.bug
+                                    : current?.feature_workflow ?? DEFAULT_WORKFLOW.feature,
+                                engine: current?.default_engine ?? 'auto',
+                              }}
+                              workflows={workflows.data}
+                              disabled={!current || settings.isError || settings.isPending}
+                              onChange={(next) =>
+                                setItemSettings((current) => ({
+                                  ...current,
+                                  [JSON.stringify([provider, i.source_key])]: next,
+                                }))
+                              }
+                            />
+                          </Td>
                         </Tr>
                       ))}
                     </TBody>
@@ -313,7 +371,11 @@ function ProjectSetup() {
               </h2>
               <Pipelines repo={repo} />
               <Panel title="Project settings" bodyClassName="flex flex-col gap-4">
-                {!current ? (
+                {settings.isError ? (
+                  <p role="alert" className="font-mono text-sm text-critical-ink">
+                    Project defaults unavailable: {errorMessage(settings.error)}
+                  </p>
+                ) : !current ? (
                   <Skeleton className="h-40" />
                 ) : (
                   <>
@@ -333,6 +395,28 @@ function ProjectSetup() {
                         </SelectContent>
                       </Select>
                     </Field>
+                      {hasWorkflowDefaults && (
+                        <>
+                          <WorkflowField
+                            label="Feature workflow"
+                            hint="Default workflow for imported and new features."
+                            type="feature"
+                            value={current.feature_workflow}
+                            workflows={workflows.data}
+                            disabled={!settingsAccess.allowed || workflows.isPending || workflows.isError}
+                            onChange={(feature_workflow) => setDraft({ ...current, feature_workflow })}
+                          />
+                          <WorkflowField
+                            label="Bug workflow"
+                            hint="Default workflow for imported and new bugs."
+                            type="bug"
+                            value={current.bug_workflow}
+                            workflows={workflows.data}
+                            disabled={!settingsAccess.allowed || workflows.isPending || workflows.isError}
+                            onChange={(bug_workflow) => setDraft({ ...current, bug_workflow })}
+                          />
+                        </>
+                      )}
                     <Field label="Test command" hint="Required for bugs: the bugfix pipeline runs it until the tests pass.">
                       <Input
                         value={current.test_command}

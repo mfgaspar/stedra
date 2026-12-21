@@ -11,6 +11,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, model_validator
 
 from compose.access import audit
+from compose.access import settings as access_settings
 from compose.access.principal import Action, Principal, require
 from compose.api.deps import P, S
 from compose.core.config import BacklogHook
@@ -46,13 +47,19 @@ class ImportOverride(BaseModel):
         return self
 
 
+class ImportItemSettings(BaseModel):
+    workflow: str | None = None
+    engine: EngineName | None = None
+
+
 class Import(BaseModel):
     provider: str = Field(min_length=1)
     source_keys: list[str] = Field(description="Keys from `GET /repos/{repo}/backlog`.")
     start_mode: StartMode = Field("manual", description="`auto` lets the scheduler start them.")
     engine: EngineName | None = Field(
-        None, description="Override the source engine for every imported item."
+        None, description="Legacy override for every imported item; project default when omitted."
     )
+    item_settings: dict[str, ImportItemSettings] | None = None
     overrides: dict[str, ImportOverride] | None = None
     request_id: UUID | None = None
 
@@ -61,8 +68,11 @@ class ImportReview(BaseModel):
     provider: str = Field(min_length=1)
     item: BacklogReviewItem
     start_mode: StartMode = "manual"
+    workflow: str | None = Field(
+        None, description="Override the project's workflow default for this imported item."
+    )
     engine: EngineName | None = Field(
-        None, description="Override the source engine for this imported item."
+        None, description="Override the project's engine default for this imported item."
     )
     request_id: UUID | None = None
 
@@ -74,7 +84,10 @@ def _import_payload_hash(
     override: dict[str, ImportOverride] | None,
     start_mode: str,
     engine: EngineName | None,
-    source_item: dict[str, str] | None = None,
+    source_item: dict[str, str | None] | None = None,
+    item_settings: dict[str, ImportItemSettings] | None = None,
+    project_defaults: dict[str, str] | None = None,
+    effective_settings: dict[str, str] | None = None,
 ) -> str:
     payload = {
         "repo_id": repo_id,
@@ -88,6 +101,16 @@ def _import_payload_hash(
         "start_mode": start_mode,
         "engine": engine,
         "source_item": source_item,
+        "project_defaults": project_defaults,
+        "effective_settings": effective_settings,
+        "item_settings": (
+            {
+                key: value.model_dump(mode="json", exclude_none=True)
+                for key, value in item_settings.items()
+            }
+            if item_settings is not None
+            else None
+        ),
     }
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
@@ -123,6 +146,8 @@ def _create_imported_item(
     title: str,
     spec: str,
     engine: EngineName,
+    workflow: str | None,
+    source_url: str | None,
     start_mode: StartMode,
     request_id: UUID | None,
     payload_hash: str | None,
@@ -143,10 +168,12 @@ def _create_imported_item(
             title=title,
             spec=spec,
             engine=engine,
+            workflow=workflow,
             start_mode=start_mode,
             queued=True,
             source=provider if sample_provider is not None else "rest",
             source_key=source_key,
+            source_url=source_url,
         )
         if create_event:
             audit.record(
@@ -339,8 +366,10 @@ def import_items(repo: str, body: Import, server: S, p: P) -> list[dict[str, Any
     """Create work items from a selected built-in or REST web hook backlog."""
     found = registry.get_repo(server.db, repo)
     require(server.db, p, Action.WORK, found)
+    repo_defaults = access_settings.repo_settings(server.db, found.id)
 
     keys = list(dict.fromkeys(body.source_keys))
+    item_settings = body.item_settings or {}
     overrides = body.overrides or {}
     if body.request_id is not None:
         keys = list(dict.fromkeys(key.strip() for key in keys))
@@ -350,6 +379,26 @@ def import_items(repo: str, body: Import, server: S, p: P) -> list[dict[str, Any
         if len(normalized_overrides) != len(overrides):
             raise HTTPException(422, "Import overrides must use unique source keys")
         overrides = normalized_overrides
+        normalized_settings = {
+            key.strip(): value for key, value in item_settings.items()
+        }
+        if len(normalized_settings) != len(item_settings):
+            raise HTTPException(422, "Item settings must use unique source keys")
+        item_settings = normalized_settings
+        uses_project_workflow = any(
+            item_settings.get(key) is None or item_settings[key].workflow is None for key in keys
+        )
+        uses_project_engine = body.engine is None and any(
+            item_settings.get(key) is None or item_settings[key].engine is None for key in keys
+        )
+        project_defaults: dict[str, str] = {}
+        if uses_project_engine:
+            project_defaults["default_engine"] = repo_defaults.default_engine
+        if uses_project_workflow:
+            project_defaults["feature_workflow"] = service.default_workflow(
+                server.db, found.id, "feature"
+            )
+            project_defaults["bug_workflow"] = service.default_workflow(server.db, found.id, "bug")
         payload_hash = _import_payload_hash(
             found.id,
             body.provider,
@@ -357,6 +406,8 @@ def import_items(repo: str, body: Import, server: S, p: P) -> list[dict[str, Any
             overrides,
             body.start_mode,
             body.engine,
+            item_settings=item_settings,
+            project_defaults=project_defaults or None,
         )
         existing = _existing_import(server, found.id, body.request_id, payload_hash)
         if existing is not None:
@@ -384,11 +435,31 @@ def import_items(repo: str, body: Import, server: S, p: P) -> list[dict[str, Any
             "Overrides must match a selected source key: "
             f"{', '.join(sorted(unused_overrides))}",
         )
+    unused_settings = set(item_settings) - set(keys)
+    if unused_settings:
+        raise HTTPException(
+            422,
+            "Item settings must match a selected source key: "
+            f"{', '.join(sorted(unused_settings))}",
+        )
+    for key in keys:
+        source_item = available[key]
+        selected = item_settings.get(key)
+        workflow = (
+            selected.workflow
+            if selected is not None and selected.workflow is not None
+            else service.default_workflow(server.db, found.id, source_item["type"])
+        )
+        try:
+            service.check_workflow(found, workflow)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
     created: list[WorkItem] = []
     did_create: list[bool] = []
     for key in keys:
         source_item = available[key]
         override = overrides.get(key)
+        selected = item_settings.get(key)
         item, was_created = _create_imported_item(
             server,
             found,
@@ -398,7 +469,17 @@ def import_items(repo: str, body: Import, server: S, p: P) -> list[dict[str, Any
             type=source_item["type"],
             title=override.title if override is not None else source_item["title"],
             spec=override.spec if override is not None else source_item["spec"],
-            engine=body.engine if body.engine is not None else source_item["engine"],
+            engine=(
+                selected.engine
+                if selected is not None and selected.engine is not None
+                else body.engine if body.engine is not None else repo_defaults.default_engine
+            ),
+            workflow=(
+                selected.workflow
+                if selected is not None and selected.workflow is not None
+                else service.default_workflow(server.db, found.id, source_item["type"])
+            ),
+            source_url=source_item.get("source_url"),
             start_mode=body.start_mode,
             request_id=body.request_id,
             payload_hash=payload_hash,
@@ -445,12 +526,20 @@ async def review_import_item(repo: str, body: ImportReview, server: S, p: P) -> 
     """Assess one complete upstream item and create it immediately if it is ready."""
     found = registry.get_repo(server.db, repo)
     require(server.db, p, Action.WORK, found)
+    repo_defaults = access_settings.repo_settings(server.db, found.id)
+    workflow = (
+        body.workflow
+        if body.workflow is not None
+        else service.default_workflow(server.db, found.id, body.item.type)
+    )
+    engine = body.engine if body.engine is not None else repo_defaults.default_engine
     source_item = {
         "type": body.item.type,
         "title": body.item.title,
         "spec": body.item.spec,
         "workflow": body.item.workflow,
         "engine": body.item.engine,
+        "source_url": body.item.source_url,
     }
     payload_hash = _import_payload_hash(
         found.id,
@@ -460,6 +549,7 @@ async def review_import_item(repo: str, body: ImportReview, server: S, p: P) -> 
         body.start_mode,
         body.engine,
         source_item=source_item,
+        effective_settings={"workflow": workflow, "engine": engine},
     )
     existing = _existing_import(server, found.id, body.request_id, payload_hash)
     if existing is not None:
@@ -473,6 +563,11 @@ async def review_import_item(repo: str, body: ImportReview, server: S, p: P) -> 
                 sample_data=server.config.server.sample_data and sample_provider is not None,
             ),
         }
+
+    try:
+        service.check_workflow(found, workflow)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
 
     sample_provider = _sample_provider(body.provider)
     if sample_provider is None and _configured_hook(server, body.provider) is None:
@@ -497,7 +592,9 @@ async def review_import_item(repo: str, body: ImportReview, server: S, p: P) -> 
         title=body.item.title,
         spec=body.item.spec,
         start_mode=body.start_mode,
-        engine=body.engine if body.engine is not None else body.item.engine,
+        engine=engine,
+        workflow=workflow or None,
+        source_url=body.item.source_url,
         request_id=body.request_id,
         payload_hash=payload_hash,
         create_event=True,

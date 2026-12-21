@@ -9,6 +9,7 @@ from compose.core.models import RunStatus
 from compose.engines.fake import Script
 from compose.repos import git, pull_requests
 from compose.runner.steps import pull_request
+from compose.workitems import service
 from tests.unit.runner_helpers import Env
 
 WORKFLOW = """
@@ -74,6 +75,102 @@ async def test_pull_request_commits_before_publishing_and_skips_local_merge(
         "state": "opened",
         "url": "https://github.com/example/project/pull/42",
     }
+
+
+async def test_imported_pull_request_includes_source_key_and_url(
+    env: Env, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    item = service.create(
+        env.db,
+        env.repo,
+        by="Ana",
+        type="feature",
+        title="Imported feature",
+        spec="Implement it",
+        source="jira",
+        source_key="ENG-142",
+        source_url="https://jira.example.test/browse/ENG-142",
+    )
+    monkeypatch.setattr(pull_request, "_work_item_for_run", lambda _: item)
+    observed: dict[str, str] = {}
+
+    def publish(
+        worktree: Path, branch: str, base: str, title: str, body: str
+    ) -> pull_requests.PullRequestResult:
+        observed["body"] = body
+        return pull_requests.PullRequestResult("opened", url="https://github.com/example/project/pull/42")
+
+    monkeypatch.setattr(pull_request.pull_requests, "publish_github_pull_request", publish)
+    env.fake.default = Script(final_text="## Changes\nImplemented.")
+
+    run = await env.runner().start(env.repo, env.workflow(WORKFLOW), {"spec": "Feature"})
+
+    assert run.status is RunStatus.COMPLETED, run.error
+    assert observed["body"] == (
+        "## Changes\nImplemented.\n\n"
+        "Source issue: [ENG-142](https://jira.example.test/browse/ENG-142)"
+    )
+
+
+async def test_imported_pull_request_without_url_uses_escaped_key_only(
+    env: Env, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    item = service.create(
+        env.db,
+        env.repo,
+        by="Ana",
+        type="feature",
+        title="Imported feature",
+        spec="Implement it",
+        source="rest",
+        source_key="ENG-143\n# Injected",
+    )
+    monkeypatch.setattr(pull_request, "_work_item_for_run", lambda _: item)
+    observed: dict[str, str] = {}
+
+    def publish(
+        worktree: Path, branch: str, base: str, title: str, body: str
+    ) -> pull_requests.PullRequestResult:
+        observed["body"] = body
+        return pull_requests.PullRequestResult("opened", url="https://github.com/example/project/pull/42")
+
+    monkeypatch.setattr(pull_request.pull_requests, "publish_github_pull_request", publish)
+    env.fake.default = Script(final_text="## Changes\nImplemented.")
+
+    run = await env.runner().start(env.repo, env.workflow(WORKFLOW), {"spec": "Feature"})
+
+    assert run.status is RunStatus.COMPLETED, run.error
+    assert observed["body"] == "## Changes\nImplemented.\n\nSource issue: ENG-143 \\# Injected"
+
+
+async def test_manual_pull_request_does_not_get_a_source_reference(
+    env: Env, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    item = service.create(
+        env.db,
+        env.repo,
+        by="Ana",
+        type="feature",
+        title="Manual feature",
+        spec="Implement it",
+        source_key="MAN-1",
+    )
+    monkeypatch.setattr(pull_request, "_work_item_for_run", lambda _: item)
+    observed: dict[str, str] = {}
+
+    def publish(
+        worktree: Path, branch: str, base: str, title: str, body: str
+    ) -> pull_requests.PullRequestResult:
+        observed["body"] = body
+        return pull_requests.PullRequestResult("opened", url="https://github.com/example/project/pull/42")
+
+    monkeypatch.setattr(pull_request.pull_requests, "publish_github_pull_request", publish)
+    env.fake.default = Script(final_text="## Changes\nImplemented.")
+
+    run = await env.runner().start(env.repo, env.workflow(WORKFLOW), {"spec": "Feature"})
+
+    assert run.status is RunStatus.COMPLETED, run.error
+    assert observed["body"] == "## Changes\nImplemented."
 
 
 @pytest.mark.parametrize("state", ["opened", "existing"])

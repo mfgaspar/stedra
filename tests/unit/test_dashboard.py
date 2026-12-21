@@ -13,6 +13,8 @@ from pydantic import ValidationError
 
 from app.dev.demo.webhook_fixture import create_fixture_server
 from compose.access import audit
+from compose.access import settings as access_settings
+from compose.access.models import RepoSettings
 from compose.core import store
 from compose.core.config import SAMPLE_DATA_ENV, BacklogHook
 from compose.core.db import utcnow
@@ -49,6 +51,27 @@ STATUS_NAMES = {
     "buggy",
     "archived",
 }
+
+
+def set_import_defaults(
+    client: TestClient,
+    repo: str,
+    *,
+    engine: str = "auto",
+    feature_workflow: str = "automated",
+    bug_workflow: str = "bugfix",
+) -> None:
+    db = db_of(client)
+    project_id = registry.get_repo(db, repo).id
+    access_settings.save_repo_settings(
+        db,
+        RepoSettings(
+            repo_id=project_id,
+            default_engine=engine,
+            feature_workflow=feature_workflow,
+            bug_workflow=bug_workflow,
+        ),
+    )
 
 
 def test_backlog_web_hook_allows_http_only_for_loopback() -> None:
@@ -449,14 +472,19 @@ def test_imported_backlog_requires_work_access(
     assert response.status_code == 403
 
 
-def test_import_preserves_source_engines_or_applies_batch_override(
+def test_import_uses_project_defaults_when_item_settings_are_absent(
     client: TestClient, repo: str, admin: dict[str, str]
 ) -> None:
-    backlog = ok(client.get("/repos/app/backlog", params={"provider": "jira"}, headers=admin))
-    sources = {item["source_key"]: item for item in backlog["items"]}
+    set_import_defaults(
+        client,
+        repo,
+        engine="copilot",
+        feature_workflow="quick",
+        bug_workflow="bugfix",
+    )
     keys = ["ENG-101", "ENG-103"]
 
-    preserved = ok(
+    imported = ok(
         client.post(
             f"{BASE}/import",
             json={"provider": "jira", "source_keys": keys},
@@ -464,17 +492,69 @@ def test_import_preserves_source_engines_or_applies_batch_override(
         ),
         201,
     )
-    assert [item["engine"] for item in preserved] == [sources[key]["engine"] for key in keys]
+    assert [(item["workflow"], item["engine"]) for item in imported] == [
+        ("quick", "copilot"),
+        ("bugfix", "copilot"),
+    ]
 
-    overridden = ok(
+
+def test_import_applies_per_item_workflow_and_engine_precedence(
+    client: TestClient, repo: str, admin: dict[str, str]
+) -> None:
+    set_import_defaults(
+        client,
+        repo,
+        engine="codex",
+        feature_workflow="quick",
+        bug_workflow="bugfix",
+    )
+    imported = ok(
         client.post(
             f"{BASE}/import",
-            json={"provider": "jira", "source_keys": keys, "engine": "copilot"},
+            json={
+                "provider": "jira",
+                "source_keys": ["ENG-101", "ENG-103"],
+                "engine": "copilot",
+                "item_settings": {
+                    "ENG-101": {"workflow": "automated", "engine": "cursor"},
+                },
+            },
             headers=admin,
         ),
         201,
     )
-    assert [item["engine"] for item in overridden] == ["copilot", "copilot"]
+
+    assert [(item["workflow"], item["engine"]) for item in imported] == [
+        ("automated", "cursor"),
+        ("bugfix", "copilot"),
+    ]
+
+
+def test_import_rejects_invalid_per_item_workflow_and_unselected_settings(
+    client: TestClient, repo: str, admin: dict[str, str]
+) -> None:
+    invalid_workflow = client.post(
+        f"{BASE}/import",
+        json={
+            "provider": "jira",
+            "source_keys": ["ENG-101"],
+            "item_settings": {"ENG-101": {"workflow": "does-not-exist"}},
+        },
+        headers=admin,
+    )
+    unselected_key = client.post(
+        f"{BASE}/import",
+        json={
+            "provider": "jira",
+            "source_keys": ["ENG-101"],
+            "item_settings": {"ENG-103": {"engine": "copilot"}},
+        },
+        headers=admin,
+    )
+
+    assert invalid_workflow.status_code == 422
+    assert unselected_key.status_code == 422
+    assert ok(client.get(BASE, headers=admin)) == []
 
 
 def test_import_override_applies_confirmed_title_and_spec_and_keeps_provenance(
@@ -514,6 +594,7 @@ def test_import_request_id_is_idempotent_and_rejects_mismatched_payload(
         "overrides": {
             "ENG-101": {"title": "Confirmed title", "spec": "Confirmed specification."}
         },
+        "item_settings": {"ENG-101": {"workflow": "automated", "engine": "cursor"}},
         "request_id": "46f65d3b-2972-45d7-b5ec-8d901ce0f12b",
     }
 
@@ -525,9 +606,7 @@ def test_import_request_id_is_idempotent_and_rejects_mismatched_payload(
 
     changed = {
         **body,
-        "overrides": {
-            "ENG-101": {"title": "Confirmed title", "spec": "Different specification."}
-        },
+        "item_settings": {"ENG-101": {"workflow": "automated", "engine": "codex"}},
     }
     mismatch = client.post(f"{BASE}/import", json=changed, headers=admin)
     assert mismatch.status_code == 409
@@ -539,6 +618,25 @@ def test_import_request_id_is_idempotent_and_rejects_mismatched_payload(
     )
     assert multi_key.status_code == 422
     assert len(ok(client.get(BASE, headers=admin))) == 1
+
+
+def test_import_idempotency_includes_project_defaults(
+    client: TestClient, repo: str, admin: dict[str, str]
+) -> None:
+    set_import_defaults(client, repo, engine="auto", feature_workflow="quick")
+    body = {
+        "provider": "jira",
+        "source_keys": ["ENG-101"],
+        "request_id": "57444c67-b3af-49a5-ac45-20e8f17c70a6",
+    }
+
+    first = ok(client.post(f"{BASE}/import", json=body, headers=admin), 201)
+    replay = ok(client.post(f"{BASE}/import", json=body, headers=admin), 201)
+    assert replay == first
+
+    set_import_defaults(client, repo, engine="copilot", feature_workflow="automated")
+    changed_defaults = client.post(f"{BASE}/import", json=body, headers=admin)
+    assert changed_defaults.status_code == 409
 
 
 def test_import_rejects_unknown_engine_without_creating_items(
@@ -564,9 +662,10 @@ def test_import_review_creates_ready_item_immediately(
         "source_key": "ENG-101",
         "title": "Password reset",
         "type": "feature",
-        "workflow": "upstream-choice",
+        "workflow": "automated",
         "engine": "claude",
         "spec": "Users can reset passwords by email. The link expires after one hour.",
+        "source_url": "https://jira.example.test/browse/ENG-101",
     }
 
     response = client.post(
@@ -575,6 +674,7 @@ def test_import_review_creates_ready_item_immediately(
             "provider": "jira",
             "item": item,
             "start_mode": "auto",
+            "workflow": "quick",
             "engine": "copilot",
             "request_id": "aa54d1bf-4f90-4076-a3ed-c829eb19cc22",
         },
@@ -588,7 +688,8 @@ def test_import_review_creates_ready_item_immediately(
     assert body["item"]["source_key"] == "ENG-101"
     assert body["item"]["start_mode"] == "auto"
     assert body["item"]["engine"] == "copilot"
-    assert body["item"]["workflow"] == "automated"
+    assert body["item"]["workflow"] == "quick"
+    assert body["item"]["source_url"] == item["source_url"]
     assert body["item"]["spec"] == item["spec"]
     listed = ok(client.get(BASE, headers=admin))
     assert len(listed) == 1
@@ -602,6 +703,7 @@ def test_import_review_creates_ready_item_immediately(
             "provider": "jira",
             "item": item,
             "start_mode": "auto",
+            "workflow": "quick",
             "engine": "copilot",
             "request_id": "aa54d1bf-4f90-4076-a3ed-c829eb19cc22",
         },
@@ -613,6 +715,63 @@ def test_import_review_creates_ready_item_immediately(
     assert len(engine.calls) == 1
 
 
+def test_import_review_uses_project_defaults_when_choices_are_absent(
+    client: TestClient, repo: str, admin: dict[str, str]
+) -> None:
+    set_import_defaults(client, repo, engine="copilot", feature_workflow="quick")
+    server = client.app.state.server
+    server.engines.get("fake").default = Script(final_text='{"status":"ready"}')
+    source_item = {
+        "source_key": "ENG-101",
+        "title": "Password reset",
+        "type": "feature",
+        "workflow": "automated",
+        "engine": "claude",
+        "spec": "Users can reset passwords by email.",
+    }
+
+    response = client.post(
+        f"/repos/{repo}/work-items/import/review",
+        json={"provider": "jira", "item": source_item},
+        headers=admin,
+    )
+
+    assert response.status_code == 200, response.text
+    imported = response.json()["item"]
+    assert (imported["workflow"], imported["engine"]) == ("quick", "copilot")
+
+
+def test_import_review_idempotency_includes_project_defaults(
+    client: TestClient, repo: str, admin: dict[str, str]
+) -> None:
+    set_import_defaults(client, repo, engine="auto", feature_workflow="quick")
+    server = client.app.state.server
+    server.engines.get("fake").default = Script(final_text='{"status":"ready"}')
+    body = {
+        "provider": "jira",
+        "item": {
+            "source_key": "ENG-101",
+            "title": "Password reset",
+            "type": "feature",
+            "workflow": "automated",
+            "engine": "claude",
+            "spec": "Users can reset passwords by email.",
+        },
+        "request_id": "b7017fe0-1104-4ef3-a858-b5c067ddf0b1",
+    }
+
+    first = client.post(f"/repos/{repo}/work-items/import/review", json=body, headers=admin)
+    replay = client.post(f"/repos/{repo}/work-items/import/review", json=body, headers=admin)
+    assert first.status_code == replay.status_code == 200
+    assert replay.json() == first.json()
+
+    set_import_defaults(client, repo, engine="copilot", feature_workflow="automated")
+    changed_defaults = client.post(
+        f"/repos/{repo}/work-items/import/review", json=body, headers=admin
+    )
+    assert changed_defaults.status_code == 409
+
+
 def test_import_review_request_id_rejects_changed_workflow_metadata(
     client: TestClient, repo: str, admin: dict[str, str]
 ) -> None:
@@ -622,7 +781,7 @@ def test_import_review_request_id_rejects_changed_workflow_metadata(
         "source_key": "ENG-101",
         "title": "Password reset",
         "type": "feature",
-        "workflow": "upstream-choice",
+        "workflow": "automated",
         "engine": "claude",
         "spec": "Users can reset passwords by email.",
     }
@@ -644,6 +803,29 @@ def test_import_review_request_id_rejects_changed_workflow_metadata(
 
     assert replay.status_code == 409
     assert len(ok(client.get(BASE, headers=admin))) == 1
+
+
+def test_import_review_rejects_unknown_selected_workflow(
+    client: TestClient, repo: str, admin: dict[str, str]
+) -> None:
+    response = client.post(
+        f"/repos/{repo}/work-items/import/review",
+        json={
+            "provider": "jira",
+            "workflow": "does-not-exist",
+            "item": {
+                "source_key": "ENG-101",
+                "title": "Password reset",
+                "type": "feature",
+                "workflow": "automated",
+                "engine": "claude",
+                "spec": "Users can reset passwords by email.",
+            },
+        },
+        headers=admin,
+    )
+
+    assert response.status_code == 422
 
 
 def test_import_review_does_not_create_needs_discussion_item(
@@ -724,6 +906,7 @@ def test_rest_import_review_uses_full_mapped_spec(
                     "title": "summary",
                     "type": "kind",
                     "spec": "description",
+                    "source_url": "html_url",
                 },
             )
         ]
@@ -776,6 +959,7 @@ def test_rest_web_hook_lists_fetches_and_imports_features_and_bugs(
                     "title": "summary",
                     "type": "kind",
                     "spec": "description",
+                    "source_url": "html_url",
                 },
             )
         ]
@@ -814,6 +998,7 @@ def test_rest_web_hook_lists_fetches_and_imports_features_and_bugs(
             ("rest", "PLN-1", "feature"),
             ("rest", "PLN-2", "bug"),
         ]
+        assert made[0]["source_url"] == "https://planning.example.test/issues/PLN-1"
     finally:
         fixture.shutdown()
         fixture.server_close()

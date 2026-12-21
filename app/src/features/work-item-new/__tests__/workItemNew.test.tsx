@@ -785,7 +785,11 @@ describe('Import tab', () => {
     renderApp(null, { route: `${NEW}?tab=import` })
 
     await screen.findByTestId('board')
-    const engine = screen.getByRole('combobox', { name: 'Coding agent' })
+    const workflow = await screen.findByRole('combobox', { name: `Workflow for ${items[0].source_key}` })
+    const firstRow = rowForSourceKey(items[0].source_key)
+    await user.click(workflow)
+    await user.click(await screen.findByRole('option', { name: 'Quick spec to code (quick)' }))
+    const engine = firstRow.getByRole('combobox', { name: `Coding agent for ${items[0].source_key}` })
     await user.click(engine)
     await user.click(await screen.findByRole('option', { name: 'copilot (GitHub Copilot)' }))
     const startMode = screen.getByRole('combobox', { name: 'Start mode' })
@@ -806,8 +810,14 @@ describe('Import tab', () => {
     expect(reviews).toHaveLength(2)
     expect(reviews).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ provider: 'jira', item: items[0], start_mode: 'auto', engine: 'copilot' }),
-        expect.objectContaining({ provider: 'jira', item: items[1], start_mode: 'auto', engine: 'copilot' }),
+        expect.objectContaining({
+          provider: 'jira',
+          item: items[0],
+          start_mode: 'auto',
+          workflow: 'quick',
+          engine: 'copilot',
+        }),
+        expect.objectContaining({ provider: 'jira', item: items[1], start_mode: 'auto' }),
       ]),
     )
     reviews.forEach((review) => {
@@ -994,8 +1004,11 @@ describe('Import tab', () => {
     renderApp(null, { route: `${NEW}?tab=import` })
 
     await screen.findByTestId('board')
-    const engine = screen.getByRole('combobox', { name: 'Coding agent' })
-    await user.click(engine)
+    await screen.findByRole('combobox', { name: `Workflow for ${items[0].source_key}` })
+    const firstRow = rowForSourceKey(items[0].source_key)
+    await user.click(firstRow.getByRole('combobox', { name: `Workflow for ${items[0].source_key}` }))
+    await user.click(await screen.findByRole('option', { name: 'Quick spec to code (quick)' }))
+    await user.click(firstRow.getByRole('combobox', { name: `Coding agent for ${items[0].source_key}` }))
     await user.click(await screen.findByRole('option', { name: 'copilot (GitHub Copilot)' }))
     const startMode = screen.getByRole('combobox', { name: 'Start mode' })
     await user.click(startMode)
@@ -1035,7 +1048,7 @@ describe('Import tab', () => {
       provider: 'jira',
       source_keys: [items[0].source_key],
       start_mode: 'auto',
-      engine: 'copilot',
+      item_settings: { [items[0].source_key]: { workflow: 'quick', engine: 'copilot' } },
       overrides: { [items[0].source_key]: { title: 'Clarified 2', spec: 'Confirmed spec 2' } },
       request_id: reviews[0].request_id,
     })
@@ -1055,7 +1068,6 @@ describe('Import tab', () => {
       provider: 'jira',
       source_keys: [items[1].source_key],
       start_mode: 'auto',
-      engine: 'copilot',
       overrides: { [items[1].source_key]: { title: 'Clarified 3', spec: 'Confirmed spec 3' } },
       request_id: reviews[1].request_id,
     })
@@ -1215,7 +1227,7 @@ describe('Import tab', () => {
     )
     renderApp(null, { route: `${NEW}?tab=import` })
     await waitFor(() => expect(screen.getByTestId('board')).toHaveTextContent(`Jira · ${fixtures.backlog.board}`))
-    expect(screen.getByText('Sample data')).toBeInTheDocument()
+    expect(screen.queryByText('Sample data')).not.toBeInTheDocument()
     expect(screen.getByText('Not connected')).toBeInTheDocument()
     const button = screen.getByRole('button', { name: 'Review selected (0)' })
     expect(button).toBeDisabled()
@@ -1233,7 +1245,13 @@ describe('Import tab', () => {
     renderApp(null, { route: `${NEW}?tab=import` })
 
     expect(await screen.findByTestId('board')).toBeInTheDocument()
-    expect(screen.queryByRole('columnheader', { name: 'Coding Agent' })).not.toBeInTheDocument()
+    const workflow = await screen.findByRole('combobox', { name: `Workflow for ${items[0].source_key}` })
+    const engine = screen.getByRole('combobox', { name: `Coding agent for ${items[0].source_key}` })
+    const settingsGrid = workflow.closest('.grid')
+    expect(settingsGrid).toHaveClass('grid-cols-2')
+    expect(settingsGrid).toContainElement(engine)
+    expect(workflow).toHaveClass('[&>span]:truncate')
+    expect(engine).toHaveClass('[&>span]:truncate')
     await user.click(await screen.findByRole('checkbox', { name: `Select ${items[0].source_key}` }))
 
     const first = await screen.findByRole('button', { name: `Show description for ${items[0].source_key}` })
@@ -1256,10 +1274,22 @@ describe('Import tab', () => {
     expect(screen.getByRole('checkbox', { name: `Select ${items[0].source_key}` })).toBeChecked()
   })
 
-  it('applies the selected coding agent to every imported issue', async () => {
+  it('uses project import defaults and applies overrides only to the selected issue', async () => {
     const user = userEvent.setup()
     const bodies: Record<string, unknown>[] = []
+    const [firstFeature, secondFeature] = items.filter((item) => item.type === 'feature')
     server.use(
+      http.get(`${DEMO_URL}/repos/:repo/settings`, () =>
+        HttpResponse.json({
+          ...fixtures.settingsRepo,
+          default_engine: 'copilot',
+          feature_workflow: 'quick',
+          bug_workflow: 'bugfix',
+        }),
+      ),
+      http.get(`${DEMO_URL}/repos/:repo/workflows`, () =>
+        HttpResponse.json(fixtures.workflows.map((workflow) => ({ ...workflow, work_item: true }))),
+      ),
       http.post(`${DEMO_URL}/repos/:repo/work-items/import/review`, async ({ request }) => {
         const body = (await request.json()) as Record<string, unknown>
         bodies.push(body)
@@ -1272,20 +1302,52 @@ describe('Import tab', () => {
     )
     renderApp(null, { route: `${NEW}?tab=import` })
 
-    const engine = await screen.findByRole('combobox', { name: 'Coding agent' })
+    const workflow = await screen.findByRole('combobox', { name: `Workflow for ${firstFeature.source_key}` })
+    const engine = screen.getByRole('combobox', { name: `Coding agent for ${firstFeature.source_key}` })
+    await waitFor(() => {
+      expect(workflow).toHaveTextContent('(quick)')
+      expect(engine).toHaveTextContent('copilot')
+    })
+    const bug = items.find((item) => item.type === 'bug')!
+    expect(screen.getByRole('combobox', { name: `Workflow for ${bug.source_key}` })).toHaveTextContent('(bugfix)')
+
+    await user.click(workflow)
+    await user.click(await screen.findByRole('option', { name: /Automated Flow \(automated\)/ }))
     await user.click(engine)
-    await user.click(await screen.findByRole('option', { name: 'copilot (GitHub Copilot)' }))
-    await user.click(await screen.findByRole('checkbox', { name: `Select ${items[0].source_key}` }))
-    await user.click(screen.getByRole('checkbox', { name: `Select ${items[1].source_key}` }))
+    await user.click(await screen.findByRole('option', { name: /claude/i }))
+    await user.click(await screen.findByRole('checkbox', { name: `Select ${firstFeature.source_key}` }))
+    await user.click(screen.getByRole('checkbox', { name: `Select ${secondFeature.source_key}` }))
     await user.click(screen.getByRole('button', { name: 'Review selected (2)' }))
 
     await waitFor(() => expect(bodies).toHaveLength(2))
     expect(bodies).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ provider: 'jira', item: items[0], start_mode: 'manual', engine: 'copilot' }),
-        expect.objectContaining({ provider: 'jira', item: items[1], start_mode: 'manual', engine: 'copilot' }),
+        expect.objectContaining({
+          provider: 'jira',
+          item: firstFeature,
+          start_mode: 'manual',
+          workflow: 'automated',
+          engine: 'claude',
+        }),
+        expect.objectContaining({ provider: 'jira', item: secondFeature, start_mode: 'manual' }),
       ]),
     )
+  })
+
+  it('shows project-default load errors and disables selectors instead of using source settings', async () => {
+    server.use(
+      http.get(`${DEMO_URL}/repos/:repo/settings`, () =>
+        HttpResponse.json({ detail: 'Settings service unavailable' }, { status: 503 }),
+      ),
+    )
+    renderApp(null, { route: `${NEW}?tab=import` })
+
+    expect(await screen.findByText(/Project defaults unavailable: Settings service unavailable/)).toBeInTheDocument()
+    const workflow = screen.getByRole('combobox', { name: `Workflow for ${items[0].source_key}` })
+    const engine = screen.getByRole('combobox', { name: `Coding agent for ${items[0].source_key}` })
+    expect(workflow).toBeDisabled()
+    expect(engine).toBeDisabled()
+    expect(engine).not.toHaveTextContent('claude')
   })
 
   it('imports from a configured REST Web hook alongside built-in providers', async () => {
@@ -1373,7 +1435,7 @@ describe('Mobile', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
-  it('selects and imports multiple issue cards with one coding agent', async () => {
+  it('selects and imports multiple issue cards with per-issue coding agents', async () => {
     mockViewport(true)
     const user = userEvent.setup()
     const bodies: Record<string, unknown>[] = []
@@ -1392,7 +1454,7 @@ describe('Mobile', () => {
 
     await user.click(await screen.findByRole('checkbox', { name: `Select ${items[0].source_key}` }))
     await user.click(screen.getByRole('checkbox', { name: `Select ${items[1].source_key}` }))
-    const engine = screen.getByRole('combobox', { name: 'Coding agent' })
+    const engine = screen.getByRole('combobox', { name: `Coding agent for ${items[0].source_key}` })
     await user.click(engine)
     await user.click(await screen.findByRole('option', { name: 'copilot (GitHub Copilot)' }))
     await user.click(screen.getByRole('button', { name: 'Review selected (2)' }))
@@ -1401,7 +1463,7 @@ describe('Mobile', () => {
     expect(bodies).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ provider: 'jira', item: items[0], start_mode: 'manual', engine: 'copilot' }),
-        expect.objectContaining({ provider: 'jira', item: items[1], start_mode: 'manual', engine: 'copilot' }),
+        expect.objectContaining({ provider: 'jira', item: items[1], start_mode: 'manual' }),
       ]),
     )
     expect(screen.getAllByText('Imported')).toHaveLength(2)

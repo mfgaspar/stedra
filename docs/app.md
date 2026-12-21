@@ -13,7 +13,7 @@ One React codebase in `app/` builds as a **web app** (static files) and runs ins
 |---|---|---|
 | Connect | `/connect` | the server list: add a server by URL, sign in, pick the active one |
 | Projects | `/` | the server's projects; a full-width overview above the project cards summarizes projects, action needed, running and completed work, and test failures for the selected date range, alongside a horizontal Features/Bugs activity heatmap with bucket counts (daily squares through 14 days, weekly totals through 84 days, then up to 7 longer-range periods; it does not show Git commits); each project card has its own **For you**, expanded by default to compact rows (the item, what to do, how long it has waited, Show me and the action), then how many are not started yet or waiting on others; spend remains on each project card; a **+** button opens that project's New work item screen |
-| New project | `/new-project`, then `/p/:repo/foundation` | register a repo and start Intention & Foundation; continue to backlog sync and repo configuration when ready |
+| New project | `/new-project`, then `/p/:repo/foundation` | register a repo and start Intention & Foundation; continue to backlog sync, project default coding-agent and Feature/Bug workflow settings, and per-item import overrides |
 | Dashboard | `/p/:repo` | Independent status toggles (All selects active statuses; Completed and Archived are off initially), the queue (items that need you first by default; a sortable Priority column and per-status actions (Start, Pause, Review Plan, Answer, Retry, Resume, Relaunch, View), **Mark Completed** in More actions for blocked items (requires a reason and preserves verification evidence), Archive/Unarchive for Pending or Stopped items, and per-row Guide me tours in the row menu where available), an Action needed filter with a count, search, date range and project spend; the spend summary starts collapsed and expands to show Intention & Foundation, work items, and other project activity; each row's Diff sums change activity across the item's runs and steps |
 | Intention & Foundation | `/p/:repo/foundation` | start or continue a shared Grill conversation with the server's coding agent; choose document guidance and Optional/Mandatory question coverage before starting, discuss the project, inspect Workspace documents in the side panel, and review guidance in the sliding sheet |
 | New work item | `/p/:repo/new` | discuss a feature or bug idea in a temporary chat with type-specific opening guidance; the workflow is limited to that type's project default, and switching Feature/Bug confirms only when it would discard chat activity, selected attachments, or a custom workflow choice; attach files or folders for context and review and confirm the proposed work item. Both work-item chats follow new replies when at the latest message and show Jump to latest/New messages feedback when scrolled up; choice questions identify a recommended option when supported by context. Backlog imports assess each selected issue independently, importing Ready issues immediately and offering Needs discussion issues in a sequential temporary clarification queue; mobile can import Ready issues but defers clarification to desktop |
@@ -162,8 +162,9 @@ Confirm the proposed title and specification before importing that issue; skippi
 unimported, and a failed import keeps the proposal available to retry. Mobile shows per-issue
 assessment and import status;
 Needs discussion issues explicitly say **Continue on desktop** and do not expose chat or
-confirmation controls. Each issue keeps its upstream coding agent unless a batch override is
-selected; manual or automatic start mode remains configurable.
+confirmation controls. Workflow and coding agent are configurable per issue and default to the
+project's saved workflow for that work-item type and default coding agent; start mode remains a
+batch choice.
 Use **Add files** or **Add folder** to provide supported documents as additional read-only
 context. Selected files remain available for follow-up turns until removed or you leave the
 page; the server stages them only for the current turn and deletes them afterward. The limits
@@ -298,9 +299,10 @@ role"). If the server still refuses (403), its reason shows in a toast.
 
 ## Sample, placeholder and not built
 
-- **Sample backlog.** The Jira / Azure DevOps / GitHub backlog in the project setup and the
-  import panel is the server's sample data, marked "Not connected" and "Sample data" (the server
-  always says `connected: false`). Nothing reaches those tools. Each imported item's Activity
+- **Sample backlog.** The Jira / Azure DevOps / GitHub backlog in project setup and the import
+  panel is the server's sample data (the server always says `connected: false` and nothing reaches
+  those tools). Project setup discloses this with a "Sample data" badge; the New work item import
+  panel omits that badge. Each imported item's Activity
   starts with "Imported from Jira ENG-102" (its own `work_item_create` audit row).
 - **Change assessment.** For an item with a branch, the current Git commit and default
   branch are checked for fast-forward eligibility; a diverged branch gets a non-mutating

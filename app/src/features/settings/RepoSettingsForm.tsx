@@ -3,9 +3,10 @@ import { useState, type FormEvent } from 'react'
 import { useCan } from '@/api/access'
 import { errorMessage } from '@/api/client'
 import { usePutRepoSettings, useRepoSettings, useWorkflows } from '@/api/queries'
-import type { Engine, RepoSettings, RepoSettingsBody, WorkflowSummary } from '@/api/types'
+import type { Engine, RepoSettings, RepoSettingsBody } from '@/api/types'
 import { Button, Field, Input, Panel, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Skeleton, Tip, toast } from '@/ui'
 import { Notice } from './MembersPanel'
+import { DEFAULT_WORKFLOW, WorkflowField } from './WorkflowField'
 
 const ENGINES = engineChoices('auto (Server default)')
 
@@ -16,10 +17,6 @@ interface Draft {
   feature_workflow: string
   bug_workflow: string
 }
-
-/** Out of the box, and on servers that don't have the setting yet. */
-export const DEFAULT_WORKFLOW = { feature: 'automated', bug: 'bugfix' } as const
-
 const toDraft = (s: RepoSettings): Draft => ({
   test_command: s.test_command ?? '',
   allowed_tools: s.allowed_tools ?? '',
@@ -134,6 +131,7 @@ function Form({ repo, saved }: { repo: string; saved: RepoSettings }) {
               <WorkflowField
                 label="Feature workflow"
                 hint="What a new feature runs. Each work item can still pick another."
+                type="feature"
                 value={draft.feature_workflow}
                 workflows={workflows.data}
                 disabled={disabled || workflows.isPending}
@@ -142,6 +140,7 @@ function Form({ repo, saved }: { repo: string; saved: RepoSettings }) {
               <WorkflowField
                 label="Bug workflow"
                 hint="What a new bug runs. Each work item can still pick another."
+                type="bug"
                 value={draft.bug_workflow}
                 workflows={workflows.data}
                 disabled={disabled || workflows.isPending}
@@ -168,49 +167,5 @@ function Form({ repo, saved }: { repo: string; saved: RepoSettings }) {
         </form>
       </Panel>
     </div>
-  )
-}
-
-/** The workflows a work item can run: the server's and this project's own (`.compose/workflows`). */
-function WorkflowField({
-  label,
-  hint,
-  value,
-  workflows,
-  disabled,
-  onChange,
-}: {
-  label: string
-  hint: string
-  value: string
-  workflows: WorkflowSummary[] | undefined
-  disabled: boolean
-  onChange: (id: string) => void
-}) {
-  const choices = (workflows ?? []).filter((w) => w.work_item !== false && !w.shadowed && !w.error)
-  // Keep the saved one listed even if it no longer loads, so the field shows it.
-  const listed = choices.some((w) => w.id === value) ? choices : [{ id: value, name: value, source: '' } as WorkflowSummary, ...choices]
-  const current = listed.find((w) => w.id === value)
-  return (
-    <Field label={label} hint={current?.description?.trim() || hint}>
-      <Select value={value} onValueChange={onChange} disabled={disabled}>
-        <SelectTrigger className="w-[420px] max-w-full" aria-label={label}>
-          <span className="flex min-w-0 items-center gap-2">
-            <span className="truncate">{current?.name ?? value}</span>
-            <span className="shrink-0 font-mono text-xs text-muted">({value})</span>
-          </span>
-        </SelectTrigger>
-        <SelectContent>
-          {listed.map((w) => (
-            <SelectItem key={w.id} value={w.id}>
-              {w.name ?? w.id}{' '}
-              <span className="font-mono text-xs text-muted">
-                ({w.id}){w.source === 'repo' ? ' · this project' : ''}
-              </span>
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </Field>
   )
 }

@@ -133,8 +133,8 @@ A run that starts returns 202 with the run brief plus `run_id` and any applicabl
 | `GET /repos/{repo}/spend?since=&until=&all_time=` | project spend by activity |
 | `GET /repos/{repo}/backlog/providers` | built-in provider options and configured REST web hooks |
 | `GET /repos/{repo}/backlog?provider=` | live REST web hook backlog, or a **sample** backlog when sample data is on |
-| `POST /repos/{repo}/work-items/import` | `{provider, source_keys, start_mode?, engine?, overrides?, request_id?}`: create work items from the selected backlog (201); each `overrides` entry maps a selected source key to a confirmed `{title, spec}`; `request_id` (UUID) makes a one-item request idempotent and conflicting reuse returns 409 |
-| `POST /repos/{repo}/work-items/import/review` | `{provider, item, start_mode?, engine?, request_id?}`: assess one complete upstream item; create it if ready, otherwise return the discussion reason |
+| `POST /repos/{repo}/work-items/import` | `{provider, source_keys, start_mode?, engine?, item_settings?, overrides?, request_id?}`: create work items from the selected backlog (201); `item_settings` maps each selected source key to its optional `workflow` and `engine`; per-item values override project defaults, and an explicit legacy batch `engine` takes precedence over the project engine when no item engine is set; each `overrides` entry maps a key to confirmed `{title, spec}`; `request_id` (UUID) makes a one-item request idempotent and conflicting reuse returns 409 |
+| `POST /repos/{repo}/work-items/import/review` | `{provider, item, start_mode?, workflow?, engine?, request_id?}`: assess one complete upstream item (including optional `source_url`); per-item workflow and engine override the project's type-specific workflow and coding-agent defaults; create it if ready, otherwise return the discussion reason |
 | `GET /audit?repo=&user=&action=&work_item=&since=&until=&limit=&before=&format=` | the audit trail, see [Audit](#audit) |
 | `GET /costs?repo=&feature=&run=&group_by=&from=&to=` | totals grouped by `step`, `run`, `feature`, `repo` or `day` |
 
@@ -311,22 +311,38 @@ server:
         title: summary
         type: kind
         spec: description
+        source_url: html_url
 ```
 
 Each hook makes a server-side HTTPS GET, optionally with a bearer token from the named
 environment variable. The endpoint must return a JSON array at `items_path`. Dot-separated
 `fields` map each issue's source key, title, type (`feature` or `bug`), and spec; `engine` may
-also be mapped and otherwise defaults to `auto`. URLs cannot contain credentials, redirects are
-not followed, request timeouts are 10 seconds, and responses are limited to 5 MiB and 500 issues.
+also be mapped and otherwise defaults to `auto`. `source_url` is optional: map it when the
+upstream returns an absolute HTTP(S) issue URL; a missing URL is allowed and the work item then
+retains only its source key. A malformed supplied URL makes the hook response invalid.
+Hook-request URLs cannot contain credentials, redirects are not followed, request timeouts are
+10 seconds, and responses are limited to 5 MiB and 500 issues.
 The configuration is server-trusted; hook requests require the repo's work permission.
 
 `GET /repos/{repo}/backlog/providers` lists all built-in options and configured hooks.
 `POST /repos/{repo}/work-items/import` (needs the Member role) takes
-`{"provider", "source_keys": [...], "start_mode"?}` and creates one work item per key, with
-`source` set to the source kind (`rest` for a web hook) and `source_key` to the key. A key that
-isn't in that provider's backlog is 422 and nothing is created. One `work_item_import` audit row
-is written per call, with detail `{provider, source_keys}`, and each item gets its own
-`work_item_create` row (with its `work_item_id`, detail `{source, source_key, "import": true}`).
+`{"provider", "source_keys": [...], "start_mode"?, "item_settings"?}` and creates one work item
+per key, with `source` set to the source kind (`rest` for a web hook), `source_key` to the key,
+and `source_url` when the provider supplied one. `item_settings` is keyed by source key and may
+select a work-item workflow and coding agent independently for each item. When a setting is
+omitted, the project's saved `feature_workflow` or `bug_workflow` and `default_engine` apply;
+the upstream item's workflow and engine are not import defaults. An explicit per-item choice
+wins. The legacy batch `engine` applies when no per-item engine is supplied and takes precedence
+over the project's `default_engine`. If an older project has no per-type workflow setting, the
+server's type default applies. A workflow that is not a valid work-item workflow is 422. A key that isn't in that
+provider's backlog is 422 and nothing is created. One `work_item_import` audit row is written
+per call, with detail `{provider, source_keys}`, and each item gets its own `work_item_create`
+row (with its `work_item_id`, detail `{source, source_key, "import": true}`).
+
+`POST /repos/{repo}/work-items/import/review` uses the same project defaults when `workflow`
+or `engine` is omitted. Its optional `workflow` and `engine` fields override those defaults for
+that imported item. Idempotent request hashes include the effective choices and project defaults
+used to resolve omitted fields.
 
 **Sample test matrix.** With sample data on, a `completed` work item's view carries
 `scores` with `"placeholder": true` and `tests` (`unit`, `integration`, `e2e` and

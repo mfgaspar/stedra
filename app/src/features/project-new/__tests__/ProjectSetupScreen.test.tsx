@@ -49,6 +49,85 @@ describe('Project setup, step 2', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe(`/p/${REPO}`))
   })
 
+  it('sends workflow and coding-agent overrides only for the selected backlog item', async () => {
+    const bodies: Record<string, unknown>[] = []
+    server.use(
+      http.post(u('/repos/:repo/work-items/import'), async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>
+        bodies.push(body)
+        return HttpResponse.json(
+          ((body.source_keys as string[]) ?? []).map((key) => ({ ...fixtures.items.pending, source_key: key })),
+          { status: 201 },
+        )
+      }),
+    )
+    const user = userEvent.setup()
+    renderApp(null, { route: ROUTE })
+    const table = await screen.findByRole('table', { name: 'Backlog preview' })
+    const key = 'ENG-101'
+    await user.click(within(table).getByRole('combobox', { name: `Workflow for ${key}` }))
+    await user.click(await screen.findByRole('option', { name: 'Quick spec to code (quick)' }))
+    await user.click(within(table).getByRole('combobox', { name: `Coding agent for ${key}` }))
+    await user.click(await screen.findByRole('option', { name: 'copilot (GitHub Copilot)' }))
+    await user.click(screen.getByRole('button', { name: /Launch Project Factory \(5\)/ }))
+
+    await waitFor(() => expect(bodies).toHaveLength(1))
+    expect(bodies[0]).toEqual(
+      expect.objectContaining({
+        provider: 'jira',
+        source_keys: fixtures.backlog.items.map((item) => item.source_key),
+        start_mode: 'manual',
+        item_settings: { [key]: { workflow: 'quick', engine: 'copilot' } },
+      }),
+    )
+  })
+
+  it('saves project workflow defaults before importing and uses the draft default for rows', async () => {
+    const calls: string[] = []
+    const settingsPuts: Record<string, unknown>[] = []
+    const imports: Record<string, unknown>[] = []
+    server.use(
+      http.get(u('/repos/:repo/settings'), () =>
+        HttpResponse.json({
+          ...fixtures.settingsRepo,
+          feature_workflow: 'automated',
+          bug_workflow: 'bugfix',
+        }),
+      ),
+      http.get(u('/repos/:repo/workflows'), () =>
+        HttpResponse.json(fixtures.workflows.map((workflow) => ({ ...workflow, work_item: true }))),
+      ),
+      http.put(u('/repos/:repo/settings'), async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>
+        calls.push('settings')
+        settingsPuts.push(body)
+        return HttpResponse.json({ ...fixtures.settingsRepo, ...body })
+      }),
+      http.post(u('/repos/:repo/work-items/import'), async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>
+        calls.push('import')
+        imports.push(body)
+        return HttpResponse.json(
+          ((body.source_keys as string[]) ?? []).map((key) => ({ ...fixtures.items.pending, source_key: key })),
+          { status: 201 },
+        )
+      }),
+    )
+    const user = userEvent.setup()
+    renderApp(null, { route: ROUTE })
+
+    await user.click(await screen.findByRole('combobox', { name: 'Feature workflow' }))
+    await user.click(await screen.findByRole('option', { name: /Quick spec to code \(quick\)/ }))
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: 'Workflow for ENG-101' })).toHaveTextContent('(quick)'),
+    )
+    await user.click(screen.getByRole('button', { name: /Launch Project Factory \(5\)/ }))
+
+    await waitFor(() => expect(calls).toEqual(['settings', 'import']))
+    expect(settingsPuts).toEqual([{ feature_workflow: 'quick' }])
+    expect(imports[0]).not.toHaveProperty('item_settings')
+  })
+
   it('launches without importing when nothing is checked', async () => {
     let imported = false
     server.use(

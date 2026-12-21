@@ -6,12 +6,14 @@ import re
 import subprocess
 from pathlib import Path
 from typing import TYPE_CHECKING
+from urllib.parse import quote
 
 from compose.core.models import StepExec
 from compose.repos import features, git, pull_requests
 from compose.runner.context import Scope
 from compose.runner.steps.base import Outcome
 from compose.workflows.schema import PullRequestStep
+from compose.workitems.models import WorkItem
 
 if TYPE_CHECKING:
     from compose.runner.runner import RunContext
@@ -75,6 +77,7 @@ async def execute(
             is_error=True,
         )
         return Outcome.failed(error)
+    body = _append_source_reference(body, _work_item_for_run(rc))
     try:
         rc.runner.commit_feature_before_pull_request(rc)
         base = rc.repo.default_branch or git.default_branch(Path(rc.repo.path))
@@ -112,3 +115,29 @@ async def execute(
         result_summary=summary,
     )
     return Outcome.ok(**output)
+
+
+def _append_source_reference(body: str, item: WorkItem | None) -> str:
+    if item is None:
+        return body
+    if item.source == "manual" or not item.source_key:
+        return body
+
+    label = _markdown_text(item.source_key)
+    reference = label
+    if item.source_url:
+        url = quote(item.source_url, safe=":/?#@!$&'*+,;=%[]")
+        reference = f"[{label}]({url})"
+    return f"{body.rstrip()}\n\nSource issue: {reference}"
+
+
+def _work_item_for_run(rc: RunContext) -> WorkItem | None:
+    from compose.workitems import service
+
+    return service.for_run(rc.runner.db, rc.shared.root_run_id)
+
+
+def _markdown_text(value: str) -> str:
+    text = " ".join(value.split())
+    escapable = frozenset("\\`*_{}[]()#+.!|>")
+    return "".join(f"\\{character}" if character in escapable else character for character in text)

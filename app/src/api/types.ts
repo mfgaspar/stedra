@@ -14,6 +14,7 @@ export type Engine = 'auto' | 'claude' | 'copilot' | 'cursor' | 'codex' | 'antig
 export type Priority = 'P0' | 'P1' | 'P2'
 export type StartMode = 'manual' | 'auto'
 export type WorkItemType = 'feature' | 'bug'
+export type WorkflowItemScope = WorkItemType | 'both'
 export type WorkItemStatus = 'pending' | 'queued' | 'started' | 'stopped' | 'needs_attention' | 'completed' | 'blocked' | 'buggy'
 export type RunStatus = 'created' | 'running' | 'paused' | 'completed' | 'failed' | 'aborted'
 export type ExecStatus = 'pending' | 'running' | 'completed' | 'failed' | 'skipped' | 'paused' | 'aborted'
@@ -199,6 +200,7 @@ export interface WorkItem {
   inputs: WorkItemInputs
   source: 'manual' | 'jira' | 'azure_devops' | 'github' | 'rest'
   source_key: string | null
+  source_url: string | null
   created_by: string
   created_at: IsoDate
   updated_at: IsoDate
@@ -279,8 +281,14 @@ export interface ImportBody {
   source_keys: string[]
   start_mode?: StartMode
   engine?: Engine
+  item_settings?: Record<string, ImportItemSettings>
   overrides?: Record<string, ImportOverride>
   request_id?: string
+}
+
+export interface ImportItemSettings {
+  workflow?: string
+  engine?: Engine
 }
 
 export interface ImportOverride {
@@ -292,6 +300,7 @@ export interface ImportReviewRequest {
   provider: BacklogProvider
   item: BacklogItem
   start_mode?: StartMode
+  workflow?: string
   engine?: Engine
   request_id?: string
 }
@@ -345,6 +354,7 @@ export interface DateWindow {
 
 export interface BacklogItem {
   source_key: string
+  source_url?: string | null
   title: string
   type: WorkItemType
   workflow: string
@@ -713,8 +723,12 @@ export interface WorkflowSummary {
   version: string
   description: string
   error: string | null
-  /** A work item can run it (takes a `spec`; not a foundation or `-retry` workflow). Older servers omit it. */
+  /** A work item can run it; older servers omit this flag. */
   work_item?: boolean
+  /** Work-item scope; older servers omit it. */
+  scope?: WorkflowItemScope | null
+  /** Legacy API field; prefer `scope` when both are present. */
+  work_item_types?: WorkItemType[]
 }
 
 export interface WorkflowInput {

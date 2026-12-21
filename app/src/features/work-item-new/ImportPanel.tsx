@@ -1,4 +1,4 @@
-import { InfoCircledIcon, MagnifyingGlassIcon, ReloadIcon } from '@radix-ui/react-icons'
+import { MagnifyingGlassIcon, ReloadIcon } from '@radix-ui/react-icons'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useCan } from '@/api/access'
 import { errorMessage } from '@/api/client'
@@ -8,13 +8,14 @@ import {
   useImportWorkItems,
   useImportedBacklogKeys,
   useReviewImportItem,
+  useRepoSettings,
   useWorkflows,
 } from '@/api/queries'
 import type {
   BacklogItem,
   BacklogProvider,
-  Engine,
   ImportReviewRequest,
+  ImportItemSettings,
   StartMode,
 } from '@/api/types'
 import { useIsMobile } from '@/shell/useIsMobile'
@@ -45,8 +46,9 @@ import {
   Tr,
 } from '@/ui'
 import { MarkdownContent } from '@/ui/MarkdownContent'
+import { BacklogItemSettings } from './BacklogItemSettings'
 import { WorkItemDraft, type DraftProposal } from './WorkItemDraft'
-import { ENGINES, NOT_CONNECTED, noBacklog, PROVIDERS, START_MODES, TYPE_META } from './meta'
+import { NOT_CONNECTED, noBacklog, PROVIDERS, START_MODES, TYPE_META } from './meta'
 
 type ReviewState =
   | { status: 'checking' }
@@ -72,7 +74,7 @@ export function ImportPanel({ repo }: { repo: string }) {
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<Set<string>>(() => new Set())
   const [startMode, setStartMode] = useState<StartMode>('manual')
-  const [engine, setEngine] = useState<Engine | 'upstream'>('upstream')
+  const [itemSettings, setItemSettings] = useState<Record<string, ImportItemSettings>>({})
   const [expanded, setExpanded] = useState<string | null>(null)
   const [reviewStates, setReviewStates] = useState<Record<string, ReviewState>>({})
   const [reviewing, setReviewing] = useState(false)
@@ -89,6 +91,7 @@ export function ImportPanel({ repo }: { repo: string }) {
   }, [provider, providers.data])
   const backlog = useBacklog(repo, provider)
   const importedBacklog = useImportedBacklogKeys(repo, provider)
+  const projectSettings = useRepoSettings(repo)
   const workflows = useWorkflows(repo)
   const importItems = useImportWorkItems(repo, { silent: true })
   const reviewItem = useReviewImportItem(repo)
@@ -103,6 +106,13 @@ export function ImportPanel({ repo }: { repo: string }) {
     providers.data ??
     PROVIDERS.map((p) => ({ id: p.value, name: p.label, kind: 'provider' as const, sample: false }))
   const items = useMemo(() => backlog.data?.items ?? [], [backlog.data])
+  const defaultsFor = (item: BacklogItem) => ({
+    workflow:
+      item.type === 'bug'
+        ? projectSettings.data?.bug_workflow ?? TYPE_META.bug.workflow
+        : projectSettings.data?.feature_workflow ?? TYPE_META.feature.workflow,
+    engine: projectSettings.data?.default_engine ?? ('auto' as const),
+  })
   const importedKeys = useMemo(() => new Set(importedBacklog.data ?? []), [importedBacklog.data])
   const reviewStateFor = (key: string): ReviewState | undefined =>
     importedKeys.has(key) ? { status: 'imported' } : reviewStates[key]
@@ -119,8 +129,6 @@ export function ImportPanel({ repo }: { repo: string }) {
   const visibleSelected = visible.filter((i) => selected.has(i.source_key)).length
   const allState: boolean | 'indeterminate' =
     visible.length > 0 && visibleSelected === visible.length ? true : visibleSelected > 0 ? 'indeterminate' : false
-
-  const workflowName = (id: string) => workflows.data?.find((w) => w.id === id)?.name ?? id
 
   function toggle(key: string) {
     setSelected((prev) => {
@@ -144,6 +152,7 @@ export function ImportPanel({ repo }: { repo: string }) {
     if (reviewingRef.current || importingKey !== null) return
     setProvider(p)
     setSelected(new Set())
+    setItemSettings({})
     setExpanded(null)
     setClarificationKey(null)
     setReviewStates({})
@@ -152,11 +161,13 @@ export function ImportPanel({ repo }: { repo: string }) {
   }
 
   function makeReviewRequest(item: BacklogItem): ImportReviewRequest {
+    const settings = itemSettings[item.source_key]
     return {
       provider,
       item,
       start_mode: startMode,
-      ...(engine === 'upstream' ? {} : { engine }),
+      ...(settings?.workflow ? { workflow: settings.workflow } : {}),
+      ...(settings?.engine ? { engine: settings.engine } : {}),
       request_id: requestId(),
     }
   }
@@ -248,13 +259,17 @@ export function ImportPanel({ repo }: { repo: string }) {
     }
     const body = reviewRequests.current.get(key)
     if (!body?.request_id) throw new Error('The review request is unavailable. Review this issue again.')
+    const itemSettings: ImportItemSettings = {
+      ...(body.workflow ? { workflow: body.workflow } : {}),
+      ...(body.engine ? { engine: body.engine } : {}),
+    }
     setImportingKey(key)
     try {
       await importItems.mutateAsync({
         provider: body.provider,
         source_keys: [key],
         start_mode: body.start_mode,
-        ...(body.engine ? { engine: body.engine } : {}),
+        ...(Object.keys(itemSettings).length ? { item_settings: { [key]: itemSettings } } : {}),
         overrides: { [key]: proposal },
         request_id: body.request_id,
       })
@@ -330,6 +345,12 @@ export function ImportPanel({ repo }: { repo: string }) {
           Couldn&apos;t load imported issue status: {errorMessage(importedBacklog.error)} Use Refresh to try again.
         </ErrorNote>
       )}
+      {projectSettings.isError && (
+        <ErrorNote>
+          Project defaults unavailable: {errorMessage(projectSettings.error)} Per-item settings are disabled; imports
+          without overrides will still use the server&apos;s saved project defaults.
+        </ErrorNote>
+      )}
 
       <Panel
           flush
@@ -342,16 +363,6 @@ export function ImportPanel({ repo }: { repo: string }) {
             <>
               {backlog.data && (
                 <Badge variant="neutral">{backlog.data.connected ? 'Connected' : 'Not connected'}</Badge>
-              )}
-              {backlog.data?.sample && (
-                <Tip
-                  content={`Sample data: these issues are made up by the server. Nothing is read from ${providerMeta?.name ?? provider}.`}
-                >
-                  <Badge variant="info" tabIndex={0} className="cursor-help">
-                    <InfoCircledIcon aria-hidden className="size-3.5" />
-                    Sample data
-                  </Badge>
-                </Tip>
               )}
               <Button
                 size="sm"
@@ -435,9 +446,23 @@ export function ImportPanel({ repo }: { repo: string }) {
                             </Badge>
                           </div>
                           <p className="mt-2 break-words text-sm font-semibold">{i.title}</p>
-                          <p className="mt-1 break-words text-xs text-muted">
-                            {workflowName(i.workflow)} · {TYPE_META[i.type].prefix}
-                          </p>
+                          <div className="mt-3">
+                            <BacklogItemSettings
+                              item={i}
+                              settings={itemSettings[i.source_key]}
+                              defaults={defaultsFor(i)}
+                              workflows={workflows.data}
+                              disabled={
+                                reviewing ||
+                                !!reviewStateFor(i.source_key) ||
+                                projectSettings.isPending ||
+                                projectSettings.isError
+                              }
+                              onChange={(settings) =>
+                                setItemSettings((current) => ({ ...current, [i.source_key]: settings }))
+                              }
+                            />
+                          </div>
                           {review && (
                             <div className="mt-2 flex flex-col items-start gap-1 text-xs">
                               <span
@@ -505,7 +530,7 @@ export function ImportPanel({ repo }: { repo: string }) {
               </ul>
             </div>
           ) : (
-            <Table>
+            <Table className="table-fixed">
               <THead>
                 <tr>
                   <Th className="w-10">
@@ -515,11 +540,11 @@ export function ImportPanel({ repo }: { repo: string }) {
                       onCheckedChange={toggleAll}
                     />
                   </Th>
-                  <Th>Source Key</Th>
-                  <Th>Title</Th>
-                  <Th>Type</Th>
-                  <Th>Workflow</Th>
-                  <Th>Review status</Th>
+                  <Th className="w-28">Source Key</Th>
+                  <Th className="w-40">Title</Th>
+                  <Th className="w-20">Type</Th>
+                  <Th className="w-64">Workflow &amp; coding agent</Th>
+                  <Th className="w-96">Review status</Th>
                 </tr>
               </THead>
               <TBody>
@@ -543,7 +568,7 @@ export function ImportPanel({ repo }: { repo: string }) {
                         />
                       </Td>
                       <Td className="font-mono text-xs font-semibold whitespace-nowrap">{i.source_key}</Td>
-                      <Td className="min-w-64">
+                      <Td className="max-w-40 whitespace-normal break-words">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span>{i.title}</span>
                           <Button
@@ -563,11 +588,24 @@ export function ImportPanel({ repo }: { repo: string }) {
                       <Td>
                         <Badge variant={i.type === 'bug' ? 'outline' : 'neutral'}>{TYPE_META[i.type].label}</Badge>
                       </Td>
-                      <Td className="text-xs whitespace-nowrap">
-                        {workflowName(i.workflow)}
-                        <span className="ml-1.5 font-mono text-muted">{TYPE_META[i.type].prefix}</span>
-                      </Td>
                       <Td onClick={(event) => event.stopPropagation()}>
+                        <BacklogItemSettings
+                          item={i}
+                          settings={itemSettings[i.source_key]}
+                          defaults={defaultsFor(i)}
+                          workflows={workflows.data}
+                          disabled={
+                            reviewing ||
+                            !!review ||
+                            projectSettings.isPending ||
+                            projectSettings.isError
+                          }
+                          onChange={(settings) =>
+                            setItemSettings((current) => ({ ...current, [i.source_key]: settings }))
+                          }
+                        />
+                      </Td>
+                      <Td className="whitespace-normal break-words" onClick={(event) => event.stopPropagation()}>
                         {review?.status === 'checking' ? (
                           <span className="text-sm text-muted">Checking…</span>
                         ) : review?.status === 'imported' ? (
@@ -575,12 +613,12 @@ export function ImportPanel({ repo }: { repo: string }) {
                         ) : review?.status === 'needs_discussion' ? (
                           <div className="flex flex-col gap-1">
                             <span className="text-sm text-attention-ink">Needs discussion</span>
-                            <span className="max-w-72 text-xs text-muted">{review.reason}</span>
+                            <span className="max-w-full text-xs break-words text-muted">{review.reason}</span>
                           </div>
                         ) : review?.status === 'failed' ? (
                           <div className="flex flex-col items-start gap-1">
                             <span className="text-sm text-critical-ink">Review failed</span>
-                            <span className="max-w-72 text-xs text-muted">{review.reason}</span>
+                            <span className="max-w-full text-xs break-words text-muted">{review.reason}</span>
                             <Tip content={importBlocked}>
                               <Button
                                 size="sm"
@@ -704,30 +742,6 @@ Ask exactly one focused question about the highest-impact missing decision. Do n
             : 'flex flex-wrap items-end justify-end gap-4 border-t border-line pt-2'
         }
       >
-        <Field label="Coding agent" className={isMobile ? 'w-full' : 'w-full sm:w-80'} id={`import-engine-${uid}`}>
-          <Select
-            value={engine}
-            disabled={reviewing}
-            onValueChange={(value) => {
-              if (value === 'upstream') {
-                setEngine(value)
-                return
-              }
-              const choice = ENGINES.find((candidate) => candidate.value === value)
-              if (choice) setEngine(choice.value)
-            }}
-          >
-            <SelectTrigger />
-            <SelectContent>
-              <SelectItem value="upstream">Use each issue&apos;s upstream agent</SelectItem>
-              {ENGINES.map((choice) => (
-                <SelectItem key={choice.value} value={choice.value}>
-                  {choice.value === 'auto' ? 'auto (project default)' : choice.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
         <Field label="Start mode" className={isMobile ? 'w-full' : 'w-full sm:w-80'} id={`import-start-${uid}`}>
           <Select value={startMode} onValueChange={(v) => setStartMode(v as StartMode)} disabled={reviewing}>
             <SelectTrigger />
