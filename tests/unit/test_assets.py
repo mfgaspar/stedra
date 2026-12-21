@@ -73,6 +73,7 @@ def test_all_skills_are_shipped() -> None:
         *OTHER_SKILLS,
         "compose",
         "intention-foundation-grill",
+        "work-item-grill",
     ]
     assert [p.name for p in SKILLS] == sorted(shipped)
 

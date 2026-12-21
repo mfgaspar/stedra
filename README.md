@@ -240,6 +240,10 @@ Feature workflows started through the API and CLI share one store. Grill session
 - [Desktop and web app](docs/app.md): screens, running and packaging it, servers and sign-in
 - [Todo Lite demo](app/dev/README.md): try Compose with the CLI, desktop app or web app
 - [Deploying the server](docs/deploy.md): Docker Compose, Kubernetes and Helm
+- [Secure environment architecture](docs/secure-environment.md): isolated server and agent
+  zones, Tailscale-only access, sign-in and the rollout plan
+- [Stedra: an AI software factory](docs/ai-software-factory.md): what it is, architecture and a
+  screenshot walkthrough
 - [Writing workflows and hooks](docs/custom-workflows.md)
 - [Workflow reference](docs/workflow-reference.md): every field and behavior
 - [Intention Foundation](docs/intention.md): Grill sessions, document guidance, and the live document panel

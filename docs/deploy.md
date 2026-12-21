@@ -15,6 +15,10 @@ works.
 | Kubernetes | `deploy/kubernetes/` | `deploy/kubernetes/README.md` |
 | Helm | `deploy/helm/compose/` | `deploy/helm/compose/README.md` |
 
+Before making a server reachable by other machines, read the
+[secure environment architecture](secure-environment.md): private access over Tailscale,
+company sign-in, and keeping coding agents in a separate, egress-restricted zone.
+
 ## Docker Compose
 
 ```sh
