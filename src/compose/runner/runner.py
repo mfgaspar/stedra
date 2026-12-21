@@ -793,7 +793,7 @@ class Runner:
         definition = loaded.definition
         resolved = self.resolve_inputs(definition, inputs or {}, ask_missing=True)
         run_engine = None if engine in (None, "auto") else engine
-        repo_scope = definition.workflow.scope == "repo"
+        repo_scope = definition.workflow.execution_scope == "repo"
         owns_repo_lock = False
         if repo_scope and repo_lock is None:
             try:
@@ -995,7 +995,7 @@ class Runner:
             )
         repo = store.get(self.db, Repo, run.repo_id)
         feature = store.get(self.db, Feature, run.feature_id) if run.feature_id else None
-        repo_scope = definition.workflow.scope == "repo"
+        repo_scope = definition.workflow.execution_scope == "repo"
         if repo is None or (feature is None and not repo_scope):
             raise RunError(f"Run {run_id} has no repo or feature record")
         if repo_lock is not None and (

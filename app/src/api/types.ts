@@ -97,6 +97,8 @@ export interface RepoSettings {
   /** What a new feature / bug runs unless it picks another (older servers: absent). */
   feature_workflow?: string
   bug_workflow?: string
+  /** Server-provisioned backlog sources this project has enabled (older servers: absent). */
+  backlog_providers?: BacklogProvider[]
 }
 
 export interface RepoSettingsBody {
@@ -105,6 +107,7 @@ export interface RepoSettingsBody {
   default_engine?: Engine
   feature_workflow?: string
   bug_workflow?: string
+  backlog_providers?: BacklogProvider[]
 }
 
 export interface Member {
@@ -801,7 +804,11 @@ export interface WorkflowDefinition {
     author: string | null
     description: string | null
     tracking: boolean
-    scope: 'feature' | 'repo' | string
+    scope: WorkflowItemScope | 'repo'
+    /** Run context; absent on older servers where `scope` meant run context. */
+    execution_scope?: 'feature' | 'repo'
+    /** Legacy workflow-definition field; prefer `scope` when present. */
+    work_item_types?: WorkItemType[]
   }
   requires: { compose_version: string | null; engines: string[] }
   inputs: Record<string, WorkflowInput>

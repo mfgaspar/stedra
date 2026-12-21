@@ -14,12 +14,14 @@ _ISSUES = {
             "summary": "Add CSV export",
             "kind": "feature",
             "description": "Allow finance to export invoices as CSV.",
+            "html_url": "https://planning.example.test/issues/PLN-1",
         },
         {
             "key": "PLN-2",
             "summary": "Fix duplicate invoice",
             "kind": "bug",
             "description": "Avoid creating a second invoice for a retried payment.",
+            "html_url": "https://planning.example.test/issues/PLN-2",
         },
     ]
 }

@@ -70,7 +70,7 @@ steps:
 | Root field | Required | Meaning |
 |---|---|---|
 | `schema_version` | no | `"1.0"`; other versions are rejected |
-| `workflow` | yes | Metadata: `id` (lowercase letters, digits and hyphens) and non-empty `name` required; `version` defaults to `0.0.0`; optional engine, model, limits, scope and tracking |
+| `workflow` | yes | Metadata: `id` (lowercase letters, digits and hyphens) and non-empty `name` required; `version` defaults to `0.0.0`; optional engine, model, limits, scope, work-item types and tracking |
 | `steps` | yes | Non-empty ordered list with unique `id` values; `command`, `prompt` or `run` selects the common step types, or specify `type` for control flow and gates |
 | `inputs` | no | Named typed parameters, defaults, required flags and prompts; see [Inputs](#inputs) |
 | `requires` | no | Informational compose version and engine requirements |
@@ -132,7 +132,8 @@ workflow:
   limits:
     max_cost_usd: 25           # cap for the whole run
   tracking: true               # built-in tracking hooks (default true)
-  scope: feature               # feature (default) or repo, see below
+  scope: feature               # feature, bug, or both; defaults to both
+  execution_scope: feature     # feature (default) or repo, see below
 requires:
   compose_version: ">=0.1"     # informational
   engines: [claude]
@@ -174,13 +175,31 @@ Unknown keys anywhere are errors, so typos are caught by `compose workflow valid
 
 ### Scope
 
-`workflow.scope` says where a run works:
+`workflow.scope` says which work-item type can select the workflow:
+
+- **`feature`**: Features only.
+- **`bug`**: Bugs only.
+- **`both`** (the default): both Features and Bugs.
+
+The New work item selector and the project's Feature/Bug defaults show only workflows whose
+scope includes the selected type. Workflows must also satisfy the existing work-item
+eligibility rules; repository-execution and retry workflows are not selectable. During the
+transition, `work_item_types: [feature]`, `[bug]`, or `[feature, bug]` is accepted as a legacy
+alias for `scope: feature`, `bug`, or `both`. If both fields are present, they must agree.
+
+### Execution scope
+
+`workflow.execution_scope` says where a run works:
 
 - **`feature`** (the default): each run works on a feature, with its own numbered branch and
   worktree.
 - **`repo`**: the run works in the registered repository checkout. It has no feature
   (`--feature` is refused, `context.feature` is null, `COMPOSE_FEATURE` is unset and
   `COMPOSE_SCOPE=repo`). Only one repo-scoped run per repo can be running or paused at a time.
+
+For compatibility, legacy `scope: repo` is read as `execution_scope: repo`; new workflow YAML
+should use `execution_scope: repo`. Legacy `scope: feature` now explicitly limits selection to
+Features and keeps feature execution.
 
 ### Stages
 

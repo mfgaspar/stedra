@@ -3,6 +3,7 @@ workflow:
   id: quick
   name: Quick spec to code
   version: 1.5.0
+  scope: feature
   description: Specify, plan, break into tasks and implement, converge the code with the spec, then review quality and open a GitHub pull request when configured.
 inputs:
   spec:

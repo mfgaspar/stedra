@@ -15,6 +15,7 @@ import type {
 } from '@/api/types'
 import { useDateRange } from '@/shell/dateRange'
 import { projectPath } from '@/shell/format'
+import { workflowSupportsItemType } from '@/features/workflows/workItemScope'
 import {
   Button,
   Dialog,
@@ -90,8 +91,8 @@ export function WorkItemForm({ repo, item }: WorkItemFormProps) {
   const typeDefault = defaultFor(type)
   const workflow = picked ?? typeDefault
   const choices = useMemo(
-    () => workflowChoices(editing ? workflows.data : undefined, typeDefault, editing ? picked : null),
-    [editing, workflows.data, typeDefault, picked],
+    () => workflowChoices(workflows.data, typeDefault, editing ? picked : null, type),
+    [workflows.data, typeDefault, editing, picked, type],
   )
   const workflowName = choices.find((w) => w.id === workflow)?.name ?? (workflow === meta.workflow ? meta.workflowName : workflow)
   const definition = useWorkflow(repo, workflow)
@@ -431,19 +432,35 @@ function TypeHelper({ type }: { type: WorkItemType }) {
 }
 
 /**
- * The workflows a work item can run: the server's `work_item` ones (an older server doesn't say,
- * so only the type's default), with the default first and a picked one kept even if not listed.
+ * Workflows compatible with the selected type. Older servers without type metadata are treated
+ * as compatible with both; retain an unavailable selected workflow only when its type is unknown.
  */
 export function workflowChoices(
   all: WorkflowSummary[] | undefined,
   fallback: string,
   picked: string | null,
+  type: WorkItemType,
 ): Pick<WorkflowSummary, 'id' | 'name' | 'description'>[] {
-  const listed = (all ?? []).filter((w) => !w.error && (w.work_item ?? w.id === fallback))
+  const eligible = (w: WorkflowSummary) =>
+    !w.error &&
+    (w.work_item ?? w.id === fallback) &&
+    workflowSupportsItemType(w, type)
+  const listed = (all ?? []).filter(eligible)
   const ids = new Set(listed.map((w) => w.id))
   const out: Pick<WorkflowSummary, 'id' | 'name' | 'description'>[] = [...listed]
-  if (!ids.has(fallback)) out.unshift({ id: fallback, name: TYPE_META_NAME[fallback] ?? fallback, description: '' })
-  if (picked && !ids.has(picked) && picked !== fallback) out.push({ id: picked, name: picked, description: '' })
+  const knownFallback = all?.find((w) => w.id === fallback)
+  if (!ids.has(fallback) && (!knownFallback || eligible(knownFallback))) {
+    out.unshift({ id: fallback, name: TYPE_META_NAME[fallback] ?? fallback, description: '' })
+  }
+  const knownPicked = picked && all?.find((w) => w.id === picked)
+  if (
+    picked &&
+    !ids.has(picked) &&
+    picked !== fallback &&
+    (!knownPicked || eligible(knownPicked))
+  ) {
+    out.push({ id: picked, name: picked, description: '' })
+  }
   return out.sort((a, b) => (a.id === fallback ? -1 : b.id === fallback ? 1 : 0))
 }
 

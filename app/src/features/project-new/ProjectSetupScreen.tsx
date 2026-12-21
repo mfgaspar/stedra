@@ -118,17 +118,19 @@ function ProjectSetup() {
   const { repo = '' } = useParams()
   const navigate = useNavigate()
   const { can } = useCan()
-  const [provider, setProvider] = useState<BacklogProvider>('jira')
+  const [provider, setProvider] = useState<BacklogProvider>('')
   const providers = useBacklogProviders(repo)
+  const settings = useRepoSettings(repo)
+  const providerOptions =
+    providers.data?.filter((source) => settings.data?.backlog_providers?.includes(source.id)) ?? []
   useEffect(() => {
-    if (providers.data?.length && !providers.data.some((p) => p.id === provider)) {
-      setProvider(providers.data[0].id)
+    if (!providerOptions.some((source) => source.id === provider)) {
+      setProvider(providerOptions[0]?.id ?? '')
     }
-  }, [provider, providers.data])
+  }, [provider, providerOptions])
   const backlog = useBacklog(repo, provider)
   /** Unchecked keys per provider: everything is checked by default. */
   const [excluded, setExcluded] = useState<Record<string, Set<string>>>({})
-  const settings = useRepoSettings(repo)
   const workflows = useWorkflows(repo)
   const [draft, setDraft] = useState<SettingsDraft | null>(null)
   const [itemSettings, setItemSettings] = useState<Record<string, ImportItemSettings>>({})
@@ -151,9 +153,6 @@ function ProjectSetup() {
     const settings = itemSettings[JSON.stringify([provider, item.source_key])]
     if (settings && Object.keys(settings).length) selectedItemSettings[item.source_key] = settings
   }
-  const providerOptions =
-    providers.data ??
-    PROVIDERS.map((p) => ({ id: p.id, name: p.name, kind: 'provider' as const, sample: false }))
   const providerName = providerOptions.find((p) => p.id === provider)?.name ?? provider
 
   const toggle = (key: string, on: boolean) =>
@@ -224,60 +223,93 @@ function ProjectSetup() {
               <h2 id="backlog-heading" className="font-mono text-xs font-semibold tracking-wider uppercase">
                 Upstream backlog
               </h2>
-              <RadioGroupPrimitive.Root
-                aria-label="Backlog provider"
-                value={provider}
-                onValueChange={(v) => setProvider(v as BacklogProvider)}
-                className="grid gap-3 md:grid-cols-3"
-              >
-                {providerOptions.map((p) => (
-                  <RadioGroupPrimitive.Item
-                    key={p.id}
-                    value={p.id}
-                    aria-label={p.name}
-                    className={cn(
-                      'flex flex-col items-start gap-1 rounded-sm border bg-card p-4 text-left transition-tone',
-                      'border-line hover:border-line-strong data-[state=checked]:border-ink data-[state=checked]:ring-1 data-[state=checked]:ring-ink',
-                    )}
-                  >
-                    <span className="flex w-full items-center justify-between gap-2">
-                      <span className="font-mono text-sm font-bold">{p.name}</span>
-                      <span
-                        aria-hidden
-                        className="inline-flex size-4 items-center justify-center rounded-control border border-line-strong"
+              {settings.isError ? (
+                <p role="alert" className="font-mono text-sm text-critical-ink">
+                  Project source settings unavailable: {errorMessage(settings.error)}
+                </p>
+              ) : providers.isError ? (
+                <p role="alert" className="font-mono text-sm text-critical-ink">
+                  Server-provisioned sources unavailable: {errorMessage(providers.error)}
+                </p>
+              ) : settings.isPending || providers.isPending ? (
+                <div role="status" aria-label="Loading project backlog sources">
+                  <Skeleton className="h-24 w-full" />
+                </div>
+              ) : providerOptions.length === 0 ? (
+                <EmptyState
+                  title="No backlog sources enabled"
+                  description={
+                    providers.data.length
+                      ? 'Enable a server-provisioned source in project settings to choose backlog items.'
+                      : 'No backlog sources are provisioned by the server.'
+                  }
+                  action={
+                    providers.data.length ? (
+                      <Button
+                        variant="secondary"
+                        onClick={() => navigate(projectPath(repo, 'settings?tab=settings'))}
                       >
-                        <RadioGroupPrimitive.Indicator className="block size-2 rounded-[1px] bg-ink" />
-                      </span>
-                    </span>
-                    <span className="text-xs text-muted">
-                      {p.kind === 'webhook'
-                        ? 'REST API web hook'
-                        : p.sample
-                          ? 'Sample backlog'
-                          : 'Not connected'}
-                    </span>
-                  </RadioGroupPrimitive.Item>
-                ))}
-              </RadioGroupPrimitive.Root>
+                        Configure project sources
+                      </Button>
+                    ) : undefined
+                  }
+                />
+              ) : (
+                <>
+                  <RadioGroupPrimitive.Root
+                    aria-label="Backlog provider"
+                    value={provider}
+                    onValueChange={(v) => setProvider(v as BacklogProvider)}
+                    className="grid gap-3 md:grid-cols-3"
+                  >
+                    {providerOptions.map((p) => (
+                      <RadioGroupPrimitive.Item
+                        key={p.id}
+                        value={p.id}
+                        aria-label={p.name}
+                        className={cn(
+                          'flex flex-col items-start gap-1 rounded-sm border bg-card p-4 text-left transition-tone',
+                          'border-line hover:border-line-strong data-[state=checked]:border-ink data-[state=checked]:ring-1 data-[state=checked]:ring-ink',
+                        )}
+                      >
+                        <span className="flex w-full items-center justify-between gap-2">
+                          <span className="font-mono text-sm font-bold">{p.name}</span>
+                          <span
+                            aria-hidden
+                            className="inline-flex size-4 items-center justify-center rounded-control border border-line-strong"
+                          >
+                            <RadioGroupPrimitive.Indicator className="block size-2 rounded-[1px] bg-ink" />
+                          </span>
+                        </span>
+                        <span className="text-xs text-muted">
+                          {p.kind === 'webhook'
+                            ? 'REST API web hook'
+                            : p.sample
+                              ? 'Sample backlog'
+                              : 'Not connected'}
+                        </span>
+                      </RadioGroupPrimitive.Item>
+                    ))}
+                  </RadioGroupPrimitive.Root>
 
-              <Panel
-                title={`${providerName} preview`}
-                flush
-                actions={
-                  backlog.data && (
-                    <span className="flex items-center gap-2">
-                      <Badge variant="neutral">{backlog.data.connected ? 'Connected' : 'Not connected'}</Badge>
-                      {backlog.data.sample && (
-                        <Tip content={`Sample items — nothing is read from ${providerName}`}>
-                          <Badge variant="attention" tabIndex={0}>
-                            Sample data
-                          </Badge>
-                        </Tip>
-                      )}
-                    </span>
-                  )
-                }
-              >
+                  <Panel
+                    title={`${providerName} preview`}
+                    flush
+                    actions={
+                      backlog.data && (
+                        <span className="flex items-center gap-2">
+                          <Badge variant="neutral">{backlog.data.connected ? 'Connected' : 'Not connected'}</Badge>
+                          {backlog.data.sample && (
+                            <Tip content={`Sample items — nothing is read from ${providerName}`}>
+                              <Badge variant="attention" tabIndex={0}>
+                                Sample data
+                              </Badge>
+                            </Tip>
+                          )}
+                        </span>
+                      )
+                    }
+                  >
                 <div className="grid gap-3 border-b border-line p-4 sm:grid-cols-2">
                   <Field label="Project / Board">
                     <Select value={backlog.data?.board ?? ''} disabled>
@@ -361,7 +393,9 @@ function ProjectSetup() {
                     </TBody>
                   </Table>
                 )}
-              </Panel>
+                  </Panel>
+                </>
+              )}
             </section>
 
             {/* Configuration */}
@@ -459,7 +493,17 @@ function ProjectSetup() {
               <ArrowLeftIcon /> Back to Intention &amp; Foundation
             </Button>
             <Tip content={launchReason}>
-              <Button variant="primary" loading={launching} disabled={!!launchReason || backlog.isPending} onClick={() => void launch()}>
+              <Button
+                variant="primary"
+                loading={launching}
+                disabled={
+                  !!launchReason ||
+                  settings.isPending ||
+                  providers.isPending ||
+                  (!!provider && backlog.isPending)
+                }
+                onClick={() => void launch()}
+              >
                 <RocketIcon />
                 {selected.length ? `Launch Project Factory (${selected.length})` : 'Launch without importing'}
               </Button>

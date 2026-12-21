@@ -13,14 +13,14 @@ One React codebase in `app/` builds as a **web app** (static files) and runs ins
 |---|---|---|
 | Connect | `/connect` | the server list: add a server by URL, sign in, pick the active one |
 | Projects | `/` | the server's projects; a full-width overview above the project cards summarizes projects, action needed, running and completed work, and test failures for the selected date range, alongside a horizontal Features/Bugs activity heatmap with bucket counts (daily squares through 14 days, weekly totals through 84 days, then up to 7 longer-range periods; it does not show Git commits); each project card has its own **For you**, expanded by default to compact rows (the item, what to do, how long it has waited, Show me and the action), then how many are not started yet or waiting on others; spend remains on each project card; a **+** button opens that project's New work item screen |
-| New project | `/new-project`, then `/p/:repo/foundation` | register a repo and start Intention & Foundation; continue to backlog sync, project default coding-agent and Feature/Bug workflow settings, and per-item import overrides |
+| New project | `/new-project`, then `/p/:repo/foundation` | register a repo and start Intention & Foundation; continue to backlog sync from project-enabled sources, project default coding-agent and Feature/Bug workflow settings, and per-item import overrides |
 | Dashboard | `/p/:repo` | Independent status toggles (All selects active statuses; Completed and Archived are off initially), the queue (items that need you first by default; a sortable Priority column and per-status actions (Start, Pause, Review Plan, Answer, Retry, Resume, Relaunch, View), **Mark Completed** in More actions for blocked items (requires a reason and preserves verification evidence), Archive/Unarchive for Pending or Stopped items, and per-row Guide me tours in the row menu where available), an Action needed filter with a count, search, date range and project spend; the spend summary starts collapsed and expands to show Intention & Foundation, work items, and other project activity; each row's Diff sums change activity across the item's runs and steps |
 | Intention & Foundation | `/p/:repo/foundation` | start or continue a shared Grill conversation with the server's coding agent; choose document guidance and Optional/Mandatory question coverage before starting, discuss the project, inspect Workspace documents in the side panel, and review guidance in the sliding sheet |
-| New work item | `/p/:repo/new` | discuss a feature or bug idea in a temporary chat with type-specific opening guidance; the workflow is limited to that type's project default, and switching Feature/Bug confirms only when it would discard chat activity, selected attachments, or a custom workflow choice; attach files or folders for context and review and confirm the proposed work item. Both work-item chats follow new replies when at the latest message and show Jump to latest/New messages feedback when scrolled up; choice questions identify a recommended option when supported by context. Backlog imports assess each selected issue independently, importing Ready issues immediately and offering Needs discussion issues in a sequential temporary clarification queue; mobile can import Ready issues but defers clarification to desktop |
+| New work item | `/p/:repo/new` | discuss a feature or bug idea in a temporary chat with type-specific opening guidance; its workflow selector offers only workflows declared for that type, with the project setting as the default, and switching Feature/Bug confirms only when it would discard chat activity, selected attachments, or a custom workflow choice; attach files or folders for context and review and confirm the proposed work item. Both work-item chats follow new replies when at the latest message and show Jump to latest/New messages feedback when scrolled up; choice questions identify a recommended option when supported by context. Backlog imports assess each selected issue independently, importing Ready issues immediately and offering Needs discussion issues in a sequential temporary clarification queue; mobile can import Ready issues but defers clarification to desktop |
 | Work item | `/p/:repo/items/:key` | ordered run history for retries (latest selected by default; each run shows its verification result when available, otherwise execution status, and has its own workflow, pipeline, events, changes and traceability), stepper, streaming step log, gate review and actions for the latest run; selecting the paused step waiting at a gate brings its review into view; Total diff matches the dashboard's cumulative run/step change activity. On wide desktop, the Pipeline and context rail are resizable around the flexible center; the context rail can be widened to 720 px and hidden or shown using the divider control, retaining its width. The rail shows current-branch assessment, the placeholder test execution matrix for completed items with sample scores, Activity with expandable audit context, and item-wide Changed files at the bottom (the current net branch/worktree files, clickable for read-only preview); the center shows selected-step files and execution details at the bottom. Step cards show workflow names, descriptions and status; the details show selected-run totals by default or selected-step executions, including model, agent, duration, reported cost, token counts, and known USD-per-million rates (unknown rates are unavailable and distinct from reported cost). Narrower layouts reflow without resize handles and keep the context control at the rail's top right; the separate mobile companion keeps its single-column reflow |
 | Workflows | `/workflows` | server-wide workflows (Manage → Workflows): Admins edit YAML in Split or YAML Editor, preview server-validated changes in a read-only graph (including webhook POST steps) and publish installed workflows or named copies of built-ins; Visual Builder is disabled. The three-dots menu beside Save deletes server-installed workflows after confirmation, but never built-ins or workflows used as a project Feature/Bug default (or the server default). On wide screens, the Graph/YAML and YAML/inspector dividers are resizable by pointer or keyboard, widths are remembered, and the Step inspector/Inputs/Hooks rail can be hidden and shown; narrower screens stack the panels. A project picks which workflow its features and bugs run in its settings. See the [YAML specification](workflow-reference.md#yaml-specification-at-a-glance) |
 | Audit | `/audit` | who did what: filters, paging, CSV export; every project is in the filter, and where you aren't Superuser it shows only your own entries |
-| Settings | `/settings`, `/p/:repo/settings` | server capacity; project members, roles and settings (test command, tools, engine, the feature and bug workflows) |
+| Settings | `/settings`, `/p/:repo/settings` | server capacity; project members, roles and settings (test command, tools, engine, the feature and bug workflows, and which server-provisioned backlog sources the project enables) |
 | Documentation | `/documentation` | the in-app handbook: a first-work-item quickstart and detailed guides for connection, projects, Foundation, work items, runs, review, settings, and troubleshooting; topics use `?section=` links and a compact selector on mobile |
 
 The Intention & Foundation screen is one shared, resumable SDK conversation per project, not a
@@ -144,8 +144,11 @@ saved for resumption or written to the project. Review the proposal and select *
 and specification** before **Add only** or **Add and start** becomes available; a new message or
 changing the type requires confirmation again. Add only creates a pending item outside the queue;
 Add and start attempts a run, reporting a start error on the new item's page if one occurs.
-Workflow, coding agent (auto, Claude Code, GitHub Copilot, Cursor, OpenAI Codex or Google
-Antigravity), priority, and applicable pipeline switches remain available. Drafting in the
+The workflow selector offers only workflows whose `scope` includes the selected type; project
+Feature/Bug settings likewise offer only compatible workflows. A
+previously saved default that becomes incompatible resets to that type's built-in default.
+Coding agent (auto, Claude Code, GitHub Copilot, Cursor, OpenAI Codex or Google Antigravity),
+priority, and applicable pipeline switches remain available. Drafting in the
 chat needs Claude Code or Copilot as the server's default engine; with another default the
 chat reports that and Edit mode remains available. Edit mode
 still uses the title and specification form. On Import, select issues and choose **Review selected**;
@@ -162,9 +165,9 @@ Confirm the proposed title and specification before importing that issue; skippi
 unimported, and a failed import keeps the proposal available to retry. Mobile shows per-issue
 assessment and import status;
 Needs discussion issues explicitly say **Continue on desktop** and do not expose chat or
-confirmation controls. Workflow and coding agent are configurable per issue and default to the
-project's saved workflow for that work-item type and default coding agent; start mode remains a
-batch choice.
+confirmation controls. Workflow remains configurable per issue and defaults to the project's saved
+workflow for that work-item type. Coding agent and start mode are batch choices; Coding agent
+defaults to the project's saved default and applies to every selected issue in the batch.
 Use **Add files** or **Add folder** to provide supported documents as additional read-only
 context. Selected files remain available for follow-up turns until removed or you leave the
 page; the server stages them only for the current turn and deletes them afterward. The limits
@@ -174,13 +177,13 @@ On short desktop windows, long setup, Foundation, settings, and work-item edit s
 scroll within the app so their lower controls remain reachable. On narrower windows,
 pages scroll normally; wide desktop panes scroll only when their content overflows.
 
-The top bar on every screen has the server and project switchers, **Needs you**, Documentation,
+The top bar on every screen has the server and project switchers, **Needs your attention**, Documentation,
 Audit, a **Manage** menu (Workflows, Project settings, Server settings; Documentation, Audit and Manage fold into
 **More** under 1200 px), **New Feature / Bug** and the person menu. The date range appears only on
 the Projects overview and a project's dashboard, the screens it filters. Every route sets the page
 title and moves focus to the main region after navigation. The date range offers Last 7 days (the
 default), Last 30 days, custom dates, and All time; All time includes all recorded spend through
-now and extends the Projects activity heatmap back to the oldest work item. **Needs you** shows how many items need you (the For you list, not manual items still to start); clicking it starts a guided tour of the first one, which points at what to do and never clicks for you, with **Next item** at the end. **Show me** on a project card row and **Guide me** in an eligible dashboard row's menu start that row's tour. Neither is on mobile. Under 768 px (web only) the app is a mobile companion: a
+now and extends the Projects activity heatmap back to the oldest work item. **Needs your attention** shows how many items need you (the For you list, not manual items still to start); clicking it starts a guided tour of the first one, which points at what to do and never clicks for you, with **Next item** at the end. **Show me** on a project card row and **Guide me** in an eligible dashboard row's menu start that row's tour. Neither is on mobile. Under 768 px (web only) the app is a mobile companion: a
 2 × 3 status grid, work item cards, a vertical timeline and a sticky Reject / Approve bar at a
 gate. New work items opens directly to Import, which uses selectable issue cards, per-issue
 assessment and the file-viewer-style description sheet. Ready issues can be imported; Needs
@@ -299,10 +302,11 @@ role"). If the server still refuses (403), its reason shows in a toast.
 
 ## Sample, placeholder and not built
 
-- **Sample backlog.** The Jira / Azure DevOps / GitHub backlog in project setup and the import
-  panel is the server's sample data (the server always says `connected: false` and nothing reaches
-  those tools). Project setup discloses this with a "Sample data" badge; the New work item import
-  panel omits that badge. Each imported item's Activity
+- **Sample backlog.** Jira / Azure DevOps / GitHub are sample-only providers, not live connections.
+  The server offers them only when sample data is enabled, and each project must enable them in
+  Project settings → Backlog sources before they appear in setup or Import. The server always says
+  `connected: false` and nothing reaches those tools. Project setup discloses sample issues with a
+  "Sample data" badge; the New work item import panel omits that badge. Each imported item's Activity
   starts with "Imported from Jira ENG-102" (its own `work_item_create` audit row).
 - **Change assessment.** For an item with a branch, the current Git commit and default
   branch are checked for fast-forward eligibility; a diverged branch gets a non-mutating

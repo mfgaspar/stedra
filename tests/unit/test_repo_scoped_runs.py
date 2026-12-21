@@ -1,4 +1,4 @@
-"""Repo-scoped runs (``scope: repo``): no feature, the repo checkout, a repo lock."""
+"""Repo-scoped runs (``execution_scope: repo``): no feature, the repo checkout, a repo lock."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ PROBE = (
 )
 
 REPO_WORKFLOW = f"""
-workflow: {{id: tidy, name: Tidy, scope: repo}}
+workflow: {{id: tidy, name: Tidy, execution_scope: repo}}
 steps:
   - id: probe
     run: '{PROBE}'

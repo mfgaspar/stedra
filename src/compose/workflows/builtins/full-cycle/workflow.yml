@@ -3,6 +3,7 @@ workflow:
   id: full-cycle
   name: Full spec cycle
   version: 1.5.0
+  scope: feature
   description: >
     Constitution (if missing), specify, optional clarify, human review of the spec,
     plan, human review of the plan, tasks, consistency analysis, implementation and convergence with the spec.

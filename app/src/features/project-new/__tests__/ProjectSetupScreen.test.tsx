@@ -27,6 +27,41 @@ describe('Project setup, step 2', () => {
     expect(screen.getByRole('checkbox', { name: 'Sync all' })).toBeChecked()
   })
 
+  it('shows only backlog sources enabled in project settings', async () => {
+    server.use(
+      http.get(u('/repos/:repo/settings'), () =>
+        HttpResponse.json({ ...fixtures.settingsRepo, backlog_providers: ['azure_devops'] }),
+      ),
+      http.get(u('/repos/:repo/backlog/providers'), () =>
+        HttpResponse.json([
+          { id: 'jira', name: 'Jira Cloud', kind: 'provider', sample: true },
+          { id: 'azure_devops', name: 'Azure DevOps', kind: 'provider', sample: true },
+        ]),
+      ),
+    )
+    renderApp(null, { route: ROUTE })
+
+    expect(await screen.findByRole('radio', { name: 'Azure DevOps' })).toBeInTheDocument()
+    expect(screen.queryByRole('radio', { name: 'Jira Cloud' })).not.toBeInTheDocument()
+  })
+
+  it('links to project settings when no backlog sources are enabled', async () => {
+    server.use(
+      http.get(u('/repos/:repo/settings'), () =>
+        HttpResponse.json({ ...fixtures.settingsRepo, backlog_providers: [] }),
+      ),
+    )
+    const { router } = renderApp(null, { route: ROUTE })
+
+    expect(await screen.findByText('No backlog sources enabled')).toBeInTheDocument()
+    expect(screen.queryByRole('radio', { name: 'Jira Cloud' })).not.toBeInTheDocument()
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Configure project sources' }))
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe(`/p/${REPO}/settings`),
+    )
+    expect(router.state.location.search).toBe('?tab=settings')
+  })
+
   it('imports the checked items when launching and opens the dashboard', async () => {
     const bodies: unknown[] = []
     server.use(

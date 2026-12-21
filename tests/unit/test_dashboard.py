@@ -60,6 +60,7 @@ def set_import_defaults(
     engine: str = "auto",
     feature_workflow: str = "automated",
     bug_workflow: str = "bugfix",
+    backlog_providers: list[str] | None = None,
 ) -> None:
     db = db_of(client)
     project_id = registry.get_repo(db, repo).id
@@ -70,6 +71,7 @@ def set_import_defaults(
             default_engine=engine,
             feature_workflow=feature_workflow,
             bug_workflow=bug_workflow,
+            backlog_providers=["jira"] if backlog_providers is None else backlog_providers,
         ),
     )
 
@@ -364,6 +366,7 @@ def test_all_repos_dashboard(client: TestClient, repo: str, admin: dict[str, str
 
 
 def test_backlog_sample_flagged(client: TestClient, repo: str, admin: dict[str, str]) -> None:
+    set_import_defaults(client, repo, backlog_providers=list(samples.PROVIDERS))
     for provider in ("jira", "azure_devops", "github"):
         shown = ok(client.get("/repos/app/backlog", params={"provider": provider}, headers=admin))
         assert shown["sample"] is True and shown["connected"] is False  # nothing is connected
@@ -376,9 +379,48 @@ def test_backlog_sample_flagged(client: TestClient, repo: str, admin: dict[str, 
     assert bad.status_code == 422
 
 
+def test_backlog_provider_catalog_lists_only_server_provisioned_sources(
+    client: TestClient, repo: str, admin: dict[str, str]
+) -> None:
+    server = client.app.state.server
+    server.config.server.backlog_hooks = [
+        BacklogHook(id="planning", name="Planning API", url="https://planning.test/issues")
+    ]
+    server.config.server.sample_data = False
+
+    sources = ok(client.get(f"/repos/{repo}/backlog/providers", headers=admin))
+    assert sources == [
+        {"id": "planning", "name": "Planning API", "kind": "webhook", "sample": False}
+    ]
+
+
+def test_project_disabled_provider_rejects_backlog_reads_and_imports(
+    client: TestClient, repo: str, admin: dict[str, str]
+) -> None:
+    backlog = client.get(
+        f"/repos/{repo}/backlog",
+        params={"provider": "jira"},
+        headers=admin,
+    )
+    imported = client.get(
+        f"/repos/{repo}/backlog/imported",
+        params={"provider": "jira"},
+        headers=admin,
+    )
+    created = client.post(
+        f"{BASE}/import",
+        json={"provider": "jira", "source_keys": ["ENG-101"]},
+        headers=admin,
+    )
+
+    assert backlog.status_code == imported.status_code == created.status_code == 409
+    assert ok(client.get(BASE, headers=admin)) == []
+
+
 def test_import_creates_items_with_source(
     client: TestClient, repo: str, issuer: FakeIssuer, admin: dict[str, str]
 ) -> None:
+    set_import_defaults(client, repo, backlog_providers=["jira"])
     bob = grant(client, issuer, admin, "bob", "member")
     body = {"provider": "jira", "source_keys": ["ENG-101", "ENG-103"], "start_mode": "auto"}
     made = ok(client.post(f"{BASE}/import", json=body, headers=bob), 201)
@@ -403,6 +445,7 @@ def test_import_creates_items_with_source(
 def test_imported_backlog_lists_only_keys_for_project_and_provider(
     client: TestClient, repo: str, admin: dict[str, str]
 ) -> None:
+    set_import_defaults(client, repo, backlog_providers=["jira"])
     db = db_of(client)
     project_id = registry.get_repo(db, repo).id
     for record_repo, provider, keys in (
@@ -434,6 +477,7 @@ def test_imported_backlog_lists_only_keys_for_project_and_provider(
 def test_imported_backlog_includes_all_import_audit_pages(
     client: TestClient, repo: str, admin: dict[str, str]
 ) -> None:
+    set_import_defaults(client, repo, backlog_providers=["jira"])
     db = db_of(client)
     project_id = registry.get_repo(db, repo).id
     keys = [f"ENG-{number:03}" for number in range(250)]
@@ -533,6 +577,7 @@ def test_import_applies_per_item_workflow_and_engine_precedence(
 def test_import_rejects_invalid_per_item_workflow_and_unselected_settings(
     client: TestClient, repo: str, admin: dict[str, str]
 ) -> None:
+    set_import_defaults(client, repo, backlog_providers=["jira"])
     invalid_workflow = client.post(
         f"{BASE}/import",
         json={
@@ -560,6 +605,7 @@ def test_import_rejects_invalid_per_item_workflow_and_unselected_settings(
 def test_import_override_applies_confirmed_title_and_spec_and_keeps_provenance(
     client: TestClient, repo: str, admin: dict[str, str]
 ) -> None:
+    set_import_defaults(client, repo, backlog_providers=["jira"])
     backlog = ok(client.get("/repos/app/backlog", params={"provider": "jira"}, headers=admin))
     source = next(item for item in backlog["items"] if item["source_key"] == "ENG-101")
     confirmed = {"title": "Confirmed import title", "spec": "Confirmed full specification."}
@@ -588,6 +634,7 @@ def test_import_override_applies_confirmed_title_and_spec_and_keeps_provenance(
 def test_import_request_id_is_idempotent_and_rejects_mismatched_payload(
     client: TestClient, repo: str, admin: dict[str, str]
 ) -> None:
+    set_import_defaults(client, repo, backlog_providers=["jira"])
     body = {
         "provider": "jira",
         "source_keys": ["ENG-101"],
@@ -642,6 +689,7 @@ def test_import_idempotency_includes_project_defaults(
 def test_import_rejects_unknown_engine_without_creating_items(
     client: TestClient, repo: str, admin: dict[str, str]
 ) -> None:
+    set_import_defaults(client, repo, backlog_providers=["jira"])
     response = client.post(
         f"{BASE}/import",
         json={"provider": "jira", "source_keys": ["ENG-101"], "engine": "unknown"},
@@ -655,6 +703,7 @@ def test_import_rejects_unknown_engine_without_creating_items(
 def test_import_review_creates_ready_item_immediately(
     client: TestClient, repo: str, admin: dict[str, str]
 ) -> None:
+    set_import_defaults(client, repo, backlog_providers=["jira"])
     server = client.app.state.server
     engine = server.engines.get("fake")
     engine.default = Script(final_text='{"status":"ready"}')
@@ -775,6 +824,7 @@ def test_import_review_idempotency_includes_project_defaults(
 def test_import_review_request_id_rejects_changed_workflow_metadata(
     client: TestClient, repo: str, admin: dict[str, str]
 ) -> None:
+    set_import_defaults(client, repo, backlog_providers=["jira"])
     server = client.app.state.server
     server.engines.get("fake").default = Script(final_text='{"status":"ready"}')
     item = {
@@ -808,6 +858,7 @@ def test_import_review_request_id_rejects_changed_workflow_metadata(
 def test_import_review_rejects_unknown_selected_workflow(
     client: TestClient, repo: str, admin: dict[str, str]
 ) -> None:
+    set_import_defaults(client, repo, backlog_providers=["jira"])
     response = client.post(
         f"/repos/{repo}/work-items/import/review",
         json={
@@ -831,6 +882,7 @@ def test_import_review_rejects_unknown_selected_workflow(
 def test_import_review_does_not_create_needs_discussion_item(
     client: TestClient, repo: str, admin: dict[str, str]
 ) -> None:
+    set_import_defaults(client, repo, backlog_providers=["jira"])
     server = client.app.state.server
     server.engines.get("fake").default = Script(
         final_text='{"status":"needs_discussion","reason":"The outcome is unclear."}'
@@ -862,6 +914,7 @@ def test_import_review_does_not_create_needs_discussion_item(
 def test_import_review_engine_failure_is_not_ready(
     client: TestClient, repo: str, admin: dict[str, str]
 ) -> None:
+    set_import_defaults(client, repo, backlog_providers=["jira"])
     server = client.app.state.server
     server.engines.get("fake").default = Script(fail="engine unavailable")
     response = client.post(
@@ -910,6 +963,7 @@ def test_rest_import_review_uses_full_mapped_spec(
                 },
             )
         ]
+        set_import_defaults(client, repo, backlog_providers=["planning"])
         backlog = ok(
             client.get(
                 f"/repos/{repo}/backlog",
@@ -963,6 +1017,7 @@ def test_rest_web_hook_lists_fetches_and_imports_features_and_bugs(
                 },
             )
         ]
+        set_import_defaults(client, repo, backlog_providers=["planning"])
         sources = ok(client.get(f"/repos/{repo}/backlog/providers", headers=admin))
         assert [source["id"] for source in sources] == [
             "jira",
@@ -1006,6 +1061,7 @@ def test_rest_web_hook_lists_fetches_and_imports_features_and_bugs(
 
 
 def test_import_unknown_key_422(client: TestClient, repo: str, admin: dict[str, str]) -> None:
+    set_import_defaults(client, repo, backlog_providers=["github"])
     body = {"provider": "github", "source_keys": ["#318", "ENG-101"]}
     refused = client.post(f"{BASE}/import", json=body, headers=admin)
     assert refused.status_code == 422 and "ENG-101" in refused.text

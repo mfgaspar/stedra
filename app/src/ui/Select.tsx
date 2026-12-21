@@ -20,10 +20,11 @@ export const SelectGroup = SelectPrimitive.Group
 
 export interface SelectTriggerProps extends ComponentPropsWithoutRef<typeof SelectPrimitive.Trigger> {
   placeholder?: ReactNode
+  density?: 'default' | 'compact'
 }
 
 export const SelectTrigger = forwardRef<HTMLButtonElement, SelectTriggerProps>(function SelectTrigger(
-  { className, placeholder, children, ...props },
+  { className, placeholder, children, density = 'default', ...props },
   ref,
 ) {
   const field = useFieldControl(props)
@@ -32,7 +33,10 @@ export const SelectTrigger = forwardRef<HTMLButtonElement, SelectTriggerProps>(f
       ref={ref}
       className={cn(
         controlVariants(),
-        'inline-flex min-h-11 items-center justify-between gap-2 text-left data-[placeholder]:text-muted',
+        'inline-flex items-center justify-between gap-2 text-left data-[placeholder]:text-muted',
+        density === 'compact'
+          ? 'min-h-8 px-2 py-1 text-xs pointer-coarse:min-h-11'
+          : 'min-h-11',
         className,
       )}
       {...props}

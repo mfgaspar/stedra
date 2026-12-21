@@ -77,6 +77,7 @@ class AuditEntry(Record):
 class RepoSettings(Record):
     TABLE: ClassVar[str] = "repo_settings"
     PK: ClassVar[str] = "repo_id"
+    JSON_FIELDS: ClassVar[frozenset[str]] = frozenset({"backlog_providers"})
 
     repo_id: str
     test_command: str | None = None
@@ -84,3 +85,4 @@ class RepoSettings(Record):
     default_engine: str = "auto"
     feature_workflow: str = "automated"  # what a new feature runs unless it picks another
     bug_workflow: str = "bugfix"  # what a new bug runs unless it picks another
+    backlog_providers: list[str] = Field(default_factory=list)

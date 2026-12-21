@@ -15,6 +15,7 @@ from compose.access import audit
 from compose.access.oidc import TokenVerifier
 from compose.api.app import create_app
 from compose.core import store
+from compose.core.config import BacklogHook
 from compose.core.db import Database, format_ts, utcnow
 from compose.core.home import Home
 from compose.core.models import Run
@@ -177,6 +178,42 @@ def test_me_lists_roles(
 def test_admin_group_gives_admin(client: TestClient, admin: dict[str, str]) -> None:
     me = ok(client.get("/me", headers=admin))
     assert me["admin"] is True and me["kind"] == "person" and me["repos"] == {}
+
+
+def test_repo_settings_backlog_providers_are_project_scoped(
+    client: TestClient, repo: str, issuer: FakeIssuer, admin: dict[str, str]
+) -> None:
+    server = client.app.state.server
+    server.config.server.backlog_hooks = [
+        BacklogHook(id="planning", name="Planning API", url="https://planning.test/issues")
+    ]
+
+    saved = ok(
+        client.put(
+            f"/repos/{repo}/settings",
+            json={"backlog_providers": ["planning"]},
+            headers=admin,
+        )
+    )
+    assert saved["backlog_providers"] == ["planning"]
+    assert ok(client.get(f"/repos/{repo}/settings", headers=admin))["backlog_providers"] == [
+        "planning"
+    ]
+
+    unavailable = client.put(
+        f"/repos/{repo}/settings",
+        json={"backlog_providers": ["jira"]},
+        headers=admin,
+    )
+    assert unavailable.status_code == 422
+
+    member = grant(client, issuer, admin, "source-member", "member")
+    denied = client.put(
+        f"/repos/{repo}/settings",
+        json={"backlog_providers": []},
+        headers=member,
+    )
+    assert denied.status_code == 403
 
 
 def test_workflow_validation_requires_admin(

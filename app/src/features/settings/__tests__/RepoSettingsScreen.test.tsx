@@ -174,6 +174,27 @@ describe('RepoSettingsScreen · repo settings', () => {
     await waitFor(() => expect(puts).toEqual([{ test_command: null, default_engine: 'copilot' }]))
   })
 
+  it('enables only server-provisioned backlog sources for the project', async () => {
+    const puts = spySettings()
+    server.use(
+      http.get(`${DEMO_URL}/repos/:repo/backlog/providers`, () =>
+        HttpResponse.json([
+          { id: 'planning', name: 'Planning API', kind: 'webhook', sample: false },
+        ]),
+      ),
+      http.get(`${DEMO_URL}/repos/:repo/settings`, () =>
+        HttpResponse.json({ ...fixtures.settingsRepo, backlog_providers: [] }),
+      ),
+    )
+    const user = userEvent.setup()
+    render('?tab=settings')
+
+    await user.click(await screen.findByRole('checkbox', { name: 'Enable Planning API' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(puts).toEqual([{ backlog_providers: ['planning'] }]))
+  })
+
   it('offers every coding agent as the default engine', async () => {
     const puts = spySettings()
     const user = userEvent.setup()
@@ -207,7 +228,10 @@ describe('RepoSettingsScreen · repo settings', () => {
     server.use(
       http.get(`${DEMO_URL}/repos/:repo/workflows`, () =>
         HttpResponse.json(
-          fixtures.workflows.map((w) => ({ ...w, work_item: ['automated', 'bugfix', 'quick'].includes(w.id) })),
+          fixtures.workflows.map((w) => ({
+            ...w,
+            work_item: ['automated', 'bugfix', 'quick', 'full-cycle'].includes(w.id),
+          })),
         ),
       ),
     )
@@ -222,12 +246,17 @@ describe('RepoSettingsScreen · repo settings', () => {
     const options = await screen.findAllByRole('option')
     expect(options.map((o) => o.textContent)).toEqual([
       expect.stringContaining('(automated)'),
-      expect.stringContaining('(bugfix)'),
+      expect.stringContaining('(full-cycle)'),
       expect.stringContaining('(quick)'),
     ])
     await user.click(options[2])
     await user.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(puts).toEqual([{ feature_workflow: 'quick' }]))
+
+    await user.click(screen.getByRole('combobox', { name: 'Bug workflow' }))
+    const bugOptions = await screen.findAllByRole('option')
+    expect(bugOptions).toHaveLength(1)
+    expect(bugOptions[0]).toHaveTextContent('(bugfix)')
   })
 
   it('shows a Member the form disabled with the reason', async () => {

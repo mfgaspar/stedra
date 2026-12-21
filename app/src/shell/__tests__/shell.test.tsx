@@ -43,7 +43,7 @@ describe('AppShell (desktop)', () => {
     expect(within(topics).getByRole('link', { name: /Troubleshooting and current limits/ })).toBeInTheDocument()
   })
 
-  it('shows Needs you, Documentation, Audit and Manage in order, and no total spend', async () => {
+  it('shows Needs your attention, Documentation, Audit and Manage in order, and no total spend', async () => {
     mockViewport(false, 1440)
     const user = userEvent.setup()
     const { router } = renderApp(null, { route: '/p/billing-engine-v2' })
@@ -57,7 +57,7 @@ describe('AppShell (desktop)', () => {
     expect(within(wordmark).queryByText('Stedra')).not.toBeInTheDocument()
     expect(within(wordmark).getByText('Automate')).toBeInTheDocument()
     const main = screen.getByRole('navigation', { name: 'Main' })
-    const advisory = within(main).getByRole('button', { name: /^Needs you/ })
+    const advisory = within(main).getByRole('button', { name: /^Needs your attention/ })
     const documentation = within(main).getByRole('link', { name: 'Documentation' })
     const audit = within(main).getByRole('link', { name: 'Audit' })
     const advanced = within(main).getByRole('button', { name: 'Manage' })
@@ -244,7 +244,7 @@ describe('AppShell (desktop)', () => {
 })
 
 describe('AppShell (narrow desktop, under 1200 px)', () => {
-  it('folds Documentation into More after Needs you and shortens the New button', async () => {
+  it('folds Documentation into More after Needs your attention and shortens the New button', async () => {
     mockViewport(false, 900)
     const user = userEvent.setup()
     const { router } = renderApp(null, { route: '/p/billing-engine-v2?since=30d' })
@@ -259,7 +259,7 @@ describe('AppShell (narrow desktop, under 1200 px)', () => {
     expect(wordmark.querySelector('img[src="/name-logo.svg"]')).not.toBeNull()
     expect(within(wordmark).queryByText('Stedra')).not.toBeInTheDocument()
 
-    const advisory = screen.getByRole('button', { name: /^Needs you/ })
+    const advisory = screen.getByRole('button', { name: /^Needs your attention/ })
     const more = screen.getByRole('button', { name: 'More' })
     expect(advisory.compareDocumentPosition(more) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     await user.click(more)
@@ -307,7 +307,7 @@ describe('AppShell (mobile)', () => {
     expect(screen.queryByRole('link', { name: 'Workflows' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /New Feature \/ Bug/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /New Feature \/ Bug/ })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /^Needs you/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Needs your attention/ })).not.toBeInTheDocument()
 
     await user.click(project)
     const projects = await screen.findByRole('menu')

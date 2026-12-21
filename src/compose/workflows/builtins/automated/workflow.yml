@@ -4,6 +4,7 @@ workflow:
   name: Automated Flow
   version: 1.8.0
   author: gaspar
+  scope: feature
   description: >
     Chains specify, clarify, plan, find-skills, tasks, analyze, implement and
     converge into one guided run with a clarify gate and a post-implement convergence loop,

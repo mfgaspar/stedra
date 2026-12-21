@@ -60,6 +60,18 @@ def workflow(name: str) -> loader.LoadedWorkflow:
     return loader.resolve(name, None)
 
 
+def test_builtins_declare_work_item_scope() -> None:
+    assert {
+        name: workflow(name).definition.workflow.scope
+        for name in ("automated", "quick", "full-cycle", "bugfix")
+    } == {
+        "automated": "feature",
+        "quick": "feature",
+        "full-cycle": "feature",
+        "bugfix": "bug",
+    }
+
+
 def called(env: Env) -> list[str]:
     return [task.text for task, _, _ in env.fake.calls]
 
@@ -724,7 +736,7 @@ def test_retry_workflows_validate() -> None:
     for name in ("automated-retry", "bugfix-retry"):
         loaded = workflow(name)
         assert loaded.id == name and loaded.source == "builtin"
-        assert loaded.definition.workflow.scope == "feature"
+        assert loaded.definition.workflow.execution_scope == "feature"
     assert workflow("bugfix-retry").definition.inputs["test_command"].required
     assert {"reasoning", "code", "allowed_tools"} <= set(
         workflow("automated-retry").definition.inputs

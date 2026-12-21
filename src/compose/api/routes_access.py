@@ -17,6 +17,7 @@ from compose.core.db import Database
 from compose.repos import registry
 from compose.workitems import service as work_items
 from compose.workitems.models import EngineName
+from compose.workitems.providers import available_provider_ids
 from compose.workitems.scheduler import slots_in_use
 
 router = APIRouter()
@@ -68,6 +69,9 @@ class RepoSettingsBody(BaseModel):
     bug_workflow: str | None = Field(
         None, description="The workflow a new bug runs unless it picks another."
     )
+    backlog_providers: list[str] | None = Field(
+        None, description="Server-provisioned backlog sources enabled for this project."
+    )
 
 
 def _server_settings(server: S) -> dict[str, Any]:
@@ -107,7 +111,7 @@ def repo_settings_get(repo: str, server: S, p: P) -> dict[str, Any]:
     """The repo's test command, allowed tools, default engine and the workflow each type of
     work item runs by default."""
     found = registry.get_repo(server.db, repo)
-    return _repo_settings_json(settings.repo_settings(server.db, found.id))
+    return _repo_settings_json(work_items.normalize_workflow_defaults(server.db, found))
 
 
 @router.put("/repos/{repo}/settings", tags=["repos"])
@@ -116,17 +120,29 @@ def repo_settings_put(repo: str, body: RepoSettingsBody, server: S, p: P) -> dic
     Superuser."""
     found = registry.get_repo(server.db, repo)
     require(server.db, p, Action.REPO_SETTINGS, found)
-    current = settings.repo_settings(server.db, found.id)
+    current = work_items.normalize_workflow_defaults(server.db, found)
     given = body.model_dump(exclude_unset=True)
     if given.get("allowed_tools") is None:
         given.pop("allowed_tools", None)
     for name in ("default_engine", "feature_workflow", "bug_workflow"):
         if given.get(name) is None:
             given.pop(name, None)
+    if given.get("backlog_providers") is None:
+        given.pop("backlog_providers", None)
+    if "backlog_providers" in given:
+        selected = given["backlog_providers"]
+        if len(selected) != len(set(selected)):
+            raise HTTPException(422, "backlog_providers must not contain duplicate IDs")
+        unavailable = sorted(set(selected) - available_provider_ids(server.config))
+        if unavailable:
+            raise HTTPException(
+                422, f"Backlog sources are not provisioned by the server: {', '.join(unavailable)}"
+            )
     for name in ("feature_workflow", "bug_workflow"):
         if name in given:
             try:
-                work_items.check_workflow(found, given[name])
+                item_type = "feature" if name == "feature_workflow" else "bug"
+                work_items.check_workflow(found, given[name], item_type)
             except ValueError as exc:
                 raise HTTPException(422, f"{name}: {exc}") from None
     changed = current.model_copy(update=given)

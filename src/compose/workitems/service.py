@@ -85,21 +85,51 @@ def items(db: Database, repo_id: str) -> list[WorkItem]:
 
 
 def is_work_item_workflow(definition: Workflow) -> bool:
-    """Whether a work item can run ``definition``: a feature workflow that takes the item's
-    spec (a required string input, as ``compose build`` gives it), not a ``-retry`` one."""
-    if definition.id.endswith(RETRY_SUFFIX) or definition.workflow.scope != "feature":
+    """Whether a work item can run ``definition``: a feature-execution workflow with a required
+    string input, not a ``-retry`` workflow."""
+    if definition.id.endswith(RETRY_SUFFIX) or definition.workflow.execution_scope != "feature":
         return False
     return any(spec.required and spec.type.value == "string" for spec in definition.inputs.values())
 
 
+def supports_work_item_type(definition: Workflow, item_type: str) -> bool:
+    scope = definition.workflow.scope
+    return is_work_item_workflow(definition) and (scope == "both" or scope == item_type)
+
+
 def default_workflow(db: Database, repo_id: str, type: str) -> str:
     """The workflow a new item of ``type`` runs in the repo: its project setting."""
-    chosen = settings.repo_settings(db, repo_id)
+    repo = store.get(db, Repo, repo_id)
+    if repo is None:
+        raise ValueError(f"Unknown repo {repo_id!r}")
+    chosen = normalize_workflow_defaults(db, repo)
     return (chosen.bug_workflow if type == "bug" else chosen.feature_workflow) or WORKFLOWS[type]
 
 
-def check_workflow(repo: Repo, workflow_id: str) -> None:
-    """ValueError unless ``workflow_id`` is a work-item workflow of ``repo``."""
+def normalize_workflow_defaults(db: Database, repo: Repo) -> RepoSettings:
+    """Reset saved Feature/Bug defaults that no longer support their work-item type."""
+    chosen = settings.repo_settings(db, repo.id)
+    updates: dict[str, str] = {}
+    for item_type, field in (
+        ("feature", "feature_workflow"),
+        ("bug", "bug_workflow"),
+    ):
+        workflow_id = getattr(chosen, field)
+        try:
+            check_workflow(repo, workflow_id, item_type)
+        except ValueError:
+            fallback = WORKFLOWS[item_type]
+            check_workflow(repo, fallback, item_type)
+            updates[field] = fallback
+    if not updates:
+        return chosen
+    normalized = chosen.model_copy(update=updates)
+    settings.save_repo_settings(db, normalized)
+    return normalized
+
+
+def check_workflow(repo: Repo, workflow_id: str, item_type: str | None = None) -> None:
+    """ValueError unless ``workflow_id`` can run a work item of ``item_type`` in ``repo``."""
     if not workflow_id or "/" in workflow_id or workflow_id.startswith("."):
         raise ValueError(f"{workflow_id!r} is not a workflow id")
     try:
@@ -110,6 +140,8 @@ def check_workflow(repo: Repo, workflow_id: str) -> None:
         raise ValueError(f"No workflow {workflow_id!r} in {repo.name}")
     if not is_work_item_workflow(loaded.definition):
         raise ValueError(f"{workflow_id!r} isn't a workflow a work item can run")
+    if item_type is not None and not supports_work_item_type(loaded.definition, item_type):
+        raise ValueError(f"{workflow_id!r} isn't available for {item_type} work items")
 
 
 def _validated(data: dict[str, Any]) -> WorkItem:
@@ -174,8 +206,7 @@ def create(
         "created_by": by,
     }
     _validated(data)  # before the number is taken
-    if workflow is not None:
-        check_workflow(repo, workflow)
+    check_workflow(repo, workflow if workflow is not None else data["workflow"], type)
     n = settings.next_item_number(db)
     item = _validated({**data, "id": f"CB-{n}", "number": n})
     item.updated_at = item.created_at
@@ -298,8 +329,8 @@ def edit(db: Database, item: WorkItem, **fields: Any) -> WorkItem:
     ):
         data["workflow"] = default_workflow(db, item.repo_id, new_type)
     edited = _validated(data)
-    if "workflow" in fields:
-        check_workflow(_repo(db, item), edited.workflow)
+    if "workflow" in fields or "type" in fields:
+        check_workflow(_repo(db, item), edited.workflow, edited.type)
     row = edited.to_row()
     columns = [f"{name}_json" if name in WorkItem.JSON_FIELDS else name for name in EDITABLE]
     values = {col: row[col] for col in sorted(columns)}
@@ -409,6 +440,10 @@ async def start(server: Host, item: WorkItem, *, by: str) -> WorkItem:
         raise WorkItemError(f"{item.id} has already started")
     db = server.db
     repo = _repo(db, item)
+    try:
+        check_workflow(repo, item.workflow, item.type)
+    except ValueError as exc:
+        raise WorkItemError(str(exc)) from exc
     repo_settings = settings.repo_settings(db, repo.id)
     loaded = loader.resolve(item.workflow, Path(repo.path))
     inputs = _spec_inputs(item, loaded.definition, repo_settings)

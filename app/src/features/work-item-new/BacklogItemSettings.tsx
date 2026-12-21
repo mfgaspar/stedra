@@ -62,6 +62,8 @@ export function BacklogItemSettings({
   settings = {},
   defaults,
   workflows,
+  showWorkflowLabel = true,
+  showEngine = true,
   disabled = false,
   onChange,
 }: {
@@ -69,6 +71,8 @@ export function BacklogItemSettings({
   settings?: ImportItemSettings
   defaults: BacklogItemDefaults
   workflows: WorkflowSummary[] | undefined
+  showWorkflowLabel?: boolean
+  showEngine?: boolean
   disabled?: boolean
   onChange: (settings: ImportItemSettings) => void
 }) {
@@ -91,46 +95,53 @@ export function BacklogItemSettings({
     onChange(next)
   }
 
+  const workflowSelect = (
+    <Select value={resolved.workflow} disabled={disabled} onValueChange={changeWorkflow}>
+      <SelectTrigger
+        aria-label={`Workflow for ${item.source_key}`}
+        density="compact"
+        className="w-full min-w-0 gap-1 [&>span]:min-w-0 [&>span]:truncate"
+      />
+      <SelectContent>
+        {choices.map((workflow) => (
+          <SelectItem key={workflow.id} value={workflow.id}>
+            {workflow.name} ({workflow.id})
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+
   return (
-    <div className="grid min-w-0 grid-cols-2 gap-2">
-      <Field label="Workflow" className="min-w-0">
-        <Select
-          value={resolved.workflow}
-          disabled={disabled}
-          onValueChange={changeWorkflow}
-        >
-          <SelectTrigger
-            aria-label={`Workflow for ${item.source_key}`}
-            className="w-full min-w-0 gap-1 px-2 [&>span]:min-w-0 [&>span]:truncate"
-          />
-          <SelectContent>
-            {choices.map((workflow) => (
-              <SelectItem key={workflow.id} value={workflow.id}>
-                {workflow.name} ({workflow.id})
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </Field>
-      <Field label="Coding agent" className="min-w-0">
-        <Select
-          value={resolved.engine}
-          disabled={disabled}
-          onValueChange={changeEngine}
-        >
-          <SelectTrigger
-            aria-label={`Coding agent for ${item.source_key}`}
-            className="w-full min-w-0 gap-1 px-2 [&>span]:min-w-0 [&>span]:truncate"
-          />
-          <SelectContent>
-            {ENGINES.map((engine) => (
-              <SelectItem key={engine.value} value={engine.value}>
-                {engine.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </Field>
+    <div className={`grid min-w-0 gap-2 ${showEngine ? 'grid-cols-2' : 'grid-cols-1'}`}>
+      {showWorkflowLabel ? (
+        <Field label="Workflow" className="min-w-0">
+          {workflowSelect}
+        </Field>
+      ) : (
+        <div className="min-w-0">{workflowSelect}</div>
+      )}
+      {showEngine && (
+        <Field label="Coding agent" className="min-w-0">
+          <Select
+            value={resolved.engine}
+            disabled={disabled}
+            onValueChange={changeEngine}
+          >
+            <SelectTrigger
+              aria-label={`Coding agent for ${item.source_key}`}
+              className="w-full min-w-0 gap-1 px-2 [&>span]:min-w-0 [&>span]:truncate"
+            />
+            <SelectContent>
+              {ENGINES.map((engine) => (
+                <SelectItem key={engine.value} value={engine.value}>
+                  {engine.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+      )}
     </div>
   )
 }

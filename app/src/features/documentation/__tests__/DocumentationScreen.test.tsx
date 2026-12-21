@@ -124,7 +124,7 @@ describe('DocumentationScreen', () => {
     await user.click(await screen.findByRole('link', { name: /Dashboard and queue/ }))
 
     expect(await screen.findByRole('heading', { level: 3, name: 'Get notified when work needs you' })).toBeInTheDocument()
-    expect(screen.getByText(/The web app keeps the Needs you list but does not send operating system notifications\./)).toBeInTheDocument()
+    expect(screen.getByText(/The web app keeps the Needs your attention list but does not send operating system notifications\./)).toBeInTheDocument()
   })
 
   it('links to the active server API docs and OpenAPI specification', async () => {

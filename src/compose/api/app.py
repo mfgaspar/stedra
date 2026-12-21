@@ -475,6 +475,7 @@ def create_app(
                     "description": meta.description if meta else None,
                     "error": item.error,
                     "work_item": work_item,
+                    "scope": meta.scope if meta else None,
                 }
             )
         return out

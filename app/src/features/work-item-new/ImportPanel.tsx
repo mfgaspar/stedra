@@ -1,7 +1,9 @@
 import { MagnifyingGlassIcon, ReloadIcon } from '@radix-ui/react-icons'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useCan } from '@/api/access'
 import { errorMessage } from '@/api/client'
+import { engineChoices } from '@/api/engines'
 import {
   useBacklog,
   useBacklogProviders,
@@ -14,10 +16,12 @@ import {
 import type {
   BacklogItem,
   BacklogProvider,
+  Engine,
   ImportReviewRequest,
   ImportItemSettings,
   StartMode,
 } from '@/api/types'
+import { projectPath } from '@/shell/format'
 import { useIsMobile } from '@/shell/useIsMobile'
 import {
   Badge,
@@ -50,6 +54,8 @@ import { BacklogItemSettings } from './BacklogItemSettings'
 import { WorkItemDraft, type DraftProposal } from './WorkItemDraft'
 import { NOT_CONNECTED, noBacklog, PROVIDERS, START_MODES, TYPE_META } from './meta'
 
+const ENGINES = engineChoices('auto (project default)')
+
 type ReviewState =
   | { status: 'checking' }
   | { status: 'imported' }
@@ -68,12 +74,14 @@ function requestId(): string {
 /** The Import tab: the repo's upstream backlog (sample data when the server has it on), multi-select, import to the queue. */
 export function ImportPanel({ repo }: { repo: string }) {
   const isMobile = useIsMobile()
+  const navigate = useNavigate()
   const { can } = useCan()
   const access = can('work', repo)
-  const [provider, setProvider] = useState<BacklogProvider>('jira')
+  const [provider, setProvider] = useState<BacklogProvider>('')
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<Set<string>>(() => new Set())
   const [startMode, setStartMode] = useState<StartMode>('manual')
+  const [engineOverride, setEngineOverride] = useState<Engine | null>(null)
   const [itemSettings, setItemSettings] = useState<Record<string, ImportItemSettings>>({})
   const [expanded, setExpanded] = useState<string | null>(null)
   const [reviewStates, setReviewStates] = useState<Record<string, ReviewState>>({})
@@ -84,14 +92,21 @@ export function ImportPanel({ repo }: { repo: string }) {
   const reviewRequests = useRef(new Map<string, ImportReviewRequest>())
   const reviewingRef = useRef(false)
   const providers = useBacklogProviders(repo)
+  const projectSettings = useRepoSettings(repo)
+  const providerOptions = useMemo(
+    () =>
+      providers.data?.filter((source) =>
+        projectSettings.data?.backlog_providers?.includes(source.id),
+      ) ?? [],
+    [providers.data, projectSettings.data?.backlog_providers],
+  )
   useEffect(() => {
-    if (providers.data?.length && !providers.data.some((p) => p.id === provider)) {
-      setProvider(providers.data[0].id)
+    if (!providerOptions.some((source) => source.id === provider)) {
+      setProvider(providerOptions[0]?.id ?? '')
     }
-  }, [provider, providers.data])
+  }, [provider, providerOptions])
   const backlog = useBacklog(repo, provider)
   const importedBacklog = useImportedBacklogKeys(repo, provider)
-  const projectSettings = useRepoSettings(repo)
   const workflows = useWorkflows(repo)
   const importItems = useImportWorkItems(repo, { silent: true })
   const reviewItem = useReviewImportItem(repo)
@@ -102,9 +117,6 @@ export function ImportPanel({ repo }: { repo: string }) {
     providerMeta?.kind === 'webhook'
       ? `Web hooks · ${providerMeta.name}`
       : PROVIDERS.find((p) => p.value === provider)?.short ?? providerMeta?.name ?? provider
-  const providerOptions =
-    providers.data ??
-    PROVIDERS.map((p) => ({ id: p.value, name: p.label, kind: 'provider' as const, sample: false }))
   const items = useMemo(() => backlog.data?.items ?? [], [backlog.data])
   const defaultsFor = (item: BacklogItem) => ({
     workflow:
@@ -113,6 +125,13 @@ export function ImportPanel({ repo }: { repo: string }) {
         : projectSettings.data?.feature_workflow ?? TYPE_META.feature.workflow,
     engine: projectSettings.data?.default_engine ?? ('auto' as const),
   })
+  const defaultEngine = projectSettings.data?.default_engine ?? 'auto'
+  const batchEngine = engineOverride ?? defaultEngine
+  function changeBatchEngine(engine: string) {
+    const choice = ENGINES.find((candidate) => candidate.value === engine)
+    if (!choice) return
+    setEngineOverride(choice.value === defaultEngine ? null : choice.value)
+  }
   const importedKeys = useMemo(() => new Set(importedBacklog.data ?? []), [importedBacklog.data])
   const reviewStateFor = (key: string): ReviewState | undefined =>
     importedKeys.has(key) ? { status: 'imported' } : reviewStates[key]
@@ -167,7 +186,7 @@ export function ImportPanel({ repo }: { repo: string }) {
       item,
       start_mode: startMode,
       ...(settings?.workflow ? { workflow: settings.workflow } : {}),
-      ...(settings?.engine ? { engine: settings.engine } : {}),
+      ...(engineOverride ? { engine: engineOverride } : {}),
       request_id: requestId(),
     }
   }
@@ -297,6 +316,54 @@ export function ImportPanel({ repo }: { repo: string }) {
         ? 'Select unreviewed issues to check'
         : undefined
 
+  if (providers.isError) {
+    return (
+      <ErrorNote>
+        Couldn&apos;t load server-provisioned backlog sources: {errorMessage(providers.error)}
+      </ErrorNote>
+    )
+  }
+  if (projectSettings.isError) {
+    return (
+      <div className="flex flex-col gap-3">
+        <ErrorNote>
+          Project defaults unavailable: {errorMessage(projectSettings.error)} Backlog sources can&apos;t be shown
+          until project settings load.
+        </ErrorNote>
+      </div>
+    )
+  }
+  if (providers.isPending || projectSettings.isPending) {
+    return (
+      <div role="status" aria-label="Loading backlog sources">
+        <Skeleton className="h-24 w-full" />
+      </div>
+    )
+  }
+  if (providerOptions.length === 0) {
+    const hasProvisionedSources = providers.data.length > 0
+    return (
+      <EmptyState
+        title="No backlog sources enabled"
+        description={
+          hasProvisionedSources
+            ? 'Enable a server-provisioned source in project settings to import its issues.'
+            : 'No backlog sources are provisioned by the server.'
+        }
+        action={
+          hasProvisionedSources ? (
+            <Button
+              variant="secondary"
+              onClick={() => navigate(projectPath(repo, 'settings?tab=settings'))}
+            >
+              Configure project sources
+            </Button>
+          ) : undefined
+        }
+      />
+    )
+  }
+
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -345,13 +412,6 @@ export function ImportPanel({ repo }: { repo: string }) {
           Couldn&apos;t load imported issue status: {errorMessage(importedBacklog.error)} Use Refresh to try again.
         </ErrorNote>
       )}
-      {projectSettings.isError && (
-        <ErrorNote>
-          Project defaults unavailable: {errorMessage(projectSettings.error)} Per-item settings are disabled; imports
-          without overrides will still use the server&apos;s saved project defaults.
-        </ErrorNote>
-      )}
-
       <Panel
           flush
           title={
@@ -445,13 +505,27 @@ export function ImportPanel({ repo }: { repo: string }) {
                               {TYPE_META[i.type].label}
                             </Badge>
                           </div>
-                          <p className="mt-2 break-words text-sm font-semibold">{i.title}</p>
+                          <div className="mt-2 flex min-w-0 items-start gap-2">
+                            <p className="min-w-0 flex-1 break-words text-sm font-semibold">{i.title}</p>
+                            <Button
+                              className="shrink-0"
+                              size="sm"
+                              variant="tertiary"
+                              aria-expanded={isExpanded}
+                              aria-label={`${isExpanded ? 'Hide' : 'Show'} details for ${i.source_key}`}
+                              onClick={() => setExpanded(isExpanded ? null : i.source_key)}
+                            >
+                              {isExpanded ? 'Hide details' : 'Show details'}
+                            </Button>
+                          </div>
                           <div className="mt-3">
                             <BacklogItemSettings
                               item={i}
                               settings={itemSettings[i.source_key]}
                               defaults={defaultsFor(i)}
                               workflows={workflows.data}
+                              showWorkflowLabel={false}
+                              showEngine={false}
                               disabled={
                                 reviewing ||
                                 !!reviewStateFor(i.source_key) ||
@@ -512,16 +586,6 @@ export function ImportPanel({ repo }: { repo: string }) {
                           {!review && importedBacklog.isError && (
                             <span className="mt-2 block text-xs text-critical-ink">Status unavailable</span>
                           )}
-                          <Button
-                            className="mt-2"
-                            size="sm"
-                            variant="tertiary"
-                            aria-expanded={isExpanded}
-                            aria-label={`${isExpanded ? 'Hide' : 'Show'} description for ${i.source_key}`}
-                            onClick={() => setExpanded(isExpanded ? null : i.source_key)}
-                          >
-                            {isExpanded ? 'Hide description' : 'Show description'}
-                          </Button>
                         </div>
                       </div>
                     </li>
@@ -540,11 +604,11 @@ export function ImportPanel({ repo }: { repo: string }) {
                       onCheckedChange={toggleAll}
                     />
                   </Th>
-                  <Th className="w-28">Source Key</Th>
-                  <Th className="w-40">Title</Th>
+                  <Th className="w-24">Source Key</Th>
+                  <Th className="w-56">Title</Th>
                   <Th className="w-20">Type</Th>
-                  <Th className="w-64">Workflow &amp; coding agent</Th>
-                  <Th className="w-96">Review status</Th>
+                  <Th className="w-48">Workflow</Th>
+                  <Th className="w-80">Review status</Th>
                 </tr>
               </THead>
               <TBody>
@@ -568,20 +632,21 @@ export function ImportPanel({ repo }: { repo: string }) {
                         />
                       </Td>
                       <Td className="font-mono text-xs font-semibold whitespace-nowrap">{i.source_key}</Td>
-                      <Td className="max-w-40 whitespace-normal break-words">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span>{i.title}</span>
+                      <Td className="whitespace-normal break-words">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span className="min-w-0 flex-1 break-words">{i.title}</span>
                           <Button
+                            className="shrink-0"
                             size="sm"
                             variant="tertiary"
                             aria-expanded={isExpanded}
-                            aria-label={`${isExpanded ? 'Hide' : 'Show'} description for ${i.source_key}`}
+                            aria-label={`${isExpanded ? 'Hide' : 'Show'} details for ${i.source_key}`}
                             onClick={(e) => {
                               e.stopPropagation()
                               setExpanded(isExpanded ? null : i.source_key)
                             }}
                           >
-                            {isExpanded ? 'Hide description' : 'Show description'}
+                            {isExpanded ? 'Hide details' : 'Show details'}
                           </Button>
                         </div>
                       </Td>
@@ -594,6 +659,8 @@ export function ImportPanel({ repo }: { repo: string }) {
                           settings={itemSettings[i.source_key]}
                           defaults={defaultsFor(i)}
                           workflows={workflows.data}
+                          showWorkflowLabel={false}
+                          showEngine={false}
                           disabled={
                             reviewing ||
                             !!review ||
@@ -742,6 +809,22 @@ Ask exactly one focused question about the highest-impact missing decision. Do n
             : 'flex flex-wrap items-end justify-end gap-4 border-t border-line pt-2'
         }
       >
+        <Field label="Coding agent" className={isMobile ? 'w-full' : 'w-full sm:w-80'} id={`import-engine-${uid}`}>
+          <Select
+            value={batchEngine}
+            onValueChange={changeBatchEngine}
+            disabled={reviewing || projectSettings.isPending || projectSettings.isError}
+          >
+            <SelectTrigger />
+            <SelectContent>
+              {ENGINES.map((engine) => (
+                <SelectItem key={engine.value} value={engine.value}>
+                  {engine.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
         <Field label="Start mode" className={isMobile ? 'w-full' : 'w-full sm:w-80'} id={`import-start-${uid}`}>
           <Select value={startMode} onValueChange={(v) => setStartMode(v as StartMode)} disabled={reviewing}>
             <SelectTrigger />

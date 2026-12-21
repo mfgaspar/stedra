@@ -81,8 +81,8 @@ so does every refusal (`result: denied`), and a person's first sign-in each day.
 |---|---|
 | `GET /server/settings` | `{capacity, slots_in_use}` (any role); `capacity` is the Admin's value, else `server.capacity` from `config.yml`, else 3 |
 | `PUT /server/settings` | `{capacity}`, a whole number from 1 to 50 (422 otherwise). Admin; audited as `server_settings` |
-| `GET /repos/{repo}/settings` | `{test_command, allowed_tools, default_engine, feature_workflow, bug_workflow}` (any role) |
-| `PUT /repos/{repo}/settings` | any of `{test_command, allowed_tools, default_engine, feature_workflow, bug_workflow}`; fields left out are kept, `test_command: null` clears it; `default_engine` is `auto`, `claude`, `copilot`, `cursor`, `codex` or `antigravity`; `feature_workflow` and `bug_workflow` (default `automated` and `bugfix`) are the workflows the repo's new features and bugs run unless they pick another, each one a work item can run (422 otherwise). Superuser; audited as `repo_settings` with the new values |
+| `GET /repos/{repo}/settings` | `{test_command, allowed_tools, default_engine, feature_workflow, bug_workflow, backlog_providers}` (any role); `backlog_providers` lists source IDs enabled for this project |
+| `PUT /repos/{repo}/settings` | any of `{test_command, allowed_tools, default_engine, feature_workflow, bug_workflow, backlog_providers}`; fields left out are kept, `test_command: null` clears it; `backlog_providers` selects server-provisioned source IDs (duplicates or unavailable IDs return 422); `default_engine` is `auto`, `claude`, `copilot`, `cursor`, `codex` or `antigravity`; `feature_workflow` and `bug_workflow` (default `automated` and `bugfix`) are the workflows the repo's new features and bugs run unless they pick another, each one a work item can run (422 otherwise). Superuser; audited as `repo_settings` with the new values |
 
 A repo's settings feed its work items' runs: `test_command` (a bug can't start without one),
 `allowed_tools`, and `default_engine` for items whose engine is `auto`.
@@ -96,8 +96,8 @@ Errors are JSON `{"detail": "..."}`:
 | 401 | missing or wrong token; with sign-in, no token or an invalid one |
 | 403 | the caller's role doesn't allow it (the detail names the role needed) |
 | 404 | unknown repo, workflow, feature, run or step |
-| 409 | the feature already has an active run; the repo has an active root workflow; the run is in the wrong state; a workflow publish targets an existing ID or a stale revision; or the requested Grill session change is not valid in its current state |
-| 422 | missing or invalid inputs, an invalid workflow, an unknown engine, a bad query value, or an unknown request field |
+| 409 | the feature already has an active run; the repo has an active root workflow; the run is in the wrong state; a workflow publish targets an existing ID or a stale revision; a backlog source is not enabled for the project; or the requested Grill session change is not valid in its current state |
+| 422 | missing or invalid inputs, an invalid workflow, an unknown engine, an unavailable provider selection, a bad query value, or an unknown request field |
 
 A run that starts returns 202 with the run brief plus `run_id` and any applicable `warnings`.
 
@@ -114,7 +114,7 @@ A run that starts returns 202 with the run brief plus `run_id` and any applicabl
 | `POST /workflows` | Admin: `{yaml, based_on}` where `based_on` is a built-in ID; create a server-wide copy with a different `workflow.id` and `workflow.name` (201); an existing ID is a 409 conflict |
 | `PUT /workflows/{id}` | Admin: `{yaml, revision}`; update a server-installed workflow with unchanged ID; a stale revision is a 409 conflict, and a built-in cannot be updated |
 | `DELETE /workflows/{id}?revision=<sha256>` | Admin: remove a server-installed workflow only when its revision still matches. Built-ins cannot be deleted; a server default or a project Feature/Bug default must be changed first (409). Audited as `delete_workflow` |
-| `GET /repos/{repo}/workflows` | built-in and installed workflows, the server's and the repo's own (`.compose/workflows`, which shadow a server one with the same id); `work_item: true` marks workflows a work item can run |
+| `GET /repos/{repo}/workflows` | built-in and installed workflows, the server's and the repo's own (`.compose/workflows`, which shadow a server one with the same id); `work_item: true` marks eligible workflows and `scope` is `feature`, `bug` or `both` |
 | `GET /repos/{repo}/workflows/{id}` | definition (with `stages`, null when the workflow declares none, see [Stages](workflow-reference.md#stages)) and effective hooks |
 | `GET /repos/{repo}/features` | features with run counts |
 | `GET /repos/{repo}/features/{feature}` | paths, which spec files exist, worktree, runs, totals |
@@ -131,10 +131,11 @@ A run that starts returns 202 with the run brief plus `run_id` and any applicabl
 | `POST /runs/{run}/abort` | `{reason?}`: abort. A work item's run needs a `reason` (422 without one), shown on the item with who aborted it |
 | `GET /dashboard?since=&until=&all_time=` · `GET /repos/{repo}/dashboard?since=&until=&all_time=` | work item counts per status, spend and the items waiting for you, see [Dashboard](#dashboard-sample-backlog-and-test-matrix) |
 | `GET /repos/{repo}/spend?since=&until=&all_time=` | project spend by activity |
-| `GET /repos/{repo}/backlog/providers` | built-in provider options and configured REST web hooks |
-| `GET /repos/{repo}/backlog?provider=` | live REST web hook backlog, or a **sample** backlog when sample data is on |
-| `POST /repos/{repo}/work-items/import` | `{provider, source_keys, start_mode?, engine?, item_settings?, overrides?, request_id?}`: create work items from the selected backlog (201); `item_settings` maps each selected source key to its optional `workflow` and `engine`; per-item values override project defaults, and an explicit legacy batch `engine` takes precedence over the project engine when no item engine is set; each `overrides` entry maps a key to confirmed `{title, spec}`; `request_id` (UUID) makes a one-item request idempotent and conflicting reuse returns 409 |
-| `POST /repos/{repo}/work-items/import/review` | `{provider, item, start_mode?, workflow?, engine?, request_id?}`: assess one complete upstream item (including optional `source_url`); per-item workflow and engine override the project's type-specific workflow and coding-agent defaults; create it if ready, otherwise return the discussion reason |
+| `GET /repos/{repo}/backlog/providers` | server-provisioned provider choices for project settings (configured REST web hooks, and sample providers only when sample data is on) |
+| `GET /repos/{repo}/backlog?provider=` | live REST web hook backlog, or a **sample** backlog when sample data is on; the source must be enabled in project settings |
+| `GET /repos/{repo}/backlog/imported?provider=` | imported source keys for that project; the source must be enabled in project settings |
+| `POST /repos/{repo}/work-items/import` | `{provider, source_keys, start_mode?, engine?, item_settings?, overrides?, request_id?}`: create work items from the selected, project-enabled backlog (201); disabled source returns 409; `item_settings` maps each selected source key to its optional `workflow` and `engine`; per-item values override project defaults, and an explicit legacy batch `engine` takes precedence over the project engine when no item engine is set; each `overrides` entry maps a key to confirmed `{title, spec}`; `request_id` (UUID) makes a one-item request idempotent and conflicting reuse returns 409 |
+| `POST /repos/{repo}/work-items/import/review` | `{provider, item, start_mode?, workflow?, engine?, request_id?}`: assess one complete item from a project-enabled source (including optional `source_url`); disabled source returns 409; per-item workflow and engine override the project's type-specific workflow and coding-agent defaults; create it if ready, otherwise return the discussion reason |
 | `GET /audit?repo=&user=&action=&work_item=&since=&until=&limit=&before=&format=` | the audit trail, see [Audit](#audit) |
 | `GET /costs?repo=&feature=&run=&group_by=&from=&to=` | totals grouped by `step`, `run`, `feature`, `repo` or `day` |
 
@@ -198,7 +199,8 @@ the confirmed item.
 Fields: `priority` is `P0`, `P1` or `P2` (default `P2`); `start_mode` is `manual` (default) or
 `auto`; `queued` is independent of start mode (defaults to true for `auto`, false for `manual`).
 Only queued `auto` items start when capacity permits; `engine` is `auto` (default), `claude`, `copilot`, `cursor`, `codex` or `antigravity`; `workflow` is the workflow the
-item runs, one with `work_item: true` in `GET /repos/{repo}/workflows` (422 for any other),
+item runs, one with `work_item: true` and a matching `scope` in
+`GET /repos/{repo}/workflows` (422 for any other),
 by default the repo's `feature_workflow` or `bug_workflow` setting (out of the box `automated`
 and `bugfix`; changing a pending item's `type` moves it to the new type's default unless it had
 chosen another workflow); the item's spec
@@ -293,9 +295,12 @@ Work items include all their runs and retries, even when archived. Intention Fou
 comes only from Grill SDK turns. Other is project run spend not owned by a work item; all
 amounts use the dashboard's step-cost accounting and date window.
 
-**Built-in and REST web hook sources.** Jira, Azure DevOps and GitHub remain available as
-provider options. They show made-up issues only when sample data is explicitly enabled; otherwise
-their backlog is empty and import returns 409. Servers can add REST web hooks in
+**Built-in and REST web hook sources.** Backlog sources are configured by the server and then
+enabled per project using `backlog_providers` in project settings. The provider catalog lists
+configured REST web hooks and, when sample data is explicitly enabled, the Jira, Azure DevOps and
+GitHub sample providers. Only project-enabled sources appear in setup/import controls; backlog
+reads and imports for disabled sources return 409. Jira, Azure DevOps and GitHub are sample-only,
+not live native integrations. Servers can add REST web hooks in
 `server.backlog_hooks` in `$COMPOSE_HOME/config.yml`:
 
 ```yaml
@@ -324,7 +329,11 @@ Hook-request URLs cannot contain credentials, redirects are not followed, reques
 10 seconds, and responses are limited to 5 MiB and 500 issues.
 The configuration is server-trusted; hook requests require the repo's work permission.
 
-`GET /repos/{repo}/backlog/providers` lists all built-in options and configured hooks.
+`GET /repos/{repo}/backlog/providers` lists only sources provisioned by the server; it is the
+catalog project settings can enable. `GET /repos/{repo}/settings` returns the enabled IDs as
+`backlog_providers`; `PUT /repos/{repo}/settings` changes that list and rejects IDs not in the
+server catalog with 422. An empty list enables no sources. Project settings changes require
+Superuser.
 `POST /repos/{repo}/work-items/import` (needs the Member role) takes
 `{"provider", "source_keys": [...], "start_mode"?, "item_settings"?}` and creates one work item
 per key, with `source` set to the source kind (`rest` for a web hook), `source_key` to the key,

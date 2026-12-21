@@ -545,8 +545,44 @@ class WorkflowMeta(EngineSettings):
     limits: Limits = Field(default_factory=Limits)
     tracking: bool = True
     verification_check: str | None = None
-    # feature: each run works on a feature branch; repo: on the registered repo checkout
-    scope: Literal["feature", "repo"] = "feature"
+    scope: Literal["feature", "bug", "both"] = "both"
+    execution_scope: Literal["feature", "repo"] = "feature"
+
+    @model_validator(mode="before")
+    @classmethod
+    def _normalize_scope_aliases(cls, value: Any) -> Any:
+        if not isinstance(value, dict):
+            return value
+
+        data = dict(value)
+        legacy_scope = data.get("scope")
+        if legacy_scope == "repo":
+            if data.get("execution_scope", "repo") != "repo":
+                raise ValueError("scope 'repo' conflicts with execution_scope")
+            data["execution_scope"] = "repo"
+            del data["scope"]
+
+        if "work_item_types" in data:
+            item_types = data.pop("work_item_types")
+            allowed = {"feature", "bug"}
+            if (
+                not isinstance(item_types, list)
+                or not item_types
+                or any(
+                    not isinstance(item_type, str) or item_type not in allowed
+                    for item_type in item_types
+                )
+                or len(set(item_types)) != len(item_types)
+            ):
+                raise ValueError(
+                    "work_item_types must be a non-empty list of unique feature/bug values"
+                )
+            normalized = "both" if len(item_types) == 2 else item_types[0]
+            if "scope" in data and data["scope"] != normalized:
+                raise ValueError("scope conflicts with work_item_types")
+            data["scope"] = normalized
+
+        return data
 
 
 class Stage(_Model):
@@ -667,7 +703,7 @@ class Workflow(_Model):
 
     def _check_expressions(self, step_ids: set[str]) -> list[str]:
         errors: list[str] = []
-        repo_scope = self.workflow.scope == "repo"
+        repo_scope = self.workflow.execution_scope == "repo"
 
         def check(where: str, text: str, bare: bool, in_fan_out: bool, fan_in: bool) -> None:
             try:

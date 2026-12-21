@@ -109,6 +109,30 @@ steps:
   - {id: noop, run: "true"}
 """
 
+FEATURE_ONLY = """
+workflow: {id: feature-only, name: Feature only, scope: feature}
+inputs:
+  spec: {type: string, required: true}
+steps:
+  - {id: one, run: "echo feature"}
+"""
+
+BUG_ONLY = """
+workflow: {id: bug-only, name: Bug only, scope: bug}
+inputs:
+  report: {type: string, required: true}
+steps:
+  - {id: one, run: "echo bug"}
+"""
+
+BOTH_TYPES = """
+workflow: {id: both-types, name: Both types, scope: both}
+inputs:
+  spec: {type: string, required: true}
+steps:
+  - {id: one, run: "echo either"}
+"""
+
 GAP = {"id": "Q-001", "kind": "gap", "question": "Which roles?", "recommended": "3"}
 
 
@@ -789,15 +813,64 @@ def test_workflow_must_be_a_work_item_workflow(env: Env) -> None:
     assert _fresh(env, item).workflow == "custom"
 
 
+def test_workflow_must_support_the_work_item_type(env: Env) -> None:
+    _install(env, FEATURE_ONLY, "feature-only")
+    _install(env, BUG_ONLY, "bug-only")
+    assert _item(env, workflow="feature-only").workflow == "feature-only"
+    assert _item(env, type="bug", workflow="bug-only").workflow == "bug-only"
+    with pytest.raises(ValueError, match="feature"):
+        _item(env, workflow="bug-only")
+    with pytest.raises(ValueError, match="bug"):
+        _item(env, type="bug", workflow="feature-only")
+
+    item = _item(env, workflow="feature-only")
+    with pytest.raises(ValueError, match="bug"):
+        service.edit(env.db, item, type="bug")
+
+
+def test_both_scope_supports_features_and_bugs(env: Env) -> None:
+    _install(env, BOTH_TYPES, "both-types")
+
+    assert _item(env, workflow="both-types").workflow == "both-types"
+    assert _item(env, type="bug", workflow="both-types").workflow == "both-types"
+
+
+def test_incompatible_saved_project_default_resets_to_type_default(env: Env) -> None:
+    _install(env, BUG_ONLY, "bug-only")
+    settings.save_repo_settings(
+        env.db,
+        RepoSettings(repo_id=env.repo.id, feature_workflow="bug-only"),
+    )
+
+    assert service.default_workflow(env.db, env.repo.id, "feature") == "automated"
+    assert settings.repo_settings(env.db, env.repo.id).feature_workflow == "automated"
+
+
+async def test_start_refuses_an_incompatible_legacy_item(env: Env, server: Server) -> None:
+    _install(env, BUG_ONLY, "bug-only")
+    item = _item(env)
+    env.db.execute("UPDATE work_items SET workflow = 'bug-only' WHERE id = ?", (item.id,))
+
+    with pytest.raises(WorkItemError, match="feature"):
+        await service.start(server, _fresh(env, item), by="Ana")
+    assert _fresh(env, item).run_ids == []
+
+
 def test_is_work_item_workflow_on_the_built_ins() -> None:
     from compose.workflows import loader
 
-    flags = {
-        listing.id: service.is_work_item_workflow(listing.workflow.definition)
+    eligible = {
+        listing.id: listing.workflow.definition.workflow.scope
         for listing in loader.list_workflows(None)
         if listing.workflow is not None
+        and service.is_work_item_workflow(listing.workflow.definition)
     }
-    assert {k for k, v in flags.items() if v} == {"automated", "bugfix", "quick", "full-cycle"}
+    assert eligible == {
+        "automated": "feature",
+        "bugfix": "bug",
+        "quick": "feature",
+        "full-cycle": "feature",
+    }
 
 
 async def test_start_runs_the_items_workflow(env: Env, server: Server) -> None:

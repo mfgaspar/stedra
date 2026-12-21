@@ -16,6 +16,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from compose.access import audit
+from compose.access import settings as access_settings
+from compose.access.models import RepoSettings
 from compose.access.oidc import TokenVerifier
 from compose.api.app import create_app
 from compose.core import store
@@ -23,7 +25,7 @@ from compose.core.home import Home
 from compose.core.models import Feature
 from compose.engines.fake import FakeEngine, Script
 from compose.engines.registry import EngineRegistry
-from compose.repos import git
+from compose.repos import git, registry
 from compose.workitems import assessment
 from tests.unit.oidc_helpers import FakeIssuer
 from tests.unit.test_api_access import CONFIG, as_, db_of, grant, ok, started_by, uid
@@ -674,6 +676,11 @@ def test_workflow_list_flags_work_item_workflows(
     listed = ok(client.get("/repos/app/workflows", headers=admin))
     flagged = {w["id"] for w in listed if w["work_item"]}
     assert flagged == {"automated", "bugfix", "quick", "full-cycle"}  # the repo's automated
+    by_id = {w["id"]: w for w in listed}
+    repo_automated = next(w for w in listed if w["id"] == "automated" and w["source"] == "repo")
+    assert repo_automated["scope"] == "both"  # legacy repo YAML without a declaration
+    assert by_id["quick"]["scope"] == "feature"
+    assert by_id["bugfix"]["scope"] == "bug"
     shadowed = [w for w in ok(client.get("/repos/app/workflows", headers=admin)) if w["shadowed"]]
     assert shadowed and not any(w["work_item"] for w in shadowed)
 
@@ -686,6 +693,8 @@ def test_workflow_definition_has_stages(
         is None
     )  # the repo's own automated declares none
     bugfix = ok(client.get("/repos/app/workflows/bugfix", headers=admin))["definition"]
+    assert bugfix["workflow"]["scope"] == "bug"
+    assert bugfix["workflow"]["execution_scope"] == "feature"
     assert [s["name"] for s in bugfix["stages"]] == [
         "assess",
         "fix & test",
@@ -714,6 +723,13 @@ def test_create_and_edit_with_a_workflow(
     for refused in ("nope", "fidelity", "automated-retry"):
         response = client.post(BASE, json={**NEW, "workflow": refused}, headers=admin)
         assert response.status_code == 422, (refused, response.text)
+    assert client.post(BASE, json={**NEW, "workflow": "bugfix"}, headers=admin).status_code == 422
+    assert (
+        client.post(
+            BASE, json={**NEW, "type": "bug", "workflow": "quick"}, headers=admin
+        ).status_code
+        == 422
+    )
     pending = ok(client.post(BASE, json=NEW, headers=admin), 201)
     assert pending["workflow"] == "automated"
     key = pending["key"]
@@ -754,10 +770,18 @@ def test_project_workflow_per_type_is_the_new_items_default(
 ) -> None:
     shown = ok(client.get("/repos/app/settings", headers=admin))
     assert (shown["feature_workflow"], shown["bug_workflow"]) == ("automated", "bugfix")
-    bad = client.put(
-        "/repos/app/settings", json={"feature_workflow": "fidelity"}, headers=admin
-    )
+    bad = client.put("/repos/app/settings", json={"feature_workflow": "fidelity"}, headers=admin)
     assert bad.status_code == 422 and "feature_workflow" in bad.json()["detail"]
+    assert (
+        client.put(
+            "/repos/app/settings", json={"feature_workflow": "bugfix"}, headers=admin
+        ).status_code
+        == 422
+    )
+    assert (
+        client.put("/repos/app/settings", json={"bug_workflow": "quick"}, headers=admin).status_code
+        == 422
+    )
     ok(client.put("/repos/app/settings", json={"feature_workflow": "quick"}, headers=admin))
     made = ok(client.post(BASE, json=NEW, headers=admin), 201)
     assert made["workflow"] == "quick"
@@ -770,6 +794,19 @@ def test_project_workflow_per_type_is_the_new_items_default(
     own = ok(client.post(BASE, json={**NEW, "workflow": "full-cycle"}, headers=admin), 201)
     kept = ok(client.patch(f"{BASE}/{own['key']}", json={"title": "Renamed"}, headers=admin))
     assert kept["workflow"] == "full-cycle"
+    assert (
+        client.patch(f"{BASE}/{own['key']}", json={"type": "bug"}, headers=admin).status_code == 422
+    )
+
+    repo_record = registry.get_repo(db_of(client), "app")
+    access_settings.save_repo_settings(
+        db_of(client), RepoSettings(repo_id=repo_record.id, feature_workflow="bugfix")
+    )
+    shown = ok(client.get("/repos/app/settings", headers=admin))
+    assert shown["feature_workflow"] == "automated"
+    assert (
+        access_settings.repo_settings(db_of(client), repo_record.id).feature_workflow == "automated"
+    )
 
 
 WRITES = """

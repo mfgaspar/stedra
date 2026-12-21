@@ -8,7 +8,7 @@ import { useStartTour } from './toTourStart'
 import { useActionNeededNotifications } from './useActionNeededNotifications'
 import { useAdvisory } from './useAdvisory'
 
-/** The top bar's "Needs you": how many actions are needed; click starts the top available tour. */
+/** The top bar's "Needs your attention": how many actions are needed; click starts the top available tour. */
 export function AdvisoryButton() {
   const repos = useRepos()
   const { conn } = useConn()
@@ -27,8 +27,8 @@ export function AdvisoryButton() {
   const first = lists.forYou.find((r) => r.suggestion.tour) ?? lists.forYou[0]
   const label =
     lists.badge > 0
-      ? `Needs you, ${lists.badge} action${lists.badge === 1 ? '' : 's'} needed`
-      : 'Needs you'
+      ? `Needs your attention, ${lists.badge} action${lists.badge === 1 ? '' : 's'} needed`
+      : 'Needs your attention'
   // Manual not-started items are counted, not rows: nothing to start a tour on, but not nothing either.
   const onlyPending = lists.forYou.length === 0 && lists.pending.length > 0
   const couldnt = failed.length > 0 && `Couldn't load ${failed.length} project${failed.length === 1 ? '' : 's'}.`
@@ -42,7 +42,7 @@ export function AdvisoryButton() {
           className="shrink-0"
           onClick={() => (first ? startTour(first) : setOpen((o) => !o))}
         >
-          Needs you
+          Needs your attention
           {lists.badge > 0 && <Badge variant="attention" aria-hidden>{lists.badge}</Badge>}
         </Button>
       </PopoverAnchor>

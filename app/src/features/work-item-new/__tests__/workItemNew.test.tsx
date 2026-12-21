@@ -257,7 +257,10 @@ describe('Create tab', () => {
       ),
       http.get(`${DEMO_URL}/repos/:repo/workflows`, () =>
         HttpResponse.json(
-          fixtures.workflows.map((w) => ({ ...w, work_item: ['automated', 'bugfix'].includes(w.id) })),
+          fixtures.workflows.map((w) => ({
+            ...w,
+            work_item: ['automated', 'bugfix', 'quick', 'full-cycle'].includes(w.id),
+          })),
         ),
       ),
     )
@@ -271,7 +274,7 @@ describe('Create tab', () => {
     expect(bodies[0]).not.toHaveProperty('workflow') // the server applies the project's default
   })
 
-  it('offers only the selected type default workflow, even when other work-item workflows are listed', async () => {
+  it('offers only workflows that support the selected type', async () => {
     server.use(
       http.get(`${DEMO_URL}/repos/:repo/settings`, () =>
         HttpResponse.json({
@@ -282,7 +285,13 @@ describe('Create tab', () => {
       ),
       http.get(`${DEMO_URL}/repos/:repo/workflows`, () =>
         HttpResponse.json(
-          fixtures.workflows.map((w) => ({ ...w, work_item: ['automated', 'bugfix'].includes(w.id) })),
+          [
+            ...fixtures.workflows.map((w) => ({
+              ...w,
+              work_item: ['automated', 'bugfix', 'quick', 'full-cycle'].includes(w.id),
+            })),
+            { ...fixtures.workflows[0], id: 'both-types', name: 'Both types', scope: 'both' },
+          ],
         ),
       ),
     )
@@ -291,15 +300,88 @@ describe('Create tab', () => {
     const workflow = await screen.findByRole('combobox', { name: 'Workflow' })
     await waitFor(() => expect(workflow).toHaveTextContent('(quick)'))
     await user.click(workflow)
-    expect(await screen.findAllByRole('option')).toHaveLength(1)
-    expect(screen.getByRole('option')).toHaveTextContent('(quick)')
+    let options = await screen.findAllByRole('option')
+    expect(options.map((option) => option.textContent)).toEqual(
+      expect.arrayContaining([expect.stringContaining('(automated)'), expect.stringContaining('(quick)')]),
+    )
+    expect(options.map((option) => option.textContent).join(' ')).not.toContain('(bugfix)')
+    expect(options.map((option) => option.textContent).join(' ')).toContain('(both-types)')
     await user.keyboard('{Escape}')
 
     await switchType(user, 'Bug')
     await waitFor(() => expect(workflow).toHaveTextContent('(bugfix)'))
     await user.click(workflow)
-    expect(await screen.findAllByRole('option')).toHaveLength(1)
-    expect(screen.getByRole('option')).toHaveTextContent('(bugfix)')
+    options = await screen.findAllByRole('option')
+    expect(options).toHaveLength(2)
+    expect(options.map((option) => option.textContent).join(' ')).toContain('(bugfix)')
+    expect(options.map((option) => option.textContent).join(' ')).toContain('(both-types)')
+  })
+
+  it('lets a Feature choose another compatible workflow', async () => {
+    server.use(
+      http.get(`${DEMO_URL}/repos/:repo/settings`, () =>
+        HttpResponse.json({ ...fixtures.settingsRepo, feature_workflow: 'quick' }),
+      ),
+      http.get(`${DEMO_URL}/repos/:repo/workflows`, () =>
+        HttpResponse.json(
+          fixtures.workflows.map((w) => ({
+            ...w,
+            work_item: ['automated', 'bugfix', 'quick', 'full-cycle'].includes(w.id),
+          })),
+        ),
+      ),
+    )
+    const user = userEvent.setup()
+    const bodies = capture('post', '/repos/:repo/work-items', (b) =>
+      created(b, { id: 'CB-99', key: 'CB-99', number: 99 }),
+    )
+    renderApp(null, { route: NEW })
+    await fillForm(user)
+    const workflow = await screen.findByRole('combobox', { name: 'Workflow' })
+    await waitFor(() => expect(workflow).toHaveTextContent('(quick)'))
+    await user.click(workflow)
+    await user.click(await screen.findByRole('option', { name: /Automated Flow \(automated\)/ }))
+    await user.click(screen.getByRole('button', { name: 'Add only' }))
+    await waitFor(() => expect(bodies).toHaveLength(1))
+    expect(bodies[0]).toHaveProperty('workflow', 'automated')
+  })
+
+  it('filters summaries from the previous work_item_types API format', async () => {
+    server.use(
+      http.get(`${DEMO_URL}/repos/:repo/workflows`, () =>
+        HttpResponse.json(
+          fixtures.workflows.map((w) => {
+            const { scope, ...legacy } = w
+            return {
+              ...legacy,
+              work_item_types: scope === 'both' ? ['feature', 'bug'] : [scope],
+            }
+          }),
+        ),
+      ),
+    )
+    const user = userEvent.setup()
+    renderApp(null, { route: NEW })
+    const workflow = await screen.findByRole('combobox', { name: 'Workflow' })
+    await user.click(workflow)
+    const options = await screen.findAllByRole('option')
+    expect(options.map((option) => option.textContent).join(' ')).not.toContain('(bugfix)')
+  })
+
+  it('treats summaries with no scope metadata as available to both types', async () => {
+    server.use(
+      http.get(`${DEMO_URL}/repos/:repo/workflows`, () =>
+        HttpResponse.json(
+          fixtures.workflows.map(({ scope: _, ...w }) => w),
+        ),
+      ),
+    )
+    const user = userEvent.setup()
+    renderApp(null, { route: NEW })
+    const workflow = await screen.findByRole('combobox', { name: 'Workflow' })
+    await user.click(workflow)
+    const options = await screen.findAllByRole('option')
+    expect(options.map((option) => option.textContent)).toContainEqual(expect.stringContaining('(bugfix)'))
   })
 
   it('keeps the conversation and workflow when a type change is cancelled', async () => {
@@ -388,7 +470,10 @@ describe('Create tab', () => {
     server.use(
       http.get(`${DEMO_URL}/repos/:repo/workflows`, () =>
         HttpResponse.json(
-          fixtures.workflows.map((w) => ({ ...w, work_item: ['automated', 'bugfix', 'quick'].includes(w.id) })),
+          fixtures.workflows.map((w) => ({
+            ...w,
+            work_item: ['automated', 'bugfix', 'quick', 'full-cycle'].includes(w.id),
+          })),
         ),
       ),
     )
@@ -786,10 +871,9 @@ describe('Import tab', () => {
 
     await screen.findByTestId('board')
     const workflow = await screen.findByRole('combobox', { name: `Workflow for ${items[0].source_key}` })
-    const firstRow = rowForSourceKey(items[0].source_key)
     await user.click(workflow)
     await user.click(await screen.findByRole('option', { name: 'Quick spec to code (quick)' }))
-    const engine = firstRow.getByRole('combobox', { name: `Coding agent for ${items[0].source_key}` })
+    const engine = screen.getByRole('combobox', { name: 'Coding agent' })
     await user.click(engine)
     await user.click(await screen.findByRole('option', { name: 'copilot (GitHub Copilot)' }))
     const startMode = screen.getByRole('combobox', { name: 'Start mode' })
@@ -817,7 +901,12 @@ describe('Import tab', () => {
           workflow: 'quick',
           engine: 'copilot',
         }),
-        expect.objectContaining({ provider: 'jira', item: items[1], start_mode: 'auto' }),
+        expect.objectContaining({
+          provider: 'jira',
+          item: items[1],
+          start_mode: 'auto',
+          engine: 'copilot',
+        }),
       ]),
     )
     reviews.forEach((review) => {
@@ -1008,7 +1097,7 @@ describe('Import tab', () => {
     const firstRow = rowForSourceKey(items[0].source_key)
     await user.click(firstRow.getByRole('combobox', { name: `Workflow for ${items[0].source_key}` }))
     await user.click(await screen.findByRole('option', { name: 'Quick spec to code (quick)' }))
-    await user.click(firstRow.getByRole('combobox', { name: `Coding agent for ${items[0].source_key}` }))
+    await user.click(screen.getByRole('combobox', { name: 'Coding agent' }))
     await user.click(await screen.findByRole('option', { name: 'copilot (GitHub Copilot)' }))
     const startMode = screen.getByRole('combobox', { name: 'Start mode' })
     await user.click(startMode)
@@ -1068,6 +1157,7 @@ describe('Import tab', () => {
       provider: 'jira',
       source_keys: [items[1].source_key],
       start_mode: 'auto',
+      item_settings: { [items[1].source_key]: { engine: 'copilot' } },
       overrides: { [items[1].source_key]: { title: 'Clarified 3', spec: 'Confirmed spec 3' } },
       request_id: reviews[1].request_id,
     })
@@ -1237,6 +1327,7 @@ describe('Import tab', () => {
     await user.click(screen.getByRole('button', { name: 'Review selected (2)' }))
     await waitFor(() => expect(bodies).toHaveLength(2))
     expect(bodies.map((body) => body.item)).toEqual([items[0], items[2]])
+    expect(bodies.every((body) => !('engine' in body))).toBe(true)
     expect(screen.getAllByText('Imported')).toHaveLength(2)
   })
 
@@ -1246,15 +1337,20 @@ describe('Import tab', () => {
 
     expect(await screen.findByTestId('board')).toBeInTheDocument()
     const workflow = await screen.findByRole('combobox', { name: `Workflow for ${items[0].source_key}` })
-    const engine = screen.getByRole('combobox', { name: `Coding agent for ${items[0].source_key}` })
+    const engine = screen.getByRole('combobox', { name: 'Coding agent' })
     const settingsGrid = workflow.closest('.grid')
-    expect(settingsGrid).toHaveClass('grid-cols-2')
-    expect(settingsGrid).toContainElement(engine)
+    expect(settingsGrid).toHaveClass('grid-cols-1')
+    expect(settingsGrid).not.toContainElement(engine)
+    expect(screen.queryByRole('combobox', { name: `Coding agent for ${items[0].source_key}` })).not.toBeInTheDocument()
+    expect(workflow).toHaveClass('min-h-8', 'pointer-coarse:min-h-11')
+    expect(engine).toHaveClass('min-h-11')
+    expect(engine).not.toHaveClass('min-h-8')
+    expect(screen.getAllByText('Workflow', { exact: true })).toHaveLength(1)
     expect(workflow).toHaveClass('[&>span]:truncate')
-    expect(engine).toHaveClass('[&>span]:truncate')
     await user.click(await screen.findByRole('checkbox', { name: `Select ${items[0].source_key}` }))
 
-    const first = await screen.findByRole('button', { name: `Show description for ${items[0].source_key}` })
+    const first = await screen.findByRole('button', { name: `Show details for ${items[0].source_key}` })
+    expect(first.parentElement).toHaveTextContent(items[0].title)
     expect(first).toHaveAttribute('aria-expanded', 'false')
     await user.click(first)
     let sheet = await screen.findByRole('dialog', { name: items[0].title })
@@ -1263,8 +1359,9 @@ describe('Import tab', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name: `Select ${items[0].source_key}` })).toBeChecked()
 
-    const second = screen.getByRole('button', { name: `Show description for ${items[1].source_key}` })
+    const second = screen.getByRole('button', { name: `Show details for ${items[1].source_key}` })
     await user.click(second)
+    expect(second).toHaveAccessibleName(`Hide details for ${items[1].source_key}`)
     expect(second).toHaveAttribute('aria-expanded', 'true')
     sheet = screen.getByRole('dialog', { name: items[1].title })
     expect(sheet).toHaveTextContent(items[1].spec)
@@ -1274,7 +1371,7 @@ describe('Import tab', () => {
     expect(screen.getByRole('checkbox', { name: `Select ${items[0].source_key}` })).toBeChecked()
   })
 
-  it('uses project import defaults and applies overrides only to the selected issue', async () => {
+  it('uses project import defaults and applies the agent override to the selected batch', async () => {
     const user = userEvent.setup()
     const bodies: Record<string, unknown>[] = []
     const [firstFeature, secondFeature] = items.filter((item) => item.type === 'feature')
@@ -1303,7 +1400,7 @@ describe('Import tab', () => {
     renderApp(null, { route: `${NEW}?tab=import` })
 
     const workflow = await screen.findByRole('combobox', { name: `Workflow for ${firstFeature.source_key}` })
-    const engine = screen.getByRole('combobox', { name: `Coding agent for ${firstFeature.source_key}` })
+    const engine = screen.getByRole('combobox', { name: 'Coding agent' })
     await waitFor(() => {
       expect(workflow).toHaveTextContent('(quick)')
       expect(engine).toHaveTextContent('copilot')
@@ -1329,12 +1426,17 @@ describe('Import tab', () => {
           workflow: 'automated',
           engine: 'claude',
         }),
-        expect.objectContaining({ provider: 'jira', item: secondFeature, start_mode: 'manual' }),
+        expect.objectContaining({
+          provider: 'jira',
+          item: secondFeature,
+          start_mode: 'manual',
+          engine: 'claude',
+        }),
       ]),
     )
   })
 
-  it('shows project-default load errors and disables selectors instead of using source settings', async () => {
+  it('hides source controls when project settings are unavailable', async () => {
     server.use(
       http.get(`${DEMO_URL}/repos/:repo/settings`, () =>
         HttpResponse.json({ detail: 'Settings service unavailable' }, { status: 503 }),
@@ -1343,17 +1445,17 @@ describe('Import tab', () => {
     renderApp(null, { route: `${NEW}?tab=import` })
 
     expect(await screen.findByText(/Project defaults unavailable: Settings service unavailable/)).toBeInTheDocument()
-    const workflow = screen.getByRole('combobox', { name: `Workflow for ${items[0].source_key}` })
-    const engine = screen.getByRole('combobox', { name: `Coding agent for ${items[0].source_key}` })
-    expect(workflow).toBeDisabled()
-    expect(engine).toBeDisabled()
-    expect(engine).not.toHaveTextContent('claude')
+    expect(screen.queryByRole('searchbox', { name: 'Search issues' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: `Workflow for ${items[0].source_key}` })).not.toBeInTheDocument()
   })
 
   it('imports from a configured REST Web hook alongside built-in providers', async () => {
     const user = userEvent.setup()
     const hookItem = { ...items[0], source_key: 'PLN-1', title: 'Ship export' }
     server.use(
+      http.get(`${DEMO_URL}/repos/:repo/settings`, () =>
+        HttpResponse.json({ ...fixtures.settingsRepo, backlog_providers: ['planning'] }),
+      ),
       http.get(`${DEMO_URL}/repos/:repo/backlog/providers`, () =>
         HttpResponse.json([
           { id: 'jira', name: 'Jira Cloud', kind: 'provider', sample: false },
@@ -1398,6 +1500,25 @@ describe('Import tab', () => {
     )
   })
 
+  it('hides backlog sources and skips backlog requests when none are enabled', async () => {
+    let backlogRequests = 0
+    server.use(
+      http.get(`${DEMO_URL}/repos/:repo/settings`, () =>
+        HttpResponse.json({ ...fixtures.settingsRepo, backlog_providers: [] }),
+      ),
+      http.get(`${DEMO_URL}/repos/:repo/backlog`, () => {
+        backlogRequests += 1
+        return HttpResponse.json(fixtures.backlog)
+      }),
+    )
+    renderApp(null, { route: `${NEW}?tab=import` })
+
+    expect(await screen.findByText('No backlog sources enabled')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Jira Cloud' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Upstream tracker' })).not.toBeInTheDocument()
+    expect(backlogRequests).toBe(0)
+  })
+
   it('select all selects every visible issue, and search filters', async () => {
     const user = userEvent.setup()
     renderApp(null, { route: `${NEW}?tab=import` })
@@ -1428,14 +1549,19 @@ describe('Mobile', () => {
     expect(await screen.findByRole('checkbox', { name: `Select ${items[0].source_key}` })).toBeInTheDocument()
     expect(await screen.findByRole('list', { name: 'Upstream issues' })).toBeInTheDocument()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: `Show description for ${items[0].source_key}` }))
+    const details = screen.getByRole('button', { name: `Show details for ${items[0].source_key}` })
+    expect(screen.getByText(items[0].title).parentElement).toContainElement(details)
+    expect(details.parentElement).toHaveClass('flex', 'min-w-0')
+    expect(details.parentElement).not.toHaveClass('flex-wrap')
+    expect(details).toHaveClass('shrink-0')
+    await user.click(details)
     const sheet = await screen.findByRole('dialog', { name: items[0].title })
     expect(sheet).toHaveTextContent(items[0].spec)
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
-  it('selects and imports multiple issue cards with per-issue coding agents', async () => {
+  it('selects and imports multiple issue cards with one batch coding agent', async () => {
     mockViewport(true)
     const user = userEvent.setup()
     const bodies: Record<string, unknown>[] = []
@@ -1454,7 +1580,8 @@ describe('Mobile', () => {
 
     await user.click(await screen.findByRole('checkbox', { name: `Select ${items[0].source_key}` }))
     await user.click(screen.getByRole('checkbox', { name: `Select ${items[1].source_key}` }))
-    const engine = screen.getByRole('combobox', { name: `Coding agent for ${items[0].source_key}` })
+    expect(screen.queryByRole('combobox', { name: `Coding agent for ${items[0].source_key}` })).not.toBeInTheDocument()
+    const engine = screen.getByRole('combobox', { name: 'Coding agent' })
     await user.click(engine)
     await user.click(await screen.findByRole('option', { name: 'copilot (GitHub Copilot)' }))
     await user.click(screen.getByRole('button', { name: 'Review selected (2)' }))
@@ -1463,7 +1590,12 @@ describe('Mobile', () => {
     expect(bodies).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ provider: 'jira', item: items[0], start_mode: 'manual', engine: 'copilot' }),
-        expect.objectContaining({ provider: 'jira', item: items[1], start_mode: 'manual' }),
+        expect.objectContaining({
+          provider: 'jira',
+          item: items[1],
+          start_mode: 'manual',
+          engine: 'copilot',
+        }),
       ]),
     )
     expect(screen.getAllByText('Imported')).toHaveLength(2)

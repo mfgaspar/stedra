@@ -3,6 +3,7 @@ workflow:
   id: bugfix
   name: Bug fix
   version: 2.5.0
+  scope: bug
   description: >
     Assess a bug report, review the assessment, then fix and test until the tests pass
     (up to 3 tries), and verify the fix. The run fails at converged-check when the

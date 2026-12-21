@@ -19,7 +19,8 @@
       },
       "tracking": true,
       "verification_check": "converged-check",
-      "scope": "feature"
+      "scope": "feature",
+      "execution_scope": "feature"
     },
     "requires": {
       "compose_version": null,

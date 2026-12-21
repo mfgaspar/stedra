@@ -143,7 +143,7 @@ export const DOC_TOPICS: DocumentationTopic[] = [
           </Steps>
         </Section>
         <Note title="Find your way around">
-          On desktop, use the server and project switchers in the header. Needs you, Documentation and
+          On desktop, use the server and project switchers in the header. Needs your attention, Documentation and
           Audit are in the main menu; Workflows and settings are under Manage. On narrower desktop
           windows, Documentation, Audit and Manage move into More. The date range appears on the
           Projects and dashboard screens it filters. The
@@ -309,19 +309,19 @@ export const DOC_TOPICS: DocumentationTopic[] = [
         </Section>
         <Section title="Get notified when work needs you">
           <p>
-            Needs you in the header lists work that needs you. The desktop app sends an operating
+            Needs your attention in the header lists work that needs you. The desktop app sends an operating
             system notification when new actionable work appears while its window is not focused;
             while it is focused, it shows an in-app toast instead. Existing items are not announced
-            at startup or when you switch servers. The web app keeps the Needs you list but does not
+            at startup or when you switch servers. The web app keeps the Needs your attention list but does not
             send operating system notifications.
           </p>
           <p>
-            Open Needs you to begin with the first actionable item; use Next item to continue.
+            Open Needs your attention to begin with the first actionable item; use Next item to continue.
             The tour highlights controls and explains the action, but it never approves, starts,
             or changes work on your behalf.
           </p>
           <Note title="Operating system settings">
-            Your operating system's notification settings can suppress desktop alerts. Needs you
+            Your operating system's notification settings can suppress desktop alerts. Needs your attention
             remains available in the app either way.
           </Note>
         </Section>
@@ -359,7 +359,8 @@ export const DOC_TOPICS: DocumentationTopic[] = [
         </Section>
         <Section title="Import backlog issues">
           <Steps>
-            <li>Choose New / Import, then Import from upstream. Pick Jira Cloud, Azure DevOps, GitHub Issues, or a configured Web hook.</li>
+            <li>A project Superuser enables server-provisioned sources in Project settings → Backlog sources. Import shows only sources enabled for that project; Jira Cloud, Azure DevOps, and GitHub Issues are sample-only unless a live server provider is added.</li>
+            <li>Choose New / Import, then Import from upstream. Pick one of the project-enabled sources, such as a configured Web hook.</li>
             <li>Check Connected versus Not connected and any Sample data badge before selecting. Search by source key or title and tick the issues to import; changing provider clears the selection.</li>
             <li>Set Start mode to Manual to wait for a person to start each imported item, or Start automatically when capacity frees up to schedule by priority and age. Choose Import Selected to Queue.</li>
             <li>Return to the project dashboard to find the imported items. Their source keys and import actions are recorded on the item and in Activity.</li>

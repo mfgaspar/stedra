@@ -43,6 +43,11 @@ const Expr = ({ value }: { value: string }) => (
 export function StepInspector({ step, workflow }: { step: WorkflowStepDef | null; workflow: Workflow }) {
   const wf = workflow.definition.workflow
   if (!step) {
+    const itemScope =
+      wf.work_item_types?.length === 2
+        ? 'both'
+        : wf.work_item_types?.join(', ') || (wf.scope === 'repo' ? 'both' : (wf.scope ?? 'both'))
+    const executionScope = wf.execution_scope ?? (wf.scope === 'repo' ? 'repo' : 'feature')
     return (
       <Panel title="Step inspector">
         <p className="mb-3 text-sm text-muted">Select a step in the graph to see its settings.</p>
@@ -50,7 +55,8 @@ export function StepInspector({ step, workflow }: { step: WorkflowStepDef | null
           <Row label="workflow">{wf.id}</Row>
           <Row label="version">{wf.version}</Row>
           {wf.author && <Row label="author">{wf.author}</Row>}
-          <Row label="scope">{wf.scope}</Row>
+          <Row label="Work-item scope">{itemScope}</Row>
+          <Row label="Execution scope">{executionScope}</Row>
           <Row label="engine">{wf.engine ?? 'the work item’s engine'}</Row>
           {wf.model && <Row label="model"><Expr value={wf.model} /></Row>}
           <Row label="schema">{workflow.definition.schema_version}</Row>

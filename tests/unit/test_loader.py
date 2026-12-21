@@ -37,6 +37,60 @@ def test_builtins_all_valid() -> None:
     assert all(i.error is None and i.source == "builtin" for i in items)
 
 
+def test_workflow_scope_defaults_and_validates() -> None:
+    base = SIMPLE.format(id="custom", name="Custom")
+    meta = loader.parse_workflow(base, "test").workflow
+    assert meta.scope == "both"
+    assert meta.execution_scope == "feature"
+
+    for scope in ("feature", "bug", "both"):
+        yaml = base.replace("  name: Custom", f"  name: Custom\n  scope: {scope}")
+        assert loader.parse_workflow(yaml, "test").workflow.scope == scope
+
+    for execution_scope in ("feature", "repo"):
+        yaml = base.replace(
+            "  name: Custom",
+            f"  name: Custom\n  execution_scope: {execution_scope}",
+        )
+        assert loader.parse_workflow(yaml, "test").workflow.execution_scope == execution_scope
+
+    for scope in ("foundation", "[]"):
+        yaml = base.replace("  name: Custom", f"  name: Custom\n  scope: {scope}")
+        with pytest.raises(loader.WorkflowError, match="scope"):
+            loader.parse_workflow(yaml, "test")
+
+
+def test_legacy_scope_and_work_item_types_are_normalized() -> None:
+    base = SIMPLE.format(id="custom", name="Custom")
+    legacy_repo = base.replace("  name: Custom", "  name: Custom\n  scope: repo")
+    repo_meta = loader.parse_workflow(legacy_repo, "test").workflow
+    assert repo_meta.scope == "both"
+    assert repo_meta.execution_scope == "repo"
+
+    for item_types, expected in (
+        ("[feature]", "feature"),
+        ("[bug]", "bug"),
+        ("[feature, bug]", "both"),
+    ):
+        yaml = base.replace("  name: Custom", f"  name: Custom\n  work_item_types: {item_types}")
+        definition = loader.parse_workflow(yaml, "test")
+        assert definition.workflow.scope == expected
+
+    for item_types in ("[]", "[foundation]", "[feature, feature]"):
+        with pytest.raises(loader.WorkflowError, match="work_item_types"):
+            loader.parse_workflow(
+                base.replace("  name: Custom", f"  name: Custom\n  work_item_types: {item_types}"),
+                "test",
+            )
+
+    conflicting = base.replace(
+        "  name: Custom",
+        "  name: Custom\n  scope: feature\n  work_item_types: [bug]",
+    )
+    with pytest.raises(loader.WorkflowError, match="scope.*work_item_types"):
+        loader.parse_workflow(conflicting, "test")
+
+
 def test_resolve_builtin(git_repo: Path) -> None:
     loaded = loader.resolve("quick", git_repo)
     assert loaded.source == "builtin" and loaded.id == "quick"

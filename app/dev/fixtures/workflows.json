@@ -7,7 +7,8 @@
     "version": "1.7.0",
     "description": "Chains specify, clarify, plan, find-skills, tasks, analyze, implement and converge into one guided run with a clarify gate and a post-implement convergence loop. Reports a buggy outcome when the loop ends with tasks still open. The default workflow for compose run.\n",
     "error": null,
-    "work_item": true
+    "work_item": true,
+    "scope": "feature"
   },
   {
     "id": "automated-retry",
@@ -17,7 +18,8 @@
     "version": "1.1.0",
     "description": "Runs the convergence loop again on a feature whose automated run ended with tasks still open (up to three fresh rounds), then reports whether verification is complete.\n",
     "error": null,
-    "work_item": false
+    "work_item": false,
+    "scope": "feature"
   },
   {
     "id": "bugfix",
@@ -27,7 +29,8 @@
     "version": "2.4.0",
     "description": "Assess a bug report, review the assessment, then fix and test until the tests pass (up to 3 tries), and verify the fix. The run fails at converged-check when the tests still fail after the last try or the verification failed.\n",
     "error": null,
-    "work_item": true
+    "work_item": true,
+    "scope": "bug"
   },
   {
     "id": "bugfix-retry",
@@ -37,7 +40,8 @@
     "version": "1.2.0",
     "description": "Runs the fix and test loop again on a bug whose bugfix run ended with failing tests (up to 3 fresh tries), then verifies the fix. Fails at converged-check if the tests still fail or the verification failed.\n",
     "error": null,
-    "work_item": false
+    "work_item": false,
+    "scope": "bug"
   },
   {
     "id": "full-cycle",
@@ -47,7 +51,8 @@
     "version": "1.4.0",
     "description": "Constitution (if missing), specify, optional clarify, human review of the spec, plan, human review of the plan, tasks, consistency analysis, implementation and convergence with the spec.\n",
     "error": null,
-    "work_item": true
+    "work_item": true,
+    "scope": "feature"
   },
   {
     "id": "quick",
@@ -57,6 +62,7 @@
     "version": "1.4.0",
     "description": "Specify, plan, break into tasks and implement, then converge the code with the spec; no review gates.",
     "error": null,
-    "work_item": true
+    "work_item": true,
+    "scope": "feature"
   }
 ]

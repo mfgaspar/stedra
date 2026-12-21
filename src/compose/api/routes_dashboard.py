@@ -26,6 +26,7 @@ from compose.workitems.draft import (
     assess_backlog_item,
 )
 from compose.workitems.models import EngineName, ItemType, StartMode, WorkItem
+from compose.workitems.providers import available_provider_ids
 
 router = APIRouter(tags=["dashboard"])
 NOT_CONNECTED = "No backlog integration is connected"
@@ -269,22 +270,34 @@ def repo_spend(
 
 @router.get("/repos/{repo}/backlog/providers")
 def backlog_providers(repo: str, server: S, p: P) -> list[dict[str, Any]]:
-    """Return built-in provider options and configured REST web hooks."""
+    """Return server-provisioned backlog providers and configured REST web hooks."""
     registry.get_repo(server.db, repo)
+    available = available_provider_ids(server.config)
     providers: list[dict[str, Any]] = [
         {
             "id": provider,
             "name": SAMPLE_PROVIDER_NAMES[provider],
             "kind": "provider",
-            "sample": server.config.server.sample_data,
+            "sample": True,
         }
         for provider in samples.PROVIDERS
+        if provider in available
     ]
     providers.extend(
         {"id": hook.id, "name": hook.name, "kind": "webhook", "sample": False}
         for hook in server.config.server.backlog_hooks
     )
     return providers
+
+
+def _require_project_provider(server: S, repo_id: str, provider: str) -> None:
+    if provider not in available_provider_ids(server.config):
+        if provider in samples.PROVIDERS:
+            raise HTTPException(409, NOT_CONNECTED)
+        raise HTTPException(422, f"Unknown backlog provider: {provider}")
+    enabled = access_settings.repo_settings(server.db, repo_id).backlog_providers
+    if provider not in enabled:
+        raise HTTPException(409, "Backlog source is not enabled for this project")
 
 
 def _sample_provider(provider: str) -> samples.Provider | None:
@@ -323,7 +336,8 @@ def backlog(repo: str, provider: str, server: S, p: P) -> dict[str, Any]:
         require(server.db, p, Action.WORK, found)
     elif sample_provider is None:
         raise HTTPException(422, f"Unknown backlog provider: {provider}")
-    elif not server.config.server.sample_data:
+    _require_project_provider(server, found.id, provider)
+    if sample_provider is not None and not server.config.server.sample_data:
         return samples.not_connected(sample_provider, found.name)
     return _backlog_data(found.name, provider, server)
 
@@ -333,6 +347,7 @@ def imported_backlog_keys(repo: str, provider: str, server: S, p: P) -> list[str
     """Return imported source keys recorded for this repo and backlog provider."""
     found = registry.get_repo(server.db, repo)
     require(server.db, p, Action.WORK, found)
+    _require_project_provider(server, found.id, provider)
     imported: set[str] = set()
     before: str | None = None
     page_size = 500
@@ -366,6 +381,7 @@ def import_items(repo: str, body: Import, server: S, p: P) -> list[dict[str, Any
     """Create work items from a selected built-in or REST web hook backlog."""
     found = registry.get_repo(server.db, repo)
     require(server.db, p, Action.WORK, found)
+    _require_project_provider(server, found.id, body.provider)
     repo_defaults = access_settings.repo_settings(server.db, found.id)
 
     keys = list(dict.fromkeys(body.source_keys))
@@ -526,6 +542,7 @@ async def review_import_item(repo: str, body: ImportReview, server: S, p: P) -> 
     """Assess one complete upstream item and create it immediately if it is ready."""
     found = registry.get_repo(server.db, repo)
     require(server.db, p, Action.WORK, found)
+    _require_project_provider(server, found.id, body.provider)
     repo_defaults = access_settings.repo_settings(server.db, found.id)
     workflow = (
         body.workflow
