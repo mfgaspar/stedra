@@ -560,29 +560,451 @@ describe('Edit mode', () => {
 describe('Import tab', () => {
   const items = fixtures.backlog.items
 
+  it('does not assess backlog items until selected items are explicitly reviewed', async () => {
+    const user = userEvent.setup()
+    const reviews: Record<string, unknown>[] = []
+    server.use(
+      http.post(`${DEMO_URL}/repos/:repo/work-items/import/review`, async ({ request }) => {
+        reviews.push((await request.json()) as Record<string, unknown>)
+        return HttpResponse.json({ status: 'needs_discussion', reason: 'Needs more detail.' })
+      }),
+    )
+    renderApp(null, { route: `${NEW}?tab=import` })
+
+    await screen.findByTestId('board')
+    await user.type(screen.getByRole('searchbox', { name: 'Search issues' }), items[0].source_key)
+    await user.click(await screen.findByRole('checkbox', { name: `Select ${items[0].source_key}` }))
+
+    expect(reviews).toHaveLength(0)
+    expect(screen.getByRole('button', { name: /Review selected/ })).toBeEnabled()
+  })
+
+  it('reviews selected issues with their complete specs and shows each result', async () => {
+    const user = userEvent.setup()
+    const reviews: Record<string, unknown>[] = []
+    const release = new Map<string, () => void>()
+    server.use(
+      http.post(`${DEMO_URL}/repos/:repo/work-items/import/review`, async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>
+        reviews.push(body)
+        const item = body.item as { source_key: string }
+        return new Promise<Response>((resolve) => {
+          release.set(item.source_key, () =>
+            resolve(
+              item.source_key === items[0].source_key
+                ? HttpResponse.json({
+                    status: 'imported',
+                    item: { ...fixtures.items.pending, source_key: item.source_key },
+                  })
+                : HttpResponse.json({ status: 'needs_discussion', reason: 'Clarify the expected result.' }),
+            ),
+          )
+        })
+      }),
+    )
+    renderApp(null, { route: `${NEW}?tab=import` })
+
+    await screen.findByTestId('board')
+    const engine = screen.getByRole('combobox', { name: 'Coding agent' })
+    await user.click(engine)
+    await user.click(await screen.findByRole('option', { name: 'copilot (GitHub Copilot)' }))
+    const startMode = screen.getByRole('combobox', { name: 'Start mode' })
+    await user.click(startMode)
+    await user.click(await screen.findByRole('option', { name: 'Start automatically when capacity frees up' }))
+    await user.click(await screen.findByRole('checkbox', { name: `Select ${items[0].source_key}` }))
+    await user.click(screen.getByRole('checkbox', { name: `Select ${items[1].source_key}` }))
+    await user.click(screen.getByRole('button', { name: /Review selected/ }))
+
+    await waitFor(() => expect(release.size).toBe(2))
+    expect(screen.getAllByText('Checking…')).toHaveLength(2)
+    expect(screen.getByRole('button', { name: 'Review selected (0)' })).toBeDisabled()
+    release.get(items[0].source_key)?.()
+    expect(await screen.findByText('Imported')).toBeInTheDocument()
+    release.get(items[1].source_key)?.()
+    expect(await screen.findByText('Needs discussion')).toBeInTheDocument()
+    expect(await screen.findByText('Clarify the expected result.')).toBeInTheDocument()
+    expect(reviews).toHaveLength(2)
+    expect(reviews).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ provider: 'jira', item: items[0], start_mode: 'auto', engine: 'copilot' }),
+        expect.objectContaining({ provider: 'jira', item: items[1], start_mode: 'auto', engine: 'copilot' }),
+      ]),
+    )
+    reviews.forEach((review) => {
+      expect(review.request_id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i)
+    })
+  })
+
+  it('limits concurrent assessments to three workers', async () => {
+    const user = userEvent.setup()
+    const manyItems = Array.from({ length: 5 }, (_, index) => ({
+      ...items[0],
+      source_key: `CAP-${index + 1}`,
+      title: `Capacity issue ${index + 1}`,
+    }))
+    const releases: Array<() => void> = []
+    let active = 0
+    let maximumActive = 0
+    let requests = 0
+    let resolved = 0
+    server.use(
+      http.get(`${DEMO_URL}/repos/:repo/backlog`, () =>
+        HttpResponse.json({ ...fixtures.backlog, items: manyItems }),
+      ),
+      http.post(`${DEMO_URL}/repos/:repo/work-items/import/review`, async ({ request }) => {
+        const body = (await request.json()) as { item: { source_key: string } }
+        requests += 1
+        active += 1
+        maximumActive = Math.max(maximumActive, active)
+        return new Promise<Response>((resolve) => {
+          releases.push(() => {
+            active -= 1
+            resolved += 1
+            resolve(
+              HttpResponse.json({
+                status: 'imported',
+                item: { ...fixtures.items.pending, source_key: body.item.source_key },
+              }),
+            )
+          })
+        })
+      }),
+    )
+    renderApp(null, { route: `${NEW}?tab=import` })
+
+    await screen.findByTestId('board')
+    await user.click(await screen.findByRole('checkbox', { name: 'Select all' }))
+    await user.click(screen.getByRole('button', { name: 'Review selected (5)' }))
+
+    await waitFor(() => expect(requests).toBe(3))
+    expect(maximumActive).toBe(3)
+    releases.shift()?.()
+    await waitFor(() => expect(requests).toBe(4))
+    releases.shift()?.()
+    await waitFor(() => expect(requests).toBe(5))
+    while (resolved < 5) {
+      await waitFor(() => expect(releases.length).toBeGreaterThan(0))
+      releases.shift()?.()
+    }
+    await waitFor(() => expect(screen.getAllByText('Imported')).toHaveLength(5))
+    expect(maximumActive).toBe(3)
+  })
+
+  it('imports a Ready issue before a later selected assessment resolves', async () => {
+    const user = userEvent.setup()
+    let releaseSecond!: () => void
+    const secondPending = new Promise<void>((resolve) => {
+      releaseSecond = resolve
+    })
+    server.use(
+      http.post(`${DEMO_URL}/repos/:repo/work-items/import/review`, async ({ request }) => {
+        const body = (await request.json()) as { item: { source_key: string } }
+        if (body.item.source_key === items[1].source_key) await secondPending
+        return HttpResponse.json({
+          status: 'imported',
+          item: { ...fixtures.items.pending, source_key: body.item.source_key },
+        })
+      }),
+    )
+    renderApp(null, { route: `${NEW}?tab=import` })
+
+    await screen.findByTestId('board')
+    await user.click(await screen.findByRole('checkbox', { name: `Select ${items[0].source_key}` }))
+    await user.click(screen.getByRole('checkbox', { name: `Select ${items[1].source_key}` }))
+    await user.click(screen.getByRole('button', { name: /Review selected/ }))
+
+    expect(await screen.findByText('Imported')).toBeInTheDocument()
+    expect(screen.getByText(`${items[0].source_key} imported and ready in the queue.`)).toBeInTheDocument()
+    releaseSecond()
+    await waitFor(() => expect(screen.getAllByText('Imported')).toHaveLength(2))
+  })
+
+  it('keeps a failed assessment retryable without blocking another import', async () => {
+    const user = userEvent.setup()
+    const requests: Record<string, unknown>[] = []
+    let failFirst = true
+    server.use(
+      http.post(`${DEMO_URL}/repos/:repo/work-items/import/review`, async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>
+        requests.push(body)
+        const item = body.item as { source_key: string }
+        if (item.source_key === items[0].source_key && failFirst) {
+          failFirst = false
+          return HttpResponse.json({ detail: 'Assessment unavailable.' }, { status: 503 })
+        }
+        return HttpResponse.json({
+          status: 'imported',
+          item: { ...fixtures.items.pending, source_key: item.source_key },
+        })
+      }),
+    )
+    renderApp(null, { route: `${NEW}?tab=import` })
+
+    await screen.findByTestId('board')
+    await user.click(await screen.findByRole('checkbox', { name: `Select ${items[0].source_key}` }))
+    await user.click(screen.getByRole('checkbox', { name: `Select ${items[1].source_key}` }))
+    await user.click(screen.getByRole('button', { name: /Review selected/ }))
+
+    expect(await screen.findAllByText('Assessment unavailable.')).not.toHaveLength(0)
+    expect(await screen.findByText('Imported')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: `Retry review for ${items[0].source_key}` }))
+
+    await waitFor(() => expect(requests).toHaveLength(3))
+    expect(requests[0].request_id).toBe(requests[2].request_id)
+    expect(requests[0].item).toEqual(requests[2].item)
+    expect(screen.getAllByText('Imported')).toHaveLength(2)
+  })
+
+  it('clarifies Needs discussion issues in upstream order with isolated source contexts and histories', async () => {
+    const user = userEvent.setup()
+    const reviews: Record<string, unknown>[] = []
+    const drafts: Record<string, unknown>[] = []
+    const imports: Record<string, unknown>[] = []
+    server.use(
+      http.post(`${DEMO_URL}/repos/:repo/work-items/import/review`, async ({ request }) => {
+        reviews.push((await request.json()) as Record<string, unknown>)
+        return HttpResponse.json({ status: 'needs_discussion', reason: 'Define the observable result.' })
+      }),
+      http.post(`${DEMO_URL}/repos/:repo/work-item-draft/turn`, async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>
+        drafts.push(body)
+        return HttpResponse.json({
+          reply: 'Clarified conversation.',
+          proposal: { title: `Clarified ${drafts.length}`, spec: `Confirmed spec ${drafts.length}` },
+        })
+      }),
+      http.post(`${DEMO_URL}/repos/:repo/work-items/import`, async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>
+        imports.push(body)
+        return HttpResponse.json([{ ...fixtures.items.pending, source_key: (body.source_keys as string[])[0] }], {
+          status: 201,
+        })
+      }),
+    )
+    renderApp(null, { route: `${NEW}?tab=import` })
+
+    await screen.findByTestId('board')
+    const engine = screen.getByRole('combobox', { name: 'Coding agent' })
+    await user.click(engine)
+    await user.click(await screen.findByRole('option', { name: 'copilot (GitHub Copilot)' }))
+    const startMode = screen.getByRole('combobox', { name: 'Start mode' })
+    await user.click(startMode)
+    await user.click(await screen.findByRole('option', { name: 'Start automatically when capacity frees up' }))
+    await user.click(await screen.findByRole('checkbox', { name: `Select ${items[0].source_key}` }))
+    await user.click(screen.getByRole('checkbox', { name: `Select ${items[1].source_key}` }))
+    await user.click(screen.getByRole('button', { name: 'Review selected (2)' }))
+    await waitFor(() => expect(screen.getAllByText('Needs discussion')).toHaveLength(2))
+    await user.click(screen.getByRole('button', { name: 'Continue clarification (2)' }))
+
+    const firstSheet = await screen.findByRole('dialog', { name: items[0].title })
+    expect(firstSheet).toHaveTextContent(items[0].source_key)
+    expect(firstSheet).toHaveTextContent(items[0].spec)
+    await waitFor(() => expect(drafts).toHaveLength(1))
+    expect(drafts[0].source_context).toEqual({
+      provider: 'jira',
+      source_key: items[0].source_key,
+      title: items[0].title,
+      type: items[0].type,
+      spec: items[0].spec,
+    })
+    expect(drafts[0].history).toEqual([])
+
+    const message = within(firstSheet).getByRole('textbox', { name: 'Message' })
+    await user.type(message, 'The outcome should be visible in the order list.')
+    await user.click(within(firstSheet).getByRole('button', { name: 'Send' }))
+    await waitFor(() => expect(drafts).toHaveLength(2))
+    expect(drafts[1].source_context).toEqual(drafts[0].source_context)
+    expect(drafts[1].history).toEqual([
+      { role: 'user', text: drafts[0].message },
+      { role: 'assistant', text: 'Clarified conversation.' },
+    ])
+    await user.click(await within(firstSheet).findByRole('button', { name: 'Confirm title and specification' }))
+
+    await waitFor(() => expect(imports).toHaveLength(1))
+    expect(imports[0]).toEqual({
+      provider: 'jira',
+      source_keys: [items[0].source_key],
+      start_mode: 'auto',
+      engine: 'copilot',
+      overrides: { [items[0].source_key]: { title: 'Clarified 2', spec: 'Confirmed spec 2' } },
+      request_id: reviews[0].request_id,
+    })
+    const secondSheet = await screen.findByRole('dialog', { name: items[1].title })
+    await waitFor(() => expect(drafts).toHaveLength(3))
+    expect(drafts[2].source_context).toEqual({
+      provider: 'jira',
+      source_key: items[1].source_key,
+      title: items[1].title,
+      type: items[1].type,
+      spec: items[1].spec,
+    })
+    expect(drafts[2].history).toEqual([])
+    await user.click(await within(secondSheet).findByRole('button', { name: 'Confirm title and specification' }))
+    await waitFor(() => expect(imports).toHaveLength(2))
+    expect(imports[1]).toEqual({
+      provider: 'jira',
+      source_keys: [items[1].source_key],
+      start_mode: 'auto',
+      engine: 'copilot',
+      overrides: { [items[1].source_key]: { title: 'Clarified 3', spec: 'Confirmed spec 3' } },
+      request_id: reviews[1].request_id,
+    })
+  })
+
+  it('retains a failed confirmed import proposal and retries with the same request ID', async () => {
+    const user = userEvent.setup()
+    const reviews: Record<string, unknown>[] = []
+    const imports: Record<string, unknown>[] = []
+    let fail = true
+    server.use(
+      http.post(`${DEMO_URL}/repos/:repo/work-items/import/review`, async ({ request }) => {
+        reviews.push((await request.json()) as Record<string, unknown>)
+        return HttpResponse.json({ status: 'needs_discussion', reason: 'Specify the expected result.' })
+      }),
+      http.post(`${DEMO_URL}/repos/:repo/work-item-draft/turn`, () =>
+        HttpResponse.json({
+          reply: 'Please confirm this proposal.',
+          proposal: { title: 'Confirmed title', spec: 'Confirmed specification.' },
+        }),
+      ),
+      http.post(`${DEMO_URL}/repos/:repo/work-items/import`, async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>
+        imports.push(body)
+        if (fail) {
+          fail = false
+          return HttpResponse.json({ detail: 'Import is temporarily unavailable.' }, { status: 503 })
+        }
+        return HttpResponse.json([{ ...fixtures.items.pending, source_key: items[0].source_key }], { status: 201 })
+      }),
+    )
+    renderApp(null, { route: `${NEW}?tab=import` })
+
+    await screen.findByTestId('board')
+    await user.click(await screen.findByRole('checkbox', { name: `Select ${items[0].source_key}` }))
+    await user.click(screen.getByRole('button', { name: 'Review selected (1)' }))
+    await waitFor(() => expect(screen.getByText('Needs discussion')).toBeInTheDocument())
+    await user.click(screen.getByRole('button', { name: 'Continue clarification (1)' }))
+    const sheet = await screen.findByRole('dialog', { name: items[0].title })
+    await user.click(await within(sheet).findByRole('button', { name: 'Confirm title and specification' }))
+
+    expect(await within(sheet).findByText('Import is temporarily unavailable.')).toBeInTheDocument()
+    expect(within(sheet).getByRole('heading', { name: 'Confirmed title' })).toBeInTheDocument()
+    await user.click(within(sheet).getByRole('button', { name: 'Retry import' }))
+
+    await waitFor(() => expect(imports).toHaveLength(2))
+    expect(imports[0].request_id).toBe(reviews[0].request_id)
+    expect(imports[1].request_id).toBe(imports[0].request_id)
+    expect(imports[1].overrides).toEqual({
+      [items[0].source_key]: { title: 'Confirmed title', spec: 'Confirmed specification.' },
+    })
+  })
+
+  it('skips an issue without importing it and advances to the next discussion item', async () => {
+    const user = userEvent.setup()
+    const drafts: Record<string, unknown>[] = []
+    const imports: Record<string, unknown>[] = []
+    server.use(
+      http.post(`${DEMO_URL}/repos/:repo/work-items/import/review`, () =>
+        HttpResponse.json({ status: 'needs_discussion', reason: 'Clarify the result.' }),
+      ),
+      http.post(`${DEMO_URL}/repos/:repo/work-item-draft/turn`, async ({ request }) => {
+        drafts.push((await request.json()) as Record<string, unknown>)
+        return HttpResponse.json({ reply: 'Question first.', proposal: null })
+      }),
+      http.post(`${DEMO_URL}/repos/:repo/work-items/import`, async ({ request }) => {
+        imports.push((await request.json()) as Record<string, unknown>)
+        return HttpResponse.json([], { status: 201 })
+      }),
+    )
+    renderApp(null, { route: `${NEW}?tab=import` })
+
+    await screen.findByTestId('board')
+    await user.click(await screen.findByRole('checkbox', { name: `Select ${items[0].source_key}` }))
+    await user.click(screen.getByRole('checkbox', { name: `Select ${items[1].source_key}` }))
+    await user.click(screen.getByRole('button', { name: 'Review selected (2)' }))
+    await waitFor(() => expect(screen.getAllByText('Needs discussion')).toHaveLength(2))
+    await user.click(screen.getByRole('button', { name: 'Continue clarification (2)' }))
+    const firstSheet = await screen.findByRole('dialog', { name: items[0].title })
+    await waitFor(() => expect(drafts).toHaveLength(1))
+    await user.click(within(firstSheet).getByRole('button', { name: 'Skip this issue' }))
+
+    expect(await screen.findByRole('dialog', { name: items[1].title })).toBeInTheDocument()
+    await waitFor(() => expect(drafts).toHaveLength(2))
+    expect(imports).toHaveLength(0)
+    expect(screen.getAllByText('Needs discussion')).toHaveLength(2)
+  })
+
+  it('keeps completed imports when leaving clarification and discards its temporary chat', async () => {
+    const user = userEvent.setup()
+    const drafts: Record<string, unknown>[] = []
+    let reviewIndex = 0
+    server.use(
+      http.post(`${DEMO_URL}/repos/:repo/work-items/import/review`, async ({ request }) => {
+        await request.json()
+        const result = reviewIndex++ === 0
+          ? { status: 'imported', item: { ...fixtures.items.pending, source_key: items[0].source_key } }
+          : { status: 'needs_discussion', reason: 'Clarify the result.' }
+        return HttpResponse.json(result)
+      }),
+      http.post(`${DEMO_URL}/repos/:repo/work-item-draft/turn`, async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>
+        drafts.push(body)
+        return HttpResponse.json({ reply: 'Temporary conversation.', proposal: null })
+      }),
+    )
+    renderApp(null, { route: `${NEW}?tab=import` })
+
+    await screen.findByTestId('board')
+    await user.click(await screen.findByRole('checkbox', { name: `Select ${items[0].source_key}` }))
+    await user.click(screen.getByRole('checkbox', { name: `Select ${items[1].source_key}` }))
+    await user.click(screen.getByRole('button', { name: 'Review selected (2)' }))
+    await waitFor(() => expect(screen.getByText('Imported')).toBeInTheDocument())
+    await user.click(screen.getByRole('button', { name: 'Continue clarification (1)' }))
+    let sheet = await screen.findByRole('dialog', { name: items[1].title })
+    await waitFor(() => expect(drafts).toHaveLength(1))
+    const message = within(sheet).getByRole('textbox', { name: 'Message' })
+    await user.type(message, 'Temporary note')
+    await user.click(within(sheet).getByRole('button', { name: 'Send' }))
+    await waitFor(() => expect(drafts).toHaveLength(2))
+    await user.keyboard('{Escape}')
+    expect(screen.getByText('Imported')).toBeInTheDocument()
+    expect(screen.getByText('Needs discussion')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Continue clarification (1)' }))
+    sheet = await screen.findByRole('dialog', { name: items[1].title })
+    await waitFor(() => expect(drafts).toHaveLength(3))
+    expect(drafts[2].history).toEqual([])
+    expect(drafts[2].source_context).toEqual(drafts[0].source_context)
+    expect(within(sheet).queryByText('Temporary note')).not.toBeInTheDocument()
+  })
+
   it('imports the selected issues', async () => {
     const user = userEvent.setup()
-    const bodies = capture('post', '/repos/:repo/work-items/import', (b) =>
-      HttpResponse.json(
-        (b.source_keys as string[]).map((k, i) => ({ ...fixtures.items.pending, key: `CB-${100 + i}`, source_key: k })),
-        { status: 201 },
-      ),
+    const bodies: Record<string, unknown>[] = []
+    server.use(
+      http.post(`${DEMO_URL}/repos/:repo/work-items/import/review`, async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>
+        bodies.push(body)
+        const item = body.item as { source_key: string }
+        return HttpResponse.json({
+          status: 'imported',
+          item: { ...fixtures.items.pending, key: `CB-${100 + bodies.length}`, source_key: item.source_key },
+        })
+      }),
     )
-    const { router } = renderApp(null, { route: `${NEW}?tab=import` })
+    renderApp(null, { route: `${NEW}?tab=import` })
     await waitFor(() => expect(screen.getByTestId('board')).toHaveTextContent(`Jira · ${fixtures.backlog.board}`))
     expect(screen.getByText('Sample data')).toBeInTheDocument()
     expect(screen.getByText('Not connected')).toBeInTheDocument()
-    const button = screen.getByRole('button', { name: 'Import Selected (0) to Queue' })
+    const button = screen.getByRole('button', { name: 'Review selected (0)' })
     expect(button).toBeDisabled()
     await user.click(await screen.findByRole('checkbox', { name: `Select ${items[0].source_key}` }))
     await user.click(screen.getByRole('checkbox', { name: `Select ${items[2].source_key}` }))
     expect(screen.getByRole('checkbox', { name: 'Select all' })).toHaveAttribute('aria-checked', 'mixed')
-    await user.click(screen.getByRole('button', { name: 'Import Selected (2) to Queue' }))
-    await waitFor(() => expect(router.state.location.pathname).toBe(`/p/${REPO}`))
-    expect(bodies).toEqual([
-      { provider: 'jira', source_keys: [items[0].source_key, items[2].source_key], start_mode: 'manual' },
-    ])
-    expect(await screen.findByText('Imported 2 items')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Review selected (2)' }))
+    await waitFor(() => expect(bodies).toHaveLength(2))
+    expect(bodies.map((body) => body.item)).toEqual([items[0], items[2]])
+    expect(screen.getAllByText('Imported')).toHaveLength(2)
   })
 
   it('shows descriptions in the file-viewer Sheet and preserves selection when it closes', async () => {
@@ -615,15 +1037,17 @@ describe('Import tab', () => {
 
   it('applies the selected coding agent to every imported issue', async () => {
     const user = userEvent.setup()
-    const bodies = capture('post', '/repos/:repo/work-items/import', (b) =>
-      HttpResponse.json(
-        (b.source_keys as string[]).map((k, i) => ({
-          ...fixtures.items.pending,
-          key: `CB-${110 + i}`,
-          source_key: k,
-        })),
-        { status: 201 },
-      ),
+    const bodies: Record<string, unknown>[] = []
+    server.use(
+      http.post(`${DEMO_URL}/repos/:repo/work-items/import/review`, async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>
+        bodies.push(body)
+        const item = body.item as { source_key: string }
+        return HttpResponse.json({
+          status: 'imported',
+          item: { ...fixtures.items.pending, source_key: item.source_key },
+        })
+      }),
     )
     renderApp(null, { route: `${NEW}?tab=import` })
 
@@ -632,15 +1056,15 @@ describe('Import tab', () => {
     await user.click(await screen.findByRole('option', { name: 'copilot (GitHub Copilot)' }))
     await user.click(await screen.findByRole('checkbox', { name: `Select ${items[0].source_key}` }))
     await user.click(screen.getByRole('checkbox', { name: `Select ${items[1].source_key}` }))
-    await user.click(screen.getByRole('button', { name: 'Import Selected (2) to Queue' }))
+    await user.click(screen.getByRole('button', { name: 'Review selected (2)' }))
 
-    await waitFor(() => expect(bodies).toHaveLength(1))
-    expect(bodies[0]).toEqual({
-      provider: 'jira',
-      source_keys: [items[0].source_key, items[1].source_key],
-      start_mode: 'manual',
-      engine: 'copilot',
-    })
+    await waitFor(() => expect(bodies).toHaveLength(2))
+    expect(bodies).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ provider: 'jira', item: items[0], start_mode: 'manual', engine: 'copilot' }),
+        expect.objectContaining({ provider: 'jira', item: items[1], start_mode: 'manual', engine: 'copilot' }),
+      ]),
+    )
   })
 
   it('imports from a configured REST Web hook alongside built-in providers', async () => {
@@ -666,8 +1090,16 @@ describe('Import tab', () => {
         }),
       ),
     )
-    const bodies = capture('post', '/repos/:repo/work-items/import', () =>
-      HttpResponse.json([{ ...fixtures.items.pending, key: 'CB-101' }], { status: 201 }),
+    const bodies: Record<string, unknown>[] = []
+    server.use(
+      http.post(`${DEMO_URL}/repos/:repo/work-items/import/review`, async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>
+        bodies.push(body)
+        return HttpResponse.json({
+          status: 'imported',
+          item: { ...fixtures.items.pending, key: 'CB-101' },
+        })
+      }),
     )
     renderApp(null, { route: `${NEW}?tab=import` })
 
@@ -675,11 +1107,12 @@ describe('Import tab', () => {
     await user.click(await screen.findByRole('checkbox', { name: 'Select PLN-1' }))
     expect(screen.getByText('Connected')).toBeInTheDocument()
     expect(screen.getByTestId('board')).toHaveTextContent('Web hooks · Planning API')
-    await user.click(screen.getByRole('button', { name: 'Import Selected (1) to Queue' }))
+    await user.click(screen.getByRole('button', { name: 'Review selected (1)' }))
 
-    await waitFor(() => {
-      expect(bodies).toEqual([{ provider: 'planning', source_keys: ['PLN-1'], start_mode: 'manual' }])
-    })
+    await waitFor(() => expect(bodies).toHaveLength(1))
+    expect(bodies[0]).toEqual(
+      expect.objectContaining({ provider: 'planning', item: hookItem, start_mode: 'manual' }),
+    )
   })
 
   it('select all selects every visible issue, and search filters', async () => {
@@ -687,15 +1120,15 @@ describe('Import tab', () => {
     renderApp(null, { route: `${NEW}?tab=import` })
     const all = await screen.findByRole('checkbox', { name: 'Select all' })
     await user.click(all)
-    expect(screen.getByRole('button', { name: `Import Selected (${items.length}) to Queue` })).toBeEnabled()
+    expect(screen.getByRole('button', { name: `Review selected (${items.length})` })).toBeEnabled()
     expect(all).toHaveAttribute('aria-checked', 'true')
     await user.click(all)
-    expect(screen.getByRole('button', { name: 'Import Selected (0) to Queue' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Review selected (0)' })).toBeDisabled()
 
     await user.type(screen.getByRole('searchbox', { name: 'Search issues' }), items[2].source_key)
     expect(screen.getAllByRole('checkbox', { name: /^Select [A-Z]/ })).toHaveLength(1)
     await user.click(screen.getByRole('checkbox', { name: 'Select all' }))
-    expect(screen.getByRole('button', { name: 'Import Selected (1) to Queue' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Review selected (1)' })).toBeEnabled()
   })
 })
 
@@ -722,15 +1155,17 @@ describe('Mobile', () => {
   it('selects and imports multiple issue cards with one coding agent', async () => {
     mockViewport(true)
     const user = userEvent.setup()
-    const bodies = capture('post', '/repos/:repo/work-items/import', (b) =>
-      HttpResponse.json(
-        (b.source_keys as string[]).map((k, i) => ({
-          ...fixtures.items.pending,
-          key: `CB-${120 + i}`,
-          source_key: k,
-        })),
-        { status: 201 },
-      ),
+    const bodies: Record<string, unknown>[] = []
+    server.use(
+      http.post(`${DEMO_URL}/repos/:repo/work-items/import/review`, async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>
+        bodies.push(body)
+        const item = body.item as { source_key: string }
+        return HttpResponse.json({
+          status: 'imported',
+          item: { ...fixtures.items.pending, source_key: item.source_key },
+        })
+      }),
     )
     renderApp(null, { route: NEW })
 
@@ -739,15 +1174,44 @@ describe('Mobile', () => {
     const engine = screen.getByRole('combobox', { name: 'Coding agent' })
     await user.click(engine)
     await user.click(await screen.findByRole('option', { name: 'copilot (GitHub Copilot)' }))
-    await user.click(screen.getByRole('button', { name: 'Import Selected (2) to Queue' }))
+    await user.click(screen.getByRole('button', { name: 'Review selected (2)' }))
 
-    await waitFor(() => expect(bodies).toHaveLength(1))
-    expect(bodies[0]).toEqual({
-      provider: 'jira',
-      source_keys: [items[0].source_key, items[1].source_key],
-      start_mode: 'manual',
-      engine: 'copilot',
-    })
+    await waitFor(() => expect(bodies).toHaveLength(2))
+    expect(bodies).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ provider: 'jira', item: items[0], start_mode: 'manual', engine: 'copilot' }),
+        expect.objectContaining({ provider: 'jira', item: items[1], start_mode: 'manual', engine: 'copilot' }),
+      ]),
+    )
+    expect(screen.getAllByText('Imported')).toHaveLength(2)
+  })
+
+  it('lets mobile import Ready issues but defers Needs discussion without chat controls', async () => {
+    mockViewport(true)
+    const user = userEvent.setup()
+    server.use(
+      http.post(`${DEMO_URL}/repos/:repo/work-items/import/review`, async ({ request }) => {
+        const body = (await request.json()) as { item: { source_key: string } }
+        return body.item.source_key === items[0].source_key
+          ? HttpResponse.json({
+              status: 'imported',
+              item: { ...fixtures.items.pending, source_key: body.item.source_key },
+            })
+          : HttpResponse.json({ status: 'needs_discussion', reason: 'Define the expected result.' })
+      }),
+    )
+    renderApp(null, { route: NEW })
+
+    await screen.findByTestId('board')
+    await user.click(await screen.findByRole('checkbox', { name: `Select ${items[0].source_key}` }))
+    await user.click(screen.getByRole('checkbox', { name: `Select ${items[1].source_key}` }))
+    await user.click(screen.getByRole('button', { name: 'Review selected (2)' }))
+
+    expect(await screen.findByText('Imported')).toBeInTheDocument()
+    expect(await screen.findByText('Needs discussion: Define the expected result.')).toBeInTheDocument()
+    expect(screen.getByText('Continue on desktop.', { exact: false })).toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: 'Message' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Confirm title and specification' })).not.toBeInTheDocument()
   })
 
   it('keeps pending-item editing unavailable on a phone', async () => {

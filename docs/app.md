@@ -16,7 +16,7 @@ One React codebase in `app/` builds as a **web app** (static files) and runs ins
 | New project | `/new-project`, then `/p/:repo/foundation` | register a repo and start Intention & Foundation; continue to backlog sync and repo configuration when ready |
 | Dashboard | `/p/:repo` | Independent status toggles (All selects active statuses; Completed and Archived are off initially), the queue (items that need you first by default; a sortable Priority column and per-status actions (Start, Pause, Review Plan, Answer, Retry, Resume, Relaunch, View), **Mark Completed** in More actions for blocked items (requires a reason and preserves verification evidence), Archive/Unarchive for Pending or Stopped items, and per-row Guide me tours in the row menu where available), an Action needed filter with a count, search, date range and project spend; the spend summary starts collapsed and expands to show Intention & Foundation, work items, and other project activity; each row's Diff sums change activity across the item's runs and steps |
 | Intention & Foundation | `/p/:repo/foundation` | start or continue a shared Grill conversation with the server's coding agent; choose document guidance and Optional/Mandatory question coverage before starting, discuss the project, inspect Workspace documents in the side panel, and review guidance in the sliding sheet |
-| New work item | `/p/:repo/new` | discuss a feature or bug idea in a temporary chat with type-specific opening guidance; the workflow is limited to that type's project default, and switching Feature/Bug confirms only when it would discard chat activity, selected attachments, or a custom workflow choice; attach files or folders for context, review and confirm the proposed work item, or import from the backlog, where full descriptions open in the file-viewer-style Markdown sheet and one batch coding agent can be selected (by default, each issue keeps its upstream agent); mobile supports import only with issue cards, while manual creation and editing remain unavailable |
+| New work item | `/p/:repo/new` | discuss a feature or bug idea in a temporary chat with type-specific opening guidance; the workflow is limited to that type's project default, and switching Feature/Bug confirms only when it would discard chat activity, selected attachments, or a custom workflow choice; attach files or folders for context and review and confirm the proposed work item. Backlog imports assess each selected issue independently, importing Ready issues immediately and offering Needs discussion issues in a sequential temporary clarification queue; mobile can import Ready issues but defers clarification to desktop |
 | Work item | `/p/:repo/items/:key` | ordered run history for retries (latest selected by default; each run shows its verification result when available, otherwise execution status, and has its own workflow, pipeline, events, changes and traceability), stepper, streaming step log, gate review and actions for the latest run; selecting the paused step waiting at a gate brings its review into view; Total diff matches the dashboard's cumulative run/step change activity. On wide desktop, the Pipeline and context rail are resizable around the flexible center; the context rail can be widened to 720 px and hidden or shown using the divider control, retaining its width. The rail shows current-branch assessment, the placeholder test execution matrix for completed items with sample scores, Activity with expandable audit context, and item-wide Changed files at the bottom (the current net branch/worktree files, clickable for read-only preview); the center shows selected-step files and execution details at the bottom. Step cards show workflow names, descriptions and status; the details show selected-run totals by default or selected-step executions, including model, agent, duration, reported cost, token counts, and known USD-per-million rates (unknown rates are unavailable and distinct from reported cost). Narrower layouts reflow without resize handles and keep the context control at the rail's top right; the separate mobile companion keeps its single-column reflow |
 | Workflows | `/workflows` | server-wide workflows (Manage → Workflows): Admins edit YAML in Split or YAML Editor, preview server-validated changes in a read-only graph (including webhook POST steps) and publish installed workflows or named copies of built-ins; Visual Builder is disabled. The three-dots menu beside Save deletes server-installed workflows after confirmation, but never built-ins or workflows used as a project Feature/Bug default (or the server default). On wide screens, the Graph/YAML and YAML/inspector dividers are resizable by pointer or keyboard, widths are remembered, and the Step inspector/Inputs/Hooks rail can be hidden and shown; narrower screens stack the panels. A project picks which workflow its features and bugs run in its settings. See the [YAML specification](workflow-reference.md#yaml-specification-at-a-glance) |
 | Audit | `/audit` | who did what: filters, paging, CSV export; every project is in the filter, and where you aren't Superuser it shows only your own entries |
@@ -148,7 +148,18 @@ Workflow, coding agent (auto, Claude Code, GitHub Copilot, Cursor, OpenAI Codex 
 Antigravity), priority, and applicable pipeline switches remain available. Drafting in the
 chat needs Claude Code or Copilot as the server's default engine; with another default the
 chat reports that and Edit mode remains available. Edit mode
-still uses the title and specification form, and importing from a backlog is unchanged.
+still uses the title and specification form. On Import, select issues and choose **Review selected**;
+opening or searching the backlog does not start assessment. Each issue is checked independently
+(up to three at a time); Ready issues are imported immediately, while failed checks remain
+unimported with a retry. A feature must state its intended outcome and observable, testable
+acceptance criteria; if either is missing or materially ambiguous, it needs discussion rather
+than an invented assumption. **Continue clarification** opens a temporary, issue-by-issue chat
+in upstream order with the original key and full specification as context. Confirm the proposed
+title and specification before importing that issue; skipping leaves it unimported, and a failed
+import keeps the proposal available to retry. Mobile shows per-issue assessment and import status;
+Needs discussion issues explicitly say **Continue on desktop** and do not expose chat or
+confirmation controls. Each issue keeps its upstream coding agent unless a batch override is
+selected; manual or automatic start mode remains configurable.
 Use **Add files** or **Add folder** to provide supported documents as additional read-only
 context. Selected files remain available for follow-up turns until removed or you leave the
 page; the server stages them only for the current turn and deletes them afterward. The limits
@@ -166,9 +177,10 @@ title and moves focus to the main region after navigation. The date range offers
 default), Last 30 days, custom dates, and All time; All time includes all recorded spend through
 now and extends the Projects activity heatmap back to the oldest work item. **Needs you** shows how many items need you (the For you list, not manual items still to start); clicking it starts a guided tour of the first one, which points at what to do and never clicks for you, with **Next item** at the end. **Show me** on a project card row and **Guide me** in an eligible dashboard row's menu start that row's tour. Neither is on mobile. Under 768 px (web only) the app is a mobile companion: a
 2 × 3 status grid, work item cards, a vertical timeline and a sticky Reject / Approve bar at a
-gate. New work items opens directly to Import, which uses selectable issue cards and the
-file-viewer-style description sheet; manual creation, editing and workflows remain unavailable
-on mobile.
+gate. New work items opens directly to Import, which uses selectable issue cards, per-issue
+assessment and the file-viewer-style description sheet. Ready issues can be imported; Needs
+discussion issues show **Continue on desktop** without chat or proposal-confirmation controls.
+Manual creation, editing and workflows remain unavailable on mobile.
 The desktop person menu and mobile menu both offer **Light** and **Dark** appearance choices.
 The app follows the operating-system preference until a choice is made, then saves that choice
 locally.

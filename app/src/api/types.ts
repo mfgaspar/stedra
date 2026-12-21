@@ -279,6 +279,38 @@ export interface ImportBody {
   source_keys: string[]
   start_mode?: StartMode
   engine?: Engine
+  overrides?: Record<string, ImportOverride>
+  request_id?: string
+}
+
+export interface ImportOverride {
+  title: string
+  spec: string
+}
+
+export interface ImportReviewRequest {
+  provider: BacklogProvider
+  item: BacklogItem
+  start_mode?: StartMode
+  engine?: Engine
+  request_id?: string
+}
+
+export type ImportReviewResult =
+  | { status: 'imported'; item: WorkItem }
+  | { status: 'needs_discussion'; reason: string }
+
+export interface ImportSourceContext {
+  provider: BacklogProvider
+  item: BacklogItem
+}
+
+export interface DraftSourceContext {
+  provider: BacklogProvider
+  source_key: string
+  title: string
+  type: WorkItemType
+  spec: string
 }
 
 // ------------------------------------------------------------------ dashboard, backlog

@@ -32,6 +32,8 @@ import type {
   GateBody,
   Health,
   ImportBody,
+  ImportReviewRequest,
+  ImportReviewResult,
   Me,
   Member,
   NewWorkItemBody,
@@ -456,11 +458,24 @@ export function useGateWorkItem(repo: string) {
   )
 }
 
-export function useImportWorkItems(repo: string) {
+export function useImportWorkItems(repo: string, { silent = false }: { silent?: boolean } = {}) {
   return useApiMutation((api, body: ImportBody) => api.post<WorkItem[]>(`${repoPath(repo)}/work-items/import`, body), {
     errorTitle: "Couldn't import",
+    silent,
     invalidate: (s) => itemKeys(s, repo),
   })
+}
+
+export function useReviewImportItem(repo: string) {
+  return useApiMutation(
+    (api, body: ImportReviewRequest) =>
+      api.post<ImportReviewResult>(`${repoPath(repo)}/work-items/import/review`, body),
+    {
+      errorTitle: "Couldn't review imported issue",
+      silent: true,
+      invalidate: (s) => itemKeys(s, repo),
+    },
+  )
 }
 
 export const useBacklog = (repo: string | undefined, provider: BacklogProvider) =>

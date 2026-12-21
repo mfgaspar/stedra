@@ -1,12 +1,21 @@
 import { InfoCircledIcon, MagnifyingGlassIcon, ReloadIcon } from '@radix-ui/react-icons'
-import { useEffect, useId, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useCan } from '@/api/access'
 import { errorMessage } from '@/api/client'
-import { useBacklog, useBacklogProviders, useImportWorkItems, useWorkflows } from '@/api/queries'
-import type { BacklogProvider, Engine, StartMode } from '@/api/types'
-import { useDateRange } from '@/shell/dateRange'
-import { projectPath } from '@/shell/format'
+import {
+  useBacklog,
+  useBacklogProviders,
+  useImportWorkItems,
+  useReviewImportItem,
+  useWorkflows,
+} from '@/api/queries'
+import type {
+  BacklogItem,
+  BacklogProvider,
+  Engine,
+  ImportReviewRequest,
+  StartMode,
+} from '@/api/types'
 import { useIsMobile } from '@/shell/useIsMobile'
 import {
   Badge,
@@ -32,16 +41,29 @@ import {
   ToggleGroup,
   ToggleGroupItem,
   Tr,
-  toast,
 } from '@/ui'
 import { MarkdownContent } from '@/ui/MarkdownContent'
+import { WorkItemDraft, type DraftProposal } from './WorkItemDraft'
 import { ENGINES, NOT_CONNECTED, noBacklog, PROVIDERS, START_MODES, TYPE_META } from './meta'
+
+type ReviewState =
+  | { status: 'checking' }
+  | { status: 'imported' }
+  | { status: 'needs_discussion'; reason: string }
+  | { status: 'failed'; reason: string }
+
+function requestId(): string {
+  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID()
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (character) => {
+    const random = Math.random() * 16
+    const value = character === 'x' ? random : (random % 4) + 8
+    return Math.floor(value).toString(16)
+  })
+}
 
 /** The Import tab: the repo's upstream backlog (sample data when the server has it on), multi-select, import to the queue. */
 export function ImportPanel({ repo }: { repo: string }) {
-  const navigate = useNavigate()
   const isMobile = useIsMobile()
-  const range = useDateRange()
   const { can } = useCan()
   const access = can('work', repo)
   const [provider, setProvider] = useState<BacklogProvider>('jira')
@@ -50,6 +72,13 @@ export function ImportPanel({ repo }: { repo: string }) {
   const [startMode, setStartMode] = useState<StartMode>('manual')
   const [engine, setEngine] = useState<Engine | 'upstream'>('upstream')
   const [expanded, setExpanded] = useState<string | null>(null)
+  const [reviewStates, setReviewStates] = useState<Record<string, ReviewState>>({})
+  const [reviewing, setReviewing] = useState(false)
+  const [announcement, setAnnouncement] = useState('')
+  const [clarificationKey, setClarificationKey] = useState<string | null>(null)
+  const [importingKey, setImportingKey] = useState<string | null>(null)
+  const reviewRequests = useRef(new Map<string, ImportReviewRequest>())
+  const reviewingRef = useRef(false)
   const providers = useBacklogProviders(repo)
   useEffect(() => {
     if (providers.data?.length && !providers.data.some((p) => p.id === provider)) {
@@ -58,7 +87,8 @@ export function ImportPanel({ repo }: { repo: string }) {
   }, [provider, providers.data])
   const backlog = useBacklog(repo, provider)
   const workflows = useWorkflows(repo)
-  const importItems = useImportWorkItems(repo)
+  const importItems = useImportWorkItems(repo, { silent: true })
+  const reviewItem = useReviewImportItem(repo)
   const uid = useId()
 
   const providerMeta = providers.data?.find((p) => p.id === provider)
@@ -70,7 +100,10 @@ export function ImportPanel({ repo }: { repo: string }) {
     providers.data ??
     PROVIDERS.map((p) => ({ id: p.value, name: p.label, kind: 'provider' as const, sample: false }))
   const items = useMemo(() => backlog.data?.items ?? [], [backlog.data])
-  const activeDetail = items.find((item) => item.source_key === expanded)
+  const activeDetail = items.find((item) => item.source_key === (clarificationKey ?? expanded))
+  const clarificationActive = clarificationKey ? activeDetail : undefined
+  const activeReview = clarificationActive ? reviewStates[clarificationActive.source_key] : undefined
+  const activeReason = activeReview?.status === 'needs_discussion' ? activeReview.reason : ''
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase()
     if (!q) return items
@@ -102,30 +135,134 @@ export function ImportPanel({ repo }: { repo: string }) {
   }
 
   function switchProvider(p: BacklogProvider) {
+    if (reviewingRef.current) return
     setProvider(p)
     setSelected(new Set())
     setExpanded(null)
+    setClarificationKey(null)
+    setReviewStates({})
+    reviewRequests.current.clear()
+    setAnnouncement('')
   }
 
-  async function runImport() {
-    // Keep the backlog's order, not the click order.
-    const keys = items.map((i) => i.source_key).filter((k) => selected.has(k))
-    try {
-      const created = await importItems.mutateAsync({
-        provider,
-        source_keys: keys,
-        start_mode: startMode,
-        ...(engine === 'upstream' ? {} : { engine }),
-      })
-      const n = created.length
-      toast({ variant: 'success', title: `Imported ${n} ${n === 1 ? 'item' : 'items'}` })
-      navigate(projectPath(repo) + range.search)
-    } catch {
-      // The mutation cache toasts the server's detail.
+  function makeReviewRequest(item: BacklogItem): ImportReviewRequest {
+    return {
+      provider,
+      item,
+      start_mode: startMode,
+      ...(engine === 'upstream' ? {} : { engine }),
+      request_id: requestId(),
     }
   }
 
-  const count = selected.size
+  async function reviewOne(key: string, body: ImportReviewRequest) {
+    setReviewStates((previous) => ({ ...previous, [key]: { status: 'checking' } }))
+    try {
+      const result = await reviewItem.mutateAsync(body)
+      const nextState: ReviewState =
+        result.status === 'imported'
+          ? { status: 'imported' }
+          : { status: 'needs_discussion', reason: result.reason }
+      setReviewStates((previous) => ({ ...previous, [key]: nextState }))
+      setAnnouncement(
+        result.status === 'imported'
+          ? `${key} imported and ready in the queue.`
+          : `${key} needs discussion: ${result.reason}`,
+      )
+    } catch (reason) {
+      const message = errorMessage(reason)
+      setReviewStates((previous) => ({ ...previous, [key]: { status: 'failed', reason: message } }))
+      setAnnouncement(`Review failed for ${key}. Retry is available. ${message}`)
+    }
+  }
+
+  async function runReview() {
+    if (reviewingRef.current) return
+    const tasks = items
+      .filter((item) => selected.has(item.source_key) && !reviewStates[item.source_key])
+      .map((item) => {
+        const body = makeReviewRequest(item)
+        reviewRequests.current.set(item.source_key, body)
+        return { key: item.source_key, body }
+      })
+    if (tasks.length === 0) return
+
+    reviewingRef.current = true
+    setReviewing(true)
+    setAnnouncement(`Checking ${tasks.length} selected ${tasks.length === 1 ? 'issue' : 'issues'}.`)
+    let next = 0
+    const worker = async () => {
+      while (next < tasks.length) {
+        const task = tasks[next++]
+        await reviewOne(task.key, task.body)
+      }
+    }
+    try {
+      await Promise.all(Array.from({ length: Math.min(3, tasks.length) }, worker))
+    } finally {
+      reviewingRef.current = false
+      setReviewing(false)
+    }
+  }
+
+  async function retryReview(key: string) {
+    if (reviewingRef.current) return
+    const body = reviewRequests.current.get(key)
+    if (!body) return
+    reviewingRef.current = true
+    setReviewing(true)
+    try {
+      await reviewOne(key, body)
+    } finally {
+      reviewingRef.current = false
+      setReviewing(false)
+    }
+  }
+
+  function startClarification() {
+    const first = items.find((item) => reviewStates[item.source_key]?.status === 'needs_discussion')
+    if (!first) return
+    setClarificationKey(first.source_key)
+    setExpanded(first.source_key)
+    setAnnouncement(`Clarifying ${first.source_key}.`)
+  }
+
+  function skipClarification(key: string) {
+    const currentIndex = items.findIndex((item) => item.source_key === key)
+    const next = items
+      .slice(currentIndex + 1)
+      .find((item) => reviewStates[item.source_key]?.status === 'needs_discussion')
+    setClarificationKey(next?.source_key ?? null)
+    setExpanded(next?.source_key ?? null)
+  }
+
+  async function confirmImport(key: string, proposal: DraftProposal) {
+    const body = reviewRequests.current.get(key)
+    if (!body?.request_id) throw new Error('The review request is unavailable. Review this issue again.')
+    setImportingKey(key)
+    try {
+      await importItems.mutateAsync({
+        provider: body.provider,
+        source_keys: [key],
+        start_mode: body.start_mode,
+        ...(body.engine ? { engine: body.engine } : {}),
+        overrides: { [key]: proposal },
+        request_id: body.request_id,
+      })
+      setReviewStates((previous) => ({ ...previous, [key]: { status: 'imported' } }))
+      setAnnouncement(`${key} imported and ready in the queue.`)
+      skipClarification(key)
+    } finally {
+      setImportingKey(null)
+    }
+  }
+
+  const reviewableCount = items.filter(
+    (item) => selected.has(item.source_key) && !reviewStates[item.source_key],
+  ).length
+  const discussionCount = items.filter(
+    (item) => reviewStates[item.source_key]?.status === 'needs_discussion',
+  ).length
   const importBlocked = !access.allowed ? access.reason : null
 
   return (
@@ -133,7 +270,7 @@ export function ImportPanel({ repo }: { repo: string }) {
       <div className="flex flex-wrap items-center justify-between gap-4">
         {isMobile ? (
           <Field label="Upstream tracker" className="w-full">
-            <Select value={provider} onValueChange={switchProvider}>
+            <Select value={provider} onValueChange={switchProvider} disabled={reviewing}>
               <SelectTrigger />
               <SelectContent>
                 {providerOptions.map((p) => (
@@ -148,6 +285,7 @@ export function ImportPanel({ repo }: { repo: string }) {
           <ToggleGroup
             aria-label="Upstream tracker"
             value={provider}
+            disabled={reviewing}
             onValueChange={(v) => switchProvider(v as BacklogProvider)}
           >
             {providerOptions.map((p) => (
@@ -241,6 +379,7 @@ export function ImportPanel({ repo }: { repo: string }) {
                 {visible.map((i) => {
                   const on = selected.has(i.source_key)
                   const isExpanded = expanded === i.source_key
+                  const review = reviewStates[i.source_key]
                   return (
                     <li
                       key={i.source_key}
@@ -263,6 +402,44 @@ export function ImportPanel({ repo }: { repo: string }) {
                           <p className="mt-1 break-words text-xs text-muted">
                             {workflowName(i.workflow)} · {TYPE_META[i.type].prefix}
                           </p>
+                          {review && (
+                            <div className="mt-2 flex flex-col items-start gap-1 text-xs">
+                              <span
+                                className={
+                                  review.status === 'imported'
+                                    ? 'text-positive-ink'
+                                    : review.status === 'failed'
+                                      ? 'text-critical-ink'
+                                      : review.status === 'needs_discussion'
+                                        ? 'text-attention-ink'
+                                        : 'text-muted'
+                                }
+                              >
+                                {review.status === 'checking'
+                                  ? 'Checking…'
+                                  : review.status === 'imported'
+                                    ? 'Imported'
+                                    : review.status === 'failed'
+                                      ? `Review failed: ${review.reason}`
+                                      : `Needs discussion: ${review.reason}`}
+                              </span>
+                              {review.status === 'failed' && (
+                                <Tip content={importBlocked}>
+                                  <Button
+                                    size="sm"
+                                    variant="tertiary"
+                                    disabled={reviewing || !access.allowed}
+                                    onClick={() => void retryReview(i.source_key)}
+                                  >
+                                    Retry review for {i.source_key}
+                                  </Button>
+                                </Tip>
+                              )}
+                              {review.status === 'needs_discussion' && (
+                                <p className="text-xs text-muted">Continue on desktop</p>
+                              )}
+                            </div>
+                          )}
                           <Button
                             className="mt-2"
                             size="sm"
@@ -295,12 +472,14 @@ export function ImportPanel({ repo }: { repo: string }) {
                   <Th>Title</Th>
                   <Th>Type</Th>
                   <Th>Workflow</Th>
+                  <Th>Review status</Th>
                 </tr>
               </THead>
               <TBody>
                 {visible.map((i) => {
                   const on = selected.has(i.source_key)
                   const isExpanded = expanded === i.source_key
+                  const review = reviewStates[i.source_key]
                   return (
                     <Tr
                       key={i.source_key}
@@ -341,6 +520,35 @@ export function ImportPanel({ repo }: { repo: string }) {
                         {workflowName(i.workflow)}
                         <span className="ml-1.5 font-mono text-muted">{TYPE_META[i.type].prefix}</span>
                       </Td>
+                      <Td onClick={(event) => event.stopPropagation()}>
+                        {review?.status === 'checking' ? (
+                          <span className="text-sm text-muted">Checking…</span>
+                        ) : review?.status === 'imported' ? (
+                          <span className="text-sm text-positive-ink">Imported</span>
+                        ) : review?.status === 'needs_discussion' ? (
+                          <div className="flex flex-col gap-1">
+                            <span className="text-sm text-attention-ink">Needs discussion</span>
+                            <span className="max-w-72 text-xs text-muted">{review.reason}</span>
+                          </div>
+                        ) : review?.status === 'failed' ? (
+                          <div className="flex flex-col items-start gap-1">
+                            <span className="text-sm text-critical-ink">Review failed</span>
+                            <span className="max-w-72 text-xs text-muted">{review.reason}</span>
+                            <Tip content={importBlocked}>
+                              <Button
+                                size="sm"
+                                variant="tertiary"
+                                disabled={reviewing || !access.allowed}
+                                onClick={() => void retryReview(i.source_key)}
+                              >
+                                Retry review for {i.source_key}
+                              </Button>
+                            </Tip>
+                          </div>
+                        ) : (
+                          <span className="text-sm text-muted">Not reviewed</span>
+                        )}
+                      </Td>
                     </Tr>
                   )
                 })}
@@ -351,25 +559,85 @@ export function ImportPanel({ repo }: { repo: string }) {
       <Sheet
         open={activeDetail !== undefined}
         onOpenChange={(open) => {
-          if (!open) setExpanded(null)
+          if (!open && !importingKey) {
+            setExpanded(null)
+            setClarificationKey(null)
+          }
         }}
       >
         {activeDetail && (
           <SheetContent
             title={activeDetail.title}
-            description={`${activeDetail.source_key} · ${TYPE_META[activeDetail.type].label}`}
+            description={`${activeDetail.source_key} · ${TYPE_META[activeDetail.type].label}${
+              clarificationActive ? ' · Clarification' : ''
+            }`}
             width="min(960px, 92vw)"
           >
-            <div className="p-5">
-              {activeDetail.spec.trim() ? (
-                <MarkdownContent text={activeDetail.spec} />
-              ) : (
-                <p className="text-sm text-muted">No description provided.</p>
+            <div className="flex flex-col gap-5 p-5">
+              {clarificationActive && (
+                <div className="flex flex-col gap-4 border-b border-line pb-5">
+                  <div>
+                    <p className="font-mono text-xs font-semibold text-muted">
+                      Original upstream issue · {clarificationActive.source_key}
+                    </p>
+                    <p className="mt-1 text-sm font-semibold">{clarificationActive.title}</p>
+                    <div className="mt-3">
+                      {clarificationActive.spec.trim() ? (
+                        <MarkdownContent text={clarificationActive.spec} />
+                      ) : (
+                        <p className="text-sm text-muted">No description provided.</p>
+                      )}
+                    </div>
+                    {activeReason && <p className="mt-3 text-sm text-attention-ink">{activeReason}</p>}
+                  </div>
+                  {isMobile ? (
+                    <p className="text-sm text-muted">
+                      Continue on desktop to clarify and confirm this issue.
+                    </p>
+                  ) : (
+                    <>
+                      <WorkItemDraft
+                        key={clarificationActive.source_key}
+                        repo={repo}
+                        type={clarificationActive.type}
+                        sourceContext={{ provider, item: clarificationActive }}
+                        initialPrompt={`Help clarify the acceptance criteria for ${clarificationActive.source_key}. Ask one focused question about the missing decision: ${activeReason}`}
+                        onActivityChange={() => {}}
+                        onConfirmed={(proposal) =>
+                          proposal ? confirmImport(clarificationActive.source_key, proposal) : undefined
+                        }
+                      />
+                      <Button
+                        className="self-start"
+                        size="sm"
+                        variant="tertiary"
+                        disabled={importingKey === clarificationActive.source_key}
+                        onClick={() => skipClarification(clarificationActive.source_key)}
+                      >
+                        Skip this issue
+                      </Button>
+                    </>
+                  )}
+                </div>
               )}
+              {!clarificationActive && (
+                <p className="font-mono text-xs font-semibold text-muted">{activeDetail.source_key}</p>
+              )}
+              {!clarificationActive && activeDetail.spec.trim() ? (
+                <MarkdownContent text={activeDetail.spec} />
+              ) : !clarificationActive ? (
+                <p className="text-sm text-muted">No description provided.</p>
+              ) : null}
             </div>
           </SheetContent>
         )}
       </Sheet>
+
+      {announcement && !clarificationKey && (
+        <p role="status" className="text-sm text-muted">
+          {announcement}
+        </p>
+      )}
 
       <div
         className={
@@ -381,6 +649,7 @@ export function ImportPanel({ repo }: { repo: string }) {
         <Field label="Coding agent" className={isMobile ? 'w-full' : 'w-full sm:w-80'} id={`import-engine-${uid}`}>
           <Select
             value={engine}
+            disabled={reviewing}
             onValueChange={(value) => {
               if (value === 'upstream') {
                 setEngine(value)
@@ -402,7 +671,7 @@ export function ImportPanel({ repo }: { repo: string }) {
           </Select>
         </Field>
         <Field label="Start mode" className={isMobile ? 'w-full' : 'w-full sm:w-80'} id={`import-start-${uid}`}>
-          <Select value={startMode} onValueChange={(v) => setStartMode(v as StartMode)}>
+          <Select value={startMode} onValueChange={(v) => setStartMode(v as StartMode)} disabled={reviewing}>
             <SelectTrigger />
             <SelectContent>
               {START_MODES.map((m) => (
@@ -413,15 +682,27 @@ export function ImportPanel({ repo }: { repo: string }) {
             </SelectContent>
           </Select>
         </Field>
-        <Tip content={importBlocked ?? (count === 0 ? 'Select the issues to import' : undefined)}>
+        {discussionCount > 0 &&
+          (isMobile ? (
+            <p className="text-sm text-muted">
+              {discussionCount} issue{discussionCount === 1 ? '' : 's'} need discussion. Continue on desktop.
+            </p>
+          ) : (
+            <Tip content={importBlocked}>
+              <Button variant="secondary" disabled={!access.allowed || reviewing} onClick={startClarification}>
+                Continue clarification ({discussionCount})
+              </Button>
+            </Tip>
+          ))}
+        <Tip content={importBlocked ?? (reviewableCount === 0 ? 'Select unreviewed issues to check' : undefined)}>
           <Button
             variant="primary"
             className={isMobile ? 'w-full' : undefined}
-            disabled={count === 0 || !!importBlocked}
-            loading={importItems.isPending}
-            onClick={() => void runImport()}
+            disabled={reviewableCount === 0 || !!importBlocked || reviewing}
+            loading={reviewing}
+            onClick={() => void runReview()}
           >
-            Import Selected ({count}) to Queue
+            Review selected ({reviewableCount})
           </Button>
         </Tip>
       </div>

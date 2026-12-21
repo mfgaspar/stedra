@@ -1,9 +1,9 @@
 import { PaperPlaneIcon } from '@radix-ui/react-icons'
-import { useEffect, useState, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useCan } from '@/api/access'
 import { errorMessage } from '@/api/client'
 import { useApiMutation } from '@/api/queries'
-import type { WorkItemType } from '@/api/types'
+import type { DraftSourceContext, ImportSourceContext, WorkItemType } from '@/api/types'
 import { GrillQuestionCard, parseGrillMessage } from '@/features/grill/GrillQuestions'
 import { AttachmentPicker } from '@/features/project-new/AttachmentPicker'
 import { assessAttachments, attachmentDisplayName } from '@/features/project-new/attachments'
@@ -31,17 +31,22 @@ interface DraftRequest {
   message: string
   previous_proposal: DraftProposal | null
   attachments: File[]
+  source_context?: DraftSourceContext
 }
 
 export function WorkItemDraft({
   repo,
   type,
+  sourceContext,
+  initialPrompt,
   onConfirmed,
   onActivityChange,
 }: {
   repo: string
   type: WorkItemType
-  onConfirmed: (proposal: DraftProposal | null) => void
+  sourceContext?: ImportSourceContext
+  initialPrompt?: string
+  onConfirmed: (proposal: DraftProposal | null) => void | Promise<void>
   onActivityChange: (hasActivity: boolean) => void
 }) {
   const { can } = useCan()
@@ -55,6 +60,7 @@ export function WorkItemDraft({
         form.append('history', JSON.stringify(input.history))
         form.append('message', input.message)
         if (input.previous_proposal) form.append('previous_proposal', JSON.stringify(input.previous_proposal))
+        if (input.source_context) form.append('source_context', JSON.stringify(input.source_context))
         input.attachments.forEach((file) => form.append('files', file, attachmentDisplayName(file)))
         return api.postForm<DraftTurn>(`${path}/turn-with-files`, form)
       }
@@ -63,39 +69,58 @@ export function WorkItemDraft({
         history: input.history,
         message: input.message,
         previous_proposal: input.previous_proposal,
+        ...(input.source_context ? { source_context: input.source_context } : {}),
       })
     },
     { errorTitle: "Couldn't discuss this idea", silent: true },
   )
+  const { mutateAsync: runTurn, isPending: turnPending } = turn
   const [messages, setMessages] = useState<DraftMessage[]>([])
   const [draft, setDraft] = useState('')
   const [attachments, setAttachments] = useState<File[]>([])
   const [proposal, setProposal] = useState<DraftProposal | null>(null)
   const [confirmed, setConfirmed] = useState(false)
+  const [confirming, setConfirming] = useState(false)
+  const [confirmationFailed, setConfirmationFailed] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const initialPromptSent = useRef(false)
   const attachmentAssessment = assessAttachments(attachments)
   const attachmentsValid = attachments.length === 0 || attachmentAssessment.canUpload
   const hasActivity = messages.length > 0 || draft.trim().length > 0 || attachments.length > 0
 
   useEffect(() => onActivityChange(hasActivity), [hasActivity, onActivityChange])
 
-  const send = async (text: string): Promise<boolean> => {
+  const send = useCallback(async (text: string): Promise<boolean> => {
     const message = text.trim()
-    if (!message || turn.isPending || !access.allowed || !attachmentsValid) return false
+    if (!message || turnPending || confirming || confirmationFailed || !access.allowed || !attachmentsValid) {
+      return false
+    }
     const previous = messages
     const history = previous.map(({ role, text }) => ({ role, text }))
     const previousProposal = [...previous].reverse().find((entry) => entry.proposal)?.proposal ?? null
     setError(null)
     setProposal(null)
     setConfirmed(false)
+    setConfirmationFailed(false)
     onConfirmed(null)
     setMessages([...previous, { role: 'user', text: message }])
     try {
-      const result = await turn.mutateAsync({
+      const result = await runTurn({
         history,
         message,
         previous_proposal: previousProposal,
         attachments,
+        ...(sourceContext
+          ? {
+              source_context: {
+                provider: sourceContext.provider,
+                source_key: sourceContext.item.source_key,
+                title: sourceContext.item.title,
+                type: sourceContext.item.type,
+                spec: sourceContext.item.spec,
+              },
+            }
+          : {}),
       })
       setMessages([
         ...previous,
@@ -110,7 +135,25 @@ export function WorkItemDraft({
       setError(errorMessage(reason))
       return false
     }
-  }
+  }, [
+    access.allowed,
+    attachments,
+    attachmentsValid,
+    confirming,
+    confirmationFailed,
+    draft,
+    messages,
+    onConfirmed,
+    sourceContext,
+    runTurn,
+    turnPending,
+  ])
+
+  useEffect(() => {
+    if (!initialPrompt || initialPromptSent.current) return
+    initialPromptSent.current = true
+    void send(initialPrompt)
+  }, [initialPrompt, send])
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -121,9 +164,14 @@ export function WorkItemDraft({
 
   return (
     <div className="flex min-w-0 flex-col gap-3 lg:col-start-1">
-      <Panel title={`Describe your ${type}`} bodyClassName="flex flex-col gap-4">
+      <Panel
+        title={`${sourceContext ? 'Clarify' : 'Describe'} your ${type}`}
+        bodyClassName="flex flex-col gap-4"
+      >
         <p className="text-sm text-muted">
-          Start with a rough idea. We&apos;ll ask a few useful questions before proposing a work item.
+          {sourceContext
+            ? `Clarify upstream issue ${sourceContext.item.source_key}. Its source specification remains visible above the chat.`
+            : "Start with a rough idea. We'll ask a few useful questions before proposing a work item."}{' '}
           This conversation is lost when you leave this page.
         </p>
         <div
@@ -134,7 +182,11 @@ export function WorkItemDraft({
         >
           {messages.length === 0 && (
             <p className="text-sm text-muted">
-              {type === 'feature' ? 'What would you like to build?' : 'What problem would you like to fix?'}
+              {sourceContext
+                ? `Clarify the expected outcome for ${sourceContext.item.source_key}.`
+                : type === 'feature'
+                  ? 'What would you like to build?'
+                  : 'What problem would you like to fix?'}
             </p>
           )}
           {messages.map((entry, index) => {
@@ -158,7 +210,12 @@ export function WorkItemDraft({
                         key={partIndex}
                         question={part.question}
                         disabled={
-                          turn.isPending || index !== messages.length - 1 || confirmed || !attachmentsValid
+                          turn.isPending ||
+                          confirming ||
+                          confirmationFailed ||
+                          index !== messages.length - 1 ||
+                          confirmed ||
+                          !attachmentsValid
                         }
                         onAnswer={(question, answer) => send(`Question: ${question}\nAnswer: ${answer}`)}
                       />
@@ -176,15 +233,21 @@ export function WorkItemDraft({
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={onKeyDown}
-            placeholder={type === 'feature' ? 'I want users to be able to...' : 'Something goes wrong when...'}
+            placeholder={
+              sourceContext
+                ? `Clarify ${sourceContext.item.source_key}...`
+                : type === 'feature'
+                  ? 'I want users to be able to...'
+                  : 'Something goes wrong when...'
+            }
             rows={3}
-            disabled={!access.allowed || turn.isPending}
+            disabled={!access.allowed || turn.isPending || confirming || confirmationFailed}
           />
         </Field>
         <AttachmentPicker
           files={attachments}
           onChange={setAttachments}
-          disabled={!access.allowed || turn.isPending}
+          disabled={!access.allowed || turn.isPending || confirming || confirmationFailed}
         />
         <p className="text-xs text-muted">
           Selected files stay available for follow-up turns until removed or you leave this page.
@@ -193,7 +256,14 @@ export function WorkItemDraft({
           type="button"
           className="self-end"
           variant="secondary"
-          disabled={!access.allowed || !draft.trim() || turn.isPending || !attachmentsValid}
+          disabled={
+            !access.allowed ||
+            !draft.trim() ||
+            turn.isPending ||
+            confirming ||
+            confirmationFailed ||
+            !attachmentsValid
+          }
           loading={turn.isPending}
           onClick={() => void send(draft)}
         >
@@ -212,13 +282,22 @@ export function WorkItemDraft({
               type="button"
               className="self-start"
               variant="secondary"
-              disabled={turn.isPending || !access.allowed}
+              disabled={turn.isPending || confirming || !access.allowed}
+              loading={confirming}
               onClick={() => {
-                setConfirmed(true)
-                onConfirmed(proposal)
+                setError(null)
+                setConfirmationFailed(false)
+                setConfirming(true)
+                void Promise.resolve(onConfirmed(proposal))
+                  .then(() => setConfirmed(true))
+                  .catch((reason: unknown) => {
+                    setError(errorMessage(reason))
+                    setConfirmationFailed(true)
+                  })
+                  .finally(() => setConfirming(false))
               }}
             >
-              Confirm title and specification
+              {confirmationFailed ? 'Retry import' : 'Confirm title and specification'}
             </Button>
           )}
         </Panel>
