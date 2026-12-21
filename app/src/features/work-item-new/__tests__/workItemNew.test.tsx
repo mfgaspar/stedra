@@ -538,6 +538,64 @@ describe('Import tab', () => {
     expect(await screen.findByText('Imported 2 items')).toBeInTheDocument()
   })
 
+  it('shows descriptions in the file-viewer Sheet and preserves selection when it closes', async () => {
+    const user = userEvent.setup()
+    renderApp(null, { route: `${NEW}?tab=import` })
+
+    expect(await screen.findByTestId('board')).toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: 'Coding Agent' })).not.toBeInTheDocument()
+    await user.click(await screen.findByRole('checkbox', { name: `Select ${items[0].source_key}` }))
+
+    const first = await screen.findByRole('button', { name: `Show description for ${items[0].source_key}` })
+    expect(first).toHaveAttribute('aria-expanded', 'false')
+    await user.click(first)
+    let sheet = await screen.findByRole('dialog', { name: items[0].title })
+    expect(sheet).toHaveTextContent(items[0].spec)
+    await user.click(within(sheet).getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: `Select ${items[0].source_key}` })).toBeChecked()
+
+    const second = screen.getByRole('button', { name: `Show description for ${items[1].source_key}` })
+    await user.click(second)
+    expect(second).toHaveAttribute('aria-expanded', 'true')
+    sheet = screen.getByRole('dialog', { name: items[1].title })
+    expect(sheet).toHaveTextContent(items[1].spec)
+
+    await user.click(within(sheet).getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: `Select ${items[0].source_key}` })).toBeChecked()
+  })
+
+  it('applies the selected coding agent to every imported issue', async () => {
+    const user = userEvent.setup()
+    const bodies = capture('post', '/repos/:repo/work-items/import', (b) =>
+      HttpResponse.json(
+        (b.source_keys as string[]).map((k, i) => ({
+          ...fixtures.items.pending,
+          key: `CB-${110 + i}`,
+          source_key: k,
+        })),
+        { status: 201 },
+      ),
+    )
+    renderApp(null, { route: `${NEW}?tab=import` })
+
+    const engine = await screen.findByRole('combobox', { name: 'Coding agent' })
+    await user.click(engine)
+    await user.click(await screen.findByRole('option', { name: 'copilot (GitHub Copilot)' }))
+    await user.click(await screen.findByRole('checkbox', { name: `Select ${items[0].source_key}` }))
+    await user.click(screen.getByRole('checkbox', { name: `Select ${items[1].source_key}` }))
+    await user.click(screen.getByRole('button', { name: 'Import Selected (2) to Queue' }))
+
+    await waitFor(() => expect(bodies).toHaveLength(1))
+    expect(bodies[0]).toEqual({
+      provider: 'jira',
+      source_keys: [items[0].source_key, items[1].source_key],
+      start_mode: 'manual',
+      engine: 'copilot',
+    })
+  })
+
   it('imports from a configured REST Web hook alongside built-in providers', async () => {
     const user = userEvent.setup()
     const hookItem = { ...items[0], source_key: 'PLN-1', title: 'Ship export' }
@@ -595,11 +653,60 @@ describe('Import tab', () => {
 })
 
 describe('Mobile', () => {
-  it('offers no authoring on a phone', async () => {
+  const items = fixtures.backlog.items
+
+  it.each([NEW, `${NEW}?tab=create`])('opens Import only on a phone at %s', async (route) => {
     mockViewport(true)
+    const user = userEvent.setup()
+    renderApp(null, { route })
+    expect(await screen.findByRole('tab', { name: 'Import from upstream' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.queryByRole('tab', { name: 'Create' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: /Title/ })).not.toBeInTheDocument()
+    expect(await screen.findByRole('checkbox', { name: `Select ${items[0].source_key}` })).toBeInTheDocument()
+    expect(await screen.findByRole('list', { name: 'Upstream issues' })).toBeInTheDocument()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: `Show description for ${items[0].source_key}` }))
+    const sheet = await screen.findByRole('dialog', { name: items[0].title })
+    expect(sheet).toHaveTextContent(items[0].spec)
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('selects and imports multiple issue cards with one coding agent', async () => {
+    mockViewport(true)
+    const user = userEvent.setup()
+    const bodies = capture('post', '/repos/:repo/work-items/import', (b) =>
+      HttpResponse.json(
+        (b.source_keys as string[]).map((k, i) => ({
+          ...fixtures.items.pending,
+          key: `CB-${120 + i}`,
+          source_key: k,
+        })),
+        { status: 201 },
+      ),
+    )
     renderApp(null, { route: NEW })
-    expect(await screen.findByText('Create work items from the desktop or a wider window')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Back to Queue/ })).toHaveAttribute('href', `/p/${REPO}`)
+
+    await user.click(await screen.findByRole('checkbox', { name: `Select ${items[0].source_key}` }))
+    await user.click(screen.getByRole('checkbox', { name: `Select ${items[1].source_key}` }))
+    const engine = screen.getByRole('combobox', { name: 'Coding agent' })
+    await user.click(engine)
+    await user.click(await screen.findByRole('option', { name: 'copilot (GitHub Copilot)' }))
+    await user.click(screen.getByRole('button', { name: 'Import Selected (2) to Queue' }))
+
+    await waitFor(() => expect(bodies).toHaveLength(1))
+    expect(bodies[0]).toEqual({
+      provider: 'jira',
+      source_keys: [items[0].source_key, items[1].source_key],
+      start_mode: 'manual',
+      engine: 'copilot',
+    })
+  })
+
+  it('keeps pending-item editing unavailable on a phone', async () => {
+    mockViewport(true)
+    renderApp(null, { route: `/p/${REPO}/items/${fixtures.items.pending.key}/edit` })
+    expect(await screen.findByText('Edit work items from the desktop or a wider window')).toBeInTheDocument()
     expect(screen.queryByRole('textbox', { name: /Title/ })).not.toBeInTheDocument()
   })
 })

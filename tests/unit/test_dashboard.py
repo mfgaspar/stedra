@@ -348,6 +348,47 @@ def test_import_creates_items_with_source(
     assert client.post(f"{BASE}/import", json=body, headers=eve).status_code == 403
 
 
+def test_import_preserves_source_engines_or_applies_batch_override(
+    client: TestClient, repo: str, admin: dict[str, str]
+) -> None:
+    backlog = ok(client.get("/repos/app/backlog", params={"provider": "jira"}, headers=admin))
+    sources = {item["source_key"]: item for item in backlog["items"]}
+    keys = ["ENG-101", "ENG-103"]
+
+    preserved = ok(
+        client.post(
+            f"{BASE}/import",
+            json={"provider": "jira", "source_keys": keys},
+            headers=admin,
+        ),
+        201,
+    )
+    assert [item["engine"] for item in preserved] == [sources[key]["engine"] for key in keys]
+
+    overridden = ok(
+        client.post(
+            f"{BASE}/import",
+            json={"provider": "jira", "source_keys": keys, "engine": "copilot"},
+            headers=admin,
+        ),
+        201,
+    )
+    assert [item["engine"] for item in overridden] == ["copilot", "copilot"]
+
+
+def test_import_rejects_unknown_engine_without_creating_items(
+    client: TestClient, repo: str, admin: dict[str, str]
+) -> None:
+    response = client.post(
+        f"{BASE}/import",
+        json={"provider": "jira", "source_keys": ["ENG-101"], "engine": "unknown"},
+        headers=admin,
+    )
+
+    assert response.status_code == 422
+    assert ok(client.get(BASE, headers=admin)) == []
+
+
 def test_rest_web_hook_lists_fetches_and_imports_features_and_bugs(
     client: TestClient,
     repo: str,

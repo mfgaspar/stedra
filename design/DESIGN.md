@@ -14,7 +14,7 @@ token and component implementations are in `app/src/styles/` and `app/src/ui/`.
 | --- | --- | --- |
 | Electron desktop | The React application runs in an Electron window; its minimum width is 1024 px. | Keep the shared shell and components. At wide, tall window sizes, panes may scroll independently; short windows and overflowing content must keep their controls reachable. |
 | Web app | The same React application runs in a browser and connects to one or more Compose servers. | Preserve browser navigation, page scrolling, responsive layouts, and browser-compatible interactions. Do not assume Electron-only capabilities are available. |
-| Mobile companion | The web app adapts below 768 px. It provides mobile status, work-item cards, a vertical timeline, sticky gate actions, and a chat-first Intention Foundation Grill with question cards and a collapsed document disclosure. | Treat it as a focused read-and-act companion, not a squeezed desktop layout. Keep the Grill transcript as the main scroll area, its composer reachable, and secondary documents available without competing with chat. |
+| Mobile companion | The web app adapts below 768 px. It provides mobile status, work-item cards, a vertical timeline, sticky gate actions, a chat-first Intention Foundation Grill with question cards and a collapsed document disclosure, and an import-only New work item flow with selectable issue cards and a file-viewer-style description Sheet. | Treat it as a focused read-and-act companion, not a squeezed desktop layout. Keep the Grill transcript as the main scroll area, its composer reachable, and secondary documents available without competing with chat. For imports, keep selection and batch actions touch-sized, avoid horizontal page scrolling, and leave manual creation/editing unavailable. |
 | Native mobile | No native client is currently implemented. | Future native work should reuse the product's semantic color, type, status, and interaction roles while adapting navigation and controls to platform conventions. Treat this as a direction, not a shipped specification; do not invent frameworks, screens, or token values here. |
 
 The mobile web breakpoint and current feature coverage come from `docs/app.md` and the
@@ -136,8 +136,8 @@ lockup reuses that same tile.
 - New work-item drafting reuses the conversation alignment and typed question cards without
   Foundation's document guidance or tool-activity rail. Keep the proposed title and specification
   visible for review and require explicit confirmation before enabling creation; invalidate
-  confirmation on any further message or type change. This desktop/wide-web authoring surface
-  remains unavailable in the mobile companion.
+  confirmation on any further message or type change. Manual drafting remains unavailable in
+  the mobile companion; only upstream imports are supported there.
 
 ## Navigation and lists
 
@@ -175,12 +175,15 @@ lockup reuses that same tile.
 ### Responsive mobile companion (web)
 
 - Use the existing under-768 px companion layout and its reduced information architecture.
+- The New work item route opens directly to Import, hides Create, and uses selectable issue cards,
+  a provider selector, stacked batch controls, and the shared description Sheet. Keep manual
+  creation and editing unavailable.
 - Keep the Intention Foundation Grill's shared composer available for starting sessions,
   messaging, stopping turns, and attachments; keep coverage mode read-only after session start.
 - Prioritize status overview, work-item cards, timeline context, and gate decisions. Keep gate
   actions reachable in the sticky action bar without obscuring content.
-- Omit authoring surfaces that the application does not support on mobile. Do not present
-  desktop row-only tours or controls in this layout.
+- Omit the project wizard and workflow authoring. Do not present desktop row-only tours or
+  controls in this layout.
 - Use touch-sized controls and avoid hover-only meaning or actions.
 
 ### Future native mobile (proposed)

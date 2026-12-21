@@ -19,20 +19,24 @@ export function WorkItemNewScreen() {
   const range = useDateRange()
   const queue = projectPath(repo) + range.search
 
-  if (isMobile) {
+  if (isMobile && key) {
     return (
       <Page>
         <EmptyState
           icon={<DesktopIcon />}
-          title="Create work items from the desktop or a wider window"
-          description="On a phone you can follow the queue and act on items; authoring needs more room."
+          title="Edit work items from the desktop or a wider window"
+          description="On a phone you can import upstream work items, follow the queue and act on items."
           action={<BackToQueue to={queue} />}
         />
       </Page>
     )
   }
 
-  return key ? <EditView repo={repo} itemKey={key} queue={queue} /> : <CreateView repo={repo} queue={queue} />
+  return key ? (
+    <EditView repo={repo} itemKey={key} queue={queue} />
+  ) : (
+    <CreateView repo={repo} queue={queue} mobile={isMobile} />
+  )
 }
 
 function BackToQueue({ to }: { to: string }) {
@@ -73,9 +77,9 @@ function Header({
   )
 }
 
-function CreateView({ repo, queue }: { repo: string; queue: string }) {
+function CreateView({ repo, queue, mobile }: { repo: string; queue: string; mobile: boolean }) {
   const [params, setParams] = useSearchParams()
-  const tab = params.get('tab') === 'import' ? 'import' : 'create'
+  const tab = mobile || params.get('tab') === 'import' ? 'import' : 'create'
   const setTab = (next: string) =>
     setParams(
       (prev) => {
@@ -98,12 +102,14 @@ function CreateView({ repo, queue }: { repo: string; queue: string }) {
       />
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList aria-label="How to add work">
-          <TabsTrigger value="create">Create</TabsTrigger>
+          {!mobile && <TabsTrigger value="create">Create</TabsTrigger>}
           <TabsTrigger value="import">Import from upstream</TabsTrigger>
         </TabsList>
-        <TabsContent value="create" className="pt-1">
-          <WorkItemForm repo={repo} />
-        </TabsContent>
+        {!mobile && (
+          <TabsContent value="create" className="pt-1">
+            <WorkItemForm repo={repo} />
+          </TabsContent>
+        )}
         <TabsContent value="import" className="pt-1">
           <ImportPanel repo={repo} />
         </TabsContent>

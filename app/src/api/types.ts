@@ -278,6 +278,7 @@ export interface ImportBody {
   provider: BacklogProvider
   source_keys: string[]
   start_mode?: StartMode
+  engine?: Engine
 }
 
 // ------------------------------------------------------------------ dashboard, backlog

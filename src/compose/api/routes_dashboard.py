@@ -14,7 +14,7 @@ from compose.core.config import BacklogHook
 from compose.core.db import utcnow
 from compose.repos import registry
 from compose.workitems import backlog_hooks, dashboard, samples, service
-from compose.workitems.models import StartMode
+from compose.workitems.models import EngineName, StartMode
 
 router = APIRouter(tags=["dashboard"])
 NOT_CONNECTED = "No backlog integration is connected"
@@ -29,6 +29,9 @@ class Import(BaseModel):
     provider: str = Field(min_length=1)
     source_keys: list[str] = Field(description="Keys from `GET /repos/{repo}/backlog`.")
     start_mode: StartMode = Field("manual", description="`auto` lets the scheduler start them.")
+    engine: EngineName | None = Field(
+        None, description="Override the source engine for every imported item."
+    )
 
 
 def _window(
@@ -174,7 +177,8 @@ def import_items(repo: str, body: Import, server: S, p: P) -> list[dict[str, Any
     created = [
         service.create(
             server.db, found, by=p.name, type=available[k]["type"], title=available[k]["title"],
-            spec=available[k]["spec"], engine=available[k]["engine"],
+            spec=available[k]["spec"],
+            engine=body.engine if body.engine is not None else available[k]["engine"],
             start_mode=body.start_mode, queued=True,
             source=body.provider if _sample_provider(body.provider) is not None else "rest",
             source_key=k,
