@@ -14,6 +14,12 @@ from compose.core.config import BacklogHook
 from compose.core.db import utcnow
 from compose.repos import registry
 from compose.workitems import backlog_hooks, dashboard, samples, service
+from compose.workitems.draft import (
+    BacklogAssessment,
+    BacklogReviewItem,
+    DraftError,
+    assess_backlog_item,
+)
 from compose.workitems.models import EngineName, StartMode
 
 router = APIRouter(tags=["dashboard"])
@@ -31,6 +37,15 @@ class Import(BaseModel):
     start_mode: StartMode = Field("manual", description="`auto` lets the scheduler start them.")
     engine: EngineName | None = Field(
         None, description="Override the source engine for every imported item."
+    )
+
+
+class ImportReview(BaseModel):
+    provider: str = Field(min_length=1)
+    item: BacklogReviewItem
+    start_mode: StartMode = "manual"
+    engine: EngineName | None = Field(
+        None, description="Override the source engine for this imported item."
     )
 
 
@@ -206,3 +221,64 @@ def import_items(repo: str, body: Import, server: S, p: P) -> list[dict[str, Any
         )
         for item in created
     ]
+
+
+@router.post("/repos/{repo}/work-items/import/review")
+async def review_import_item(repo: str, body: ImportReview, server: S, p: P) -> dict[str, Any]:
+    """Assess one complete upstream item and create it immediately if it is ready."""
+    found = registry.get_repo(server.db, repo)
+    require(server.db, p, Action.WORK, found)
+    sample_provider = _sample_provider(body.provider)
+    if sample_provider is None and _configured_hook(server, body.provider) is None:
+        raise HTTPException(422, f"Unknown backlog provider: {body.provider}")
+    if sample_provider is not None and not server.config.server.sample_data:
+        raise HTTPException(409, NOT_CONNECTED)
+
+    try:
+        assessment: BacklogAssessment = await assess_backlog_item(server, found, body.item)
+    except DraftError as exc:
+        raise HTTPException(502, str(exc)) from exc
+    if assessment.status == "needs_discussion":
+        return {"status": "needs_discussion", "reason": assessment.reason}
+
+    source = body.provider if sample_provider is not None else "rest"
+    item = service.create(
+        server.db,
+        found,
+        by=p.name,
+        type=body.item.type,
+        title=body.item.title,
+        spec=body.item.spec,
+        start_mode=body.start_mode,
+        queued=True,
+        engine=body.engine if body.engine is not None else body.item.engine,
+        source=source,
+        source_key=body.item.source_key,
+    )
+    audit.record(
+        server.db,
+        actor_id=p.id,
+        actor_name=p.name,
+        action="work_item_create",
+        repo_id=found.id,
+        work_item_id=item.id,
+        detail={"source": item.source, "source_key": item.source_key, "import": True},
+    )
+    audit.record(
+        server.db,
+        actor_id=p.id,
+        actor_name=p.name,
+        action="work_item_import",
+        repo_id=found.id,
+        detail={"provider": body.provider, "source_keys": [body.item.source_key]},
+    )
+    server.scheduler.wake()
+    return {
+        "status": "imported",
+        "item": service.view(
+            server.db,
+            server.home,
+            item,
+            sample_data=server.config.server.sample_data and sample_provider is not None,
+        ),
+    }

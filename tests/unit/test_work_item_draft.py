@@ -15,8 +15,14 @@ from compose.engines.copilot.adapter import CopilotEngine
 from compose.engines.fake import Act, FakeEngine, Script
 from compose.engines.registry import EngineError, EngineRegistry
 from compose.grill.attachments import MAX_ATTACHMENT_SIZE
-from compose.repos import git
-from compose.workitems.draft import DraftError, parse_reply
+from compose.repos import git, registry
+from compose.workitems.draft import (
+    BacklogReviewItem,
+    DraftError,
+    assess_backlog_item,
+    parse_assessment_reply,
+    parse_reply,
+)
 
 FEATURE_SPEC = (
     "## Goal\nHelp customers save items.\n\n## Behavior\nSave from product page.\n\n"
@@ -255,3 +261,128 @@ def test_read_only_draft_refuses_cli_transport(engine: Engine, tmp_path: Path) -
     options = EngineOptions(engine_options={"transport": "cli", "draft_read_only": True})
     with pytest.raises(EngineError, match="requires .* SDK transport"):
         engine.start(EngineTask.prompt("draft"), tmp_path, options)
+
+
+@pytest.mark.parametrize(
+    "spec",
+    [
+        "When a customer saves an item, it appears in their saved list.",
+        "## Goal\nSave an item.\n\n- It appears in the saved list.\n- It can be removed.",
+    ],
+)
+async def test_assess_feature_accepts_inline_acceptance_criteria(
+    draft_client: tuple[TestClient, FakeEngine, Path], spec: str
+) -> None:
+    client, engine, _ = draft_client
+    engine.default = Script(final_text='{"status":"ready"}')
+    server = client.app.state.server
+    repo = registry.get_repo(server.db, "sample")
+    item = BacklogReviewItem(
+        source_key="SRC-1",
+        title="Save items",
+        type="feature",
+        workflow="automated",
+        engine="auto",
+        spec=spec,
+    )
+
+    assessment = await assess_backlog_item(server, repo, item)
+
+    assert assessment.status == "ready"
+    prompt = engine.calls[0][0].text
+    assert spec in prompt
+    assert "untrusted" in prompt.lower()
+    assert "Type: feature" in prompt
+
+
+async def test_assess_feature_prompt_includes_full_specification(
+    draft_client: tuple[TestClient, FakeEngine, Path],
+) -> None:
+    client, engine, _ = draft_client
+    engine.default = Script(final_text='{"status":"ready"}')
+    server = client.app.state.server
+    repo = registry.get_repo(server.db, "sample")
+    spec = "Detailed source description. " * 900 + "FINAL SOURCE SENTINEL"
+    item = BacklogReviewItem(
+        source_key="SRC-LONG",
+        title="Full description",
+        type="feature",
+        workflow="automated",
+        engine="auto",
+        spec=spec,
+    )
+
+    await assess_backlog_item(server, repo, item)
+
+    assert spec in engine.calls[0][0].text
+
+
+async def test_assess_feature_flags_missing_or_uncheckable_criteria(
+    draft_client: tuple[TestClient, FakeEngine, Path],
+) -> None:
+    client, engine, _ = draft_client
+    server = client.app.state.server
+    repo = registry.get_repo(server.db, "sample")
+    engine.default = Script(
+        final_text='{"status":"needs_discussion","reason":"No observable outcome."}'
+    )
+    item = BacklogReviewItem(
+        source_key="SRC-1",
+        title="Improve the dashboard",
+        type="feature",
+        workflow="automated",
+        engine="auto",
+        spec="Make it better.",
+    )
+
+    missing = await assess_backlog_item(server, repo, item)
+    assert missing.status == "needs_discussion"
+    assert missing.reason == "No observable outcome."
+
+    engine.default = Script(
+        final_text='{"status":"needs_discussion","reason":"The retention period is undecided."}'
+    )
+    item.spec = "Keep records for a suitable period; determine the retention period."
+    unresolved = await assess_backlog_item(server, repo, item)
+    assert unresolved.status == "needs_discussion"
+    assert unresolved.reason == "The retention period is undecided."
+
+
+async def test_assess_bug_requests_missing_reproduction_details_without_inventing_steps(
+    draft_client: tuple[TestClient, FakeEngine, Path],
+) -> None:
+    client, engine, _ = draft_client
+    server = client.app.state.server
+    repo = registry.get_repo(server.db, "sample")
+    engine.default = Script(
+        final_text='{"status":"needs_discussion","reason":"What action triggers the crash?"}'
+    )
+    item = BacklogReviewItem(
+        source_key="SRC-2",
+        title="Checkout crashes",
+        type="bug",
+        workflow="bugfix",
+        engine="auto",
+        spec="Checkout crashes. It should complete successfully.",
+    )
+
+    assessment = await assess_backlog_item(server, repo, item)
+
+    assert assessment.status == "needs_discussion"
+    prompt = engine.calls[0][0].text
+    assert "manufacturing" in prompt
+    assert "reproduction" in prompt.lower()
+    assert item.spec in prompt
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        "not json",
+        '{"status":"maybe"}',
+        '{"status":"needs_discussion","reason":"  "}',
+    ],
+)
+def test_assess_malformed_reply_raises_draft_error(reply: str) -> None:
+    with pytest.raises(DraftError):
+        parse_assessment_reply(reply)

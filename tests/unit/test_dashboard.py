@@ -17,6 +17,7 @@ from compose.core import store
 from compose.core.config import SAMPLE_DATA_ENV, BacklogHook
 from compose.core.db import utcnow
 from compose.core.models import Run, StepExec
+from compose.engines.fake import Script
 from compose.grill import store as grill_store
 from compose.repos import registry
 from compose.workitems import samples
@@ -387,6 +388,158 @@ def test_import_rejects_unknown_engine_without_creating_items(
 
     assert response.status_code == 422
     assert ok(client.get(BASE, headers=admin)) == []
+
+
+def test_import_review_creates_ready_item_immediately(
+    client: TestClient, repo: str, admin: dict[str, str]
+) -> None:
+    server = client.app.state.server
+    engine = server.engines.get("fake")
+    engine.default = Script(final_text='{"status":"ready"}')
+    item = {
+        "source_key": "ENG-101",
+        "title": "Password reset",
+        "type": "feature",
+        "workflow": "upstream-choice",
+        "engine": "claude",
+        "spec": "Users can reset passwords by email. The link expires after one hour.",
+    }
+
+    response = client.post(
+        f"/repos/{repo}/work-items/import/review",
+        json={
+            "provider": "jira",
+            "item": item,
+            "start_mode": "auto",
+            "engine": "copilot",
+        },
+        headers=admin,
+    )
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["status"] == "imported"
+    assert body["item"]["source"] == "jira"
+    assert body["item"]["source_key"] == "ENG-101"
+    assert body["item"]["start_mode"] == "auto"
+    assert body["item"]["engine"] == "copilot"
+    assert body["item"]["workflow"] == "automated"
+    assert body["item"]["spec"] == item["spec"]
+    listed = ok(client.get(BASE, headers=admin))
+    assert len(listed) == 1
+    assert listed[0]["key"] == body["item"]["key"]
+    assert listed[0]["source_key"] == "ENG-101"
+    prompt = engine.calls[0][0].text
+    assert item["spec"] in prompt and "untrusted" in prompt.lower()
+
+
+def test_import_review_does_not_create_needs_discussion_item(
+    client: TestClient, repo: str, admin: dict[str, str]
+) -> None:
+    server = client.app.state.server
+    server.engines.get("fake").default = Script(
+        final_text='{"status":"needs_discussion","reason":"The outcome is unclear."}'
+    )
+    response = client.post(
+        f"/repos/{repo}/work-items/import/review",
+        json={
+            "provider": "jira",
+            "item": {
+                "source_key": "ENG-101",
+                "title": "Something",
+                "type": "feature",
+                "workflow": "automated",
+                "engine": "claude",
+                "spec": "Make it better.",
+            },
+        },
+        headers=admin,
+    )
+
+    assert response.status_code == 200, response.text
+    assert response.json() == {
+        "status": "needs_discussion",
+        "reason": "The outcome is unclear.",
+    }
+    assert ok(client.get(BASE, headers=admin)) == []
+
+
+def test_import_review_engine_failure_is_not_ready(
+    client: TestClient, repo: str, admin: dict[str, str]
+) -> None:
+    server = client.app.state.server
+    server.engines.get("fake").default = Script(fail="engine unavailable")
+    response = client.post(
+        f"/repos/{repo}/work-items/import/review",
+        json={
+            "provider": "jira",
+            "item": {
+                "source_key": "ENG-101",
+                "title": "Something",
+                "type": "feature",
+                "workflow": "automated",
+                "engine": "claude",
+                "spec": "A full description.",
+            },
+        },
+        headers=admin,
+    )
+
+    assert response.status_code == 502
+    assert "engine unavailable" in response.json()["detail"]
+    assert ok(client.get(BASE, headers=admin)) == []
+
+
+def test_rest_import_review_uses_full_mapped_spec(
+    client: TestClient,
+    repo: str,
+    admin: dict[str, str],
+) -> None:
+    fixture = create_fixture_server(port=0)
+    thread = Thread(target=fixture.serve_forever, daemon=True)
+    thread.start()
+    try:
+        server = client.app.state.server
+        server.config.server.backlog_hooks = [
+            BacklogHook(
+                id="planning",
+                name="Planning API",
+                url=f"http://127.0.0.1:{fixture.server_port}/api/issues",
+                items_path="issues",
+                fields={
+                    "source_key": "key",
+                    "title": "summary",
+                    "type": "kind",
+                    "spec": "description",
+                },
+            )
+        ]
+        backlog = ok(
+            client.get(
+                f"/repos/{repo}/backlog",
+                params={"provider": "planning"},
+                headers=admin,
+            )
+        )
+        item = backlog["items"][0]
+        assert item["spec"]
+        engine = server.engines.get("fake")
+        engine.default = Script(final_text='{"status":"ready"}')
+
+        response = client.post(
+            f"/repos/{repo}/work-items/import/review",
+            json={"provider": "planning", "item": item},
+            headers=admin,
+        )
+
+        assert response.status_code == 200, response.text
+        assert response.json()["status"] == "imported"
+        assert response.json()["item"]["engine"] == item.get("engine", "auto")
+        assert item["spec"] in engine.calls[0][0].text
+    finally:
+        fixture.shutdown()
+        fixture.server_close()
+        thread.join(timeout=2)
 
 
 def test_rest_web_hook_lists_fetches_and_imports_features_and_bugs(
