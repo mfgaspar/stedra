@@ -133,7 +133,8 @@ A run that starts returns 202 with the run brief plus `run_id` and any applicabl
 | `GET /repos/{repo}/spend?since=&until=&all_time=` | project spend by activity |
 | `GET /repos/{repo}/backlog/providers` | built-in provider options and configured REST web hooks |
 | `GET /repos/{repo}/backlog?provider=` | live REST web hook backlog, or a **sample** backlog when sample data is on |
-| `POST /repos/{repo}/work-items/import` | `{provider, source_keys, start_mode?}`: create work items from the selected backlog (201) |
+| `POST /repos/{repo}/work-items/import` | `{provider, source_keys, start_mode?, engine?, overrides?, request_id?}`: create work items from the selected backlog (201); each `overrides` entry maps a selected source key to a confirmed `{title, spec}`; `request_id` (UUID) makes a one-item request idempotent and conflicting reuse returns 409 |
+| `POST /repos/{repo}/work-items/import/review` | `{provider, item, start_mode?, engine?, request_id?}`: assess one complete upstream item; create it if ready, otherwise return the discussion reason |
 | `GET /audit?repo=&user=&action=&work_item=&since=&until=&limit=&before=&format=` | the audit trail, see [Audit](#audit) |
 | `GET /costs?repo=&feature=&run=&group_by=&from=&to=` | totals grouped by `step`, `run`, `feature`, `repo` or `day` |
 
@@ -156,16 +157,18 @@ Member, and the gate needs Tech lead. Every change writes one audit row (`work_i
 item's key, and the run's id when there is one.
 
 `POST /repos/{repo}/work-item-draft/turn` takes
-`{"type":"feature"|"bug","history":[{"role":"user"|"assistant","text":"..."}],"message":"...","previous_proposal":{"title":"...","spec":"..."}?}`.
+`{"type":"feature"|"bug","history":[{"role":"user"|"assistant","text":"..."}],"message":"...","previous_proposal":{"title":"...","spec":"..."}?,"source_context":{"provider":"...","source_key":"...","title":"...","type":"feature"|"bug","spec":"..."}?}`.
 It requires the Member work permission and returns `{"reply":"...","proposal":null}` while
 questions remain, or a proposed `{"title":"...","spec":"..."}` for review. The client
 supplies the temporary conversation on each turn; the server does not save drafts or create
-work items from this endpoint. The drafting agent sees bounded committed project context and
-has no workspace tools.
+work items from this endpoint. When supplied, `source_context` is included only for that turn,
+separately from chat history and marked as untrusted source data; it preserves the imported
+issue's provider, source key, title, type and full specification. The drafting agent sees bounded
+committed project context and has no workspace tools.
 
 `POST /repos/{repo}/work-item-draft/turn-with-files` accepts multipart form fields `type`,
-`history` (the same message list encoded as JSON), `message`, optional `previous_proposal`
-(encoded as JSON), and one or more `files`. Folder uploads preserve their relative paths.
+`history` (the same message list encoded as JSON), `message`, optional `previous_proposal` and
+`source_context` (each encoded as JSON), and one or more `files`. Folder uploads preserve their relative paths.
 It uses the same Member work permission, supported document types, and limits as Grill
 attachments: 10 files, 10 MiB per file, and 25 MiB total. Invalid paths and file counts return
 422; exceeded byte limits return 413. Files are staged in a request-scoped temporary directory

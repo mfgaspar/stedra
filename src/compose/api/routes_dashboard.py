@@ -1,17 +1,21 @@
 """The dashboard, configured REST web hooks, and sample backlog imports. (No postponed
 annotations: FastAPI reads them.)"""
 
+import hashlib
+import json
 from datetime import UTC, datetime, timedelta
 from typing import Any
+from uuid import UUID
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from compose.access import audit
-from compose.access.principal import Action, require
+from compose.access.principal import Action, Principal, require
 from compose.api.deps import P, S
 from compose.core.config import BacklogHook
-from compose.core.db import utcnow
+from compose.core.db import format_ts, utcnow
+from compose.core.models import Repo
 from compose.repos import registry
 from compose.workitems import backlog_hooks, dashboard, samples, service
 from compose.workitems.draft import (
@@ -20,7 +24,7 @@ from compose.workitems.draft import (
     DraftError,
     assess_backlog_item,
 )
-from compose.workitems.models import EngineName, StartMode
+from compose.workitems.models import EngineName, ItemType, StartMode, WorkItem
 
 router = APIRouter(tags=["dashboard"])
 NOT_CONNECTED = "No backlog integration is connected"
@@ -31,6 +35,17 @@ SAMPLE_PROVIDER_NAMES = {
 }
 
 
+class ImportOverride(BaseModel):
+    title: str = Field(min_length=1)
+    spec: str = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def nonblank(self) -> "ImportOverride":
+        if not self.title.strip() or not self.spec.strip():
+            raise ValueError("An import override title and specification must not be blank")
+        return self
+
+
 class Import(BaseModel):
     provider: str = Field(min_length=1)
     source_keys: list[str] = Field(description="Keys from `GET /repos/{repo}/backlog`.")
@@ -38,6 +53,8 @@ class Import(BaseModel):
     engine: EngineName | None = Field(
         None, description="Override the source engine for every imported item."
     )
+    overrides: dict[str, ImportOverride] | None = None
+    request_id: UUID | None = None
 
 
 class ImportReview(BaseModel):
@@ -47,6 +64,116 @@ class ImportReview(BaseModel):
     engine: EngineName | None = Field(
         None, description="Override the source engine for this imported item."
     )
+    request_id: UUID | None = None
+
+
+def _import_payload_hash(
+    repo_id: str,
+    provider: str,
+    source_key: str,
+    override: dict[str, ImportOverride] | None,
+    start_mode: str,
+    engine: EngineName | None,
+    source_item: dict[str, str] | None = None,
+) -> str:
+    payload = {
+        "repo_id": repo_id,
+        "provider": provider,
+        "source_key": source_key.strip(),
+        "override": (
+            {key: value.model_dump() for key, value in override.items()}
+            if override is not None
+            else None
+        ),
+        "start_mode": start_mode,
+        "engine": engine,
+        "source_item": source_item,
+    }
+    encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+
+
+def _existing_import(
+    server: S, repo_id: str, request_id: UUID | None, payload_hash: str | None
+) -> WorkItem | None:
+    if request_id is None:
+        return None
+    row = server.db.execute(
+        "SELECT payload_hash, work_item_id FROM work_item_import_requests WHERE request_id = ?",
+        (str(request_id),),
+    ).fetchone()
+    if row is None:
+        return None
+    if row["payload_hash"] != payload_hash:
+        raise HTTPException(409, "Request ID was already used with a different payload")
+    item = service.get(server.db, row["work_item_id"])
+    if item is None or item.repo_id != repo_id:
+        raise HTTPException(409, "The original imported work item no longer exists")
+    return item
+
+
+def _create_imported_item(
+    server: S,
+    repo: Repo,
+    p: Principal,
+    *,
+    provider: str,
+    source_key: str,
+    type: ItemType,
+    title: str,
+    spec: str,
+    engine: EngineName,
+    start_mode: StartMode,
+    request_id: UUID | None,
+    payload_hash: str | None,
+    create_event: bool,
+    import_event: bool,
+) -> tuple[WorkItem, bool]:
+    with server.db.transaction():
+        existing = _existing_import(server, repo.id, request_id, payload_hash)
+        if existing is not None:
+            return existing, False
+
+        sample_provider = _sample_provider(provider)
+        item = service.create(
+            server.db,
+            repo,
+            by=p.name,
+            type=type,
+            title=title,
+            spec=spec,
+            engine=engine,
+            start_mode=start_mode,
+            queued=True,
+            source=provider if sample_provider is not None else "rest",
+            source_key=source_key,
+        )
+        if create_event:
+            audit.record(
+                server.db,
+                actor_id=p.id,
+                actor_name=p.name,
+                action="work_item_create",
+                repo_id=repo.id,
+                work_item_id=item.id,
+                detail={"source": item.source, "source_key": item.source_key, "import": True},
+            )
+        if import_event:
+            audit.record(
+                server.db,
+                actor_id=p.id,
+                actor_name=p.name,
+                action="work_item_import",
+                repo_id=repo.id,
+                detail={"provider": provider, "source_keys": [source_key]},
+            )
+        if request_id is not None:
+            server.db.execute(
+                "INSERT INTO work_item_import_requests "
+                "(request_id, payload_hash, work_item_id, created_at) VALUES (?, ?, ?, ?)",
+                (str(request_id), payload_hash, item.id, format_ts(utcnow())),
+            )
+    return item, True
 
 
 def _window(
@@ -183,34 +310,95 @@ def import_items(repo: str, body: Import, server: S, p: P) -> list[dict[str, Any
     """Create work items from a selected built-in or REST web hook backlog."""
     found = registry.get_repo(server.db, repo)
     require(server.db, p, Action.WORK, found)
+
+    keys = list(dict.fromkeys(body.source_keys))
+    overrides = body.overrides or {}
+    if body.request_id is not None:
+        keys = list(dict.fromkeys(key.strip() for key in keys))
+        if len(keys) != 1:
+            raise HTTPException(422, "An idempotent import must contain exactly one source key")
+        normalized_overrides = {key.strip(): value for key, value in overrides.items()}
+        if len(normalized_overrides) != len(overrides):
+            raise HTTPException(422, "Import overrides must use unique source keys")
+        overrides = normalized_overrides
+        payload_hash = _import_payload_hash(
+            found.id,
+            body.provider,
+            keys[0],
+            overrides,
+            body.start_mode,
+            body.engine,
+        )
+        existing = _existing_import(server, found.id, body.request_id, payload_hash)
+        if existing is not None:
+            return [
+                service.view(
+                    server.db,
+                    server.home,
+                    existing,
+                    sample_data=server.config.server.sample_data
+                    and _sample_provider(body.provider) is not None,
+                )
+            ]
+    else:
+        payload_hash = None
+
     backlog_data = _backlog_data(found.name, body.provider, server)
     available = {i["source_key"]: i for i in backlog_data["items"]}
-    keys = list(dict.fromkeys(body.source_keys))
     unknown = [k for k in keys if k not in available]
     if unknown:
         raise HTTPException(422, f"Not in the {body.provider} backlog: {', '.join(unknown)}")
-    created = [
-        service.create(
-            server.db, found, by=p.name, type=available[k]["type"], title=available[k]["title"],
-            spec=available[k]["spec"],
-            engine=body.engine if body.engine is not None else available[k]["engine"],
-            start_mode=body.start_mode, queued=True,
-            source=body.provider if _sample_provider(body.provider) is not None else "rest",
-            source_key=k,
+    unused_overrides = set(overrides) - set(keys)
+    if unused_overrides:
+        raise HTTPException(
+            422,
+            "Overrides must match a selected source key: "
+            f"{', '.join(sorted(unused_overrides))}",
         )
-        for k in keys
-    ]  # fmt: skip
-    for item in created:  # each item's own trail shows how it was made
+    created: list[WorkItem] = []
+    did_create: list[bool] = []
+    for key in keys:
+        source_item = available[key]
+        override = overrides.get(key)
+        item, was_created = _create_imported_item(
+            server,
+            found,
+            p,
+            provider=body.provider,
+            source_key=key,
+            type=source_item["type"],
+            title=override.title if override is not None else source_item["title"],
+            spec=override.spec if override is not None else source_item["spec"],
+            engine=body.engine if body.engine is not None else source_item["engine"],
+            start_mode=body.start_mode,
+            request_id=body.request_id,
+            payload_hash=payload_hash,
+            create_event=body.request_id is not None,
+            import_event=body.request_id is not None,
+        )
+        created.append(item)
+        did_create.append(was_created)
+    if body.request_id is None:
+        for item in created:
+            audit.record(
+                server.db,
+                actor_id=p.id,
+                actor_name=p.name,
+                action="work_item_create",
+                repo_id=found.id,
+                work_item_id=item.id,
+                detail={"source": item.source, "source_key": item.source_key, "import": True},
+            )
         audit.record(
-            server.db, actor_id=p.id, actor_name=p.name, action="work_item_create",
-            repo_id=found.id, work_item_id=item.id,
-            detail={"source": item.source, "source_key": item.source_key, "import": True},
-        )  # fmt: skip
-    audit.record(
-        server.db, actor_id=p.id, actor_name=p.name, action="work_item_import",
-        repo_id=found.id, detail={"provider": body.provider, "source_keys": keys},
-    )  # fmt: skip
-    server.scheduler.wake()
+            server.db,
+            actor_id=p.id,
+            actor_name=p.name,
+            action="work_item_import",
+            repo_id=found.id,
+            detail={"provider": body.provider, "source_keys": keys},
+        )
+    if any(did_create):
+        server.scheduler.wake()
     return [
         service.view(
             server.db,
@@ -228,6 +416,34 @@ async def review_import_item(repo: str, body: ImportReview, server: S, p: P) -> 
     """Assess one complete upstream item and create it immediately if it is ready."""
     found = registry.get_repo(server.db, repo)
     require(server.db, p, Action.WORK, found)
+    source_item = {
+        "type": body.item.type,
+        "title": body.item.title,
+        "spec": body.item.spec,
+        "engine": body.item.engine,
+    }
+    payload_hash = _import_payload_hash(
+        found.id,
+        body.provider,
+        body.item.source_key,
+        None,
+        body.start_mode,
+        body.engine,
+        source_item=source_item,
+    )
+    existing = _existing_import(server, found.id, body.request_id, payload_hash)
+    if existing is not None:
+        sample_provider = _sample_provider(body.provider)
+        return {
+            "status": "imported",
+            "item": service.view(
+                server.db,
+                server.home,
+                existing,
+                sample_data=server.config.server.sample_data and sample_provider is not None,
+            ),
+        }
+
     sample_provider = _sample_provider(body.provider)
     if sample_provider is None and _configured_hook(server, body.provider) is None:
         raise HTTPException(422, f"Unknown backlog provider: {body.provider}")
@@ -241,38 +457,24 @@ async def review_import_item(repo: str, body: ImportReview, server: S, p: P) -> 
     if assessment.status == "needs_discussion":
         return {"status": "needs_discussion", "reason": assessment.reason}
 
-    source = body.provider if sample_provider is not None else "rest"
-    item = service.create(
-        server.db,
+    item, was_created = _create_imported_item(
+        server,
         found,
-        by=p.name,
+        p,
+        provider=body.provider,
+        source_key=body.item.source_key,
         type=body.item.type,
         title=body.item.title,
         spec=body.item.spec,
         start_mode=body.start_mode,
-        queued=True,
         engine=body.engine if body.engine is not None else body.item.engine,
-        source=source,
-        source_key=body.item.source_key,
+        request_id=body.request_id,
+        payload_hash=payload_hash,
+        create_event=True,
+        import_event=True,
     )
-    audit.record(
-        server.db,
-        actor_id=p.id,
-        actor_name=p.name,
-        action="work_item_create",
-        repo_id=found.id,
-        work_item_id=item.id,
-        detail={"source": item.source, "source_key": item.source_key, "import": True},
-    )
-    audit.record(
-        server.db,
-        actor_id=p.id,
-        actor_name=p.name,
-        action="work_item_import",
-        repo_id=found.id,
-        detail={"provider": body.provider, "source_keys": [body.item.source_key]},
-    )
-    server.scheduler.wake()
+    if was_created:
+        server.scheduler.wake()
     return {
         "status": "imported",
         "item": service.view(

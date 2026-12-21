@@ -82,6 +82,7 @@ def test_multipart_draft_turn_stages_files_only_for_the_turn(
         staged_roots.append(root)
         assert (root / "design" / "notes.md").read_bytes() == b"# Draft notes"
         assert "design/notes.md" in task.text
+        assert "Full imported source context is retained." in task.text
         return Script(
             actions=[
                 Act(
@@ -96,7 +97,20 @@ def test_multipart_draft_turn_stages_files_only_for_the_turn(
     engine.scripts = inspect_upload
     response = client.post(
         "/repos/sample/work-item-draft/turn-with-files",
-        data={"type": "feature", "history": "[]", "message": "Read these notes"},
+        data={
+            "type": "feature",
+            "history": "[]",
+            "message": "Read these notes",
+            "source_context": json.dumps(
+                {
+                    "provider": "jira",
+                    "source_key": "ENG-FILE-1",
+                    "title": "Imported issue with an attachment",
+                    "type": "feature",
+                    "spec": "Full imported source context is retained.",
+                }
+            ),
+        },
         files=[("files", ("design/notes.md", b"# Draft notes", "text/markdown"))],
     )
 
@@ -170,6 +184,48 @@ def test_draft_turn_returns_validated_proposal(
         "proposal": {"title": "Save items", "spec": spec},
     }
     assert '"title": "Earlier title"' in engine.calls[0][0].text
+
+
+def test_import_draft_prompt_includes_only_the_current_issue_context(
+    draft_client: tuple[TestClient, FakeEngine, Path],
+) -> None:
+    client, engine, _ = draft_client
+    contexts = [
+        {
+            "provider": "jira",
+            "source_key": "ENG-101",
+            "title": "First imported issue",
+            "type": "feature",
+            "spec": "Complete specification for the first issue.",
+        },
+        {
+            "provider": "jira",
+            "source_key": "ENG-103",
+            "title": "Second imported issue",
+            "type": "bug",
+            "spec": "Complete specification for the second issue.",
+        },
+    ]
+
+    prompts = []
+    for context in contexts:
+        response = client.post(
+            "/repos/sample/work-item-draft/turn",
+            json={
+                "type": context["type"],
+                "message": "Help me refine this imported issue.",
+                "source_context": context,
+            },
+        )
+        assert response.status_code == 200
+        prompts.append(engine.calls[-1][0].text)
+
+    for index, context in enumerate(contexts):
+        other = contexts[1 - index]
+        assert context["source_key"] in prompts[index]
+        assert context["spec"] in prompts[index]
+        assert other["source_key"] not in prompts[index]
+        assert other["spec"] not in prompts[index]
 
 
 def test_invalid_proposal_and_unavailable_tool_are_errors(

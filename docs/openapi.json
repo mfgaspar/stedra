@@ -75,6 +75,59 @@
         "title": "AddRepo",
         "type": "object"
       },
+      "BacklogReviewItem": {
+        "properties": {
+          "engine": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "claude",
+              "copilot",
+              "cursor",
+              "codex",
+              "antigravity"
+            ],
+            "title": "Engine",
+            "type": "string"
+          },
+          "source_key": {
+            "minLength": 1,
+            "title": "Source Key",
+            "type": "string"
+          },
+          "spec": {
+            "minLength": 1,
+            "title": "Spec",
+            "type": "string"
+          },
+          "title": {
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "feature",
+              "bug"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "workflow": {
+            "default": "",
+            "title": "Workflow",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_key",
+          "title",
+          "type",
+          "spec"
+        ],
+        "title": "BacklogReviewItem",
+        "type": "object"
+      },
       "Body_turn_with_files_repos__repo__work_item_draft_turn_with_files_post": {
         "properties": {
           "files": {
@@ -111,6 +164,17 @@
               }
             ],
             "title": "Previous Proposal"
+          },
+          "source_context": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Context"
           },
           "type": {
             "enum": [
@@ -236,6 +300,47 @@
         "title": "DraftProposal",
         "type": "object"
       },
+      "DraftSourceContext": {
+        "properties": {
+          "provider": {
+            "minLength": 1,
+            "title": "Provider",
+            "type": "string"
+          },
+          "source_key": {
+            "minLength": 1,
+            "title": "Source Key",
+            "type": "string"
+          },
+          "spec": {
+            "minLength": 1,
+            "title": "Spec",
+            "type": "string"
+          },
+          "title": {
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "feature",
+              "bug"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "source_key",
+          "title",
+          "type",
+          "spec"
+        ],
+        "title": "DraftSourceContext",
+        "type": "object"
+      },
       "DraftTurn": {
         "properties": {
           "history": {
@@ -256,6 +361,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/DraftProposal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_context": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DraftSourceContext"
               },
               {
                 "type": "null"
@@ -445,10 +560,56 @@
       },
       "Import": {
         "properties": {
+          "engine": {
+            "anyOf": [
+              {
+                "enum": [
+                  "auto",
+                  "claude",
+                  "copilot",
+                  "cursor",
+                  "codex",
+                  "antigravity"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Override the source engine for every imported item.",
+            "title": "Engine"
+          },
+          "overrides": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/ImportOverride"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overrides"
+          },
           "provider": {
             "minLength": 1,
             "title": "Provider",
             "type": "string"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
           },
           "source_keys": {
             "description": "Keys from `GET /repos/{repo}/backlog`.",
@@ -474,6 +635,85 @@
           "source_keys"
         ],
         "title": "Import",
+        "type": "object"
+      },
+      "ImportOverride": {
+        "properties": {
+          "spec": {
+            "minLength": 1,
+            "title": "Spec",
+            "type": "string"
+          },
+          "title": {
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "spec"
+        ],
+        "title": "ImportOverride",
+        "type": "object"
+      },
+      "ImportReview": {
+        "properties": {
+          "engine": {
+            "anyOf": [
+              {
+                "enum": [
+                  "auto",
+                  "claude",
+                  "copilot",
+                  "cursor",
+                  "codex",
+                  "antigravity"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Override the source engine for this imported item.",
+            "title": "Engine"
+          },
+          "item": {
+            "$ref": "#/components/schemas/BacklogReviewItem"
+          },
+          "provider": {
+            "minLength": 1,
+            "title": "Provider",
+            "type": "string"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          },
+          "start_mode": {
+            "default": "manual",
+            "enum": [
+              "manual",
+              "auto"
+            ],
+            "title": "Start Mode",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "item"
+        ],
+        "title": "ImportReview",
         "type": "object"
       },
       "ItemGate": {
@@ -4219,6 +4459,77 @@
           }
         },
         "summary": "Import Items",
+        "tags": [
+          "dashboard"
+        ]
+      }
+    },
+    "/repos/{repo}/work-items/import/review": {
+      "post": {
+        "description": "Assess one complete upstream item and create it immediately if it is ready.",
+        "operationId": "review_import_item_repos__repo__work_items_import_review_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "schema": {
+              "title": "Repo",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportReview"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Review Import Item Repos  Repo  Work Items Import Review Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Review Import Item",
         "tags": [
           "dashboard"
         ]

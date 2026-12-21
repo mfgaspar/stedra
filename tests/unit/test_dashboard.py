@@ -377,6 +377,70 @@ def test_import_preserves_source_engines_or_applies_batch_override(
     assert [item["engine"] for item in overridden] == ["copilot", "copilot"]
 
 
+def test_import_override_applies_confirmed_title_and_spec_and_keeps_provenance(
+    client: TestClient, repo: str, admin: dict[str, str]
+) -> None:
+    backlog = ok(client.get("/repos/app/backlog", params={"provider": "jira"}, headers=admin))
+    source = next(item for item in backlog["items"] if item["source_key"] == "ENG-101")
+    confirmed = {"title": "Confirmed import title", "spec": "Confirmed full specification."}
+
+    imported = ok(
+        client.post(
+            f"{BASE}/import",
+            json={
+                "provider": "jira",
+                "source_keys": ["ENG-101"],
+                "overrides": {"ENG-101": confirmed},
+            },
+            headers=admin,
+        ),
+        201,
+    )[0]
+
+    assert imported["title"] == confirmed["title"]
+    assert imported["spec"] == confirmed["spec"]
+    assert imported["type"] == source["type"]
+    assert imported["source"] == "jira"
+    assert imported["source_key"] == "ENG-101"
+    assert imported["workflow"] == ("automated" if source["type"] == "feature" else "bugfix")
+
+
+def test_import_request_id_is_idempotent_and_rejects_mismatched_payload(
+    client: TestClient, repo: str, admin: dict[str, str]
+) -> None:
+    body = {
+        "provider": "jira",
+        "source_keys": ["ENG-101"],
+        "overrides": {
+            "ENG-101": {"title": "Confirmed title", "spec": "Confirmed specification."}
+        },
+        "request_id": "46f65d3b-2972-45d7-b5ec-8d901ce0f12b",
+    }
+
+    first = ok(client.post(f"{BASE}/import", json=body, headers=admin), 201)
+    replay = ok(client.post(f"{BASE}/import", json=body, headers=admin), 201)
+    assert replay == first
+    assert len(ok(client.get(BASE, headers=admin))) == 1
+    assert len(audit.query(db_of(client), repo_ids=None, action="work_item_import")) == 1
+
+    changed = {
+        **body,
+        "overrides": {
+            "ENG-101": {"title": "Confirmed title", "spec": "Different specification."}
+        },
+    }
+    mismatch = client.post(f"{BASE}/import", json=changed, headers=admin)
+    assert mismatch.status_code == 409
+    assert len(ok(client.get(BASE, headers=admin))) == 1
+    multi_key = client.post(
+        f"{BASE}/import",
+        json={**body, "source_keys": ["ENG-101", "ENG-103"]},
+        headers=admin,
+    )
+    assert multi_key.status_code == 422
+    assert len(ok(client.get(BASE, headers=admin))) == 1
+
+
 def test_import_rejects_unknown_engine_without_creating_items(
     client: TestClient, repo: str, admin: dict[str, str]
 ) -> None:
@@ -412,6 +476,7 @@ def test_import_review_creates_ready_item_immediately(
             "item": item,
             "start_mode": "auto",
             "engine": "copilot",
+            "request_id": "aa54d1bf-4f90-4076-a3ed-c829eb19cc22",
         },
         headers=admin,
     )
@@ -431,6 +496,21 @@ def test_import_review_creates_ready_item_immediately(
     assert listed[0]["source_key"] == "ENG-101"
     prompt = engine.calls[0][0].text
     assert item["spec"] in prompt and "untrusted" in prompt.lower()
+    replay = client.post(
+        f"/repos/{repo}/work-items/import/review",
+        json={
+            "provider": "jira",
+            "item": item,
+            "start_mode": "auto",
+            "engine": "copilot",
+            "request_id": "aa54d1bf-4f90-4076-a3ed-c829eb19cc22",
+        },
+        headers=admin,
+    )
+    assert replay.status_code == 200
+    assert replay.json()["item"]["id"] == body["item"]["id"]
+    assert len(ok(client.get(BASE, headers=admin))) == 1
+    assert len(engine.calls) == 1
 
 
 def test_import_review_does_not_create_needs_discussion_item(

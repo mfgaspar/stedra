@@ -32,11 +32,20 @@ class DraftProposal(BaseModel):
     spec: str = Field(min_length=1, max_length=8_000)
 
 
+class DraftSourceContext(BaseModel):
+    provider: str = Field(min_length=1)
+    source_key: str = Field(min_length=1)
+    title: str = Field(min_length=1)
+    type: Literal["feature", "bug"]
+    spec: str = Field(min_length=1)
+
+
 class DraftTurn(BaseModel):
     type: Literal["feature", "bug"]
     history: list[DraftMessage] = Field(default_factory=list, max_length=40)
     message: str = Field(min_length=1, max_length=4_000)
     previous_proposal: DraftProposal | None = None
+    source_context: DraftSourceContext | None = None
 
     @model_validator(mode="after")
     def nonblank(self) -> "DraftTurn":
@@ -59,6 +68,7 @@ async def turn_with_files(
     history: str = Form(default="[]"),
     message: str = Form(),
     previous_proposal: str | None = Form(default=None),
+    source_context: str | None = Form(default=None),
     files: list[UploadFile] | None = None,
 ) -> dict[str, object]:
     try:
@@ -68,6 +78,7 @@ async def turn_with_files(
                 "history": json.loads(history),
                 "message": message,
                 "previous_proposal": json.loads(previous_proposal) if previous_proposal else None,
+                "source_context": json.loads(source_context) if source_context else None,
             }
         )
     except (json.JSONDecodeError, ValidationError) as exc:
@@ -107,6 +118,7 @@ async def _run_turn(
             body.message.strip(),
             body.previous_proposal.model_dump() if body.previous_proposal else None,
             attachments=attachments,
+            source_context=body.source_context.model_dump() if body.source_context else None,
         )
     except GrillAttachmentTooLarge as exc:
         raise HTTPException(413, str(exc)) from exc
