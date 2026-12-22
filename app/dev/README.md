@@ -54,7 +54,9 @@ starts a deterministic fixture on an available loopback port and prints its URL.
 transport routes that integration's fixed `https://planning.example.test/api/issues` URL to the
 fixture, which returns `PLN-1` (feature) and `PLN-2` (bug). This does not change production
 HTTPS or outbound-address validation. `--seed-only` stores the project integration but does not
-start the fixture. Ctrl-C closes both listeners.
+start the fixture. Reviews of imported issues in the two demo repos use the scripted engine and
+return Ready without calling a live model, including with `--real-engines`. Ctrl-C closes both
+listeners.
 
 Only complete project connections appear as backlog sources. The cloud adapters are read-only,
 use the supported Jira Cloud, Azure DevOps and GitHub API hosts, and return at most 500 items;

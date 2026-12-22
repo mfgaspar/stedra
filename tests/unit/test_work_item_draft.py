@@ -366,6 +366,7 @@ async def test_assess_feature_accepts_inline_acceptance_criteria(
     assert spec in prompt
     assert "untrusted" in prompt.lower()
     assert "Type: feature" in prompt
+    assert engine.calls[0][2].env["STEDRA_REPO"] == repo.name
 
 
 async def test_assess_password_reset_prompt_explains_material_gaps(

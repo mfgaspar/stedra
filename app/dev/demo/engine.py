@@ -7,9 +7,6 @@ from __future__ import annotations
 import threading
 from pathlib import Path
 
-from stedra.engines.base import Engine, EngineOptions, EngineRun, EngineTask
-from stedra.engines.fake import FakeEngine, Script
-from stedra.engines.registry import EngineRegistry, default_registry
 from demo.base import BILLING, PAYMENTS, Ctx
 from demo.features import (
     analyze,
@@ -27,6 +24,9 @@ from demo.features import (
     tasks,
 )
 from demo.grill import grill
+from stedra.engines.base import Engine, EngineOptions, EngineRun, EngineTask
+from stedra.engines.fake import FakeEngine, Script
+from stedra.engines.registry import EngineRegistry, default_registry
 
 
 class Steps:
@@ -48,6 +48,8 @@ class Steps:
             first = self.first_run.setdefault(feature, run_id)
         ctx = Ctx(task, cwd, feature, run_id, retry=first != run_id, steps=self)
         ctx.env = options.env
+        if task.kind == "prompt" and "Assess this single work item only." in task.text:
+            return Script(final_text='{"status":"ready"}')
         if task.text == "intention-foundation-grill":
             return grill(ctx, task.args or "")
         handler = HANDLERS.get(task.text)

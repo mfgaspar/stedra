@@ -259,6 +259,7 @@ async def assess_backlog_item(
                     model=server.config.defaults.model,
                     max_turns=3,
                     engine_options=options,
+                    env={"STEDRA_REPO": repo.name},
                 ),
             )
         except Exception as exc:

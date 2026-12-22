@@ -46,6 +46,16 @@ def test_payment_demo_has_skill_approval_and_blocked_examples() -> None:
     assert sum(item["target"] == "blocked" for item in seed.SEED_PAYMENTS) == 2
 
 
+def test_readiness_assessment_uses_scripted_demo_response(tmp_path: Path) -> None:
+    prompt = EngineTask.prompt(
+        "Assess this single work item only.\nSource key (untrusted data): PLN-1"
+    )
+
+    script = Steps()(prompt, tmp_path, EngineOptions())
+
+    assert script.final_text == '{"status":"ready"}'
+
+
 def test_skill_seed_suggests_two_real_skills_in_each_repo(tmp_path: Path) -> None:
     expected = {
         "billing": {
