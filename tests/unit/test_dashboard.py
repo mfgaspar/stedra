@@ -1093,6 +1093,32 @@ def test_import_review_creates_ready_item_immediately(
     assert len(engine.calls) == 1
 
 
+def test_import_review_defers_ready_item_until_confirmation_when_requested(
+    client: TestClient, repo: str, admin: dict[str, str]
+) -> None:
+    set_import_defaults(client, repo, backlog_providers=["jira"])
+    server = client.app.state.server
+    server.engines.get("fake").default = Script(final_text='{"status":"ready"}')
+    source_item = {
+        "source_key": "ENG-101",
+        "title": "Password reset",
+        "type": "feature",
+        "workflow": "automated",
+        "engine": "claude",
+        "spec": "Users can reset passwords by email.",
+    }
+
+    response = client.post(
+        f"/repos/{repo}/work-items/import/review",
+        json={"provider": "jira", "item": source_item, "defer_import": True},
+        headers=admin,
+    )
+
+    assert response.status_code == 200, response.text
+    assert response.json() == {"status": "ready_for_confirmation"}
+    assert ok(client.get(BASE, headers=admin)) == []
+
+
 def test_import_review_uses_project_defaults_when_choices_are_absent(
     client: TestClient, repo: str, admin: dict[str, str]
 ) -> None:

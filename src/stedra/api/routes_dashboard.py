@@ -64,6 +64,9 @@ class ImportReview(BaseModel):
     provider: str = Field(min_length=1)
     item: BacklogReviewItem
     start_mode: StartMode = "manual"
+    defer_import: bool = Field(
+        False, description="Return a ready assessment without creating the work item."
+    )
     workflow: str | None = Field(
         None, description="Override the project's workflow default for this imported item."
     )
@@ -511,7 +514,7 @@ def import_items(repo: str, body: Import, server: S, p: P) -> list[dict[str, Any
 
 @router.post("/repos/{repo}/work-items/import/review")
 async def review_import_item(repo: str, body: ImportReview, server: S, p: P) -> dict[str, Any]:
-    """Assess one complete upstream item and create it immediately if it is ready."""
+    """Assess one complete upstream item and optionally defer creation until confirmation."""
     found = registry.get_repo(server.db, repo)
     require(server.db, p, Action.WORK, found)
     integration = _require_project_integration(server, found.id, body.provider)
@@ -563,6 +566,8 @@ async def review_import_item(repo: str, body: ImportReview, server: S, p: P) -> 
         raise HTTPException(502, str(exc)) from exc
     if assessment.status == "needs_discussion":
         return {"status": "needs_discussion", "reason": assessment.reason}
+    if body.defer_import:
+        return {"status": "ready_for_confirmation"}
 
     item, was_created = _create_imported_item(
         server,

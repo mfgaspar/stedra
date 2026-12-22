@@ -153,21 +153,21 @@ chat needs Claude Code or Copilot as the server's default engine; with another d
 chat reports that and Edit mode remains available. Edit mode
 still uses the title and specification form. On Import, select issues and choose **Review selected**;
 opening or searching the backlog does not start assessment. Each issue is checked independently
-(up to three at a time); Ready issues are imported immediately, while failed checks remain
-unimported with a retry. Successfully imported issues remain marked **Imported** for that project
-and upstream provider when you return to the tab. A feature must state its intended outcome
-and observable, testable acceptance criteria; if either is missing or materially ambiguous, it
-needs discussion rather than an invented assumption. **Continue clarification** opens a
-temporary, issue-by-issue chat
-in upstream order with the original key and full specification as context. The chat asks about one
-missing decision at a time and offers a recommended choice when the available context supports one.
-Confirm the proposed title and specification before importing that issue; skipping leaves it
-unimported, and a failed import keeps the proposal available to retry. Mobile shows per-issue
-assessment and import status;
-Needs discussion issues explicitly say **Continue on desktop** and do not expose chat or
-confirmation controls. Workflow remains configurable per issue and defaults to the project's saved
-workflow for that work-item type. Coding agent and start mode are batch choices; Coding agent
-defaults to the project's saved default and applies to every selected issue in the batch.
+(up to three at a time); all assessed issues, including Ready issues, wait for **Continue chat review**
+and explicit confirmation before they are created. Failed checks remain unimported with a retry.
+Successfully imported issues remain marked **Imported** for that project and upstream provider
+when you return to the tab. A feature must state its intended outcome and observable, testable
+acceptance criteria; if either is missing or materially ambiguous, the chat receives the assessment
+reason and helps resolve it rather than inventing an assumption. **Continue chat review** opens a
+temporary, issue-by-issue chat in upstream order with the original key and full specification as
+context. The chat asks about one missing decision at a time and offers a recommended choice when
+the available context supports one; for Ready issues, it helps inspect or refine the title and
+specification. Confirm the proposed title and specification before importing that issue; skipping
+leaves it unimported, and a failed import keeps the proposal available to retry. Mobile shows
+per-issue assessment and import status and directs chat review to desktop. Workflow remains
+configurable per issue and defaults to the project's saved workflow for that work-item type.
+Coding agent and start mode are batch choices; Coding agent defaults to the project's saved
+default and applies to every selected issue in the batch.
 Use **Add files** or **Add folder** to provide supported documents as additional read-only
 context. Selected files remain available for follow-up turns until removed or you leave the
 page; the server stages them only for the current turn and deletes them afterward. The limits

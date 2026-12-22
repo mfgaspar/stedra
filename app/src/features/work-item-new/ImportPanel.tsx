@@ -59,8 +59,13 @@ const ENGINES = engineChoices('auto (project default)')
 type ReviewState =
   | { status: 'checking' }
   | { status: 'imported' }
+  | { status: 'ready_for_confirmation' }
   | { status: 'needs_discussion'; reason: string }
   | { status: 'failed'; reason: string }
+
+function needsChatReview(state: ReviewState | undefined): boolean {
+  return state?.status === 'ready_for_confirmation' || state?.status === 'needs_discussion'
+}
 
 function requestId(): string {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID()
@@ -130,6 +135,12 @@ export function ImportPanel({ repo }: { repo: string }) {
   const clarificationActive = clarificationKey ? activeDetail : undefined
   const activeReview = clarificationActive ? reviewStateFor(clarificationActive.source_key) : undefined
   const activeReason = activeReview?.status === 'needs_discussion' ? activeReview.reason : ''
+  const initialPrompt =
+    activeReview?.status === 'ready_for_confirmation'
+      ? `Review upstream issue ${clarificationActive?.source_key}. The readiness assessment found no blocking gaps. Help the user inspect or refine the title and specification before creation. If no important decision is missing, provide a concrete proposal for confirmation; otherwise ask exactly one focused question at a time. Do not claim the issue has been imported.`
+      : `Clarify imported issue ${clarificationActive?.source_key}. The readiness assessment identified these gaps: ${activeReason}
+
+Ask exactly one focused question about the highest-impact missing decision. Do not combine separate decisions or repeat the assessment reason. If a secure, context-grounded default is clear, present it as the recommended option with a brief rationale and a concise alternative. Ask about remaining gaps only after the user answers.`
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase()
     if (!q) return items
@@ -176,6 +187,7 @@ export function ImportPanel({ repo }: { repo: string }) {
       provider,
       item,
       start_mode: startMode,
+      defer_import: true,
       ...(settings?.workflow ? { workflow: settings.workflow } : {}),
       ...(engineOverride ? { engine: engineOverride } : {}),
       request_id: requestId(),
@@ -189,12 +201,16 @@ export function ImportPanel({ repo }: { repo: string }) {
       const nextState: ReviewState =
         result.status === 'imported'
           ? { status: 'imported' }
-          : { status: 'needs_discussion', reason: result.reason }
+          : result.status === 'needs_discussion'
+            ? { status: 'needs_discussion', reason: result.reason }
+            : { status: 'ready_for_confirmation' }
       setReviewStates((previous) => ({ ...previous, [key]: nextState }))
       setAnnouncement(
         result.status === 'imported'
           ? `${key} imported and ready in the queue.`
-          : `${key} needs discussion: ${result.reason}`,
+          : result.status === 'needs_discussion'
+            ? `${key} needs discussion: ${result.reason}`
+            : `${key} ready for chat review.`,
       )
     } catch (reason) {
       const message = errorMessage(reason)
@@ -247,18 +263,18 @@ export function ImportPanel({ repo }: { repo: string }) {
   }
 
   function startClarification() {
-    const first = items.find((item) => reviewStates[item.source_key]?.status === 'needs_discussion')
+    const first = items.find((item) => needsChatReview(reviewStates[item.source_key]))
     if (!first) return
     setClarificationKey(first.source_key)
     setExpanded(first.source_key)
-    setAnnouncement(`Clarifying ${first.source_key}.`)
+    setAnnouncement(`Reviewing ${first.source_key} in chat.`)
   }
 
   function skipClarification(key: string) {
     const currentIndex = items.findIndex((item) => item.source_key === key)
     const next = items
       .slice(currentIndex + 1)
-      .find((item) => reviewStates[item.source_key]?.status === 'needs_discussion')
+      .find((item) => needsChatReview(reviewStates[item.source_key]))
     setClarificationKey(next?.source_key ?? null)
     setExpanded(next?.source_key ?? null)
   }
@@ -295,9 +311,7 @@ export function ImportPanel({ repo }: { repo: string }) {
     importedBacklog.isPending || importedBacklog.isError
       ? 0
       : items.filter((item) => selected.has(item.source_key) && !reviewStateFor(item.source_key)).length
-  const discussionCount = items.filter(
-    (item) => reviewStateFor(item.source_key)?.status === 'needs_discussion',
-  ).length
+  const chatReviewCount = items.filter((item) => needsChatReview(reviewStateFor(item.source_key))).length
   const importBlocked = !access.allowed ? access.reason : null
   const reviewDisabledReason = importedBacklog.isPending
     ? 'Loading imported issue status'
@@ -526,7 +540,8 @@ export function ImportPanel({ repo }: { repo: string }) {
                                     ? 'text-positive-ink'
                                     : review.status === 'failed'
                                       ? 'text-critical-ink'
-                                      : review.status === 'needs_discussion'
+                                      : review.status === 'needs_discussion' ||
+                                          review.status === 'ready_for_confirmation'
                                         ? 'text-attention-ink'
                                         : 'text-muted'
                                 }
@@ -537,7 +552,9 @@ export function ImportPanel({ repo }: { repo: string }) {
                                     ? 'Imported'
                                     : review.status === 'failed'
                                       ? `Review failed: ${review.reason}`
-                                      : `Needs discussion: ${review.reason}`}
+                                      : review.status === 'needs_discussion'
+                                        ? `Needs discussion: ${review.reason}`
+                                        : 'Ready for chat review'}
                               </span>
                               {review.status === 'failed' && (
                                 <Tip content={importBlocked}>
@@ -556,7 +573,7 @@ export function ImportPanel({ repo }: { repo: string }) {
                                   </Button>
                                 </Tip>
                               )}
-                              {review.status === 'needs_discussion' && (
+                              {needsChatReview(review) && (
                                 <p className="text-xs text-muted">Continue on desktop</p>
                               )}
                             </div>
@@ -658,6 +675,8 @@ export function ImportPanel({ repo }: { repo: string }) {
                           <span className="text-sm text-muted">Checking…</span>
                         ) : review?.status === 'imported' ? (
                           <span className="text-sm text-positive-ink">Imported</span>
+                        ) : review?.status === 'ready_for_confirmation' ? (
+                          <span className="text-sm text-attention-ink">Ready for review</span>
                         ) : review?.status === 'needs_discussion' ? (
                           <div className="flex flex-col gap-1">
                             <span className="text-sm text-attention-ink">Needs discussion</span>
@@ -743,9 +762,7 @@ export function ImportPanel({ repo }: { repo: string }) {
                         repo={repo}
                         type={clarificationActive.type}
                         sourceContext={{ provider, item: clarificationActive }}
-                        initialPrompt={`Clarify imported issue ${clarificationActive.source_key}. The readiness assessment identified these gaps: ${activeReason}
-
-Ask exactly one focused question about the highest-impact missing decision. Do not combine separate decisions or repeat the assessment reason. If a secure, context-grounded default is clear, present it as the recommended option with a brief rationale and a concise alternative. Ask about remaining gaps only after the user answers.`}
+                        initialPrompt={initialPrompt}
                         onActivityChange={() => {}}
                         onConfirmed={(proposal) =>
                           proposal ? confirmImport(clarificationActive.source_key, proposal) : undefined
@@ -818,15 +835,15 @@ Ask exactly one focused question about the highest-impact missing decision. Do n
             </SelectContent>
           </Select>
         </Field>
-        {discussionCount > 0 &&
+        {chatReviewCount > 0 &&
           (isMobile ? (
             <p className="text-sm text-muted">
-              {discussionCount} issue{discussionCount === 1 ? '' : 's'} need discussion. Continue on desktop.
+              {chatReviewCount} issue{chatReviewCount === 1 ? '' : 's'} ready for chat review. Continue on desktop.
             </p>
           ) : (
             <Tip content={importBlocked}>
               <Button variant="secondary" disabled={!access.allowed || reviewing} onClick={startClarification}>
-                Continue clarification ({discussionCount})
+                Continue chat review ({chatReviewCount})
               </Button>
             </Tip>
           ))}
