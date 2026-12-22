@@ -568,7 +568,7 @@ so the next resume must give a new answer.</li>
   ask: true                      # default; false only counts
   holding_kinds: [setup, gap, conflict, review]   # default: every kind but approval
 </code></pre>
-<p>The file has the format of <a href="https://github.com/mfgaspar/stedra/blob/007c8aa4426310eb39a62052cf99607b89487696/src/stedra/runner/questionnaire.py">the workflow questionnaire schema</a>.
+<p>The file has the format of <a href="https://github.com/mfgaspar/stedra/blob/80564f7/src/stedra/runner/questionnaire.py">the workflow questionnaire schema</a>.
 The step
 looks at its pending questions:</p>
 <ul>
@@ -968,6 +968,26 @@ expression giving a list is spliced in, so tools can come from an input:</p>
     command: stedra-implement
     engine_options:
       allowed_tools: [&quot;{{ inputs.allowed_tools | split(',') }}&quot;]
+</code></pre>
+<p>For example, give planning, implementation, and AI review or test design their own
+engine and model. Replace the Codex model placeholder with a model supported by your
+Codex installation. The review step can identify tests to add; the final step runs the
+project's tests as a shell command, outside the AI harness:</p>
+<pre><code class="language-yaml">steps:
+  - id: plan
+    command: stedra-plan
+    engine: claude
+    model: claude-sonnet-5-5
+  - id: implement
+    command: stedra-implement
+    engine: copilot
+    model: gpt-5
+  - id: review
+    command: stedra-review
+    engine: codex
+    model: &quot;replace-with-a-model-supported-by-your-codex-install&quot;
+  - id: test
+    run: npm test
 </code></pre>
 <p>For Claude Code (<code>engine: claude</code>):</p>
 <div class="docs-table" tabindex="0"><table>
@@ -1602,7 +1622,7 @@ resumable through it, and the other way round.</p>
 <code>{&quot;detail&quot;: ...}</code>: 404 for an unknown repo, run or feature, 409 for a busy feature or a run
 in the wrong state, 422 for bad inputs or workflows. Stopping the server marks the runs it
 was executing <code>failed</code>, so they can be resumed.</p>
-</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/007c8aa4426310eb39a62052cf99607b89487696/docs/workflow-reference.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/80564f7/docs/workflow-reference.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">

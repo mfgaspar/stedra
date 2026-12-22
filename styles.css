@@ -484,3 +484,18 @@ h2 {
   .brand img { width: 120px; }
   .run-isolated { margin-left: 0; }
 }
+.workflow-spotlight {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  align-items: center;
+  gap: 12px 28px;
+  margin-top: 20px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  background: var(--paper-2);
+}
+.workflow-spotlight .eyebrow { margin-bottom: 6px; color: var(--muted); }
+.workflow-spotlight h3 { font-size: 1.28rem; font-weight: 600; line-height: 1.2; letter-spacing: -.027em; }
+.workflow-spotlight p:not(.eyebrow) { color: var(--muted); }
+.workflow-spotlight .text-link { margin-top: 5px; }
+  .workflow-spotlight { grid-template-columns: minmax(0, 1fr); }
