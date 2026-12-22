@@ -720,12 +720,6 @@
       },
       "ImportReview": {
         "properties": {
-          "defer_import": {
-            "default": false,
-            "description": "Return a ready assessment without creating the work item.",
-            "title": "Defer Import",
-            "type": "boolean"
-          },
           "engine": {
             "anyOf": [
               {
@@ -5003,7 +4997,7 @@
     },
     "/repos/{repo}/work-items/import/review": {
       "post": {
-        "description": "Assess one complete upstream item and optionally defer creation until confirmation.",
+        "description": "Assess one complete upstream item and create it immediately if it is ready.",
         "operationId": "review_import_item_repos__repo__work_items_import_review_post",
         "parameters": [
           {

@@ -1034,72 +1034,6 @@ describe('Import tab', () => {
     expect(screen.getAllByText('Imported')).toHaveLength(2)
   })
 
-  it('requires chat confirmation for ready assessments before importing', async () => {
-    const user = userEvent.setup()
-    const reviews: Record<string, unknown>[] = []
-    const drafts: Record<string, unknown>[] = []
-    const imports: Record<string, unknown>[] = []
-    server.use(
-      http.post(`${DEMO_URL}/repos/:repo/work-items/import/review`, async ({ request }) => {
-        reviews.push((await request.json()) as Record<string, unknown>)
-        return HttpResponse.json({ status: 'ready_for_confirmation' })
-      }),
-      http.post(`${DEMO_URL}/repos/:repo/work-item-draft/turn`, async ({ request }) => {
-        drafts.push((await request.json()) as Record<string, unknown>)
-        return HttpResponse.json({
-          reply: 'This issue is ready to review.',
-          proposal: { title: 'Reviewed password reset', spec: 'Confirmed password reset behavior.' },
-        })
-      }),
-      http.post(`${DEMO_URL}/repos/:repo/work-items/import`, async ({ request }) => {
-        imports.push((await request.json()) as Record<string, unknown>)
-        return HttpResponse.json(
-          [{ ...fixtures.items.pending, source_key: items[0].source_key }],
-          { status: 201 },
-        )
-      }),
-    )
-    renderApp(null, { route: `${NEW}?tab=import` })
-
-    await screen.findByTestId('board')
-    await user.click(await screen.findByRole('checkbox', { name: `Select ${items[0].source_key}` }))
-    await user.click(screen.getByRole('button', { name: 'Review selected (1)' }))
-    expect(await screen.findByText('Ready for review')).toBeInTheDocument()
-    expect(reviews[0]).toEqual(expect.objectContaining({ defer_import: true }))
-    expect(imports).toHaveLength(0)
-
-    await user.click(screen.getByRole('button', { name: 'Continue chat review (1)' }))
-    const sheet = await screen.findByRole('dialog', { name: items[0].title })
-    await waitFor(() => expect(drafts).toHaveLength(1))
-    expect(drafts[0].message).toContain('readiness assessment found no blocking gaps')
-    await user.click(within(sheet).getByRole('button', { name: 'Skip this issue' }))
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    expect(imports).toHaveLength(0)
-
-    await user.click(screen.getByRole('button', { name: 'Continue chat review (1)' }))
-    const revisitedSheet = await screen.findByRole('dialog', { name: items[0].title })
-    await waitFor(() => expect(drafts).toHaveLength(2))
-    await user.click(
-      await within(revisitedSheet).findByRole('button', { name: 'Confirm title and specification' }),
-    )
-
-    await waitFor(() => expect(imports).toHaveLength(1))
-    expect(imports[0]).toEqual(
-      expect.objectContaining({
-        provider: 'jira',
-        source_keys: [items[0].source_key],
-        start_mode: 'manual',
-        overrides: {
-          [items[0].source_key]: {
-            title: 'Reviewed password reset',
-            spec: 'Confirmed password reset behavior.',
-          },
-        },
-        request_id: reviews[0].request_id,
-      }),
-    )
-  })
-
   it('keeps clarification instructions out of chat and asks one decision at a time', async () => {
     const user = userEvent.setup()
     const drafts: Record<string, unknown>[] = []
@@ -1121,7 +1055,7 @@ describe('Import tab', () => {
     await screen.findByTestId('board')
     await user.click(await screen.findByRole('checkbox', { name: `Select ${items[0].source_key}` }))
     await user.click(screen.getByRole('button', { name: 'Review selected (1)' }))
-    await user.click(await screen.findByRole('button', { name: 'Continue chat review (1)' }))
+    await user.click(await screen.findByRole('button', { name: 'Continue clarification (1)' }))
 
     const sheet = await screen.findByRole('dialog', { name: items[0].title })
     await waitFor(() => expect(drafts).toHaveLength(1))
@@ -1172,7 +1106,7 @@ describe('Import tab', () => {
     await user.click(screen.getByRole('checkbox', { name: `Select ${items[1].source_key}` }))
     await user.click(screen.getByRole('button', { name: 'Review selected (2)' }))
     await waitFor(() => expect(screen.getAllByText('Needs discussion')).toHaveLength(2))
-    await user.click(screen.getByRole('button', { name: 'Continue chat review (2)' }))
+    await user.click(screen.getByRole('button', { name: 'Continue clarification (2)' }))
 
     const firstSheet = await screen.findByRole('dialog', { name: items[0].title })
     expect(firstSheet).toHaveTextContent(items[0].source_key)
@@ -1265,7 +1199,7 @@ describe('Import tab', () => {
     await user.click(await screen.findByRole('checkbox', { name: `Select ${items[0].source_key}` }))
     await user.click(screen.getByRole('button', { name: 'Review selected (1)' }))
     await waitFor(() => expect(screen.getByText('Needs discussion')).toBeInTheDocument())
-    await user.click(screen.getByRole('button', { name: 'Continue chat review (1)' }))
+    await user.click(screen.getByRole('button', { name: 'Continue clarification (1)' }))
     const sheet = await screen.findByRole('dialog', { name: items[0].title })
     await user.click(await within(sheet).findByRole('button', { name: 'Confirm title and specification' }))
 
@@ -1312,7 +1246,7 @@ describe('Import tab', () => {
     await user.click(screen.getByRole('checkbox', { name: `Select ${items[1].source_key}` }))
     await user.click(screen.getByRole('button', { name: 'Review selected (2)' }))
     await waitFor(() => expect(screen.getAllByText('Needs discussion')).toHaveLength(2))
-    await user.click(screen.getByRole('button', { name: 'Continue chat review (2)' }))
+    await user.click(screen.getByRole('button', { name: 'Continue clarification (2)' }))
     const firstSheet = await screen.findByRole('dialog', { name: items[0].title })
     await waitFor(() => expect(drafts).toHaveLength(1))
     await user.click(within(firstSheet).getByRole('button', { name: 'Skip this issue' }))
@@ -1348,7 +1282,7 @@ describe('Import tab', () => {
     await user.click(screen.getByRole('checkbox', { name: `Select ${items[1].source_key}` }))
     await user.click(screen.getByRole('button', { name: 'Review selected (2)' }))
     await waitFor(() => expect(screen.getByText('Imported')).toBeInTheDocument())
-    await user.click(screen.getByRole('button', { name: 'Continue chat review (1)' }))
+    await user.click(screen.getByRole('button', { name: 'Continue clarification (1)' }))
     let sheet = await screen.findByRole('dialog', { name: items[1].title })
     await waitFor(() => expect(drafts).toHaveLength(1))
     const message = within(sheet).getByRole('textbox', { name: 'Message' })
@@ -1359,7 +1293,7 @@ describe('Import tab', () => {
     expect(screen.getByText('Imported')).toBeInTheDocument()
     expect(screen.getByText('Needs discussion')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Continue chat review (1)' }))
+    await user.click(screen.getByRole('button', { name: 'Continue clarification (1)' }))
     sheet = await screen.findByRole('dialog', { name: items[1].title })
     await waitFor(() => expect(drafts).toHaveLength(3))
     expect(drafts[2].history).toEqual([])

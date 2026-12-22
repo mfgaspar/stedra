@@ -354,7 +354,6 @@ export interface ImportReviewRequest {
   provider: BacklogProvider
   item: BacklogItem
   start_mode?: StartMode
-  defer_import?: boolean
   workflow?: string
   engine?: Engine
   request_id?: string
@@ -362,7 +361,6 @@ export interface ImportReviewRequest {
 
 export type ImportReviewResult =
   | { status: 'imported'; item: WorkItem }
-  | { status: 'ready_for_confirmation' }
   | { status: 'needs_discussion'; reason: string }
 
 export interface ImportSourceContext {

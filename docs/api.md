@@ -138,7 +138,7 @@ A run that starts returns 202 with the run brief plus `run_id` and any applicabl
 | `GET /repos/{repo}/backlog?provider=<integration-id>` | live backlog for the selected project connection |
 | `GET /repos/{repo}/backlog/imported?provider=<integration-id>` | imported source keys for the selected project connection |
 | `POST /repos/{repo}/work-items/import` | `{provider: "<integration-id>", source_keys, start_mode?, engine?, item_settings?, overrides?, request_id?}`: create work items from that connection's backlog (201); unknown, foreign or deleted connections return 404; incomplete connections return 409; `item_settings` maps each selected source key to its optional `workflow` and `engine`; per-item values override project defaults, and an explicit legacy batch `engine` takes precedence over the project engine when no item engine is set; each `overrides` entry maps a key to confirmed `{title, spec}`; `request_id` (UUID) makes a one-item request idempotent and conflicting reuse returns 409 |
-| `POST /repos/{repo}/work-items/import/review` | `{provider: "<integration-id>", item, start_mode?, workflow?, engine?, defer_import?, request_id?}`: assess an item against the selected connection; unknown, foreign or deleted connections return 404; per-item workflow and engine override the project's type-specific workflow and coding-agent defaults; create it if ready unless `defer_import` is true, in which case return `ready_for_confirmation`; otherwise return the discussion reason |
+| `POST /repos/{repo}/work-items/import/review` | `{provider: "<integration-id>", item, start_mode?, workflow?, engine?, request_id?}`: assess an item against the selected connection; unknown, foreign or deleted connections return 404; per-item workflow and engine override the project's type-specific workflow and coding-agent defaults; create it if ready, otherwise return the discussion reason |
 | `GET /audit?repo=&user=&action=&work_item=&since=&until=&limit=&before=&format=` | the audit trail, see [Audit](#audit) |
 | `GET /costs?repo=&feature=&run=&group_by=&from=&to=` | totals grouped by `step`, `run`, `feature`, `repo` or `day` |
 
@@ -371,11 +371,8 @@ idempotency checks are connection-scoped.
 `POST /repos/{repo}/work-items/import/review` takes the same integration ID in `provider`, uses
 the matching provider kind for provenance, and shares the same project defaults when `workflow`
 or `engine` is omitted. Its optional `workflow` and `engine` fields override those defaults for
-that imported item. Set `defer_import` to `true` to return `{"status": "ready_for_confirmation"}`
-for a ready assessment without creating the work item; the default `false` preserves immediate
-creation. Assessments that need discussion still return their reason without creating an item.
-Idempotent request hashes include the integration ID, effective choices and project defaults used
-to resolve omitted fields.
+that imported item. Idempotent request hashes include the integration ID, effective choices and
+project defaults used to resolve omitted fields.
 
 **Sample test matrix.** With sample data on, a `completed` work item's view carries
 `scores` with `"placeholder": true` and `tests` (`unit`, `integration`, `e2e` and
