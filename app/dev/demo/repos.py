@@ -11,6 +11,23 @@ from pathlib import Path
 import yaml
 
 from .base import CORS
+from .webhook_fixture import DEMO_PLANNING_API_URL
+
+PLANNING_API_INTEGRATION: dict[str, object] = {
+    "kind": "webhook",
+    "name": "Planning API",
+    "config": {
+        "url": DEMO_PLANNING_API_URL,
+        "items_path": "issues",
+        "fields": {
+            "source_key": "key",
+            "title": "summary",
+            "type": "kind",
+            "spec": "description",
+            "source_url": "html_url",
+        },
+    },
+}
 
 CONSTITUTION = """\
 # Billing Engine Constitution

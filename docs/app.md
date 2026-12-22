@@ -302,10 +302,20 @@ role"). If the server still refuses (403), its reason shows in a toast.
 
 ## Sample, placeholder and not built
 
-- **Backlog integrations.** Jira, Azure DevOps, GitHub and webhook connections belong to a project
-  and are selected by connection ID, so separate connections of the same kind remain distinct.
-  Sample mode does not provide sample backlog items; it only adds placeholder test scores to
-  completed work items.
+- **Backlog integrations.** An Admin or project Superuser configures Jira Cloud, Azure DevOps,
+  GitHub Issues or webhook connections independently in Project settings → Integrations. Use
+  the provider's project/repository fields and access token; the `secret_env` value is the name
+  of an environment variable set in the Compose server process, never the credential itself.
+  The [API guide](api.md#project-backlog-integrations) lists the exact provider fields. Only
+  complete connections appear in backlog setup and import; incomplete ones remain in settings.
+  Connections are read-only and project-owned, so identical provider types on different projects
+  remain separate. Jira Cloud is
+  limited to `*.atlassian.net`, Azure DevOps to `dev.azure.com` or `*.visualstudio.com`, and
+  GitHub to `api.github.com`; cloud adapters return at most 500 issues, excluding GitHub pull
+  requests. Webhooks require HTTPS to public addresses, do not follow redirects, and are limited
+  to 5 MiB and 500 items. The old global `server.backlog_hooks` setting is retired and rejected
+  at startup: remove it and recreate each connection in its owning project's settings. Sample
+  mode does not provide backlog items; it only adds placeholder test scores to completed items.
 - **Change assessment.** For an item with a branch, the current Git commit and default
   branch are checked for fast-forward eligibility; a diverged branch gets a non-mutating
   trial merge. The panel names the assessed SHAs, conflicts and any uncommitted changes

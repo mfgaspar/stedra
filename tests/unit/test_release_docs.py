@@ -70,6 +70,23 @@ def test_cli_reference_covers_every_command() -> None:
     assert missing == []
 
 
+def test_backlog_integration_guidance_is_current() -> None:
+    pages = [
+        ROOT / "docs" / "api.md",
+        ROOT / "docs" / "cli.md",
+        ROOT / "docs" / "app.md",
+        ROOT / "app" / "src" / "features" / "documentation" / "content.tsx",
+    ]
+    for page in pages:
+        text = " ".join(page.read_text().split()).lower()
+        assert "project-owned" in text, page
+        assert "secret_env" in text, page
+        assert "only complete" in text, page
+        assert "read-only" in text, page
+        assert "500" in text, page
+        assert "server.backlog_hooks" in text, page
+
+
 # The old project's name, assembled so this file doesn't contain it.
 _S, _K, _I = "spec", "kit", "ify"
 OLD_NAME = re.compile(rf"{_S}[-_ ]?{_K}|\\.{_S}{_I}/", re.I)

@@ -156,8 +156,9 @@ when the run is created. A run started before that was recorded shows as `unknow
 compose serve [--host 127.0.0.1] [--port 8765] [--log-level info] [--sample-data]
 ```
 
-`--sample-data` serves a placeholder test matrix (see
-[api.md](api.md#dashboard-and-sample-test-matrix)); also `server.sample_data:
+`--sample-data` serves a placeholder test matrix for completed items (see
+[api.md](api.md#dashboard-and-sample-test-matrix)); it does not provide sample backlog issues.
+Also `server.sample_data:
 true` or `COMPOSE_SAMPLE_DATA=1`. Off by default.
 
 `--log-level` is passed to Uvicorn; it accepts `critical`, `error`, `warning`, `info`, `debug`,
@@ -166,6 +167,26 @@ server logs.
 
 See [api.md](api.md). Set `server.token` in `~/.compose/config.yml` (or
 `COMPOSE_API_TOKEN`) before binding to anything but localhost.
+
+### Project backlog connections
+
+There is no CLI command for managing backlog providers. An Admin or project Superuser adds and
+maintains Jira, Azure DevOps, GitHub Issues or webhook connections in Project settings →
+Integrations, or through the project integration API described in
+[api.md](api.md#project-backlog-integrations). Each project-owned connection belongs to one
+project. The `secret_env` field contains only an environment-variable name; set the corresponding
+secret in the Compose server process environment. Jira, Azure DevOps and GitHub require a
+secret, while a webhook secret is optional. Settings never return the credential value.
+
+Only complete connections appear as backlog sources or can be imported. The cloud adapters are
+read-only, use Jira Cloud `*.atlassian.net`, Azure DevOps `dev.azure.com` or `*.visualstudio.com`,
+and GitHub `api.github.com`, and return at most 500 issues (GitHub pull requests are excluded).
+Webhook URLs must use HTTPS and resolve to public addresses; redirects are not followed and
+responses are limited to 5 MiB and 500 items.
+
+`server.backlog_hooks` is retired and causes startup to fail. Remove the old global setting and
+recreate each hook under the project that owns its backlog. See the API guide for provider
+configuration fields and legacy-hook migration details.
 
 ## Configuration
 
@@ -191,7 +212,7 @@ server:
   token: null
   cors_origins: []           # browser origins allowed to call the API
   capacity: null             # starting capacity (1-50, null: 3); PUT /server/settings wins
-  sample_data: false         # sample test matrix (--sample-data, COMPOSE_SAMPLE_DATA)
+  sample_data: false         # placeholder test matrix only (--sample-data, COMPOSE_SAMPLE_DATA)
 auth:                        # sign-in through Dex; see api.md (no issuer: as without it)
   issuer: null
   client_ids: []

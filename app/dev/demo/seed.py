@@ -13,6 +13,7 @@ from typing import Any
 import httpx
 
 from demo.base import BILLING, PAYMENTS, TEST_COMMAND
+from demo.repos import PLANNING_API_INTEGRATION
 
 SEED_BILLING: list[dict[str, Any]] = [
     # target: completed
@@ -262,6 +263,28 @@ class Seeder:
             self.call("POST", "/repos", json={"path": str(path), "name": name})
             self.call("PUT", f"/repos/{name}/settings",
                       json={"test_command": TEST_COMMAND, "default_engine": "claude"})  # fmt: skip
+        connections = self.call("GET", f"/repos/{BILLING}/integrations")
+        planning = next(
+            (
+                connection
+                for connection in connections
+                if connection["kind"] == "webhook"
+                and connection["name"] == PLANNING_API_INTEGRATION["name"]
+            ),
+            None,
+        )
+        if planning is None:
+            self.call(
+                "POST",
+                f"/repos/{BILLING}/integrations",
+                json=PLANNING_API_INTEGRATION,
+            )
+        else:
+            self.call(
+                "PUT",
+                f"/repos/{BILLING}/integrations/{planning['id']}",
+                json=PLANNING_API_INTEGRATION,
+            )
         for email, role in (("ana.silva@example.com", "tech_lead"),
                             ("rui.costa@example.com", "member")):  # fmt: skip
             self.call("PUT", f"/repos/{BILLING}/members/{email}", json={"role": role})

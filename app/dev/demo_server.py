@@ -45,9 +45,15 @@ from demo.base import BILLING, PAYMENTS
 from demo.engine import registry
 from demo.repos import BILLING_FILES, PAYMENTS_FILES, make_repo, write_config
 from demo.seed import seed_safely
+from demo.webhook_fixture import (
+    DEMO_PLANNING_API_URL,
+    create_fixture_server,
+    demo_fixture_request_json,
+)
 
 from compose.api.app import create_app
 from compose.core.home import HOME_ENV, ensure_home
+from compose.workitems.integrations import http as integration_http
 
 DEFAULT_API_PORT = 8765
 
@@ -110,7 +116,24 @@ def main() -> None:
     refresh = args.seed_only and not fresh
     failed = False
     api_socket = None
+    fixture_server = None
+    fixture_thread = None
+    original_request_json = None
     try:
+        if not args.seed_only:
+            fixture_server = create_fixture_server()
+            fixture_thread = threading.Thread(
+                target=fixture_server.serve_forever,
+                name="demo-planning-api",
+                daemon=True,
+            )
+            fixture_thread.start()
+            original_request_json = integration_http.request_json
+            integration_http.request_json = demo_fixture_request_json(
+                original_request_json,
+                DEMO_PLANNING_API_URL,
+                f"http://127.0.0.1:{fixture_server.server_port}",
+            )
         try:
             api_socket = socket.create_server((args.host, port))
         except OSError as exc:
@@ -145,6 +168,12 @@ def main() -> None:
             server.should_exit = True
 
         print(f"compose demo server on {base}  (COMPOSE_HOME={root})", flush=True)
+        if fixture_server is not None:
+            print(
+                "Planning API fixture on "
+                f"http://127.0.0.1:{fixture_server.server_port}",
+                flush=True,
+            )
         print(f"Add {base} as a server in the app (npm run dev); no sign-in needed.", flush=True)
         if fresh or refresh:
             what = "the repos" if args.no_seed else "the repos and work items"
@@ -168,6 +197,13 @@ def main() -> None:
     finally:
         if api_socket is not None:
             api_socket.close()
+        if fixture_server is not None:
+            fixture_server.shutdown()
+            fixture_server.server_close()
+            if fixture_thread is not None:
+                fixture_thread.join(timeout=2)
+        if original_request_json is not None:
+            integration_http.request_json = original_request_json
         if temp:
             shutil.rmtree(root, ignore_errors=True)
         print("stopped")

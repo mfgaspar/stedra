@@ -131,6 +131,9 @@ A run that starts returns 202 with the run brief plus `run_id` and any applicabl
 | `POST /runs/{run}/abort` | `{reason?}`: abort. A work item's run needs a `reason` (422 without one), shown on the item with who aborted it |
 | `GET /dashboard?since=&until=&all_time=` · `GET /repos/{repo}/dashboard?since=&until=&all_time=` | work item counts per status, spend and the items waiting for you, see [Dashboard](#dashboard-and-sample-test-matrix) |
 | `GET /repos/{repo}/spend?since=&until=&all_time=` | project spend by activity |
+| `GET /repos/{repo}/integrations` · `POST /repos/{repo}/integrations` | project settings permission: list or create a Jira, Azure DevOps, GitHub or webhook connection |
+| `PUT /repos/{repo}/integrations/{integration_id}` · `DELETE /repos/{repo}/integrations/{integration_id}` | project settings permission: update or delete a connection owned by this project |
+| `POST /repos/{repo}/integrations/{integration_id}/test` | project settings permission: test a connection without returning its backlog |
 | `GET /repos/{repo}/backlog/providers` | complete project connection summaries `{id, kind, name, complete}` |
 | `GET /repos/{repo}/backlog?provider=<integration-id>` | live backlog for the selected project connection |
 | `GET /repos/{repo}/backlog/imported?provider=<integration-id>` | imported source keys for the selected project connection |
@@ -295,21 +298,42 @@ Work items include all their runs and retries, even when archived. Intention Fou
 comes only from Grill SDK turns. Other is project run spend not owned by a work item; all
 amounts use the dashboard's step-cost accounting and date window.
 
-**Project backlog integrations.** Configure a connection for a repo with
-`POST /repos/{repo}/integrations` and manage it with the matching `GET`, `PUT` and `DELETE`
-routes. Jira, Azure DevOps, GitHub and webhook connections are stored per project; multiple
-connections of the same kind remain distinct. `GET /repos/{repo}/backlog/providers` lists only
-complete connections as `{id, kind, name, complete: true}`. The `id` is the connection identity.
-Backlog route `provider` query/body values are opaque integration IDs, not provider kinds.
-An ID from another repo, or one that has been deleted, returns 404. Incomplete connections
-return 409 and must be fixed in project settings.
+**Project backlog integrations.** An Admin or project Superuser configures each connection with
+`POST /repos/{repo}/integrations`; the matching `GET`, `PUT` and `DELETE` routes manage that
+project's connections, and `POST .../{integration_id}/test` checks read access. Connections are
+project-owned, so multiple connections of the same kind remain distinct and an ID from another
+project or a deleted connection returns 404. Backlog route `provider` query/body values are
+opaque integration IDs, not provider kinds. `GET /repos/{repo}/backlog/providers` exposes only
+complete connections as `{id, kind, name, complete: true}`; incomplete connections remain
+visible in project settings, but are unavailable for backlog reads and imports (409).
 
-Webhook integrations use the same project-owned connection model. Their server-side HTTPS
-requests may use an optional secret environment variable, follow no redirects, and are limited
-to 5 MiB and 500 items. The integration's `items_path` and `fields` map upstream issue data.
-Legacy `server.backlog_hooks` configuration is rejected at startup with guidance to recreate
-those connections in project settings. Sample mode no longer exposes sample backlogs; it still
-provides sample test scores for completed work items.
+Create requests use `{kind, name, config, secret_env?}`. Example provider configuration fields:
+
+| `kind` | `config` | Credentials |
+|---|---|---|
+| `jira` | `{"base_url":"https://<site>.atlassian.net","project_key":"PROJ","account_email":"name@example.com"}` | `secret_env` is required (Jira API token) |
+| `azure_devops` | `{"organization":"org","project":"project"}` | `secret_env` is required (PAT) |
+| `github` | `{"owner":"org","repo":"repo"}` | `secret_env` is required (token) |
+| `webhook` | `{"url":"https://issues.example.com/api/issues","items_path":"issues","fields":{"source_key":"key","title":"summary","type":"kind","spec":"description"}}` | `secret_env` is optional (Bearer token) |
+
+`secret_env` is the name of an environment variable, not the secret value. Use a variable name
+matching `[A-Za-z_][A-Za-z0-9_]*`, and set its value in the Compose server process environment.
+Jira, Azure DevOps and GitHub require a configured secret; a webhook may be unauthenticated.
+Credential values are never returned by integration or source-list routes. The cloud adapters
+are read-only: Jira Cloud URLs must use `*.atlassian.net`, Azure DevOps uses
+`dev.azure.com` or `*.visualstudio.com`, and GitHub reads Issues through `api.github.com`.
+They return at most 500 issues; GitHub pull requests are excluded.
+
+Webhook URLs must use HTTPS without credentials, fragments or custom ports; at request time
+their hostname must resolve only to public addresses. Requests do not follow redirects, time out
+after 10 seconds, and each response is limited to 5 MiB and 500 items. `items_path` selects the
+JSON array and `fields` maps `source_key`, `title`, `type` and `spec` (optional: `engine`,
+`source_url`) from each issue.
+
+The retired `server.backlog_hooks` setting is rejected at startup. Remove it from server
+configuration, then recreate each old hook as a project-owned webhook connection in project
+settings (including its HTTPS URL, item mapping and optional `secret_env`). Sample mode no
+longer exposes sample backlogs; it still provides placeholder test scores for completed items.
 
 `POST /repos/{repo}/work-items/import` (needs the Member role) takes
 `{"provider": "<integration-id>", "source_keys": [...], "start_mode"?, "item_settings"?}` and
