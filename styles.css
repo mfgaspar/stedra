@@ -311,9 +311,12 @@ h1 {
 }
 
 .benefits {
-  border-block: 1px solid var(--line);
+  border-block: 1px solid var(--term-line);
   padding-block: clamp(42px, 5vw, 68px);
-  background: var(--paper-2);
+  background: var(--dark);
+  color: var(--term-text);
+  --line: var(--term-line);
+  --muted: var(--term-system);
 }
 
 .benefits h2 {
@@ -323,29 +326,32 @@ h1 {
 
 .benefit-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 38px;
   padding: 0;
-  border-top: 1px solid var(--line);
-  border-left: 1px solid var(--line);
   list-style: none;
 }
 
 .benefit-card {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 12px;
   min-width: 0;
-  padding: 19px 20px 21px;
-  border-right: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  background: var(--paper);
+  padding: 20px 0 23px;
+  border-top: 2px solid var(--accent);
 }
 
 .benefit-number {
-  display: block;
-  margin-bottom: 13px;
-  color: var(--muted);
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  margin-top: 2px;
+  color: var(--term-attention);
   font: 400 .75rem/1 var(--mono);
 }
 
 .benefit-card h3 {
+  grid-column: 2;
   margin-bottom: 7px;
   font-size: 1.18rem;
   font-weight: 600;
@@ -353,7 +359,7 @@ h1 {
   letter-spacing: -.027em;
 }
 
-.benefit-card p { color: var(--muted); font-size: .94rem; }
+.benefit-card p { grid-column: 2; color: var(--muted); font-size: .94rem; }
 
 .section { padding-block: clamp(56px, 7.4vw, 100px); }
 .section-label { color: var(--muted); }
@@ -444,6 +450,51 @@ h2 {
 .app-figure a { display: block; border: 1px solid #687889; border-radius: 6px; }
 .app-figure img { width: 100%; height: auto; border-radius: 5px; }
 
+.image-viewer {
+  position: fixed;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  grid-template-rows: minmax(0, 1fr);
+  width: min(96vw, 1400px);
+  height: min(94dvh, 1000px);
+  margin: 0;
+  padding: 58px 16px 16px;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--ink);
+}
+.image-viewer[open] { display: grid; }
+.image-viewer::backdrop { background: rgb(0 0 0 / .78); }
+.image-viewer-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid var(--control-edge);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--ink);
+  cursor: pointer;
+  font: 600 1.7rem/1 var(--sans);
+}
+.image-viewer img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  border: 0;
+  object-fit: contain;
+  justify-self: center;
+  align-self: center;
+}
+
 .quickstart {
   display: grid;
   grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
@@ -475,19 +526,28 @@ h2 {
 }
 
 .copy-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
   min-height: 44px;
   border: 0;
   border-radius: var(--radius);
-  padding: 0 8px;
+  padding: 0;
   background: transparent;
   color: var(--term-text);
-  font: 400 .72rem/1 var(--mono);
   cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: .23em;
 }
 
 .copy-button:hover { background: #263545; }
+.copy-button svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
 
 .code-card pre {
   padding: 15px 16px;

@@ -10,7 +10,7 @@ if (dialog && image && closeButton && typeof dialog.showModal === "function") {
     const link = event.target.closest("a[data-image-viewer]");
     if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 
-    const screenshot = link.closest(".docs-figure")?.querySelector("img");
+    const screenshot = link.querySelector("img") ?? link.closest(".docs-figure")?.querySelector("img");
     if (!screenshot) return;
 
     event.preventDefault();
