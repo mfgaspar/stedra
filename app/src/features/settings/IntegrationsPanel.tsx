@@ -39,6 +39,7 @@ function connectionFacts(integration: RepoIntegration) {
         ['Base URL', config.base_url],
         ['Project key', config.project_key],
         ['Account email', config.account_email],
+        ...(config.jql_filter ? [['JQL filter', config.jql_filter]] : []),
         ['Bug issue types', config.bug_issue_types?.join(', ') ?? 'Bug'],
       ]
     }
@@ -47,6 +48,7 @@ function connectionFacts(integration: RepoIntegration) {
       return [
         ['Organization', config.organization],
         ['Project', config.project],
+        ...(config.wiql_query ? [['WIQL query', config.wiql_query]] : []),
         ['Bug work item types', config.bug_work_item_types?.join(', ') ?? 'Bug'],
       ]
     }
@@ -55,6 +57,7 @@ function connectionFacts(integration: RepoIntegration) {
       return [
         ['Owner', config.owner],
         ['Repository', config.repo],
+        ['Issue state', config.state === 'closed' ? 'Closed' : config.state === 'all' ? 'Open and closed' : 'Open'],
         ['Bug labels', config.bug_labels?.join(', ') ?? 'bug'],
       ]
     }

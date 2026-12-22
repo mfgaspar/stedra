@@ -1,6 +1,5 @@
 """Project-owned backlog integrations. (No postponed annotations: FastAPI reads them.)"""
 
-import os
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Response
@@ -14,6 +13,7 @@ from compose.core.db import utcnow
 from compose.repos import registry
 from compose.workitems.integrations import IntegrationError, IntegrationKind, test_connection
 from compose.workitems.integrations.config import parse_config, validate_secret_env
+from compose.workitems.integrations.secrets import resolve_secret
 
 router = APIRouter(tags=["integrations"])
 
@@ -149,7 +149,10 @@ def test_integration(repo: str, integration_id: str, server: S, p: P) -> dict[st
         test_connection(integration)
     except IntegrationError as exc:
         message = str(exc)
-        secret = os.environ.get(integration.secret_env or "")
+        try:
+            secret = resolve_secret(integration.secret_env, required=False)
+        except IntegrationError:
+            secret = None
         if secret:
             message = message.replace(secret, "[REDACTED]")
         result = {"ok": False, "error": message}

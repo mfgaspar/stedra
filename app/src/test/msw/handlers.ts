@@ -134,7 +134,7 @@ export function createHandlers(base = DEMO_URL): HttpHandler[] {
         account_email: 'integrations@example.com',
         bug_issue_types: ['Bug'],
       },
-      secret_env: 'JIRA_API_TOKEN',
+      secret_env: 'COMPOSE_INTEGRATION_JIRA_API_TOKEN',
       complete: true,
     },
     {
@@ -142,7 +142,7 @@ export function createHandlers(base = DEMO_URL): HttpHandler[] {
       kind: 'azure_devops',
       name: 'Azure DevOps',
       config: { organization: 'example', project: 'Billing', bug_work_item_types: ['Bug'] },
-      secret_env: 'AZURE_DEVOPS_PAT',
+      secret_env: 'COMPOSE_INTEGRATION_AZURE_DEVOPS_PAT',
       complete: true,
     },
     {
@@ -150,7 +150,7 @@ export function createHandlers(base = DEMO_URL): HttpHandler[] {
       kind: 'github',
       name: 'GitHub Issues',
       config: { owner: 'example', repo: 'billing', bug_labels: ['bug'] },
-      secret_env: 'GITHUB_TOKEN',
+      secret_env: 'COMPOSE_INTEGRATION_GITHUB_TOKEN',
       complete: true,
     },
   ]

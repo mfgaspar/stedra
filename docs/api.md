@@ -311,18 +311,27 @@ Create requests use `{kind, name, config, secret_env?}`. Example provider config
 
 | `kind` | `config` | Credentials |
 |---|---|---|
-| `jira` | `{"base_url":"https://<site>.atlassian.net","project_key":"PROJ","account_email":"name@example.com"}` | `secret_env` is required (Jira API token) |
-| `azure_devops` | `{"organization":"org","project":"project"}` | `secret_env` is required (PAT) |
-| `github` | `{"owner":"org","repo":"repo"}` | `secret_env` is required (token) |
+| `jira` | `{"base_url":"https://<site>.atlassian.net","project_key":"PROJ","account_email":"name@example.com","jql_filter":"status = Open"}` | `secret_env` is required (Jira API token) |
+| `azure_devops` | `{"organization":"org","project":"project","wiql_query":"[System.State] = 'Active'"}` | `secret_env` is required (PAT) |
+| `github` | `{"owner":"org","repo":"repo","state":"closed"}` | `secret_env` is required (token) |
 | `webhook` | `{"url":"https://issues.example.com/api/issues","items_path":"issues","fields":{"source_key":"key","title":"summary","type":"kind","spec":"description"}}` | `secret_env` is optional (Bearer token) |
 
 `secret_env` is the name of an environment variable, not the secret value. Use a variable name
-matching `[A-Za-z_][A-Za-z0-9_]*`, and set its value in the Compose server process environment.
+matching `COMPOSE_INTEGRATION_[A-Za-z0-9_]+`, and set its value in the Compose server process
+environment. References outside this namespace are rejected for every integration kind. A missing
+prefixed variable leaves the connection visible as incomplete in project settings and unavailable
+for backlog requests; configure the value in the server environment to make it complete.
 Jira, Azure DevOps and GitHub require a configured secret; a webhook may be unauthenticated.
 Credential values are never returned by integration or source-list routes. The cloud adapters
 are read-only: Jira Cloud URLs must use `*.atlassian.net`, Azure DevOps uses
 `dev.azure.com` or `*.visualstudio.com`, and GitHub reads Issues through `api.github.com`.
 They return at most 500 issues; GitHub pull requests are excluded.
+
+`jql_filter` and `wiql_query` are optional, single-condition filters up to 2,000 characters.
+They are grouped under the configured Jira/Azure project constraint; they cannot change the
+provider host, pagination or result limits. When omitted, the adapters keep their default
+project query. GitHub `state` accepts `open`, `closed` or `all` and defaults to `open`; paging
+limits and pull-request exclusion are unchanged.
 
 Webhook URLs must use HTTPS without credentials, fragments or custom ports; at request time
 their hostname must resolve only to public addresses. Requests do not follow redirects, time out

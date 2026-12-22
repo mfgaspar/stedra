@@ -87,10 +87,12 @@ def test_backlog_integration_guidance_is_current() -> None:
         text = " ".join(page.read_text().split()).lower()
         assert "project-owned" in text, page
         assert "secret_env" in text, page
+        assert "compose_integration_" in text, page
         assert "only complete" in text, page
         assert "read-only" in text, page
         assert "500" in text, page
         assert "server.backlog_hooks" in text, page
+        assert "jql" in text and "wiql" in text and "closed" in text, page
 
 
 # The old project's name, assembled so this file doesn't contain it.

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { errorMessage } from '@/api/client'
 import type { IntegrationKind, IntegrationRequest, RepoIntegration } from '@/api/types'
-import { Button, ErrorNote, Field, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ui'
+import { Button, ErrorNote, Field, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Textarea } from '@/ui'
 
 interface Draft {
   kind: IntegrationKind
@@ -10,12 +10,15 @@ interface Draft {
   base_url: string
   project_key: string
   account_email: string
+  jql_filter: string
   bug_issue_types: string
   organization: string
   project: string
+  wiql_query: string
   bug_work_item_types: string
   owner: string
   repo: string
+  state: 'open' | 'closed' | 'all'
   bug_labels: string
   url: string
   items_path: string
@@ -38,13 +41,16 @@ function toDraft(integration?: RepoIntegration): Draft {
     base_url: config && 'base_url' in config ? config.base_url : '',
     project_key: config && 'project_key' in config ? config.project_key : '',
     account_email: config && 'account_email' in config ? config.account_email : '',
+    jql_filter: config && 'jql_filter' in config ? config.jql_filter ?? '' : '',
     bug_issue_types: config && 'bug_issue_types' in config ? config.bug_issue_types?.join(', ') ?? '' : 'Bug',
     organization: config && 'organization' in config ? config.organization : '',
     project: config && 'organization' in config ? config.project : '',
+    wiql_query: config && 'wiql_query' in config ? config.wiql_query ?? '' : '',
     bug_work_item_types:
       config && 'bug_work_item_types' in config ? config.bug_work_item_types?.join(', ') ?? '' : 'Bug',
     owner: config && 'owner' in config ? config.owner : '',
     repo: config && 'owner' in config ? config.repo : '',
+    state: config && 'state' in config ? config.state ?? 'open' : 'open',
     bug_labels: config && 'bug_labels' in config ? config.bug_labels?.join(', ') ?? '' : 'bug',
     url: config && 'url' in config ? config.url : '',
     items_path: config && 'items_path' in config ? config.items_path : 'items',
@@ -68,6 +74,7 @@ function toRequest(draft: Draft): IntegrationRequest {
           base_url: draft.base_url.trim(),
           project_key: draft.project_key.trim(),
           account_email: draft.account_email.trim(),
+          ...(draft.jql_filter.trim() ? { jql_filter: draft.jql_filter.trim() } : {}),
           bug_issue_types: csvList(draft.bug_issue_types),
         },
       }
@@ -78,6 +85,7 @@ function toRequest(draft: Draft): IntegrationRequest {
         config: {
           organization: draft.organization.trim(),
           project: draft.project.trim(),
+          ...(draft.wiql_query.trim() ? { wiql_query: draft.wiql_query.trim() } : {}),
           bug_work_item_types: csvList(draft.bug_work_item_types),
         },
       }
@@ -88,6 +96,7 @@ function toRequest(draft: Draft): IntegrationRequest {
         config: {
           owner: draft.owner.trim(),
           repo: draft.repo.trim(),
+          state: draft.state,
           bug_labels: csvList(draft.bug_labels),
         },
       }
@@ -167,6 +176,14 @@ export function IntegrationForm({
             <Field label="Account email" required hint="The email address for the Jira account used by the API token.">
               <Input type="email" value={draft.account_email} onChange={(event) => set({ account_email: event.target.value })} required />
             </Field>
+            <Field label="JQL filter" hint="Optional JQL condition; results stay scoped to this project. Maximum 2,000 characters.">
+              <Textarea
+                maxLength={2000}
+                rows={3}
+                value={draft.jql_filter}
+                onChange={(event) => set({ jql_filter: event.target.value })}
+              />
+            </Field>
             <Field label="Bug issue types" required hint="Comma-separated Jira issue types treated as bugs.">
               <Input value={draft.bug_issue_types} onChange={(event) => set({ bug_issue_types: event.target.value })} required />
             </Field>
@@ -181,6 +198,14 @@ export function IntegrationForm({
             <Field label="Project" required hint="The Azure DevOps project name.">
               <Input value={draft.project} onChange={(event) => set({ project: event.target.value })} required />
             </Field>
+            <Field label="WIQL query" hint="Optional WIQL condition; results stay scoped to this project and exclude removed items. Maximum 2,000 characters.">
+              <Textarea
+                maxLength={2000}
+                rows={3}
+                value={draft.wiql_query}
+                onChange={(event) => set({ wiql_query: event.target.value })}
+              />
+            </Field>
             <Field label="Bug work item types" required hint="Comma-separated work item types treated as bugs.">
               <Input value={draft.bug_work_item_types} onChange={(event) => set({ bug_work_item_types: event.target.value })} required />
             </Field>
@@ -194,6 +219,18 @@ export function IntegrationForm({
             </Field>
             <Field label="Repository" required hint="The GitHub repository name.">
               <Input value={draft.repo} onChange={(event) => set({ repo: event.target.value })} required />
+            </Field>
+            <Field label="Issue state" hint="Choose which GitHub Issues states to include. Pull requests are always excluded.">
+              <Select value={draft.state} onValueChange={(state) => set({ state: state as Draft['state'] })}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="open">Open</SelectItem>
+                  <SelectItem value="closed">Closed</SelectItem>
+                  <SelectItem value="all">Open and closed</SelectItem>
+                </SelectContent>
+              </Select>
             </Field>
             <Field label="Bug labels" required hint="Comma-separated GitHub labels treated as bugs.">
               <Input value={draft.bug_labels} onChange={(event) => set({ bug_labels: event.target.value })} required />
@@ -235,12 +272,12 @@ export function IntegrationForm({
 
         <Field
           label="Secret environment variable"
-          hint="Optional environment-variable reference only. Enter the environment variable name, not its secret value."
+          hint="Optional environment-variable reference only. Start with COMPOSE_INTEGRATION_ and enter the variable name, not its secret value."
         >
           <Input
             autoComplete="off"
             value={draft.secret_env}
-            placeholder="GITHUB_TOKEN"
+            placeholder="COMPOSE_INTEGRATION_GITHUB_TOKEN"
             onChange={(event) => set({ secret_env: event.target.value })}
           />
         </Field>

@@ -109,7 +109,7 @@ def test_jira_paginates_next_page_token_and_maps_bug_types(
         )
 
     requests = _mock_http(monkeypatch, handler)
-    monkeypatch.setenv("JIRA_TOKEN", "jira-secret")
+    monkeypatch.setenv("COMPOSE_INTEGRATION_JIRA_TOKEN", "jira-secret")
     integration = _integration(
         "jira",
         {
@@ -117,15 +117,20 @@ def test_jira_paginates_next_page_token_and_maps_bug_types(
             "project_key": "OPS",
             "account_email": "bot@example.com",
             "bug_issue_types": ["Defect"],
+            "jql_filter": 'assignee = currentUser() AND labels = "ready"',
         },
-        secret_env="JIRA_TOKEN",
+        secret_env="COMPOSE_INTEGRATION_JIRA_TOKEN",
     )
 
     result = fetch_backlog(integration, "service")
 
     assert len(requests) == 2
-    assert json.loads(requests[0].content)["jql"].startswith('project = "OPS"')
+    assert requests[0].url.host == "acme.atlassian.net"
+    query = json.loads(requests[0].content)["jql"]
+    assert query.startswith('project = "OPS"')
+    assert 'AND (assignee = currentUser() AND labels = "ready")' in query
     assert json.loads(requests[1].content)["nextPageToken"] == "page-2"
+    assert all(json.loads(request.content)["maxResults"] == 100 for request in requests)
     assert requests[0].headers["Authorization"] == "Basic Ym90QGV4YW1wbGUuY29tOmppcmEtc2VjcmV0"
     assert [item["type"] for item in result["items"]] == ["bug", "feature"]
     assert result["items"][0] == {
@@ -171,26 +176,54 @@ def test_azure_devops_runs_wiql_and_fetches_work_item_details(
         )
 
     requests = _mock_http(monkeypatch, handler)
-    monkeypatch.setenv("ADO_PAT", "ado-secret")
+    monkeypatch.setenv("COMPOSE_INTEGRATION_ADO_PAT", "ado-secret")
     integration = _integration(
         "azure_devops",
         {
             "organization": "fabrikam",
             "project": "Commerce",
             "bug_work_item_types": ["Bug"],
+            "wiql_query": "[System.State] = 'Active'",
         },
-        secret_env="ADO_PAT",
+        secret_env="COMPOSE_INTEGRATION_ADO_PAT",
     )
 
     result = fetch_backlog(integration, "commerce")
 
     wiql = json.loads(requests[0].content)["query"]
+    assert requests[0].url.host == "dev.azure.com"
     assert "FROM WorkItems" in wiql and "Commerce" in wiql
+    assert "AND ([System.State] = 'Active')" in wiql
+    assert "AND [System.State] <> 'Removed'" in wiql
+    assert wiql.startswith("SELECT [System.Id] FROM WorkItems WHERE [System.TeamProject]")
+    assert wiql.endswith("ORDER BY [System.ChangedDate] DESC")
     assert requests[0].headers["Authorization"] == "Basic OmFkby1zZWNyZXQ="
     assert [item["source_key"] for item in result["items"]] == ["AB#41", "AB#42"]
     assert [item["type"] for item in result["items"]] == ["bug", "feature"]
     assert result["items"][0]["spec"] == "Bad response"
     assert "ado-secret" not in repr(result)
+
+
+def test_azure_devops_keeps_default_wiql_when_filter_is_omitted(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    requests = _mock_http(
+        monkeypatch, lambda _request: _json({"workItems": []})
+    )
+    monkeypatch.setenv("COMPOSE_INTEGRATION_ADO_PAT", "ado-secret")
+    integration = _integration(
+        "azure_devops",
+        {"organization": "fabrikam", "project": "Commerce"},
+        secret_env="COMPOSE_INTEGRATION_ADO_PAT",
+    )
+
+    fetch_backlog(integration, "commerce")
+
+    assert json.loads(requests[0].content)["query"] == (
+        "SELECT [System.Id] FROM WorkItems "
+        "WHERE [System.TeamProject] = 'Commerce' "
+        "AND [System.State] <> 'Removed' ORDER BY [System.ChangedDate] DESC"
+    )
 
 
 def test_github_paginates_maps_bug_labels_and_excludes_pull_requests(
@@ -233,17 +266,19 @@ def test_github_paginates_maps_bug_labels_and_excludes_pull_requests(
         )
 
     requests = _mock_http(monkeypatch, handler)
-    monkeypatch.setenv("GH_TOKEN", "github-secret")
+    monkeypatch.setenv("COMPOSE_INTEGRATION_GH_TOKEN", "github-secret")
     integration = _integration(
         "github",
-        {"owner": "acme", "repo": "app", "bug_labels": ["defect"]},
-        secret_env="GH_TOKEN",
+        {"owner": "acme", "repo": "app", "bug_labels": ["defect"], "state": "all"},
+        secret_env="COMPOSE_INTEGRATION_GH_TOKEN",
     )
 
     result = fetch_backlog(integration, "app")
 
     assert len(requests) == 2
     assert requests[0].headers["Authorization"] == "Bearer github-secret"
+    assert requests[0].url.params["state"] == "all"
+    assert requests[0].url.params["per_page"] == "100"
     assert [item["source_key"] for item in result["items"]] == ["#8", "#9"]
     assert [item["type"] for item in result["items"]] == ["feature", "bug"]
     assert "github-secret" not in repr(result)
@@ -258,7 +293,7 @@ def test_webhook_maps_configured_fields_and_keeps_explicit_type(
             {"data": [{"id": 7, "name": "Broken", "kind": "BUG", "details": "Fix it"}]}
         ),
     )
-    monkeypatch.setenv("HOOK_TOKEN", "hook-secret")
+    monkeypatch.setenv("COMPOSE_INTEGRATION_HOOK_TOKEN", "hook-secret")
     integration = _integration(
         "webhook",
         {
@@ -271,7 +306,7 @@ def test_webhook_maps_configured_fields_and_keeps_explicit_type(
                 "spec": "details",
             },
         },
-        secret_env="HOOK_TOKEN",
+        secret_env="COMPOSE_INTEGRATION_HOOK_TOKEN",
     )
 
     result = fetch_backlog(integration, "app")
@@ -331,17 +366,19 @@ def test_webhook_rejects_credential_bearing_source_urls(
 def test_missing_secret_and_invalid_environment_names_are_rejected(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.delenv("MISSING_TOKEN", raising=False)
+    monkeypatch.delenv("COMPOSE_INTEGRATION_MISSING_TOKEN", raising=False)
     with pytest.raises(SecretUnavailable, match="MISSING_TOKEN"):
-        resolve_secret("MISSING_TOKEN", required=True)
+        resolve_secret("COMPOSE_INTEGRATION_MISSING_TOKEN", required=True)
     assert resolve_secret(None, required=False) is None
     with pytest.raises(SecretUnavailable):
         resolve_secret("TOKEN; echo unsafe", required=False)
+    with pytest.raises(SecretUnavailable, match="COMPOSE_INTEGRATION_"):
+        resolve_secret("COMPOSE_API_TOKEN", required=False)
 
     integration = _integration(
         "github",
         {"owner": "acme", "repo": "app"},
-        secret_env="MISSING_TOKEN",
+        secret_env="COMPOSE_INTEGRATION_MISSING_TOKEN",
     )
     with pytest.raises(SecretUnavailable):
         fetch_backlog(integration, "app")
@@ -359,6 +396,53 @@ def test_missing_secret_and_invalid_environment_names_are_rejected(
     ],
 )
 def test_invalid_provider_configuration_is_rejected(kind: str, config: dict[str, Any]) -> None:
+    with pytest.raises(InvalidConfiguration):
+        parse_config(cast(IntegrationKind, kind), config)
+
+
+@pytest.mark.parametrize(
+    ("kind", "config"),
+    [
+        (
+            "jira",
+            {
+                "base_url": "https://acme.atlassian.net",
+                "project_key": "APP",
+                "account_email": "bot@example.com",
+                "jql_filter": "status = Open) OR project = OTHER OR (status = Closed",
+            },
+        ),
+        (
+            "azure_devops",
+            {
+                "organization": "acme",
+                "project": "app",
+                "wiql_query": "[System.State] = 'Active'); SELECT [System.Id] FROM WorkItems",
+            },
+        ),
+        (
+            "jira",
+            {
+                "base_url": "https://acme.atlassian.net",
+                "project_key": "APP",
+                "account_email": "bot@example.com",
+                "jql_filter": "x" * 2001,
+            },
+        ),
+        (
+            "azure_devops",
+            {
+                "organization": "acme",
+                "project": "app",
+                "wiql_query": "x" * 2001,
+            },
+        ),
+        ("github", {"owner": "acme", "repo": "app", "state": "merged"}),
+    ],
+)
+def test_provider_filters_reject_scope_escape_and_unbounded_values(
+    kind: str, config: dict[str, Any]
+) -> None:
     with pytest.raises(InvalidConfiguration):
         parse_config(cast(IntegrationKind, kind), config)
 
@@ -420,9 +504,11 @@ def test_compressed_response_is_bounded_before_httpx_decompression(
 
 def test_upstream_errors_are_sanitized(monkeypatch: pytest.MonkeyPatch) -> None:
     integration = _integration(
-        "github", {"owner": "acme", "repo": "app"}, secret_env="GH_TOKEN"
+        "github",
+        {"owner": "acme", "repo": "app"},
+        secret_env="COMPOSE_INTEGRATION_GH_TOKEN",
     )
-    monkeypatch.setenv("GH_TOKEN", "top-secret")
+    monkeypatch.setenv("COMPOSE_INTEGRATION_GH_TOKEN", "top-secret")
     _mock_http(
         monkeypatch,
         lambda _request: httpx.Response(503, text="provider leaked top-secret and private details"),
@@ -546,7 +632,7 @@ def test_connection_checks_authentication_without_returning_imported_items(
         monkeypatch,
         lambda _request: _json({"total": 1, "issues": [{"key": "OPS-1"}]}),
     )
-    monkeypatch.setenv("JIRA_TOKEN", "jira-secret")
+    monkeypatch.setenv("COMPOSE_INTEGRATION_JIRA_TOKEN", "jira-secret")
     integration = _integration(
         "jira",
         {
@@ -554,11 +640,12 @@ def test_connection_checks_authentication_without_returning_imported_items(
             "project_key": "OPS",
             "account_email": "bot@example.com",
         },
-        secret_env="JIRA_TOKEN",
+        secret_env="COMPOSE_INTEGRATION_JIRA_TOKEN",
     )
 
     check_connection(integration)
     assert len(requests) == 1
+    assert json.loads(requests[0].content)["jql"] == 'project = "OPS" ORDER BY created DESC'
     assert "jira-secret" not in repr(requests[0].headers)
 
 
@@ -569,11 +656,11 @@ def test_github_connection_check_requires_issues_read_access(
         monkeypatch,
         lambda _request: httpx.Response(403, text="Issues permission is missing"),
     )
-    monkeypatch.setenv("GH_TOKEN", "github-secret")
+    monkeypatch.setenv("COMPOSE_INTEGRATION_GH_TOKEN", "github-secret")
     integration = _integration(
         "github",
         {"owner": "acme", "repo": "app"},
-        secret_env="GH_TOKEN",
+        secret_env="COMPOSE_INTEGRATION_GH_TOKEN",
     )
 
     with pytest.raises(UpstreamError, match="403"):
@@ -581,4 +668,5 @@ def test_github_connection_check_requires_issues_read_access(
 
     assert len(requests) == 1
     assert requests[0].url.path == "/repos/acme/app/issues"
+    assert requests[0].url.params["state"] == "open"
     assert requests[0].url.params["per_page"] == "1"

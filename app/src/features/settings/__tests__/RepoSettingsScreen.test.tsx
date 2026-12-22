@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { Fragment } from 'react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
@@ -280,8 +280,8 @@ const githubConnection: RepoIntegration = {
   id: 'github-connection',
   kind: 'github',
   name: 'Product repository',
-  config: { owner: 'acme', repo: 'product', bug_labels: ['bug', 'defect'] },
-  secret_env: 'GITHUB_TOKEN',
+  config: { owner: 'acme', repo: 'product', bug_labels: ['bug', 'defect'], state: 'all' },
+  secret_env: 'COMPOSE_INTEGRATION_GITHUB_TOKEN',
   complete: true,
 }
 
@@ -371,8 +371,8 @@ describe('RepoSettingsScreen · integrations', () => {
     expect(screen.getByRole('textbox', { name: 'Connection name' })).toBeInTheDocument()
     const provider = screen.getByRole('combobox', { name: 'Provider' })
     const providerFields: Record<string, string[]> = {
-      Jira: ['Base URL', 'Project key', 'Account email', 'Bug issue types'],
-      'Azure DevOps': ['Organization', 'Project', 'Bug work item types'],
+      Jira: ['Base URL', 'Project key', 'Account email', 'JQL filter', 'Bug issue types'],
+      'Azure DevOps': ['Organization', 'Project', 'WIQL query', 'Bug work item types'],
       GitHub: ['Owner', 'Repository', 'Bug labels'],
       Webhook: ['URL', 'Items path', 'Source key field', 'Title field', 'Type field', 'Spec field', 'Engine field', 'Source URL field'],
     }
@@ -381,9 +381,12 @@ describe('RepoSettingsScreen · integrations', () => {
       await user.click(provider)
       await user.click(await screen.findByRole('option', { name: kind }))
       for (const label of labels) expect(screen.getByRole('textbox', { name: label })).toBeInTheDocument()
+      if (kind === 'GitHub') {
+        expect(screen.getByRole('combobox', { name: 'Issue state' })).toBeInTheDocument()
+      }
     }
     expect(screen.getByLabelText('Secret environment variable')).toBeInTheDocument()
-    expect(screen.getByText(/enter the environment variable name, not its secret value/i)).toBeInTheDocument()
+    expect(screen.getByText(/start with COMPOSE_INTEGRATION_ and enter the variable name, not its secret value/i)).toBeInTheDocument()
   })
 
   it('creates a connection using an environment-variable reference, never a credential value', async () => {
@@ -405,7 +408,7 @@ describe('RepoSettingsScreen · integrations', () => {
     await user.type(screen.getByRole('textbox', { name: 'Connection name' }), 'Product GitHub')
     await user.type(screen.getByRole('textbox', { name: 'Owner' }), 'acme')
     await user.type(screen.getByRole('textbox', { name: 'Repository' }), 'product')
-    await user.type(screen.getByLabelText('Secret environment variable'), 'GITHUB_TOKEN')
+    await user.type(screen.getByLabelText('Secret environment variable'), 'COMPOSE_INTEGRATION_GITHUB_TOKEN')
     await user.click(screen.getByRole('button', { name: 'Save integration' }))
 
     await waitFor(() =>
@@ -413,13 +416,76 @@ describe('RepoSettingsScreen · integrations', () => {
         {
           kind: 'github',
           name: 'Product GitHub',
-          config: { owner: 'acme', repo: 'product', bug_labels: ['bug'] },
-          secret_env: 'GITHUB_TOKEN',
+          config: { owner: 'acme', repo: 'product', bug_labels: ['bug'], state: 'open' },
+          secret_env: 'COMPOSE_INTEGRATION_GITHUB_TOKEN',
         },
       ]),
     )
     await waitFor(() => expect(providerRequests).toBeGreaterThanOrEqual(2))
     await waitFor(() => expect(spies.listRequests).toBeGreaterThanOrEqual(2))
+  })
+
+  it('submits Jira and Azure filters and lets GitHub include closed issues', async () => {
+    const { created } = spyIntegrations()
+    const user = userEvent.setup()
+    render('?tab=integrations')
+
+    await clickEnabled(user, 'Add integration')
+    await user.type(screen.getByRole('textbox', { name: 'Connection name' }), 'Jira')
+    await user.type(screen.getByRole('textbox', { name: 'Base URL' }), 'https://acme.atlassian.net')
+    await user.type(screen.getByRole('textbox', { name: 'Project key' }), 'APP')
+    await user.type(screen.getByRole('textbox', { name: 'Account email' }), 'bot@example.com')
+    await user.type(screen.getByRole('textbox', { name: 'JQL filter' }), 'status = Open')
+    await user.click(screen.getByRole('button', { name: 'Save integration' }))
+    await waitFor(() => expect(created[0]).toEqual({
+      kind: 'jira',
+      name: 'Jira',
+      config: {
+        base_url: 'https://acme.atlassian.net',
+        project_key: 'APP',
+        account_email: 'bot@example.com',
+        jql_filter: 'status = Open',
+        bug_issue_types: ['Bug'],
+      },
+      secret_env: null,
+    }))
+
+    await clickEnabled(user, 'Add integration')
+    await user.click(screen.getByRole('combobox', { name: 'Provider' }))
+    await user.click(await screen.findByRole('option', { name: 'Azure DevOps' }))
+    await user.type(screen.getByRole('textbox', { name: 'Connection name' }), 'Azure')
+    await user.type(screen.getByRole('textbox', { name: 'Organization' }), 'acme')
+    await user.type(screen.getByRole('textbox', { name: 'Project' }), 'App')
+    fireEvent.change(screen.getByRole('textbox', { name: 'WIQL query' }), {
+      target: { value: "[System.State] = 'Active'" },
+    })
+    await user.click(screen.getByRole('button', { name: 'Save integration' }))
+    await waitFor(() => expect(created[1]).toEqual({
+      kind: 'azure_devops',
+      name: 'Azure',
+      config: {
+        organization: 'acme',
+        project: 'App',
+        wiql_query: "[System.State] = 'Active'",
+        bug_work_item_types: ['Bug'],
+      },
+      secret_env: null,
+    }))
+
+    await clickEnabled(user, 'Add integration')
+    await user.click(screen.getByRole('combobox', { name: 'Provider' }))
+    await user.click(await screen.findByRole('option', { name: 'GitHub' }))
+    await user.type(screen.getByRole('textbox', { name: 'Connection name' }), 'GitHub')
+    await user.type(screen.getByRole('textbox', { name: 'Owner' }), 'acme')
+    await user.type(screen.getByRole('textbox', { name: 'Repository' }), 'app')
+    await pick(user, screen.getByRole('combobox', { name: 'Issue state' }), 'Closed')
+    await user.click(screen.getByRole('button', { name: 'Save integration' }))
+    await waitFor(() => expect(created[2]).toEqual({
+      kind: 'github',
+      name: 'GitHub',
+      config: { owner: 'acme', repo: 'app', state: 'closed', bug_labels: ['bug'] },
+      secret_env: null,
+    }))
   })
 
   it('edits, tests, and confirms removal as separate actions without showing credentials', async () => {
@@ -439,7 +505,7 @@ describe('RepoSettingsScreen · integrations', () => {
     await waitFor(() => expect(providerRequests).toBe(1))
 
     expect(await screen.findByRole('heading', { name: 'Product repository' })).toBeInTheDocument()
-    expect(screen.getByText('GITHUB_TOKEN')).toBeInTheDocument()
+    expect(screen.getByText('COMPOSE_INTEGRATION_GITHUB_TOKEN')).toBeInTheDocument()
     expect(screen.queryByText('never-display-this-token')).not.toBeInTheDocument()
     expect(screen.queryByText(/^\s*\{/)).not.toBeInTheDocument()
 
@@ -455,8 +521,8 @@ describe('RepoSettingsScreen · integrations', () => {
           body: {
             kind: 'github',
             name: 'Product repository',
-            config: { owner: 'acme', repo: 'product-v2', bug_labels: ['bug', 'defect'] },
-            secret_env: 'GITHUB_TOKEN',
+            config: { owner: 'acme', repo: 'product-v2', bug_labels: ['bug', 'defect'], state: 'all' },
+            secret_env: 'COMPOSE_INTEGRATION_GITHUB_TOKEN',
           },
         },
       ]),
@@ -491,11 +557,11 @@ describe('RepoSettingsScreen · integrations', () => {
   })
 
   it('shows a connection test failure with the server explanation', async () => {
-    spyIntegrations([githubConnection], { ok: false, error: 'Missing GITHUB_TOKEN' })
+    spyIntegrations([githubConnection], { ok: false, error: 'Missing COMPOSE_INTEGRATION_GITHUB_TOKEN' })
     const user = userEvent.setup()
     render('?tab=integrations')
     await clickEnabled(user, 'Test Product repository')
-    expect(await screen.findByRole('alert')).toHaveTextContent('Connection test failed: Missing GITHUB_TOKEN')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Connection test failed: Missing COMPOSE_INTEGRATION_GITHUB_TOKEN')
   })
 
   it('shows an inline error when creating a connection fails', async () => {

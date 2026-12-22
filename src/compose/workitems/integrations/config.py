@@ -5,11 +5,13 @@ from __future__ import annotations
 import ipaddress
 import re
 from dataclasses import dataclass
-from typing import Any, Literal, TypeAlias
+from typing import Any, Literal, TypeAlias, cast
 from urllib.parse import urlsplit
 
 IntegrationKind: TypeAlias = Literal["jira", "azure_devops", "github", "webhook"]
 _ENV_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+_SECRET_ENV_PREFIX = "COMPOSE_INTEGRATION_"
+_MAX_FILTER_LENGTH = 2000
 _WEBHOOK_FIELDS = frozenset(
     {"source_key", "title", "type", "spec", "engine", "source_url"}
 )
@@ -29,6 +31,7 @@ class JiraConfig:
     base_url: str
     project_key: str
     account_email: str
+    jql_filter: str | None
     bug_issue_types: tuple[str, ...]
 
 
@@ -36,6 +39,7 @@ class JiraConfig:
 class AzureDevOpsConfig:
     organization: str
     project: str
+    wiql_query: str | None
     bug_work_item_types: tuple[str, ...]
 
 
@@ -43,6 +47,7 @@ class AzureDevOpsConfig:
 class GitHubConfig:
     owner: str
     repo: str
+    state: Literal["open", "closed", "all"]
     bug_labels: tuple[str, ...]
 
 
@@ -70,6 +75,7 @@ def parse_config(kind: IntegrationKind, config: dict[str, Any]) -> ProviderConfi
                 "project_key",
                 "account_email",
                 "email",
+                "jql_filter",
                 "bug_issue_types",
                 "bug_types",
             },
@@ -81,6 +87,7 @@ def parse_config(kind: IntegrationKind, config: dict[str, Any]) -> ProviderConfi
             base_url=_provider_url(base_url, kind),
             project_key=_text(config.get("project_key"), "project_key"),
             account_email=_text(email, "account_email"),
+            jql_filter=_query_filter(config.get("jql_filter"), "jql_filter"),
             bug_issue_types=_names(
                 ["Bug"] if bug_types is None else bug_types, "bug_issue_types"
             ),
@@ -89,22 +96,27 @@ def parse_config(kind: IntegrationKind, config: dict[str, Any]) -> ProviderConfi
     if kind == "azure_devops":
         _keys(
             config,
-            {"organization", "project", "bug_work_item_types", "bug_types"},
+            {"organization", "project", "wiql_query", "bug_work_item_types", "bug_types"},
         )
         bug_types = _one_of(config, "bug_work_item_types", "bug_types")
         return AzureDevOpsConfig(
             organization=_path_part(config.get("organization"), "organization"),
             project=_path_part(config.get("project"), "project"),
+            wiql_query=_query_filter(config.get("wiql_query"), "wiql_query"),
             bug_work_item_types=_names(
                 ["Bug"] if bug_types is None else bug_types, "bug_work_item_types"
             ),
         )
 
     if kind == "github":
-        _keys(config, {"owner", "repo", "bug_labels"})
+        _keys(config, {"owner", "repo", "state", "bug_labels"})
+        state = config.get("state", "open")
+        if not isinstance(state, str) or state not in {"open", "closed", "all"}:
+            raise InvalidConfiguration("state must be open, closed, or all")
         return GitHubConfig(
             owner=_path_part(config.get("owner"), "owner"),
             repo=_path_part(config.get("repo"), "repo"),
+            state=cast(Literal["open", "closed", "all"], state),
             bug_labels=_names(config.get("bug_labels", ["bug"]), "bug_labels"),
         )
 
@@ -138,10 +150,60 @@ def parse_config(kind: IntegrationKind, config: dict[str, Any]) -> ProviderConfi
 
 
 def validate_secret_env(secret_env: str | None) -> None:
-    if secret_env is not None and (
-        not isinstance(secret_env, str) or not _ENV_NAME.fullmatch(secret_env)
-    ):
+    if secret_env is None:
+        return
+    if not isinstance(secret_env, str) or not _ENV_NAME.fullmatch(secret_env):
         raise InvalidConfiguration("secret_env must be a valid environment variable name")
+    if not secret_env.startswith(_SECRET_ENV_PREFIX) or len(secret_env) == len(_SECRET_ENV_PREFIX):
+        raise InvalidConfiguration(
+            "secret_env must start with COMPOSE_INTEGRATION_ and include a variable name"
+        )
+
+
+def _query_filter(value: Any, name: str) -> str | None:
+    if value is None or (isinstance(value, str) and not value.strip()):
+        return None
+    query = _text(value, name)
+    if len(query) > _MAX_FILTER_LENGTH:
+        raise InvalidConfiguration(f"{name} must be at most {_MAX_FILTER_LENGTH} characters")
+    if (
+        any(ord(char) < 32 or ord(char) == 127 for char in query)
+        or ";" in query
+        or "--" in query
+        or "/*" in query
+        or "*/" in query
+    ):
+        raise InvalidConfiguration(
+            f"{name} must be a single bounded query condition without comments or separators"
+        )
+
+    depth = 0
+    quote: str | None = None
+    index = 0
+    while index < len(query):
+        char = query[index]
+        if quote is not None:
+            if char == "\\":
+                index += 2
+                continue
+            if char == quote:
+                if index + 1 < len(query) and query[index + 1] == quote:
+                    index += 2
+                    continue
+                quote = None
+        elif char in {"'", '"'}:
+            quote = char
+        elif char == "(":
+            depth += 1
+        elif char == ")":
+            depth -= 1
+            if depth < 0:
+                raise InvalidConfiguration(f"{name} must have balanced parentheses")
+        index += 1
+
+    if quote is not None or depth != 0:
+        raise InvalidConfiguration(f"{name} must have balanced quotes and parentheses")
+    return query
 
 
 def _keys(config: dict[str, Any], allowed: set[str]) -> None:

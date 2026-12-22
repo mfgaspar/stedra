@@ -18,7 +18,7 @@ def fetch(integration: RepoIntegration, repo_name: str) -> dict[str, Any]:
     assert token is not None
     headers = _headers(config.account_email, token)
     url = f"{config.base_url}/rest/api/3/search/jql"
-    jql = f'project = "{_jql_value(config.project_key)}" ORDER BY created DESC'
+    jql = _jql(config)
     items: list[dict[str, str]] = []
     token_page: str | None = None
     seen_tokens: set[str] = set()
@@ -52,7 +52,7 @@ def test_connection(integration: RepoIntegration) -> None:
     config = _config(integration)
     token = resolve_secret(integration.secret_env, required=True)
     assert token is not None
-    jql = f'project = "{_jql_value(config.project_key)}" ORDER BY created DESC'
+    jql = _jql(config)
     payload, _ = request_json(
         "POST",
         f"{config.base_url}/rest/api/3/search/jql",
@@ -78,6 +78,12 @@ def _headers(email: str, token: str) -> dict[str, str]:
 
 def _jql_value(value: str) -> str:
     return value.replace("\\", "\\\\").replace('"', '\\"')
+
+
+def _jql(config: JiraConfig) -> str:
+    project = f'project = "{_jql_value(config.project_key)}"'
+    filter_clause = f" AND ({config.jql_filter})" if config.jql_filter else ""
+    return f"{project}{filter_clause} ORDER BY created DESC"
 
 
 def _normalize_issue(config: JiraConfig, issue: Any) -> dict[str, str]:

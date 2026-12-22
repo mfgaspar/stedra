@@ -29,7 +29,7 @@ def fetch(integration: RepoIntegration, repo_name: str) -> dict[str, Any]:
     config = _config(integration)
     headers = _headers(integration)
     query_url = _wiql_url(config)
-    query = _wiql(config.project)
+    query = _wiql(config)
     payload, _ = request_json(
         "POST",
         query_url,
@@ -75,7 +75,7 @@ def test_connection(integration: RepoIntegration) -> None:
         _wiql_url(config, top=1),
         kind="azure_devops",
         headers=_headers(integration),
-        json_body={"query": _wiql(config.project)},
+        json_body={"query": _wiql(config)},
     )
     if not isinstance(payload, dict) or not isinstance(payload.get("workItems"), list):
         raise IntegrationError("azure_devops returned an invalid connection response")
@@ -103,12 +103,14 @@ def _wiql_url(config: AzureDevOpsConfig, *, top: int | None = None) -> str:
     return f"{url}&$top={top}" if top is not None else url
 
 
-def _wiql(project: str) -> str:
-    escaped = project.replace("'", "''")
+def _wiql(config: AzureDevOpsConfig) -> str:
+    escaped = config.project.replace("'", "''")
+    extra_filter = f" AND ({config.wiql_query})" if config.wiql_query else ""
     return (
         "SELECT [System.Id] FROM WorkItems "
         f"WHERE [System.TeamProject] = '{escaped}' "
-        "AND [System.State] <> 'Removed' ORDER BY [System.ChangedDate] DESC"
+        f"AND [System.State] <> 'Removed'{extra_filter} "
+        "ORDER BY [System.ChangedDate] DESC"
     )
 
 

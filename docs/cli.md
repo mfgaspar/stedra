@@ -175,8 +175,11 @@ maintains Jira, Azure DevOps, GitHub Issues or webhook connections in Project se
 Integrations, or through the project integration API described in
 [api.md](api.md#project-backlog-integrations). Each project-owned connection belongs to one
 project. The `secret_env` field contains only an environment-variable name; set the corresponding
-secret in the Compose server process environment. Jira, Azure DevOps and GitHub require a
-secret, while a webhook secret is optional. Settings never return the credential value.
+secret in the Compose server process environment. Names must start with `COMPOSE_INTEGRATION_`.
+Jira, Azure DevOps and GitHub require a secret, while a webhook secret is optional. Settings
+never return the credential value. Jira accepts an optional bounded JQL condition, Azure DevOps
+an optional bounded condition within its project-scoped WIQL query, and GitHub supports open
+(default), closed or all issue states.
 
 Only complete connections appear as backlog sources or can be imported. The cloud adapters are
 read-only, use Jira Cloud `*.atlassian.net`, Azure DevOps `dev.azure.com` or `*.visualstudio.com`,

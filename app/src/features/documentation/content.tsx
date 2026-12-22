@@ -359,7 +359,7 @@ export const DOC_TOPICS: DocumentationTopic[] = [
         </Section>
         <Section title="Import backlog issues">
           <Steps>
-            <li>A project Superuser adds each project-owned connection in Project settings → Integrations. Configure its provider fields and, when needed, enter only the server environment-variable name (`secret_env`) for its secret. Set the actual value in the Compose server process environment.</li>
+            <li>A project Superuser adds each project-owned connection in Project settings → Integrations. Configure its provider fields and, when needed, enter only the server environment-variable name (`secret_env`) for its secret. Names must start with `COMPOSE_INTEGRATION_`; set the actual value in the Compose server process environment.</li>
             <li>Choose New / Import, then Import from upstream. Pick a complete project connection; separate connections to the same provider remain distinct.</li>
             <li>Search by source key or title and tick the issues to import; changing the selected connection clears the selection.</li>
             <li>Set Start mode to Manual to wait for a person to start each imported item, or Start automatically when capacity frees up to schedule by priority and age. Choose Import Selected to Queue.</li>
@@ -374,7 +374,9 @@ export const DOC_TOPICS: DocumentationTopic[] = [
           Only complete project connections are available for import. Incomplete connections
           remain in Project settings → Integrations, where a Superuser can correct the provider
           settings or environment-variable reference. The settings UI never displays credential
-          values. Jira Cloud, Azure DevOps and GitHub Issues are read-only adapters limited to
+          values. Jira supports an optional bounded JQL condition, Azure DevOps an optional
+          project-scoped WIQL condition, and GitHub can include open (default), closed or all
+          issue states. Jira Cloud, Azure DevOps and GitHub Issues are read-only adapters limited to
           `*.atlassian.net`, `dev.azure.com` or `*.visualstudio.com`, and `api.github.com`,
           respectively; they return at most 500 issues and exclude GitHub pull requests. Webhook
           URLs must use HTTPS to public addresses, redirects are not followed, and responses are
@@ -384,8 +386,8 @@ export const DOC_TOPICS: DocumentationTopic[] = [
           The global `server.backlog_hooks` setting is retired and prevents the server from
           starting. Remove it from server configuration, then recreate each hook as a project
           connection in Project settings → Integrations. The environment must contain the secret
-          value named by `secret_env`; Jira, Azure DevOps and GitHub require one, while webhook
-          authentication is optional.
+          value named by `secret_env`, which must start with `COMPOSE_INTEGRATION_`; Jira, Azure
+          DevOps and GitHub require one, while webhook authentication is optional.
         </Note>
       </>
     ),

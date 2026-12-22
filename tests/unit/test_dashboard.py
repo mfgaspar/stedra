@@ -130,6 +130,7 @@ def set_import_defaults(
                 "github": {"owner": "example", "repo": "app"},
                 "webhook": {"url": "https://planning.example.test/issues"},
             }[kind]
+            secret_env = None if kind == "webhook" else "COMPOSE_INTEGRATION_TEST_BACKLOG_TOKEN"
             integrations.save(
                 db,
                 RepoIntegration(
@@ -138,7 +139,7 @@ def set_import_defaults(
                     kind=kind,
                     name=provider,
                     config=config,
-                    secret_env="TEST_BACKLOG_TOKEN" if kind != "webhook" else None,
+                    secret_env=secret_env,
                 ),
             )
 
@@ -174,7 +175,7 @@ def test_backlog_hook_preserves_optional_source_url_and_rejects_invalid_values()
 def sample_data(monkeypatch: pytest.MonkeyPatch) -> None:
     """Enable non-backlog sample fixtures and a test integration credential."""
     monkeypatch.setenv(SAMPLE_DATA_ENV, "1")
-    monkeypatch.setenv("TEST_BACKLOG_TOKEN", "token")
+    monkeypatch.setenv("COMPOSE_INTEGRATION_TEST_BACKLOG_TOKEN", "token")
 
 
 @pytest.fixture(autouse=True)
@@ -529,16 +530,16 @@ def test_same_provider_connections_keep_import_provenance_and_keys_separate(
         kind="github",
         name="First GitHub",
         config={"owner": "example", "repo": "first"},
-        secret_env="TEST_GITHUB_TOKEN",
+        secret_env="COMPOSE_INTEGRATION_TEST_GITHUB_TOKEN",
     )
     second = RepoIntegration(
         repo_id=repo_id,
         kind="github",
         name="Second GitHub",
         config={"owner": "example", "repo": "second"},
-        secret_env="TEST_GITHUB_TOKEN",
+        secret_env="COMPOSE_INTEGRATION_TEST_GITHUB_TOKEN",
     )
-    monkeypatch.setenv("TEST_GITHUB_TOKEN", "token")
+    monkeypatch.setenv("COMPOSE_INTEGRATION_TEST_GITHUB_TOKEN", "token")
     integrations.save(db, first)
     integrations.save(db, second)
 
@@ -637,18 +638,18 @@ def test_import_idempotency_includes_connection_id(
         kind="github",
         name="First GitHub",
         config={"owner": "example", "repo": "first"},
-        secret_env="TEST_GITHUB_TOKEN",
+        secret_env="COMPOSE_INTEGRATION_TEST_GITHUB_TOKEN",
     )
     second = RepoIntegration(
         repo_id=repo_id,
         kind="github",
         name="Second GitHub",
         config={"owner": "example", "repo": "second"},
-        secret_env="TEST_GITHUB_TOKEN",
+        secret_env="COMPOSE_INTEGRATION_TEST_GITHUB_TOKEN",
     )
     integrations.save(db, first)
     integrations.save(db, second)
-    monkeypatch.setenv("TEST_GITHUB_TOKEN", "token")
+    monkeypatch.setenv("COMPOSE_INTEGRATION_TEST_GITHUB_TOKEN", "token")
     monkeypatch.setattr(
         routes_dashboard,
         "fetch_backlog",
@@ -1028,7 +1029,7 @@ def test_import_review_creates_ready_item_immediately(
             "project_key": "ENG",
             "account_email": "user@example.test",
         },
-        secret_env="TEST_BACKLOG_TOKEN",
+        secret_env="COMPOSE_INTEGRATION_TEST_BACKLOG_TOKEN",
     )
     integrations.save(db, selected_connection)
     server = client.app.state.server

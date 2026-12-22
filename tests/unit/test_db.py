@@ -173,7 +173,7 @@ def test_repo_integration_round_trip_and_delete_preserve_imported_work_item(
         kind="jira",
         name="Engineering",
         config={"project": "ENG"},
-        secret_env="JIRA_TOKEN",
+        secret_env="COMPOSE_INTEGRATION_JIRA_TOKEN",
     )
     second = RepoIntegration(repo_id="r", kind="jira", name="Support", config={"project": "SUP"})
     integrations.save(db, first)

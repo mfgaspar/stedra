@@ -15,8 +15,8 @@ def resolve_secret(secret_env: str | None, *, required: bool) -> str | None:
     """Resolve an environment variable without returning its name or value to callers."""
     try:
         validate_secret_env(secret_env)
-    except IntegrationError:
-        raise SecretUnavailable("Integration secret environment variable is invalid") from None
+    except IntegrationError as exc:
+        raise SecretUnavailable(str(exc)) from None
     if secret_env is None:
         if required:
             raise SecretUnavailable("Integration secret is required")

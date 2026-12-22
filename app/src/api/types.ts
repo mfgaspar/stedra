@@ -26,18 +26,21 @@ export interface JiraIntegrationConfig {
   base_url: string
   project_key: string
   account_email: string
+  jql_filter?: string
   bug_issue_types?: string[]
 }
 
 export interface AzureDevOpsIntegrationConfig {
   organization: string
   project: string
+  wiql_query?: string
   bug_work_item_types?: string[]
 }
 
 export interface GitHubIntegrationConfig {
   owner: string
   repo: string
+  state?: 'open' | 'closed' | 'all'
   bug_labels?: string[]
 }
 

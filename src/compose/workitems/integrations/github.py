@@ -25,10 +25,7 @@ def fetch(integration: RepoIntegration, repo_name: str) -> dict[str, Any]:
         "Authorization": f"Bearer {token}",
         "X-GitHub-Api-Version": "2022-11-28",
     }
-    url: str | None = (
-        f"https://api.github.com/repos/{quote(config.owner, safe='')}/"
-        f"{quote(config.repo, safe='')}/issues?state=open&per_page=100"
-    )
+    url: str | None = _issues_url(config, per_page=100)
     seen: set[str] = set()
     items: list[dict[str, str]] = []
     raw_count = 0
@@ -60,8 +57,7 @@ def test_connection(integration: RepoIntegration) -> None:
     assert token is not None
     payload, _ = request_json(
         "GET",
-        f"https://api.github.com/repos/{quote(config.owner, safe='')}/"
-        f"{quote(config.repo, safe='')}/issues?state=open&per_page=1",
+        _issues_url(config, per_page=1),
         kind="github",
         headers={
             "Accept": "application/vnd.github+json",
@@ -78,6 +74,13 @@ def _config(integration: RepoIntegration) -> GitHubConfig:
     if not isinstance(config, GitHubConfig):
         raise IntegrationError("Invalid github configuration")
     return config
+
+
+def _issues_url(config: GitHubConfig, *, per_page: int) -> str:
+    return (
+        f"https://api.github.com/repos/{quote(config.owner, safe='')}/"
+        f"{quote(config.repo, safe='')}/issues?state={config.state}&per_page={per_page}"
+    )
 
 
 def _normalize_issue(config: GitHubConfig, issue: Any) -> dict[str, str]:
