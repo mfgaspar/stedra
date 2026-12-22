@@ -53,15 +53,27 @@
         <div class="docs-tools">
           <form class="docs-search docs-guide-search" role="search" action="../index.html" hidden><label for="docs-query">Search the docs</label><div><input id="docs-query" name="q" type="search" required maxlength="120" placeholder="Search every guide"><button class="button button-primary" type="submit">Search</button></div></form>
 
-          <fieldset class="docs-view" data-docs-home="../index.html" aria-describedby="docs-view-help" hidden>
-            <legend>Show instructions for</legend>
-            <div>
-              <label><input type="radio" name="docs-view" value="all" checked><span>All</span></label>
-              <label><input type="radio" name="docs-view" value="app"><span>App (UI)</span></label>
-              <label><input type="radio" name="docs-view" value="cli"><span>CLI</span></label>
-            </div>
-            <p id="docs-view-help" class="docs-assistive">Shared guidance stays visible in every view.</p>
-          </fieldset>
+          <div class="docs-filters">
+            <fieldset class="docs-view" data-docs-home="../index.html" aria-describedby="docs-view-help" hidden>
+              <legend>Show instructions for</legend>
+              <div>
+                <label><input type="radio" name="docs-view" value="all" checked><span>All</span></label>
+                <label><input type="radio" name="docs-view" value="app"><span>App (UI)</span></label>
+                <label><input type="radio" name="docs-view" value="cli"><span>CLI</span></label>
+              </div>
+              <p id="docs-view-help" class="docs-assistive">Shared guidance stays visible in every view.</p>
+            </fieldset>
+            <fieldset class="docs-os" aria-describedby="docs-os-help" hidden>
+              <legend>Show instructions for OS</legend>
+              <div>
+                <label><input type="radio" name="docs-os" value="all" checked><span>All OS</span></label>
+                <label><input type="radio" name="docs-os" value="windows"><span>Windows</span></label>
+                <label><input type="radio" name="docs-os" value="macos"><span>macOS</span></label>
+                <label><input type="radio" name="docs-os" value="linux"><span>Linux</span></label>
+              </div>
+              <p id="docs-os-help" class="docs-assistive">Shared guidance stays visible in every OS view.</p>
+            </fieldset>
+          </div>
         </div>
       </header>
       <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li><a href="#setup">Setup</a></li><li><a href="#repos">Repos</a></li><li><a href="#features">Features</a></li><li><a href="#workflows">Workflows</a></li><li><a href="#runs">Runs</a></li><li><a href="#intention-foundation-and-build">Intention Foundation and build</a></li><li><a href="#reports">Reports</a></li><li><a href="#server">Server</a></li><li><a href="#configuration">Configuration</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>Every command that reports something takes <code>--json</code> and prints a stable JSON shape (the
@@ -177,13 +189,20 @@ sted resume &lt;run&gt; [--choice option] [-i name=value ...] [--detach] [-v]
 sted abort &lt;run&gt;
 </code></pre>
 <ul>
-<li><code>-i name=value</code> sets an input; repeat it. <code>-i name=@file</code> reads the value from a file.</li>
-<li>Without <code>--feature</code>, a run creates a new feature (named from <code>feature_name</code> or the first
-required text input) with its own branch and worktree.</li>
-<li>When a feature run stops (completed, paused, failed or aborted) Stedra commits the
+<li>
+<p><code>-i name=value</code> sets an input; repeat it. <code>-i name=@file</code> reads the value from a file.</p>
+</li>
+<li>
+<p>Without <code>--feature</code>, a run creates a new feature (named from <code>feature_name</code> or the first
+required text input) with its own branch and worktree.</p>
+</li>
+<li>
+<p>When a feature run stops (completed, paused, failed or aborted) Stedra commits the
 worktree on the feature branch (<code>&lt;feature&gt;: &lt;workflow name&gt;</code>, with the state when it
-didn't complete; files ignored by git and the engines' own files stay out).</li>
-<li>When a feature run <strong>completes</strong>, Stedra also fast-forwards the default branch to the
+didn't complete; files ignored by git and the engines' own files stay out).</p>
+</li>
+<li>
+<p>When a feature run <strong>completes</strong>, Stedra also fast-forwards the default branch to the
 feature branch, so the work shows in the repo's own folder. It only fast-forwards: when
 the default branch changed since the feature started, or your checkout has files the
 merge would overwrite, nothing is merged, and Stedra prints the reason with the branch,
@@ -193,8 +212,10 @@ push; the final Pull Request step in built-in feature and bug workflows pushes t
 and opens a PR when <code>origin</code> is a GitHub remote and <code>gh</code> is authenticated. An opened or
 existing PR suppresses the local merge; a skipped PR step leaves the configured local
 merge behavior unchanged. A finalization commit or merge failure does not change the run's
-outcome, while a push or PR-creation failure fails the Pull Request step.</li>
-<li>In the foreground a run prints one line per step when the step ends, with its files,
+outcome, while a push or PR-creation failure fails the Pull Request step.</p>
+</li>
+<li>
+<p>In the foreground a run prints one line per step when the step ends, with its files,
 time and cost (<code>✓ Draft the documents   7 files · 1m12s · $0.03</code>), and a closing line
 with the run's totals. A step shows its <code>name</code> (its id when it has none); steps that only
 arrange others (<code>if</code>, <code>do-while</code>…) and <code>quiet</code> steps are left out unless they fail. On a
@@ -205,29 +226,54 @@ so until then the line shows an estimate from the tokens at the model's list pri
 <code>✎ &lt;path&gt;</code> line per file written, the commentary as <code>» …</code> lines and every other tool
 call with a hint (<code>· Read docs/a.md</code>).
 On a terminal it asks for missing inputs and gate decisions; <code>--no-interactive</code> pauses at
-gates.</li>
-<li>The foreground output names the coding engine and model when a step first uses them, and
+gates.</p>
+</li>
+<li>
+<p>The foreground output names the coding engine and model when a step first uses them, and
 again whenever they change (<code>⚙ Engine: copilot (gpt-5)</code>). <code>--json</code> and <code>--detach</code> print
-nothing; the <code>engine_started</code> event carries <code>engine</code> and <code>model</code>.</li>
-<li><strong>Notifications</strong>: Stedra sends a desktop notification when a run waits for answers or a
-gate decision, completes or fails, in the foreground, detached or through the API. On macOS,
-notifications are sent by the Stedra desktop app; install and launch it once, then allow Stedra
-under System Settings &gt; Notifications. Linux uses <code>notify-send</code>, and Windows a PowerShell
-toast. <code>sted init</code> prints the system settings guidance the first time. Turn it off
-with <code>notifications: {enabled: false}</code> in the config, or <code>STEDRA_NOTIFY=0</code>.</li>
-<li><code>--detach</code> runs in a background process and returns the run id at once. Its output goes
-to <code>~/.stedra/runs/&lt;run&gt;/process.log</code>.</li>
-<li><code>resume</code> continues a paused or failed run. Completed steps are not run again; the failed
-or paused step starts over. <code>--choice</code> answers the gate it waits at.</li>
-<li><code>abort</code> stops a running run at its next engine event, or ends a paused or failed one.
-An aborted run cannot be resumed.</li>
-<li>Exit codes of <code>run</code> and <code>resume</code>: 0 completed (or detached), 1 failed or aborted,
-3 paused at a gate.</li>
-<li>A run whose process died is marked failed the next time Stedra looks, and can be
-resumed. Only one run at a time per feature.</li>
-<li>Feature runs use relevant committed <code>.intention/</code> documents as context when available.
+nothing; the <code>engine_started</code> event carries <code>engine</code> and <code>model</code>.</p>
+</li>
+<li>
+<p><strong>Notifications</strong>: Stedra sends a desktop notification when a run waits for answers or a
+gate decision, completes or fails, in the foreground, detached or through the API.</p>
+<div data-doc-os="macos">
+<p>On macOS, notifications are sent by the Stedra desktop app; install and launch it once, then
+allow Stedra under System Settings &gt; Notifications.</p>
+</div>
+<div data-doc-os="linux">
+<p>Linux uses <code>notify-send</code>.</p>
+</div>
+<div data-doc-os="windows">
+<p>Windows uses a PowerShell toast.</p>
+</div>
+<p><code>sted init</code> prints the system settings guidance the first time. Turn notifications off with
+<code>notifications: {enabled: false}</code> in the config, or <code>STEDRA_NOTIFY=0</code>.</p>
+</li>
+<li>
+<p><code>--detach</code> runs in a background process and returns the run id at once. Its output goes
+to <code>~/.stedra/runs/&lt;run&gt;/process.log</code>.</p>
+</li>
+<li>
+<p><code>resume</code> continues a paused or failed run. Completed steps are not run again; the failed
+or paused step starts over. <code>--choice</code> answers the gate it waits at.</p>
+</li>
+<li>
+<p><code>abort</code> stops a running run at its next engine event, or ends a paused or failed one.
+An aborted run cannot be resumed.</p>
+</li>
+<li>
+<p>Exit codes of <code>run</code> and <code>resume</code>: 0 completed (or detached), 1 failed or aborted,
+3 paused at a gate.</p>
+</li>
+<li>
+<p>A run whose process died is marked failed the next time Stedra looks, and can be
+resumed. Only one run at a time per feature.</p>
+</li>
+<li>
+<p>Feature runs use relevant committed <code>.intention/</code> documents as context when available.
 Intention Foundation Grill conversations run in the Stedra app or through the Grill API;
-they do not create workflow runs.</li>
+they do not create workflow runs.</p>
+</li>
 </ul>
 <h2 id="intention-foundation-and-build">Intention Foundation and build</h2>
 <p>Intention Foundation documents are created and updated in the app's Grill session, not through
@@ -371,7 +417,7 @@ and runs have error status. Hooks are not exported yet.</li>
 <code>stedra.steps</code> and <code>stedra.runs</code>, by workflow, repo, engine, model and user.</li>
 <li>Prompts, tool calls and file contents are never exported.</li>
 </ul>
-</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/7b063e22bdbce19d9cb4592e90044e05b7f8a048/docs/cli.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/007c8aa4426310eb39a62052cf99607b89487696/docs/cli.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">

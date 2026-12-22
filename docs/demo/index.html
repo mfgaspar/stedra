@@ -53,15 +53,27 @@
         <div class="docs-tools">
           <form class="docs-search docs-guide-search" role="search" action="../index.html" hidden><label for="docs-query">Search the docs</label><div><input id="docs-query" name="q" type="search" required maxlength="120" placeholder="Search every guide"><button class="button button-primary" type="submit">Search</button></div></form>
 
-          <fieldset class="docs-view" data-docs-home="../index.html" aria-describedby="docs-view-help" hidden>
-            <legend>Show instructions for</legend>
-            <div>
-              <label><input type="radio" name="docs-view" value="all" checked><span>All</span></label>
-              <label><input type="radio" name="docs-view" value="app"><span>App (UI)</span></label>
-              <label><input type="radio" name="docs-view" value="cli"><span>CLI</span></label>
-            </div>
-            <p id="docs-view-help" class="docs-assistive">Shared guidance stays visible in every view.</p>
-          </fieldset>
+          <div class="docs-filters">
+            <fieldset class="docs-view" data-docs-home="../index.html" aria-describedby="docs-view-help" hidden>
+              <legend>Show instructions for</legend>
+              <div>
+                <label><input type="radio" name="docs-view" value="all" checked><span>All</span></label>
+                <label><input type="radio" name="docs-view" value="app"><span>App (UI)</span></label>
+                <label><input type="radio" name="docs-view" value="cli"><span>CLI</span></label>
+              </div>
+              <p id="docs-view-help" class="docs-assistive">Shared guidance stays visible in every view.</p>
+            </fieldset>
+            <fieldset class="docs-os" aria-describedby="docs-os-help" hidden>
+              <legend>Show instructions for OS</legend>
+              <div>
+                <label><input type="radio" name="docs-os" value="all" checked><span>All OS</span></label>
+                <label><input type="radio" name="docs-os" value="windows"><span>Windows</span></label>
+                <label><input type="radio" name="docs-os" value="macos"><span>macOS</span></label>
+                <label><input type="radio" name="docs-os" value="linux"><span>Linux</span></label>
+              </div>
+              <p id="docs-os-help" class="docs-assistive">Shared guidance stays visible in every OS view.</p>
+            </fieldset>
+          </div>
         </div>
       </header>
       <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li data-doc-audience="shared"><a href="#what-it-sets-up">What it sets up</a></li><li data-doc-audience="shared"><a href="#seeded-work-items">Seeded work items</a></li><li data-doc-audience="shared"><a href="#steering-the-fake-engine">Steering the fake engine</a></li><li data-doc-audience="shared"><a href="#demo-the-intention-foundation-grill">Demo the Intention Foundation Grill</a></li><li data-doc-audience="shared"><a href="#fixtures">Fixtures</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p><code>demo_server.py</code> serves the <strong>real</strong> Stedra API (<code>create_app</code>) with a scripted fake engine and
@@ -280,7 +292,7 @@ uv run python app/dev/capture_fixtures.py --url 'http://127.0.0.1:PORT'
 </code></pre>
 <p><code>sse-sample.txt</code> is the first 30 lines of <code>GET /runs/{run}/events?stream=true</code> for a started
 run.</p>
-</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/7b063e22bdbce19d9cb4592e90044e05b7f8a048/app/dev/README.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/007c8aa4426310eb39a62052cf99607b89487696/app/dev/README.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">

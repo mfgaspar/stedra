@@ -53,15 +53,27 @@
         <div class="docs-tools">
           <form class="docs-search docs-guide-search" role="search" action="../index.html" hidden><label for="docs-query">Search the docs</label><div><input id="docs-query" name="q" type="search" required maxlength="120" placeholder="Search every guide"><button class="button button-primary" type="submit">Search</button></div></form>
 
-          <fieldset class="docs-view" data-docs-home="../index.html" aria-describedby="docs-view-help" hidden>
-            <legend>Show instructions for</legend>
-            <div>
-              <label><input type="radio" name="docs-view" value="all" checked><span>All</span></label>
-              <label><input type="radio" name="docs-view" value="app"><span>App (UI)</span></label>
-              <label><input type="radio" name="docs-view" value="cli"><span>CLI</span></label>
-            </div>
-            <p id="docs-view-help" class="docs-assistive">Shared guidance stays visible in every view.</p>
-          </fieldset>
+          <div class="docs-filters">
+            <fieldset class="docs-view" data-docs-home="../index.html" aria-describedby="docs-view-help" hidden>
+              <legend>Show instructions for</legend>
+              <div>
+                <label><input type="radio" name="docs-view" value="all" checked><span>All</span></label>
+                <label><input type="radio" name="docs-view" value="app"><span>App (UI)</span></label>
+                <label><input type="radio" name="docs-view" value="cli"><span>CLI</span></label>
+              </div>
+              <p id="docs-view-help" class="docs-assistive">Shared guidance stays visible in every view.</p>
+            </fieldset>
+            <fieldset class="docs-os" aria-describedby="docs-os-help" hidden>
+              <legend>Show instructions for OS</legend>
+              <div>
+                <label><input type="radio" name="docs-os" value="all" checked><span>All OS</span></label>
+                <label><input type="radio" name="docs-os" value="windows"><span>Windows</span></label>
+                <label><input type="radio" name="docs-os" value="macos"><span>macOS</span></label>
+                <label><input type="radio" name="docs-os" value="linux"><span>Linux</span></label>
+              </div>
+              <p id="docs-os-help" class="docs-assistive">Shared guidance stays visible in every OS view.</p>
+            </fieldset>
+          </div>
         </div>
       </header>
       <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li><a href="#screens">Screens</a></li><li><a href="#run-it">Run it</a></li><li><a href="#servers-and-sign-in">Servers and sign-in</a></li><li><a href="#sample-placeholder-and-not-built">Sample, placeholder and not built</a></li><li><a href="#testing">Testing</a></li><li><a href="#design-system">Design system</a></li><li><a href="#gate-review">Gate review</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>Stedra is the app for teams who drive Stedra without the CLI. It talks to one or more
@@ -237,7 +249,7 @@ A new session can be started when no turn is queued or running; it archives the 
 session. Each session runs on an
 isolated <code>intention-foundation/grill-…</code> branch and does not merge or publish documents
 automatically. Message alignment, activity grouping and what activity may show are defined once in
-<a href="https://github.com/mfgaspar/stedra/blob/7b063e22bdbce19d9cb4592e90044e05b7f8a048/design/patterns/grill.md">Grill patterns</a>.
+<a href="https://github.com/mfgaspar/stedra/blob/007c8aa4426310eb39a62052cf99607b89487696/design/patterns/grill.md">Grill patterns</a>.
 Uploaded files are read-only context for the agent. A new session starts from the default branch
 and carries forward the latest prior Grill worktree's <code>.intention/</code> documents only; unrelated
 workspace changes remain in the previous session.</p>
@@ -352,19 +364,38 @@ Connect and you add the server's URL there. The demo server allows the origins
 </tr>
 <tr>
 <td><code>npm run desktop:dist</code></td>
-<td>the installers: dmg and zip (macOS), NSIS (Windows), AppImage (Linux), unsigned</td>
+<td>create the unsigned installer for the current desktop platform</td>
 </tr>
 </tbody>
 </table></div>
+<p>Installer formats:</p>
+<div data-doc-os="macos">
+<ul>
+<li>macOS: DMG and ZIP.</li>
+</ul>
+</div>
+<div data-doc-os="windows">
+<ul>
+<li>Windows: NSIS.</li>
+</ul>
+</div>
+<div data-doc-os="linux">
+<ul>
+<li>Linux: AppImage.</li>
+</ul>
+</div>
 <p>The packaged app loads its bundle over its own <code>app://stedra</code> protocol. <code>STEDRA_DEV_URL</code>
 points Electron at another dev server, <code>STEDRA_USE_DIST=1</code> makes an unpackaged run use
 <code>app/dist/</code>, and <code>STEDRA_USER_DATA</code> moves its data folder. The window's minimum size is
-1024 px wide. On macOS, development runs use the Stedra Dock icon but may still be named
-Electron by the Dock; packaged builds use the Stedra name.
-The browser favicon and desktop Dock, notification, and installer icons use the mark from
+1024 px wide. The browser favicon, notification, and installer icons use the mark from
 <code>design/brand/stedra-logo-vectorized.svg</code> (without its wordmark and tagline) on a rounded
-cream tile. On macOS, run <code>npm run icons:generate</code> from <code>app/</code> after changing the source
-logo to refresh <code>app/public/icon.svg</code> and <code>app/build/icon.{png,icns,ico}</code>.</p>
+cream tile.</p>
+<div data-doc-os="macos">
+<p>On macOS, development runs use the Stedra Dock icon but may still be named Electron by
+the Dock; packaged builds use the Stedra name. After changing the source logo, run
+<code>npm run icons:generate</code> from <code>app/</code> to refresh <code>app/public/icon.svg</code> and
+<code>app/build/icon.{png,icns,ico}</code>.</p>
+</div>
 <h2 id="servers-and-sign-in">Servers and sign-in</h2>
 <p>The app keeps a list of servers and a separate sign-in for each; switching server switches
 everything on screen. The desktop app stores the list in its data folder with the tokens
@@ -518,7 +549,7 @@ only in the dev server (<code>npm run dev</code>), not in production builds.</li
 <figcaption><strong>Review gate</strong> <span class="docs-figure-label">Demo screenshot</span><br>Read the gate evidence and decision effects before choosing whether the run should continue. <a href="../assets/stedra/review-gate.png" data-image-viewer aria-label="Open full size: Review gate">Open full size</a></figcaption>
 </figure>
 <p><strong>Diagrams.</strong> A <code>```mermaid</code> block in any rendered markdown (Foundation documents, the Grill chat) is drawn as a diagram in the app's colours, in light and dark. The library loads only when a diagram is present, runs in strict mode, and a diagram that does not parse shows its source with a note.</p>
-</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/7b063e22bdbce19d9cb4592e90044e05b7f8a048/docs/app.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/007c8aa4426310eb39a62052cf99607b89487696/docs/app.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">

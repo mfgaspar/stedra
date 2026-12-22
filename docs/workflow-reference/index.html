@@ -53,15 +53,27 @@
         <div class="docs-tools">
           <form class="docs-search docs-guide-search" role="search" action="../index.html" hidden><label for="docs-query">Search the docs</label><div><input id="docs-query" name="q" type="search" required maxlength="120" placeholder="Search every guide"><button class="button button-primary" type="submit">Search</button></div></form>
 
-          <fieldset class="docs-view" data-docs-home="../index.html" aria-describedby="docs-view-help" hidden>
-            <legend>Show instructions for</legend>
-            <div>
-              <label><input type="radio" name="docs-view" value="all" checked><span>All</span></label>
-              <label><input type="radio" name="docs-view" value="app"><span>App (UI)</span></label>
-              <label><input type="radio" name="docs-view" value="cli"><span>CLI</span></label>
-            </div>
-            <p id="docs-view-help" class="docs-assistive">Shared guidance stays visible in every view.</p>
-          </fieldset>
+          <div class="docs-filters">
+            <fieldset class="docs-view" data-docs-home="../index.html" aria-describedby="docs-view-help" hidden>
+              <legend>Show instructions for</legend>
+              <div>
+                <label><input type="radio" name="docs-view" value="all" checked><span>All</span></label>
+                <label><input type="radio" name="docs-view" value="app"><span>App (UI)</span></label>
+                <label><input type="radio" name="docs-view" value="cli"><span>CLI</span></label>
+              </div>
+              <p id="docs-view-help" class="docs-assistive">Shared guidance stays visible in every view.</p>
+            </fieldset>
+            <fieldset class="docs-os" aria-describedby="docs-os-help" hidden>
+              <legend>Show instructions for OS</legend>
+              <div>
+                <label><input type="radio" name="docs-os" value="all" checked><span>All OS</span></label>
+                <label><input type="radio" name="docs-os" value="windows"><span>Windows</span></label>
+                <label><input type="radio" name="docs-os" value="macos"><span>macOS</span></label>
+                <label><input type="radio" name="docs-os" value="linux"><span>Linux</span></label>
+              </div>
+              <p id="docs-os-help" class="docs-assistive">Shared guidance stays visible in every OS view.</p>
+            </fieldset>
+          </div>
         </div>
       </header>
       <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li data-doc-audience="shared"><a href="#where-workflows-live">Where workflows live</a></li><li data-doc-audience="shared"><a href="#yaml-specification-at-a-glance">YAML specification at a glance</a></li><li data-doc-audience="app"><a href="#editing-and-publishing-in-stedra">Editing and publishing in Stedra</a></li><li data-doc-audience="shared"><a href="#file-layout">File layout</a></li><li data-doc-audience="shared"><a href="#inputs">Inputs</a></li><li data-doc-audience="shared"><a href="#steps">Steps</a></li><li data-doc-audience="shared" class="docs-toc-subsection"><a href="#step-types">Step types</a></li><li data-doc-audience="shared" class="docs-toc-subsection"><a href="#step-outputs">Step outputs</a></li><li data-doc-audience="shared"><a href="#hooks">Hooks</a></li><li data-doc-audience="shared"><a href="#tracking">Tracking</a></li><li data-doc-audience="shared"><a href="#limits">Limits</a></li><li data-doc-audience="shared"><a href="#engines-and-models">Engines and models</a></li><li data-doc-audience="shared"><a href="#expressions">Expressions</a></li><li data-doc-audience="shared"><a href="#errors-pausing-and-resuming">Errors, pausing and resuming</a></li><li data-doc-audience="shared"><a href="#built-in-workflows">Built-in workflows</a></li><li data-doc-audience="cli"><a href="#running-and-reporting">Running and reporting</a></li><li data-doc-audience="shared"><a href="#http-api">HTTP API</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>A <strong>workflow</strong> is a versioned list of steps that Stedra runs against one feature of one
@@ -556,7 +568,7 @@ so the next resume must give a new answer.</li>
   ask: true                      # default; false only counts
   holding_kinds: [setup, gap, conflict, review]   # default: every kind but approval
 </code></pre>
-<p>The file has the format of <a href="https://github.com/mfgaspar/stedra/blob/7b063e22bdbce19d9cb4592e90044e05b7f8a048/src/stedra/runner/questionnaire.py">the workflow questionnaire schema</a>.
+<p>The file has the format of <a href="https://github.com/mfgaspar/stedra/blob/007c8aa4426310eb39a62052cf99607b89487696/src/stedra/runner/questionnaire.py">the workflow questionnaire schema</a>.
 The step
 looks at its pending questions:</p>
 <ul>
@@ -1590,7 +1602,7 @@ resumable through it, and the other way round.</p>
 <code>{&quot;detail&quot;: ...}</code>: 404 for an unknown repo, run or feature, 409 for a busy feature or a run
 in the wrong state, 422 for bad inputs or workflows. Stopping the server marks the runs it
 was executing <code>failed</code>, so they can be resumed.</p>
-</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/7b063e22bdbce19d9cb4592e90044e05b7f8a048/docs/workflow-reference.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/007c8aa4426310eb39a62052cf99607b89487696/docs/workflow-reference.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">

@@ -60,7 +60,8 @@ async function searchDocs(query) {
       if (!docsView.matches(section.audience)) continue;
       const title = section.title.toLowerCase();
       const heading = section.heading.toLowerCase();
-      const text = section.text.toLowerCase();
+      const visibleText = docsView.searchText(section);
+      const text = visibleText.toLowerCase();
       let total = 0;
       for (const term of terms) {
         const score = heading.includes(term) ? 5 : title.includes(term) ? 3 : text.includes(term) ? 1 : 0;
@@ -70,11 +71,11 @@ async function searchDocs(query) {
         }
         total += score;
       }
-      if (total) matches.push({section, total});
+      if (total) matches.push({section, total, visibleText});
     }
 
     matches.sort((a, b) => b.total - a.total);
-    for (const {section} of matches.slice(0, limit)) {
+    for (const {section, visibleText} of matches.slice(0, limit)) {
       const item = document.createElement("li");
       const link = document.createElement("a");
       const preview = document.createElement("p");
@@ -83,7 +84,7 @@ async function searchDocs(query) {
       const audience = document.createElement("span");
       audience.className = "docs-audience";
       audience.textContent = section.audience === "app" ? "App (UI)" : section.audience === "cli" ? "CLI" : "Shared";
-      preview.textContent = excerpt(section.text, terms);
+      preview.textContent = excerpt(visibleText, terms);
       item.append(link, audience, preview);
       results.append(item);
     }

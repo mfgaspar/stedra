@@ -53,15 +53,27 @@
         <div class="docs-tools">
           <form class="docs-search docs-guide-search" role="search" action="../index.html" hidden><label for="docs-query">Search the docs</label><div><input id="docs-query" name="q" type="search" required maxlength="120" placeholder="Search every guide"><button class="button button-primary" type="submit">Search</button></div></form>
 
-          <fieldset class="docs-view" data-docs-home="../index.html" aria-describedby="docs-view-help" hidden>
-            <legend>Show instructions for</legend>
-            <div>
-              <label><input type="radio" name="docs-view" value="all" checked><span>All</span></label>
-              <label><input type="radio" name="docs-view" value="app"><span>App (UI)</span></label>
-              <label><input type="radio" name="docs-view" value="cli"><span>CLI</span></label>
-            </div>
-            <p id="docs-view-help" class="docs-assistive">Shared guidance stays visible in every view.</p>
-          </fieldset>
+          <div class="docs-filters">
+            <fieldset class="docs-view" data-docs-home="../index.html" aria-describedby="docs-view-help" hidden>
+              <legend>Show instructions for</legend>
+              <div>
+                <label><input type="radio" name="docs-view" value="all" checked><span>All</span></label>
+                <label><input type="radio" name="docs-view" value="app"><span>App (UI)</span></label>
+                <label><input type="radio" name="docs-view" value="cli"><span>CLI</span></label>
+              </div>
+              <p id="docs-view-help" class="docs-assistive">Shared guidance stays visible in every view.</p>
+            </fieldset>
+            <fieldset class="docs-os" aria-describedby="docs-os-help" hidden>
+              <legend>Show instructions for OS</legend>
+              <div>
+                <label><input type="radio" name="docs-os" value="all" checked><span>All OS</span></label>
+                <label><input type="radio" name="docs-os" value="windows"><span>Windows</span></label>
+                <label><input type="radio" name="docs-os" value="macos"><span>macOS</span></label>
+                <label><input type="radio" name="docs-os" value="linux"><span>Linux</span></label>
+              </div>
+              <p id="docs-os-help" class="docs-assistive">Shared guidance stays visible in every OS view.</p>
+            </fieldset>
+          </div>
         </div>
       </header>
       <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li data-doc-audience="shared"><a href="#1-description-advantages-and-who-this-is-for">1. Description, advantages, and who this is for</a></li><li data-doc-audience="shared"><a href="#2-architecture">2. Architecture</a></li><li data-doc-audience="shared"><a href="#3-getting-started">3. Getting started</a></li><li data-doc-audience="app"><a href="#4-full-functionality-walkthrough">4. Full functionality walkthrough</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>Stedra is a spec-driven software workflow for teams. Its web and desktop app helps teams turn
@@ -145,7 +157,7 @@ capabilities.</p>
     ProviderCLI[&quot;Provider CLI sessions&lt;br/&gt;(server host only)&quot;] -. local authentication .-&gt; Server
     GitHub[Optional GitHub integration] -. configured delivery .-&gt; Engine
 </code></pre>
-<p class="diagram-link"><a href="https://github.com/mfgaspar/stedra/blob/7b063e22bdbce19d9cb4592e90044e05b7f8a048/docs/stedra.md#2-architecture">View the rendered diagram on GitHub</a></p>
+<p class="diagram-link"><a href="https://github.com/mfgaspar/stedra/blob/007c8aa4426310eb39a62052cf99607b89487696/docs/stedra.md#2-architecture">View the rendered diagram on GitHub</a></p>
 <h3 id="main-parts">Main parts</h3>
 <ul>
 <li><strong>Stedra app:</strong> a browser app or Electron desktop window for projects, work items, Foundation
@@ -194,7 +206,7 @@ machine:</p>
 
     Providers[&quot;Backlogs, Git host, secrets, CI/CD, and telemetry&quot;] -. optional integrations .-&gt; API
 </code></pre>
-<p class="diagram-link"><a href="https://github.com/mfgaspar/stedra/blob/7b063e22bdbce19d9cb4592e90044e05b7f8a048/docs/stedra.md#deployment-architecture">View the rendered diagram on GitHub</a></p>
+<p class="diagram-link"><a href="https://github.com/mfgaspar/stedra/blob/007c8aa4426310eb39a62052cf99607b89487696/docs/stedra.md#deployment-architecture">View the rendered diagram on GitHub</a></p>
 <p>For the local demo, the API binds to <code>127.0.0.1</code> by default, the web app is served by Vite, and
 repositories, worktrees, configuration, and run records live under the demo Stedra home. This
 is a single-host topology with no authentication enabled and is suitable for demonstration and
@@ -446,7 +458,7 @@ not establish CI success, deployment impact, or production safety.</li>
 sign-in and review the work item before starting one.</li>
 </ul>
 </div>
-</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/7b063e22bdbce19d9cb4592e90044e05b7f8a048/docs/stedra.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/007c8aa4426310eb39a62052cf99607b89487696/docs/stedra.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">

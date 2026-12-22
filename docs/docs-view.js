@@ -1,31 +1,50 @@
 const docsView = (() => {
   const control = document.querySelector(".docs-view");
+  const osControl = document.querySelector(".docs-os");
   const docsRoot = new URL("./", new URL(control.dataset.docsHome, location.href));
-  const storageKey = `stedra-docs-view:${docsRoot.pathname}`;
-  const allowed = new Set(["all", "app", "cli"]);
+  const viewStorageKey = `stedra-docs-view:${docsRoot.pathname}`;
+  const osStorageKey = `stedra-docs-os:${docsRoot.pathname}`;
+  const allowedViews = new Set(["all", "app", "cli"]);
+  const allowedOS = new Set(["all", "windows", "macos", "linux"]);
   const filePreview = location.protocol === "file:";
-  const linked = new URL(location.href).searchParams.get("view");
-  let saved;
-  if (!filePreview && !allowed.has(linked)) {
+  const parameters = new URL(location.href).searchParams;
+  const linkedView = parameters.get("view");
+  const linkedOS = parameters.get("os");
+  function readPreference(key, allowed, parameter, description) {
+    if (filePreview || allowed.has(parameter)) return undefined;
     try {
-      saved = localStorage.getItem(storageKey);
+      const saved = localStorage.getItem(key);
+      return allowed.has(saved) ? saved : undefined;
     } catch (error) {
-      console.warn("Could not read the saved documentation view.", error);
+      console.warn(`Could not read the saved ${description} preference.`, error);
+      return undefined;
     }
   }
-  let view = allowed.has(linked) ? linked : allowed.has(saved) ? saved : "all";
-  let carryView = allowed.has(linked) || allowed.has(saved);
+  const savedView = readPreference(viewStorageKey, allowedViews, linkedView, "documentation view");
+  const savedOS = readPreference(osStorageKey, allowedOS, linkedOS, "operating system");
+  let view = allowedViews.has(linkedView) ? linkedView : savedView ?? "all";
+  let os = allowedOS.has(linkedOS) ? linkedOS : savedOS ?? "all";
+  let carryView = allowedViews.has(linkedView) || Boolean(savedView);
+  let carryOS = allowedOS.has(linkedOS) || Boolean(savedOS);
 
-  function matches(audience) {
-    return view === "all" || audience === "shared" || audience === view;
+  function matches(audience, operatingSystems = []) {
+    const matchesAudience = view === "all" || audience === "shared" || audience === view;
+    const matchesOS = os === "all" || operatingSystems.length === 0 || operatingSystems.includes(os);
+    return matchesAudience && matchesOS;
+  }
+
+  function searchText(section) {
+    const platformText = section.os_text ?? {};
+    const selectedText = os === "all" ? Object.values(platformText) : [platformText[os] ?? ""];
+    return [section.text, ...selectedText].filter(Boolean).join(" ");
   }
 
   function href(value) {
     if (value.startsWith("#")) return value;
     const url = new URL(value, location.href);
     if (!url.href.startsWith(docsRoot.href) || !url.pathname.endsWith(".html")) return value;
-    if (!carryView) return value;
-    url.searchParams.set("view", view);
+    if (carryView) url.searchParams.set("view", view);
+    if (carryOS) url.searchParams.set("os", os);
     return url.href;
   }
 
@@ -36,10 +55,17 @@ const docsView = (() => {
     } catch (error) {
       if (!(error instanceof URIError)) throw error;
     }
-    const linkedSection = target?.closest(".docs-scoped-section");
-    const revealed = linkedSection?.hidden;
+    const linkedScopes = new Set();
+    for (let element = target; element; element = element.parentElement) {
+      if (element.matches(".docs-scoped-section, [data-doc-os]")) linkedScopes.add(element);
+    }
+    const revealed = [...linkedScopes].some(scope => scope.hidden);
     for (const element of document.querySelectorAll("[data-doc-audience]")) {
-      element.hidden = element !== linkedSection && !matches(element.dataset.docAudience);
+      element.hidden = !linkedScopes.has(element) && !matches(element.dataset.docAudience);
+    }
+    for (const element of document.querySelectorAll("[data-doc-os]")) {
+      const systems = element.dataset.docOs.split(/\s+/).filter(Boolean);
+      element.hidden = !linkedScopes.has(element) && !matches("shared", systems);
     }
     for (const group of document.querySelectorAll(".docs-sidebar > div, .docs-catalogue > div")) {
       group.hidden = !group.querySelector("li:not([hidden])");
@@ -55,22 +81,25 @@ const docsView = (() => {
   }
 
   control.querySelector(`input[value="${view}"]`).checked = true;
+  osControl.querySelector(`input[value="${os}"]`).checked = true;
   control.hidden = false;
+  osControl.hidden = false;
   update();
   window.addEventListener("hashchange", update);
-  control.addEventListener("change", event => {
+  function selectFilter(event, allowed, storageKey, parameter, description, save) {
     if (!allowed.has(event.target.value)) return;
-    view = event.target.value;
-    carryView = true;
+    save(event.target.value);
+    if (parameter === "view") carryView = true;
+    else carryOS = true;
     if (!filePreview) {
       try {
-        localStorage.setItem(storageKey, view);
+        localStorage.setItem(storageKey, event.target.value);
       } catch (error) {
-        console.warn("Could not save the documentation view. It will still follow document links.", error);
+        console.warn(`Could not save the ${description} preference. It will still follow document links.`, error);
       }
     }
     const url = new URL(location.href);
-    url.searchParams.set("view", view);
+    url.searchParams.set(parameter, event.target.value);
     try {
       history.replaceState(null, "", url);
     } catch (error) {
@@ -79,6 +108,12 @@ const docsView = (() => {
     }
     update();
     document.dispatchEvent(new Event("docs-view-change"));
+  }
+  control.addEventListener("change", event => {
+    selectFilter(event, allowedViews, viewStorageKey, "view", "documentation view", value => { view = value; });
+  });
+  osControl.addEventListener("change", event => {
+    selectFilter(event, allowedOS, osStorageKey, "os", "operating system", value => { os = value; });
   });
 
   const searchForm = document.querySelector(".docs-guide-search");
@@ -112,5 +147,5 @@ const docsView = (() => {
     media.addEventListener("change", sync);
   }
 
-  return { href, matches };
+  return { href, matches, searchText };
 })();
