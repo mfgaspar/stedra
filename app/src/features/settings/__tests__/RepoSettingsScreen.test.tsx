@@ -341,12 +341,12 @@ function spyIntegrations(initial: RepoIntegration[] = [], testResult: Integratio
 }
 
 describe('RepoSettingsScreen · integrations', () => {
-  it('shows the provider logo beside an established integration name', async () => {
+  it('shows an established integration name and provider label without the logo', async () => {
     spyIntegrations([githubConnection])
     render('?tab=integrations')
 
     const heading = await screen.findByRole('heading', { name: 'Product repository' })
-    expect(heading.querySelector('svg')).toBeInTheDocument()
+    expect(heading.querySelector('svg')).not.toBeInTheDocument()
     expect(screen.getByText('GitHub')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Test Product repository' })).toBeInTheDocument()
   })
@@ -429,7 +429,7 @@ describe('RepoSettingsScreen · integrations', () => {
 
     for (const [kind, labels] of Object.entries(providerFields)) {
       const option = within(provider).getByRole('radio', { name: kind })
-      expect(option.querySelector('svg')).toBeInTheDocument()
+      expect(option.parentElement?.querySelector('svg')).toBeInTheDocument()
       await user.click(option)
       expect(option).toHaveAttribute('aria-checked', 'true')
       expect(within(provider).getAllByRole('radio').filter((radio) => radio.getAttribute('aria-checked') === 'true')).toHaveLength(1)

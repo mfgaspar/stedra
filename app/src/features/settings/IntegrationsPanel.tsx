@@ -23,7 +23,6 @@ import {
 } from '@/ui'
 import { Notice } from './MembersPanel'
 import { IntegrationForm } from './IntegrationForm'
-import { IntegrationProviderMark } from './IntegrationProviderMark'
 
 const KIND_LABEL: Record<IntegrationKind, string> = {
   jira: 'Jira',
@@ -116,12 +115,7 @@ function IntegrationCard({
   return (
     <>
       <Panel
-        title={
-          <span className="flex min-w-0 items-center gap-2">
-            <IntegrationProviderMark kind={integration.kind} />
-            <span className="truncate">{integration.name}</span>
-          </span>
-        }
+        title={<span className="truncate">{integration.name}</span>}
         actions={
           editing ? (
             <Badge variant="outline">{KIND_LABEL[integration.kind]}</Badge>

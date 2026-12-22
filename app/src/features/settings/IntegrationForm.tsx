@@ -1,4 +1,3 @@
-import * as RadioGroupPrimitive from '@radix-ui/react-radio-group'
 import { useState, type FormEvent } from 'react'
 import { errorMessage } from '@/api/client'
 import type { IntegrationKind, IntegrationRequest, RepoIntegration } from '@/api/types'
@@ -7,6 +6,8 @@ import {
   ErrorNote,
   Field,
   Input,
+  RadioGroup,
+  RadioGroupItem,
   Select,
   SelectContent,
   SelectItem,
@@ -177,7 +178,7 @@ export function IntegrationForm({
         <legend className="px-1 font-mono text-xs font-semibold text-ink">Connection details</legend>
         <div className="grid min-w-0 items-start gap-4 md:grid-cols-[minmax(11rem,13rem)_minmax(0,1fr)]">
           <Field label="Provider" hint="Choose the system this connection reads from.">
-            <RadioGroupPrimitive.Root
+            <RadioGroup
               aria-label="Provider"
               orientation="vertical"
               value={draft.kind}
@@ -185,28 +186,21 @@ export function IntegrationForm({
                 if (!isIntegrationKind(kind)) throw new Error(`Unknown integration provider: ${kind}`)
                 set({ kind })
               }}
-              className="flex max-h-80 min-w-0 flex-col gap-1 overflow-y-auto pr-1"
+              className="max-h-80 min-w-0 overflow-y-auto pr-1"
             >
               {PROVIDER_OPTIONS.map((provider) => (
-                <RadioGroupPrimitive.Item
+                <RadioGroupItem
                   key={provider.kind}
                   value={provider.kind}
-                  aria-label={provider.label}
-                  className={[
-                    'flex min-h-11 w-full min-w-0 cursor-pointer items-center gap-2 rounded-sm border border-control-edge bg-card px-2 text-left text-ink transition-tone',
-                    'hover:border-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink',
-                    'data-[state=checked]:border-ink data-[state=checked]:ring-1 data-[state=checked]:ring-ink',
-                    'disabled:cursor-not-allowed disabled:opacity-60',
-                  ].join(' ')}
-                >
-                  <IntegrationProviderMark kind={provider.kind} />
-                  <span className="min-w-0 flex-1 text-sm font-semibold">{provider.label}</span>
-                  <span className="inline-flex size-4 shrink-0 items-center justify-center rounded-control border border-control-edge">
-                    <RadioGroupPrimitive.Indicator className="block size-2 rounded-[1px] bg-ink" />
-                  </span>
-                </RadioGroupPrimitive.Item>
+                  label={
+                    <span className="flex min-h-11 cursor-pointer items-center gap-2">
+                      <IntegrationProviderMark kind={provider.kind} />
+                      <span>{provider.label}</span>
+                    </span>
+                  }
+                />
               ))}
-            </RadioGroupPrimitive.Root>
+            </RadioGroup>
           </Field>
 
           <div className="flex min-w-0 flex-col gap-4">
