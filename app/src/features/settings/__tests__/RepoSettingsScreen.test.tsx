@@ -1,16 +1,33 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
+import { Fragment } from 'react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
-import type { Me, Member, User } from '@/api/types'
+import type { IntegrationRequest, IntegrationTestResult, Me, Member, RepoIntegration, User } from '@/api/types'
+import { useBacklogProviders } from '@/api/queries'
 import { DEMO_URL, fixtures } from '@/test/msw/handlers'
 import { server } from '@/test/msw/server'
 import { renderApp } from '@/test/render'
 import { RepoSettingsScreen } from '../RepoSettingsScreen'
 
 const REPO = 'billing-engine-v2'
-const render = (search = '') =>
-  renderApp(<RepoSettingsScreen />, { route: `/p/${REPO}/settings${search}`, path: '/p/:repo/settings' })
+function BacklogProvidersProbe() {
+  const providers = useBacklogProviders(REPO)
+  return <output data-testid="backlog-providers">{providers.data?.length ?? 0}</output>
+}
+
+const render = (search = '', includeProviderProbe = false) =>
+  renderApp(
+    includeProviderProbe ? (
+      <Fragment>
+        <RepoSettingsScreen />
+        <BacklogProvidersProbe />
+      </Fragment>
+    ) : (
+      <RepoSettingsScreen />
+    ),
+    { route: `/p/${REPO}/settings${search}`, path: '/p/:repo/settings' },
+  )
 
 const asMe = (repos: Me['repos'], admin = false) => {
   const me: Me = { ...fixtures.me, id: 'dex|me', name: 'Me', admin, kind: 'person', repos }
@@ -59,6 +76,12 @@ function spyMembers(opts: { deleteStatus?: number } = {}) {
 async function pick(user: ReturnType<typeof userEvent.setup>, combobox: HTMLElement, option: string | RegExp) {
   await user.click(combobox)
   await user.click(await screen.findByRole('option', { name: option }))
+}
+
+async function clickEnabled(user: ReturnType<typeof userEvent.setup>, name: string) {
+  await screen.findByRole('button', { name })
+  await waitFor(() => expect(screen.getByRole('button', { name })).toBeEnabled())
+  await user.click(screen.getByRole('button', { name }))
 }
 
 describe('RepoSettingsScreen · members', () => {
@@ -174,25 +197,10 @@ describe('RepoSettingsScreen · repo settings', () => {
     await waitFor(() => expect(puts).toEqual([{ test_command: null, default_engine: 'copilot' }]))
   })
 
-  it('enables only server-provisioned backlog sources for the project', async () => {
-    const puts = spySettings()
-    server.use(
-      http.get(`${DEMO_URL}/repos/:repo/backlog/providers`, () =>
-        HttpResponse.json([
-          { id: 'planning', name: 'Planning API', kind: 'webhook', sample: false },
-        ]),
-      ),
-      http.get(`${DEMO_URL}/repos/:repo/settings`, () =>
-        HttpResponse.json({ ...fixtures.settingsRepo, backlog_providers: [] }),
-      ),
-    )
-    const user = userEvent.setup()
+  it('keeps backlog connection management out of general project settings', async () => {
     render('?tab=settings')
-
-    await user.click(await screen.findByRole('checkbox', { name: 'Enable Planning API' }))
-    await user.click(screen.getByRole('button', { name: 'Save' }))
-
-    await waitFor(() => expect(puts).toEqual([{ backlog_providers: ['planning'] }]))
+    await screen.findByLabelText('Test command')
+    expect(screen.queryByText('Backlog sources')).not.toBeInTheDocument()
   })
 
   it('offers every coding agent as the default engine', async () => {
@@ -265,5 +273,246 @@ describe('RepoSettingsScreen · repo settings', () => {
     expect(await screen.findByText(`Changing repo settings needs the Superuser role on ${REPO}`)).toBeInTheDocument()
     expect(screen.getByLabelText('Test command')).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+  })
+})
+
+const githubConnection: RepoIntegration = {
+  id: 'github-connection',
+  kind: 'github',
+  name: 'Product repository',
+  config: { owner: 'acme', repo: 'product', bug_labels: ['bug', 'defect'] },
+  secret_env: 'GITHUB_TOKEN',
+  complete: true,
+}
+
+function spyIntegrations(initial: RepoIntegration[] = [], testResult: IntegrationTestResult = { ok: true }) {
+  const integrations = [...initial]
+  const created: IntegrationRequest[] = []
+  const updated: { id: string; body: IntegrationRequest }[] = []
+  const deleted: string[] = []
+  const tested: string[] = []
+  let listRequests = 0
+  server.use(
+    http.get(`${DEMO_URL}/repos/:repo/integrations`, () => {
+      listRequests += 1
+      return HttpResponse.json(integrations)
+    }),
+    http.post(`${DEMO_URL}/repos/:repo/integrations`, async ({ request }) => {
+      const body = (await request.json()) as IntegrationRequest
+      created.push(body)
+      const id = `integration-${created.length}`
+      integrations.push({ ...body, id, complete: true } as RepoIntegration)
+      return HttpResponse.json({ id }, { status: 201 })
+    }),
+    http.put(`${DEMO_URL}/repos/:repo/integrations/:id`, async ({ request, params }) => {
+      const body = (await request.json()) as IntegrationRequest
+      const id = String(params.id)
+      updated.push({ id, body })
+      const saved = { ...body, id, complete: true } as RepoIntegration
+      const index = integrations.findIndex((item) => item.id === id)
+      if (index >= 0) integrations[index] = saved
+      return HttpResponse.json(saved)
+    }),
+    http.delete(`${DEMO_URL}/repos/:repo/integrations/:id`, ({ params }) => {
+      const id = String(params.id)
+      deleted.push(id)
+      const index = integrations.findIndex((item) => item.id === id)
+      if (index >= 0) integrations.splice(index, 1)
+      return new HttpResponse(null, { status: 204 })
+    }),
+    http.post(`${DEMO_URL}/repos/:repo/integrations/:id/test`, ({ params }) => {
+      tested.push(String(params.id))
+      return HttpResponse.json(testResult)
+    }),
+  )
+  return { created, updated, deleted, tested, get listRequests() { return listRequests } }
+}
+
+describe('RepoSettingsScreen · integrations', () => {
+  it('navigates to the Integrations tab and preserves it in the URL', async () => {
+    spyIntegrations()
+    const user = userEvent.setup()
+    const { router } = render()
+    await user.click(screen.getByRole('tab', { name: 'Integrations' }))
+    expect(await screen.findByText('No project integrations configured.')).toBeInTheDocument()
+    await waitFor(() => expect(router.state.location.search).toBe('?tab=integrations'))
+  })
+
+  it('shows explicit loading, error, and empty states', async () => {
+    let release!: () => void
+    const gate = new Promise<void>((resolve) => { release = resolve })
+    server.use(
+      http.get(`${DEMO_URL}/repos/:repo/integrations`, async () => {
+        await gate
+        return HttpResponse.json([])
+      }),
+    )
+    render('?tab=integrations')
+    expect(screen.getByText('Loading project integrations…')).toBeInTheDocument()
+    await act(async () => release())
+    expect(await screen.findByText('No project integrations configured.')).toBeInTheDocument()
+
+    server.use(
+      http.get(`${DEMO_URL}/repos/:repo/integrations`, () =>
+        HttpResponse.json({ detail: 'Service unavailable' }, { status: 503 }),
+      ),
+    )
+    render('?tab=integrations')
+    expect(await screen.findByRole('alert')).toHaveTextContent(/couldn't load project integrations/i)
+  })
+
+  it('provides labelled, grouped fields for all four providers', async () => {
+    spyIntegrations()
+    const user = userEvent.setup()
+    render('?tab=integrations')
+    await clickEnabled(user, 'Add integration')
+
+    expect(screen.getByRole('group', { name: 'Connection details' })).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Connection name' })).toBeInTheDocument()
+    const provider = screen.getByRole('combobox', { name: 'Provider' })
+    const providerFields: Record<string, string[]> = {
+      Jira: ['Base URL', 'Project key', 'Account email', 'Bug issue types'],
+      'Azure DevOps': ['Organization', 'Project', 'Bug work item types'],
+      GitHub: ['Owner', 'Repository', 'Bug labels'],
+      Webhook: ['URL', 'Items path', 'Source key field', 'Title field', 'Type field', 'Spec field', 'Engine field', 'Source URL field'],
+    }
+
+    for (const [kind, labels] of Object.entries(providerFields)) {
+      await user.click(provider)
+      await user.click(await screen.findByRole('option', { name: kind }))
+      for (const label of labels) expect(screen.getByRole('textbox', { name: label })).toBeInTheDocument()
+    }
+    expect(screen.getByLabelText('Secret environment variable')).toBeInTheDocument()
+    expect(screen.getByText(/enter the environment variable name, not its secret value/i)).toBeInTheDocument()
+  })
+
+  it('creates a connection using an environment-variable reference, never a credential value', async () => {
+    const spies = spyIntegrations()
+    const { created } = spies
+    let providerRequests = 0
+    server.use(
+      http.get(`${DEMO_URL}/repos/:repo/backlog/providers`, () => {
+        providerRequests += 1
+        return HttpResponse.json([])
+      }),
+    )
+    const user = userEvent.setup()
+    render('?tab=integrations', true)
+    await waitFor(() => expect(providerRequests).toBe(1))
+    await clickEnabled(user, 'Add integration')
+    await user.click(screen.getByRole('combobox', { name: 'Provider' }))
+    await user.click(await screen.findByRole('option', { name: 'GitHub' }))
+    await user.type(screen.getByRole('textbox', { name: 'Connection name' }), 'Product GitHub')
+    await user.type(screen.getByRole('textbox', { name: 'Owner' }), 'acme')
+    await user.type(screen.getByRole('textbox', { name: 'Repository' }), 'product')
+    await user.type(screen.getByLabelText('Secret environment variable'), 'GITHUB_TOKEN')
+    await user.click(screen.getByRole('button', { name: 'Save integration' }))
+
+    await waitFor(() =>
+      expect(created).toEqual([
+        {
+          kind: 'github',
+          name: 'Product GitHub',
+          config: { owner: 'acme', repo: 'product', bug_labels: ['bug'] },
+          secret_env: 'GITHUB_TOKEN',
+        },
+      ]),
+    )
+    await waitFor(() => expect(providerRequests).toBeGreaterThanOrEqual(2))
+    await waitFor(() => expect(spies.listRequests).toBeGreaterThanOrEqual(2))
+  })
+
+  it('edits, tests, and confirms removal as separate actions without showing credentials', async () => {
+    const spies = spyIntegrations([
+      { ...githubConnection, leaked_credential: 'never-display-this-token' } as RepoIntegration,
+    ])
+    const { updated, tested, deleted } = spies
+    let providerRequests = 0
+    server.use(
+      http.get(`${DEMO_URL}/repos/:repo/backlog/providers`, () => {
+        providerRequests += 1
+        return HttpResponse.json([])
+      }),
+    )
+    const user = userEvent.setup()
+    render('?tab=integrations', true)
+    await waitFor(() => expect(providerRequests).toBe(1))
+
+    expect(await screen.findByRole('heading', { name: 'Product repository' })).toBeInTheDocument()
+    expect(screen.getByText('GITHUB_TOKEN')).toBeInTheDocument()
+    expect(screen.queryByText('never-display-this-token')).not.toBeInTheDocument()
+    expect(screen.queryByText(/^\s*\{/)).not.toBeInTheDocument()
+
+    await clickEnabled(user, 'Edit Product repository')
+    const repo = screen.getByRole('textbox', { name: 'Repository' })
+    await user.clear(repo)
+    await user.type(repo, 'product-v2')
+    await user.click(screen.getByRole('button', { name: 'Save integration' }))
+    await waitFor(() =>
+      expect(updated).toEqual([
+        {
+          id: githubConnection.id,
+          body: {
+            kind: 'github',
+            name: 'Product repository',
+            config: { owner: 'acme', repo: 'product-v2', bug_labels: ['bug', 'defect'] },
+            secret_env: 'GITHUB_TOKEN',
+          },
+        },
+      ]),
+    )
+    await waitFor(() => expect(providerRequests).toBe(2))
+    await waitFor(() => expect(spies.listRequests).toBeGreaterThanOrEqual(2))
+
+    await clickEnabled(user, 'Test Product repository')
+    expect(await screen.findByText('Connection test succeeded.')).toBeInTheDocument()
+    expect(tested).toEqual([githubConnection.id])
+    await waitFor(() => expect(providerRequests).toBe(3))
+    await waitFor(() => expect(spies.listRequests).toBeGreaterThanOrEqual(3))
+
+    await clickEnabled(user, 'Remove Product repository')
+    const dialog = await screen.findByRole('dialog', { name: 'Remove Product repository?' })
+    expect(deleted).toEqual([])
+    await user.click(within(dialog).getByRole('button', { name: 'Remove' }))
+    await waitFor(() => expect(deleted).toEqual([githubConnection.id]))
+    await waitFor(() => expect(providerRequests).toBe(4))
+    await waitFor(() => expect(spies.listRequests).toBeGreaterThanOrEqual(4))
+  })
+
+  it('disables every management action for a Member and explains why', async () => {
+    asMe({ [REPO]: 'member' })
+    spyIntegrations([githubConnection])
+    render('?tab=integrations')
+    expect(await screen.findByText(`Changing repo settings needs the Superuser role on ${REPO}`)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add integration' })).toBeDisabled()
+    expect(await screen.findByRole('button', { name: 'Edit Product repository' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Remove Product repository' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Test Product repository' })).toBeDisabled()
+  })
+
+  it('shows a connection test failure with the server explanation', async () => {
+    spyIntegrations([githubConnection], { ok: false, error: 'Missing GITHUB_TOKEN' })
+    const user = userEvent.setup()
+    render('?tab=integrations')
+    await clickEnabled(user, 'Test Product repository')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Connection test failed: Missing GITHUB_TOKEN')
+  })
+
+  it('shows an inline error when creating a connection fails', async () => {
+    server.use(
+      http.get(`${DEMO_URL}/repos/:repo/integrations`, () => HttpResponse.json([])),
+      http.post(`${DEMO_URL}/repos/:repo/integrations`, () =>
+        HttpResponse.json({ detail: 'Invalid provider configuration' }, { status: 422 }),
+      ),
+    )
+    const user = userEvent.setup()
+    render('?tab=integrations')
+    await clickEnabled(user, 'Add integration')
+    await user.type(screen.getByRole('textbox', { name: 'Connection name' }), 'Bad connection')
+    await user.type(screen.getByRole('textbox', { name: 'Base URL' }), 'https://example.com')
+    await user.type(screen.getByRole('textbox', { name: 'Project key' }), 'APP')
+    await user.type(screen.getByRole('textbox', { name: 'Account email' }), 'a@example.com')
+    await user.click(screen.getByRole('button', { name: 'Save integration' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Invalid provider configuration')
   })
 })

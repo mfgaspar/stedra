@@ -5,18 +5,20 @@ import { Breadcrumb } from '@/shell/Breadcrumb'
 import { Page } from '@/shell/Page'
 import { projectPath } from '@/shell/format'
 import { Badge, Eyebrow, Tabs, TabsContent, TabsList, TabsTrigger } from '@/ui'
+import { IntegrationsPanel } from './IntegrationsPanel'
 import { MembersPanel } from './MembersPanel'
 import { RepoSettingsForm } from './RepoSettingsForm'
 import { RolesPanel } from './RolesPanel'
 
-type Tab = 'members' | 'settings'
+type Tab = 'members' | 'settings' | 'integrations'
 
 /** Screen 7: project members and settings (/p/:repo/settings). */
 export function RepoSettingsScreen() {
   const { repo = '' } = useParams()
   const { me } = useCan()
   const [params, setParams] = useSearchParams()
-  const tab: Tab = params.get('tab') === 'settings' ? 'settings' : 'members'
+  const requestedTab = params.get('tab')
+  const tab: Tab = requestedTab === 'settings' || requestedTab === 'integrations' ? requestedTab : 'members'
   const role = me?.repos[repo]
 
   return (
@@ -56,12 +58,16 @@ export function RepoSettingsScreen() {
           <TabsList aria-label="Project settings">
             <TabsTrigger value="members">Members</TabsTrigger>
             <TabsTrigger value="settings">Repo settings</TabsTrigger>
+            <TabsTrigger value="integrations">Integrations</TabsTrigger>
           </TabsList>
           <TabsContent value="members">
             <MembersPanel repo={repo} />
           </TabsContent>
           <TabsContent value="settings">
             <RepoSettingsForm repo={repo} />
+          </TabsContent>
+          <TabsContent value="integrations">
+            <IntegrationsPanel repo={repo} />
           </TabsContent>
         </Tabs>
         <RolesPanel className="lg:mt-14" />

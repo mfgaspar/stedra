@@ -34,12 +34,16 @@ import type {
   ImportBody,
   ImportReviewRequest,
   ImportReviewResult,
+  IntegrationCreateResponse,
+  IntegrationRequest,
+  IntegrationTestResult,
   Me,
   Member,
   NewWorkItemBody,
   ProjectSpend,
   RemoveRepoResult,
   Repo,
+  RepoIntegration,
   RepoSettings,
   RepoSettingsBody,
   ResumeBody,
@@ -139,6 +143,7 @@ export const qk = {
   itemFiles: (s: string, repo: string, key: string) => ['srv', s, 'repo', repo, 'item', key, 'files'] as const,
   itemFile: (s: string, repo: string, key: string, path: string) =>
     ['srv', s, 'repo', repo, 'item', key, 'files', path] as const,
+  repoIntegrations: (s: string, repo: string) => ['srv', s, 'repo', repo, 'integrations'] as const,
   backlog: (s: string, repo: string, provider: BacklogProvider) => ['srv', s, 'repo', repo, 'backlog', provider] as const,
   importedBacklog: (s: string, repo: string, provider: BacklogProvider) =>
     ['srv', s, 'repo', repo, 'backlog', 'imported', provider] as const,
@@ -499,6 +504,64 @@ export const useBacklogProviders = (repo: string | undefined) =>
     `${repoPath(repo ?? '')}/backlog/providers`,
     { enabled: !!repo },
   )
+
+export const useRepoIntegrations = (repo: string | undefined) =>
+  useApiQuery<RepoIntegration[]>(
+    (s) => qk.repoIntegrations(s, repo ?? ''),
+    `${repoPath(repo ?? '')}/integrations`,
+    { enabled: !!repo },
+  )
+
+const integrationInvalidations = (s: string, repo: string) => [
+  qk.repoIntegrations(s, repo),
+  qk.backlogProviders(s, repo),
+]
+
+export function useCreateIntegration(repo: string) {
+  return useApiMutation(
+    (api, body: IntegrationRequest) =>
+      api.post<IntegrationCreateResponse>(`${repoPath(repo)}/integrations`, body),
+    {
+      errorTitle: "Couldn't add the project integration",
+      silent: true,
+      invalidate: (s) => integrationInvalidations(s, repo),
+    },
+  )
+}
+
+export function useUpdateIntegration(repo: string) {
+  return useApiMutation(
+    (api, { id, body }: { id: string; body: IntegrationRequest }) =>
+      api.put<RepoIntegration>(`${repoPath(repo)}/integrations/${enc(id)}`, body),
+    {
+      errorTitle: "Couldn't update the project integration",
+      silent: true,
+      invalidate: (s) => integrationInvalidations(s, repo),
+    },
+  )
+}
+
+export function useDeleteIntegration(repo: string) {
+  return useApiMutation(
+    (api, id: string) => api.delete<void>(`${repoPath(repo)}/integrations/${enc(id)}`),
+    {
+      errorTitle: "Couldn't remove the project integration",
+      silent: true,
+      invalidate: (s) => integrationInvalidations(s, repo),
+    },
+  )
+}
+
+export function useTestIntegration(repo: string) {
+  return useApiMutation(
+    (api, id: string) => api.post<IntegrationTestResult>(`${repoPath(repo)}/integrations/${enc(id)}/test`),
+    {
+      errorTitle: "Couldn't test the project integration",
+      silent: true,
+      invalidate: (s) => integrationInvalidations(s, repo),
+    },
+  )
+}
 
 // ------------------------------------------------------------------ runs
 

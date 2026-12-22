@@ -1449,19 +1449,16 @@ describe('Import tab', () => {
     expect(screen.queryByRole('combobox', { name: `Workflow for ${items[0].source_key}` })).not.toBeInTheDocument()
   })
 
-  it('imports from a configured REST Web hook alongside built-in providers', async () => {
+  it('imports from a configured webhook alongside other project connections', async () => {
     const user = userEvent.setup()
     const hookItem = { ...items[0], source_key: 'PLN-1', title: 'Ship export' }
     server.use(
-      http.get(`${DEMO_URL}/repos/:repo/settings`, () =>
-        HttpResponse.json({ ...fixtures.settingsRepo, backlog_providers: ['planning'] }),
-      ),
       http.get(`${DEMO_URL}/repos/:repo/backlog/providers`, () =>
         HttpResponse.json([
-          { id: 'jira', name: 'Jira Cloud', kind: 'provider', sample: false },
-          { id: 'azure_devops', name: 'Azure DevOps', kind: 'provider', sample: false },
-          { id: 'github', name: 'GitHub Issues', kind: 'provider', sample: false },
-          { id: 'planning', name: 'Planning API', kind: 'webhook', sample: false },
+          { id: 'jira', name: 'Jira Cloud', kind: 'jira', complete: true },
+          { id: 'azure_devops', name: 'Azure DevOps', kind: 'azure_devops', complete: true },
+          { id: 'github', name: 'GitHub Issues', kind: 'github', complete: true },
+          { id: 'planning', name: 'Planning API', kind: 'webhook', complete: true },
         ]),
       ),
       http.get(`${DEMO_URL}/repos/:repo/backlog`, () =>
@@ -1500,12 +1497,10 @@ describe('Import tab', () => {
     )
   })
 
-  it('hides backlog sources and skips backlog requests when none are enabled', async () => {
+  it('shows project integration setup and skips backlog requests when no complete connection exists', async () => {
     let backlogRequests = 0
     server.use(
-      http.get(`${DEMO_URL}/repos/:repo/settings`, () =>
-        HttpResponse.json({ ...fixtures.settingsRepo, backlog_providers: [] }),
-      ),
+      http.get(`${DEMO_URL}/repos/:repo/backlog/providers`, () => HttpResponse.json([])),
       http.get(`${DEMO_URL}/repos/:repo/backlog`, () => {
         backlogRequests += 1
         return HttpResponse.json(fixtures.backlog)
@@ -1513,9 +1508,10 @@ describe('Import tab', () => {
     )
     renderApp(null, { route: `${NEW}?tab=import` })
 
-    expect(await screen.findByText('No backlog sources enabled')).toBeInTheDocument()
+    expect(await screen.findByText('No project integrations configured')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Jira Cloud' })).not.toBeInTheDocument()
     expect(screen.queryByRole('combobox', { name: 'Upstream tracker' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Manage integrations' })).toBeInTheDocument()
     expect(backlogRequests).toBe(0)
   })
 

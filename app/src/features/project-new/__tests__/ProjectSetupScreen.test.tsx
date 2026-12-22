@@ -27,39 +27,37 @@ describe('Project setup, step 2', () => {
     expect(screen.getByRole('checkbox', { name: 'Sync all' })).toBeChecked()
   })
 
-  it('shows only backlog sources enabled in project settings', async () => {
+  it('shows complete project connections without a separate source allowlist', async () => {
     server.use(
       http.get(u('/repos/:repo/settings'), () =>
-        HttpResponse.json({ ...fixtures.settingsRepo, backlog_providers: ['azure_devops'] }),
+        HttpResponse.json({ ...fixtures.settingsRepo, backlog_providers: [] }),
       ),
       http.get(u('/repos/:repo/backlog/providers'), () =>
         HttpResponse.json([
-          { id: 'jira', name: 'Jira Cloud', kind: 'provider', sample: true },
-          { id: 'azure_devops', name: 'Azure DevOps', kind: 'provider', sample: true },
+          { id: 'jira', name: 'Jira Cloud', kind: 'jira', complete: true },
+          { id: 'azure_devops', name: 'Azure DevOps', kind: 'azure_devops', complete: true },
         ]),
       ),
     )
     renderApp(null, { route: ROUTE })
 
     expect(await screen.findByRole('radio', { name: 'Azure DevOps' })).toBeInTheDocument()
-    expect(screen.queryByRole('radio', { name: 'Jira Cloud' })).not.toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Jira Cloud' })).toBeInTheDocument()
   })
 
-  it('links to project settings when no backlog sources are enabled', async () => {
+  it('links to project integrations when no complete connections are available', async () => {
     server.use(
-      http.get(u('/repos/:repo/settings'), () =>
-        HttpResponse.json({ ...fixtures.settingsRepo, backlog_providers: [] }),
-      ),
+      http.get(u('/repos/:repo/backlog/providers'), () => HttpResponse.json([])),
     )
     const { router } = renderApp(null, { route: ROUTE })
 
-    expect(await screen.findByText('No backlog sources enabled')).toBeInTheDocument()
+    expect(await screen.findByText('No project integrations configured')).toBeInTheDocument()
     expect(screen.queryByRole('radio', { name: 'Jira Cloud' })).not.toBeInTheDocument()
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Configure project sources' }))
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Manage integrations' }))
     await waitFor(() =>
       expect(router.state.location.pathname).toBe(`/p/${REPO}/settings`),
     )
-    expect(router.state.location.search).toBe('?tab=settings')
+    expect(router.state.location.search).toBe('?tab=integrations')
   })
 
   it('imports the checked items when launching and opens the dashboard', async () => {

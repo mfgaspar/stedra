@@ -93,13 +93,7 @@ export function ImportPanel({ repo }: { repo: string }) {
   const reviewingRef = useRef(false)
   const providers = useBacklogProviders(repo)
   const projectSettings = useRepoSettings(repo)
-  const providerOptions = useMemo(
-    () =>
-      providers.data?.filter((source) =>
-        projectSettings.data?.backlog_providers?.includes(source.id),
-      ) ?? [],
-    [providers.data, projectSettings.data?.backlog_providers],
-  )
+  const providerOptions = useMemo(() => providers.data ?? [], [providers.data])
   useEffect(() => {
     if (!providerOptions.some((source) => source.id === provider)) {
       setProvider(providerOptions[0]?.id ?? '')
@@ -319,7 +313,7 @@ export function ImportPanel({ repo }: { repo: string }) {
   if (providers.isError) {
     return (
       <ErrorNote>
-        Couldn&apos;t load server-provisioned backlog sources: {errorMessage(providers.error)}
+        Couldn&apos;t load project integrations: {errorMessage(providers.error)}
       </ErrorNote>
     )
   }
@@ -327,7 +321,7 @@ export function ImportPanel({ repo }: { repo: string }) {
     return (
       <div className="flex flex-col gap-3">
         <ErrorNote>
-          Project defaults unavailable: {errorMessage(projectSettings.error)} Backlog sources can&apos;t be shown
+          Project defaults unavailable: {errorMessage(projectSettings.error)} Imports can&apos;t be prepared
           until project settings load.
         </ErrorNote>
       </div>
@@ -335,30 +329,20 @@ export function ImportPanel({ repo }: { repo: string }) {
   }
   if (providers.isPending || projectSettings.isPending) {
     return (
-      <div role="status" aria-label="Loading backlog sources">
+      <div role="status" aria-label="Loading project integrations">
         <Skeleton className="h-24 w-full" />
       </div>
     )
   }
   if (providerOptions.length === 0) {
-    const hasProvisionedSources = providers.data.length > 0
     return (
       <EmptyState
-        title="No backlog sources enabled"
-        description={
-          hasProvisionedSources
-            ? 'Enable a server-provisioned source in project settings to import its issues.'
-            : 'No backlog sources are provisioned by the server.'
-        }
+        title="No project integrations configured"
+        description="Add a complete backlog connection in project settings to import issues."
         action={
-          hasProvisionedSources ? (
-            <Button
-              variant="secondary"
-              onClick={() => navigate(projectPath(repo, 'settings?tab=settings'))}
-            >
-              Configure project sources
-            </Button>
-          ) : undefined
+          <Button variant="secondary" onClick={() => navigate(projectPath(repo, 'settings?tab=integrations'))}>
+            Manage integrations
+          </Button>
         }
       />
     )
