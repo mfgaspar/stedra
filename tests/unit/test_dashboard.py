@@ -615,10 +615,21 @@ def test_import_rejects_invalid_per_item_workflow_and_unselected_settings(
     assert ok(client.get(BASE, headers=admin)) == []
 
 
-def test_import_override_applies_confirmed_title_and_spec_and_keeps_provenance(
+def test_import_override_does_not_guess_connection_identity(
     client: TestClient, repo: str, admin: dict[str, str]
 ) -> None:
     set_import_defaults(client, repo, backlog_providers=["jira"])
+    db = db_of(client)
+    project_id = registry.get_repo(db, repo).id
+    integrations.save(
+        db,
+        RepoIntegration(
+            repo_id=project_id,
+            kind="jira",
+            name="secondary Jira connection",
+            config={"provider": "jira"},
+        ),
+    )
     backlog = ok(client.get("/repos/app/backlog", params={"provider": "jira"}, headers=admin))
     source = next(item for item in backlog["items"] if item["source_key"] == "ENG-101")
     confirmed = {"title": "Confirmed import title", "spec": "Confirmed full specification."}
@@ -641,9 +652,9 @@ def test_import_override_applies_confirmed_title_and_spec_and_keeps_provenance(
     assert imported["type"] == source["type"]
     assert imported["source"] == "jira"
     assert imported["source_key"] == "ENG-101"
-    db = db_of(client)
-    connection = integrations.list_for_repo(db, registry.get_repo(db, repo).id)[0]
-    assert imported["source_integration_id"] == connection.id
+    connections = integrations.list_for_repo(db, project_id)
+    assert len([connection for connection in connections if connection.kind == "jira"]) == 2
+    assert imported["source_integration_id"] is None
     assert imported["workflow"] == ("automated" if source["type"] == "feature" else "bugfix")
 
 
@@ -751,6 +762,7 @@ def test_import_review_creates_ready_item_immediately(
     assert body["status"] == "imported"
     assert body["item"]["source"] == "jira"
     assert body["item"]["source_key"] == "ENG-101"
+    assert body["item"]["source_integration_id"] is None
     assert body["item"]["start_mode"] == "auto"
     assert body["item"]["engine"] == "copilot"
     assert body["item"]["workflow"] == "quick"
