@@ -17,7 +17,6 @@ from compose.core.db import Database
 from compose.repos import registry
 from compose.workitems import service as work_items
 from compose.workitems.models import EngineName
-from compose.workitems.providers import available_provider_ids
 from compose.workitems.scheduler import slots_in_use
 
 router = APIRouter()
@@ -32,7 +31,7 @@ class SetMember(BaseModel):
 @router.get("/server", tags=["server"])
 def server_info(server: S) -> dict[str, Any]:
     """What a client needs to connect: the server's name and version, where to sign in and
-    whether it serves sample data (backlogs, scores). Needs no sign-in."""
+    whether it serves sample test scores. Needs no sign-in."""
     auth = server.config.auth
     enabled = server.verifier is not None
     return {
@@ -56,6 +55,8 @@ class ServerSettings(BaseModel):
 
 
 class RepoSettingsBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     test_command: str | None = Field(
         None, description="The command that runs the repo's tests; a bug needs one to start."
     )
@@ -68,9 +69,6 @@ class RepoSettingsBody(BaseModel):
     )
     bug_workflow: str | None = Field(
         None, description="The workflow a new bug runs unless it picks another."
-    )
-    backlog_providers: list[str] | None = Field(
-        None, description="Server-provisioned backlog sources enabled for this project."
     )
 
 
@@ -127,17 +125,6 @@ def repo_settings_put(repo: str, body: RepoSettingsBody, server: S, p: P) -> dic
     for name in ("default_engine", "feature_workflow", "bug_workflow"):
         if given.get(name) is None:
             given.pop(name, None)
-    if given.get("backlog_providers") is None:
-        given.pop("backlog_providers", None)
-    if "backlog_providers" in given:
-        selected = given["backlog_providers"]
-        if len(selected) != len(set(selected)):
-            raise HTTPException(422, "backlog_providers must not contain duplicate IDs")
-        unavailable = sorted(set(selected) - available_provider_ids(server.config))
-        if unavailable:
-            raise HTTPException(
-                422, f"Backlog sources are not provisioned by the server: {', '.join(unavailable)}"
-            )
     for name in ("feature_workflow", "bug_workflow"):
         if name in given:
             try:

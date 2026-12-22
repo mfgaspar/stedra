@@ -1,6 +1,5 @@
 import type { AuditEntry, EngineEventBody, RunEvent } from '@/api/types'
 import { normalizeRunActivities } from '@/features/activity/activityModel'
-import { PROVIDERS } from '@/features/work-item-new/meta'
 import type { TerminalLine } from '@/ui'
 
 /*
@@ -10,6 +9,11 @@ import type { TerminalLine } from '@/ui'
 
 const RESULT_MAX = 400
 const SUMMARY_MAX = 120
+const IMPORT_SOURCE_LABELS: Record<string, string> = {
+  jira: 'Jira',
+  azure_devops: 'Azure DevOps',
+  github: 'GitHub',
+}
 
 export function truncate(text: string, max: number): string {
   const t = text.replace(/\s+$/, '')
@@ -369,7 +373,12 @@ export function describeAudit(entry: AuditEntry): string {
   if (entry.action === 'work_item_start' && d.auto) return `${base} (auto start)`
   // An import writes one work_item_create per item: {source, source_key, import: true}.
   if (entry.action === 'work_item_create' && d.import) {
-    const provider = d.source === 'rest' ? 'Web hook' : PROVIDERS.find((p) => p.value === d.source)?.short ?? (typeof d.source === 'string' ? d.source : null)
+    const provider =
+      d.source === 'rest'
+        ? 'Web hook'
+        : typeof d.source === 'string'
+          ? IMPORT_SOURCE_LABELS[d.source] ?? d.source
+          : null
     const from = [provider, typeof d.source_key === 'string' ? d.source_key : null].filter(Boolean).join(' ')
     return from ? `Imported from ${from}` : 'Imported it'
   }

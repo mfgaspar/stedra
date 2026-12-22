@@ -13,6 +13,7 @@ from typing import Any
 import httpx
 
 from demo.base import BILLING, PAYMENTS, TEST_COMMAND
+from demo.repos import PLANNING_API_INTEGRATION
 
 SEED_BILLING: list[dict[str, Any]] = [
     # target: completed
@@ -262,6 +263,28 @@ class Seeder:
             self.call("POST", "/repos", json={"path": str(path), "name": name})
             self.call("PUT", f"/repos/{name}/settings",
                       json={"test_command": TEST_COMMAND, "default_engine": "claude"})  # fmt: skip
+        connections = self.call("GET", f"/repos/{BILLING}/integrations")
+        planning = next(
+            (
+                connection
+                for connection in connections
+                if connection["kind"] == "webhook"
+                and connection["name"] == PLANNING_API_INTEGRATION["name"]
+            ),
+            None,
+        )
+        if planning is None:
+            self.call(
+                "POST",
+                f"/repos/{BILLING}/integrations",
+                json=PLANNING_API_INTEGRATION,
+            )
+        else:
+            self.call(
+                "PUT",
+                f"/repos/{BILLING}/integrations/{planning['id']}",
+                json=PLANNING_API_INTEGRATION,
+            )
         for email, role in (("ana.silva@example.com", "tech_lead"),
                             ("rui.costa@example.com", "member")):  # fmt: skip
             self.call("PUT", f"/repos/{BILLING}/members/{email}", json={"role": role})
@@ -383,15 +406,6 @@ class Seeder:
             self.call("PUT", "/server/settings", json={"capacity": 2})
             for spec in SEED_AUTO:
                 self.drive(BILLING, self.create(BILLING, spec), spec)
-        if self.call("GET", "/server")["sample_data"]:  # import needs the sample backlog
-            imported = self.call(
-                "POST", f"/repos/{BILLING}/work-items/import",
-                json={"provider": "jira", "source_keys": ["ENG-102", "ENG-105"]},
-            )  # fmt: skip
-            for item in imported:
-                self.rows.append(
-                    (BILLING, item["key"], item["type"], item["title"], "pending (jira)")
-                )
         self.summary(time.monotonic() - started)
 
     def summary(self, seconds: float) -> None:

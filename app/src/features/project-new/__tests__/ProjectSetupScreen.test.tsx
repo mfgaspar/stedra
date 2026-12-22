@@ -27,39 +27,78 @@ describe('Project setup, step 2', () => {
     expect(screen.getByRole('checkbox', { name: 'Sync all' })).toBeChecked()
   })
 
-  it('shows only backlog sources enabled in project settings', async () => {
-    server.use(
-      http.get(u('/repos/:repo/settings'), () =>
-        HttpResponse.json({ ...fixtures.settingsRepo, backlog_providers: ['azure_devops'] }),
-      ),
-      http.get(u('/repos/:repo/backlog/providers'), () =>
-        HttpResponse.json([
-          { id: 'jira', name: 'Jira Cloud', kind: 'provider', sample: true },
-          { id: 'azure_devops', name: 'Azure DevOps', kind: 'provider', sample: true },
-        ]),
-      ),
-    )
-    renderApp(null, { route: ROUTE })
-
-    expect(await screen.findByRole('radio', { name: 'Azure DevOps' })).toBeInTheDocument()
-    expect(screen.queryByRole('radio', { name: 'Jira Cloud' })).not.toBeInTheDocument()
-  })
-
-  it('links to project settings when no backlog sources are enabled', async () => {
+  it('shows complete project connections without a separate source allowlist', async () => {
+    const backlogIntegrationIds: string[] = []
+    const importBodies: Record<string, unknown>[] = []
     server.use(
       http.get(u('/repos/:repo/settings'), () =>
         HttpResponse.json({ ...fixtures.settingsRepo, backlog_providers: [] }),
       ),
+      http.get(u('/repos/:repo/backlog/providers'), () =>
+        HttpResponse.json([
+          { id: 'billing-jira', name: 'Billing tracker', kind: 'jira', complete: true },
+          { id: 'operations-jira', name: 'Operations tracker', kind: 'jira', complete: true },
+        ]),
+      ),
+      http.get(u('/repos/:repo/backlog'), ({ request }) => {
+        const integrationId = new URL(request.url).searchParams.get('provider') ?? ''
+        backlogIntegrationIds.push(integrationId)
+        return HttpResponse.json({
+          ...fixtures.backlog,
+          provider: integrationId,
+          board: `Board for ${integrationId}`,
+        })
+      }),
+      http.post(u('/repos/:repo/work-items/import'), async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>
+        importBodies.push(body)
+        return HttpResponse.json(
+          ((body.source_keys as string[]) ?? []).map((key) => ({ ...fixtures.items.pending, source_key: key })),
+          { status: 201 },
+        )
+      }),
+    )
+    const user = userEvent.setup()
+    renderApp(null, { route: ROUTE })
+
+    expect(await screen.findByRole('radio', { name: 'Billing tracker' })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Operations tracker' })).toBeInTheDocument()
+    expect(screen.queryByRole('radio', { name: 'Jira Cloud' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: 'Operations tracker' }))
+    expect(await screen.findByText('Board for operations-jira')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Launch Project Factory \(5\)/ }))
+
+    await waitFor(() => expect(backlogIntegrationIds).toContain('operations-jira'))
+    await waitFor(() =>
+      expect(importBodies).toEqual([
+        {
+          provider: 'operations-jira',
+          source_keys: fixtures.backlog.items.map((item) => item.source_key),
+          start_mode: 'manual',
+        },
+      ]),
+    )
+  })
+
+  it('links to project integrations when no complete connections are available', async () => {
+    let backlogRequests = 0
+    server.use(
+      http.get(u('/repos/:repo/backlog/providers'), () => HttpResponse.json([])),
+      http.get(u('/repos/:repo/backlog'), () => {
+        backlogRequests += 1
+        return HttpResponse.json(fixtures.backlog)
+      }),
     )
     const { router } = renderApp(null, { route: ROUTE })
 
-    expect(await screen.findByText('No backlog sources enabled')).toBeInTheDocument()
+    expect(await screen.findByText('No project integrations configured')).toBeInTheDocument()
     expect(screen.queryByRole('radio', { name: 'Jira Cloud' })).not.toBeInTheDocument()
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Configure project sources' }))
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Manage integrations' }))
     await waitFor(() =>
       expect(router.state.location.pathname).toBe(`/p/${REPO}/settings`),
     )
-    expect(router.state.location.search).toBe('?tab=settings')
+    expect(router.state.location.search).toBe('?tab=integrations')
+    expect(backlogRequests).toBe(0)
   })
 
   it('imports the checked items when launching and opens the dashboard', async () => {

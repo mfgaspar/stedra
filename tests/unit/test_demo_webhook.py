@@ -1,8 +1,6 @@
 from __future__ import annotations
 
-import os
 import re
-import select
 import signal
 import socket
 import subprocess
@@ -18,6 +16,7 @@ import httpx
 import pytest
 import yaml
 
+from app.dev.demo.base import BILLING
 from app.dev.demo.repos import write_config
 from app.dev.demo.webhook_fixture import create_fixture_server
 
@@ -47,12 +46,14 @@ def test_demo_webhook_fixture_serves_static_issues() -> None:
                 "summary": "Add CSV export",
                 "kind": "feature",
                 "description": "Allow finance to export invoices as CSV.",
+                "html_url": "https://planning.example.test/issues/PLN-1",
             },
             {
                 "key": "PLN-2",
                 "summary": "Fix duplicate invoice",
                 "kind": "bug",
                 "description": "Avoid creating a second invoice for a retried payment.",
+                "html_url": "https://planning.example.test/issues/PLN-2",
             },
         ]
     }
@@ -77,6 +78,59 @@ def test_demo_webhook_fixture_rejects_an_occupied_port() -> None:
         server.server_close()
 
 
+def test_demo_fixture_transport_does_not_allow_local_urls_in_production(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "app" / "dev"))
+    from demo.webhook_fixture import (
+        DEMO_PLANNING_API_URL,
+        demo_fixture_request_json,
+    )
+
+    from compose.access.models import RepoIntegration
+    from compose.workitems.integrations import IntegrationError, fetch_backlog
+    from compose.workitems.integrations import http as integration_http
+
+    original_request_json = integration_http.request_json
+    with running_fixture() as server:
+        fixture_base_url = f"http://127.0.0.1:{server.server_port}"
+        monkeypatch.setattr(
+            integration_http,
+            "request_json",
+            demo_fixture_request_json(
+                original_request_json,
+                DEMO_PLANNING_API_URL,
+                fixture_base_url,
+            ),
+        )
+        integration = RepoIntegration(
+            repo_id="demo-project",
+            kind="webhook",
+            name="Planning API",
+            config={
+                "url": DEMO_PLANNING_API_URL,
+                "items_path": "issues",
+                "fields": {
+                    "source_key": "key",
+                    "title": "summary",
+                    "type": "kind",
+                    "spec": "description",
+                    "source_url": "html_url",
+                },
+            },
+        )
+
+        result = fetch_backlog(integration, "billing-engine-v2")
+        assert [item["source_key"] for item in result["items"]] == ["PLN-1", "PLN-2"]
+        with pytest.raises(IntegrationError, match="must use HTTPS"):
+            integration_http.request_json(
+                "GET",
+                f"{fixture_base_url}/api/issues",
+                kind="webhook",
+                headers={},
+            )
+
+
 def test_write_config_does_not_persist_a_webhook_port(tmp_path: Path) -> None:
     write_config(tmp_path)
     config = yaml.safe_load((tmp_path / "config.yml").read_text())
@@ -85,133 +139,41 @@ def test_write_config_does_not_persist_a_webhook_port(tmp_path: Path) -> None:
     assert "port" not in config["server"]
 
 
-def test_demo_server_assigns_ports_overrides_stale_hook_and_stops_both(
-    tmp_path: Path,
+def test_seeder_creates_the_planning_api_as_a_project_integration(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    config_path = tmp_path / "config.yml"
-    config_path.write_text(
-        yaml.safe_dump(
-            {
-                "server": {
-                    "backlog_hooks": [
-                        {
-                            "id": "planning",
-                            "name": "Planning API",
-                            "url": "http://127.0.0.1:1/api/issues",
-                            "items_path": "issues",
-                            "fields": {
-                                "source_key": "key",
-                                "title": "summary",
-                                "type": "kind",
-                                "spec": "description",
-                            },
-                        }
-                    ]
-                }
-            }
-        )
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "app" / "dev"))
+    from demo.seed import Seeder
+
+    calls: list[tuple[str, str, dict[str, object]]] = []
+
+    def call(self: Seeder, method: str, path: str, **kwargs: object) -> object:
+        calls.append((method, path, kwargs))
+        return [] if method == "GET" and path.endswith("/integrations") else None
+
+    monkeypatch.setattr(Seeder, "call", call)
+    Seeder("http://127.0.0.1").setup({BILLING: tmp_path / BILLING})
+
+    integration = next(
+        kwargs["json"]
+        for method, path, kwargs in calls
+        if method == "POST" and path == f"/repos/{BILLING}/integrations"
     )
-    original_config = config_path.read_text()
-    repo = tmp_path / "repo"
-    repo.mkdir()
-    subprocess.run(["git", "init", "-q", "-b", "main"], cwd=repo, check=True)
-    (repo / "README.md").write_text("# Test repo\n")
-    subprocess.run(["git", "add", "."], cwd=repo, check=True)
-    subprocess.run(
-        [
-            "git",
-            "-c",
-            "user.name=Demo",
-            "-c",
-            "user.email=demo@example.test",
-            "commit",
-            "-qm",
-            "Initial",
-        ],
-        cwd=repo,
-        check=True,
-    )
-    root = Path(__file__).resolve().parents[2]
-    preferred_port = socket.socket()
-    try:
-        preferred_port.bind(("127.0.0.1", 8765))
-        preferred_port.listen()
-    except OSError:
-        preferred_port.close()
-        preferred_port = None
-    process = subprocess.Popen(
-        [sys.executable, "-u", "app/dev/demo_server.py", "--home", str(tmp_path)],
-        cwd=root,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-    )
-    api_port = fixture_port = None
-    output = b""
-    try:
-        assert process.stdout is not None
-        deadline = time.monotonic() + 15
-        while (api_port is None or fixture_port is None) and time.monotonic() < deadline:
-            ready, _, _ = select.select([process.stdout], [], [], 1)
-            if not ready:
-                continue
-            chunk = os.read(process.stdout.fileno(), 4096)
-            if not chunk:
-                break
-            output += chunk
-            if match := re.search(rb"compose demo server on http://127\.0\.0\.1:(\d+)", output):
-                api_port = int(match.group(1))
-            if match := re.search(rb"Planning API fixture on http://127\.0\.0\.1:(\d+)", output):
-                fixture_port = int(match.group(1))
-        assert api_port and fixture_port and api_port != fixture_port, output[-500:]
-        assert api_port != 8765
-        assert b"Port 8765 is already in use" in output
-        with httpx.Client(timeout=2) as client:
-            for _ in range(50):
-                try:
-                    if client.get(f"http://127.0.0.1:{api_port}/health").status_code == 200:
-                        break
-                except httpx.ConnectError:
-                    time.sleep(0.1)
-            else:
-                pytest.fail("Demo API never became ready")
-            assert (
-                client.get(f"http://127.0.0.1:{fixture_port}/api/issues").json()["issues"][0]["key"]
-                == "PLN-1"
-            )
-            added = client.post(
-                f"http://127.0.0.1:{api_port}/repos",
-                json={"path": str(repo), "name": "fixture-test"},
-            )
-            assert added.status_code == 201, added.text
-            backlog = client.get(
-                f"http://127.0.0.1:{api_port}/repos/fixture-test/backlog",
-                params={"provider": "planning"},
-            )
-            assert backlog.status_code == 200, backlog.text
-            assert [item["source_key"] for item in backlog.json()["items"]] == [
-                "PLN-1",
-                "PLN-2",
-            ]
-        assert config_path.read_text() == original_config
-    finally:
-        if process.poll() is None:
-            process.send_signal(signal.SIGINT)
-        try:
-            process.wait(timeout=10)
-        except subprocess.TimeoutExpired:
-            process.kill()
-            process.wait(timeout=5)
-            raise
-        finally:
-            if process.stdout is not None:
-                process.stdout.close()
-            if preferred_port is not None:
-                preferred_port.close()
-    assert process.returncode == 0
-    for port in (api_port, fixture_port):
-        assert port is not None
-        with pytest.raises(OSError):
-            socket.create_connection(("127.0.0.1", port), timeout=1)
+    assert integration == {
+        "kind": "webhook",
+        "name": "Planning API",
+        "config": {
+            "url": "https://planning.example.test/api/issues",
+            "items_path": "issues",
+            "fields": {
+                "source_key": "key",
+                "title": "summary",
+                "type": "kind",
+                "spec": "description",
+                "source_url": "html_url",
+            },
+        },
+    }
 
 
 def test_seed_only_does_not_bind_the_normal_api_port(tmp_path: Path) -> None:
@@ -232,4 +194,81 @@ def test_seed_only_does_not_bind_the_normal_api_port(tmp_path: Path) -> None:
     assert match, result.stdout
     assert int(match.group(1)) != 8765
     assert "Repos registered, no work items" in result.stdout
+    assert "Planning API fixture" not in result.stdout
     assert "CancelledError" not in result.stderr
+
+    from compose.access import integrations
+    from compose.core.db import open_database
+    from compose.core.home import ensure_home
+    from compose.repos import registry
+
+    db = open_database(ensure_home(tmp_path))
+    try:
+        project = registry.get_repo(db, BILLING)
+        connections = integrations.list_for_repo(db, project.id)
+        assert len(connections) == 1
+        assert connections[0].name == "Planning API"
+        assert connections[0].kind == "webhook"
+        assert connections[0].config["url"] == "https://planning.example.test/api/issues"
+        assert integrations.is_complete(connections[0])
+    finally:
+        db.close()
+
+
+def test_demo_server_reads_its_project_owned_planning_connection(tmp_path: Path) -> None:
+    root = Path(__file__).resolve().parents[2]
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    process = subprocess.Popen(
+        [
+            sys.executable,
+            "-u",
+            "app/dev/demo_server.py",
+            "--port",
+            str(port),
+            "--home",
+            str(tmp_path),
+            "--no-seed",
+        ],
+        cwd=root,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    base = f"http://127.0.0.1:{port}"
+    try:
+        deadline = time.monotonic() + 15
+        connections = None
+        while time.monotonic() < deadline:
+            if process.poll() is not None:
+                stdout, stderr = process.communicate()
+                pytest.fail(f"demo server exited early:\n{stdout}\n{stderr}")
+            try:
+                response = httpx.get(f"{base}/repos/{BILLING}/integrations", timeout=0.2)
+                if response.status_code == 200:
+                    connections = response.json()
+                    if connections:
+                        break
+            except httpx.HTTPError:
+                pass
+            time.sleep(0.05)
+        assert connections and len(connections) == 1
+        assert connections[0]["name"] == "Planning API"
+        backlog = httpx.get(
+            f"{base}/repos/{BILLING}/backlog",
+            params={"provider": connections[0]["id"]},
+            timeout=5,
+        )
+        assert backlog.status_code == 200, backlog.text
+        assert [item["source_key"] for item in backlog.json()["items"]] == ["PLN-1", "PLN-2"]
+    finally:
+        if process.poll() is None:
+            process.send_signal(signal.SIGINT)
+        try:
+            stdout, stderr = process.communicate(timeout=10)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            stdout, stderr = process.communicate()
+    assert "Planning API fixture on" in stdout
+    assert "CancelledError" not in stderr

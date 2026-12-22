@@ -3,9 +3,18 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import Any
+
+import httpx
+
+from compose.workitems.integrations.config import IntegrationError, IntegrationKind
 
 DEMO_WEBHOOK_HOST = "127.0.0.1"
+DEMO_PLANNING_API_URL = "https://planning.example.test/api/issues"
+
+RequestJson = Callable[..., tuple[Any, httpx.Headers]]
 
 _ISSUES = {
     "issues": [
@@ -54,3 +63,41 @@ class _FixtureServer(ThreadingHTTPServer):
 def create_fixture_server(host: str = DEMO_WEBHOOK_HOST, port: int = 0) -> ThreadingHTTPServer:
     """Create the local fixture server, binding its address immediately."""
     return _FixtureServer((host, port), _Handler)
+
+
+def demo_fixture_request_json(
+    original: RequestJson,
+    fixture_url: str,
+    fixture_base_url: str,
+) -> RequestJson:
+    """Route only the demo's fixed HTTPS fixture URL to its local HTTP fixture."""
+
+    def request_json(
+        method: str,
+        url: str,
+        *,
+        kind: IntegrationKind,
+        headers: dict[str, str],
+        json_body: Any = None,
+    ) -> tuple[Any, httpx.Headers]:
+        if url != fixture_url:
+            return original(method, url, kind=kind, headers=headers, json_body=json_body)
+        if method != "GET" or kind != "webhook" or json_body is not None:
+            raise IntegrationError("The demo Planning API fixture supports GET only")
+        try:
+            with httpx.Client(
+                timeout=10,
+                follow_redirects=False,
+                trust_env=False,
+            ) as client:
+                response = client.get(
+                    f"{fixture_base_url.rstrip('/')}/api/issues",
+                    headers=headers,
+                )
+                response.raise_for_status()
+                payload = response.json()
+        except (httpx.HTTPError, ValueError):
+            raise IntegrationError("The demo Planning API fixture request failed") from None
+        return payload, response.headers
+
+    return request_json

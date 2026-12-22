@@ -359,9 +359,9 @@ export const DOC_TOPICS: DocumentationTopic[] = [
         </Section>
         <Section title="Import backlog issues">
           <Steps>
-            <li>A project Superuser enables server-provisioned sources in Project settings → Backlog sources. Import shows only sources enabled for that project; Jira Cloud, Azure DevOps, and GitHub Issues are sample-only unless a live server provider is added.</li>
-            <li>Choose New / Import, then Import from upstream. Pick one of the project-enabled sources, such as a configured Web hook.</li>
-            <li>Check Connected versus Not connected and any Sample data badge before selecting. Search by source key or title and tick the issues to import; changing provider clears the selection.</li>
+            <li>A project Superuser adds each project-owned connection in Project settings → Integrations. Configure its provider fields and, when needed, enter only the server environment-variable name (`secret_env`) for its secret. Names must start with `COMPOSE_INTEGRATION_`; set the actual value in the Compose server process environment.</li>
+            <li>Choose New / Import, then Import from upstream. Pick a complete project connection; separate connections to the same provider remain distinct.</li>
+            <li>Search by source key or title and tick the issues to import; changing the selected connection clears the selection.</li>
             <li>Set Start mode to Manual to wait for a person to start each imported item, or Start automatically when capacity frees up to schedule by priority and age. Choose Import Selected to Queue.</li>
             <li>Return to the project dashboard to find the imported items. Their source keys and import actions are recorded on the item and in Activity.</li>
           </Steps>
@@ -371,10 +371,23 @@ export const DOC_TOPICS: DocumentationTopic[] = [
           Superuser must add it in Project settings before the run can start.
         </Note>
         <Note title="Backlog connection status">
-          A provider marked Not connected is not reading from that external service. If Sample
-          data is also shown, the server supplied made-up issues for trying the import flow; they
-          are not live backlog data. Without an integration or sample data, the panel has no
-          issues to import; your server administrator configures integrations outside this app.
+          Only complete project connections are available for import. Incomplete connections
+          remain in Project settings → Integrations, where a Superuser can correct the provider
+          settings or environment-variable reference. The settings UI never displays credential
+          values. Jira supports an optional bounded JQL condition, Azure DevOps an optional
+          project-scoped WIQL condition, and GitHub can include open (default), closed or all
+          issue states. Jira Cloud, Azure DevOps and GitHub Issues are read-only adapters limited to
+          `*.atlassian.net`, `dev.azure.com` or `*.visualstudio.com`, and `api.github.com`,
+          respectively; they return at most 500 issues and exclude GitHub pull requests. Webhook
+          URLs must use HTTPS to public addresses, redirects are not followed, and responses are
+          limited to 5 MiB and 500 issues.
+        </Note>
+        <Note title="Reconfiguring older backlog hooks">
+          The global `server.backlog_hooks` setting is retired and prevents the server from
+          starting. Remove it from server configuration, then recreate each hook as a project
+          connection in Project settings → Integrations. The environment must contain the secret
+          value named by `secret_env`, which must start with `COMPOSE_INTEGRATION_`; Jira, Azure
+          DevOps and GitHub require one, while webhook authentication is optional.
         </Note>
       </>
     ),
@@ -622,7 +635,7 @@ export const DOC_TOPICS: DocumentationTopic[] = [
             <li><strong>Can't see a project?</strong> Check the active server in the header, then return to Projects. A new project also needs registration and setup before work can begin.</li>
             <li><strong>Can't take an action?</strong> Focus or hover the disabled control for the role required. On a phone, authoring controls are intentionally absent; use a wider window instead.</li>
             <li><strong>An item was created but will not start?</strong> Read its start error or reason callout. A workflow that runs tests needs a Test command in Project settings; a Superuser can add one. A queued item may also be waiting for capacity.</li>
-            <li><strong>No backlog issues appear?</strong> Check the Connected/Not connected and Sample data badges, change the provider, clear Search issues, or ask your administrator about the integration. Sample data is made up on the server, not fetched from Jira, Azure DevOps, or GitHub.</li>
+            <li><strong>No backlog issues appear?</strong> Check that the selected project connection is complete, change the connection, or clear Search issues. A Superuser can review incomplete connections in Project settings → Integrations.</li>
             <li><strong>A run is waiting for input?</strong> Check the latest work-item run for a gate or another waiting state. Intention &amp; Foundation turns are separate from work-item runs.</li>
             <li><strong>A screen failed to load?</strong> Read the displayed error and use Try again when available. If the server is unreachable or sign-in has expired, reconnect or sign in before retrying.</li>
           </Bullets>
@@ -630,7 +643,7 @@ export const DOC_TOPICS: DocumentationTopic[] = [
         <Section title="What the app does not support yet">
           <Bullets>
             <li>Workflows can be inspected but not edited or published.</li>
-            <li>Backlog providers marked Not connected do not access the external tracker; sample issues are illustrative only.</li>
+            <li>Incomplete project backlog connections cannot be used to import issues until their provider settings and required environment-variable reference are available.</li>
             <li>Service blast radius and production disruption cannot be measured without a deployable map and linked production telemetry. The optional test matrix is sample data, not measured test results.</li>
             <li>Stack tags and project descriptions are kept on this device.</li>
             <li>AI Enhance is not available on the work-item form; write the specification yourself.</li>

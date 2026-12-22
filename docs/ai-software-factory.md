@@ -102,7 +102,7 @@ flowchart LR
   isolated branch; they do not publish or merge their documents automatically. Compose does not
   push feature work to a remote.
 - **Optional connections:** backlog import, GitHub actions, and deployment/telemetry evidence
-  depend on real configuration. The demo's sample backlog and test data do not establish that
+  depend on real configuration. The demo's sample test data does not establish that
   those integrations are connected.
 
 ### Deployment architecture

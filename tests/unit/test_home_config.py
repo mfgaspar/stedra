@@ -58,6 +58,18 @@ def test_config_empty_file(home: Home) -> None:
     assert load_config(home).server.port == 8765
 
 
+def test_config_rejects_retired_server_backlog_hooks_with_reconfiguration_guidance(
+    home: Home,
+) -> None:
+    home.config_path.write_text(
+        "server:\n  backlog_hooks:\n    - id: planning\n      name: Planning\n"
+        "      url: https://planning.example.test/issues\n"
+    )
+
+    with pytest.raises(ConfigError, match="recreate.*connections.*project settings"):
+        load_config(home)
+
+
 @pytest.mark.parametrize(
     ("content", "expected"),
     [

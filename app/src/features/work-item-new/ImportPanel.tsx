@@ -52,7 +52,7 @@ import {
 import { MarkdownContent } from '@/ui/MarkdownContent'
 import { BacklogItemSettings } from './BacklogItemSettings'
 import { WorkItemDraft, type DraftProposal } from './WorkItemDraft'
-import { NOT_CONNECTED, noBacklog, PROVIDERS, START_MODES, TYPE_META } from './meta'
+import { NOT_CONNECTED, noBacklog, START_MODES, TYPE_META } from './meta'
 
 const ENGINES = engineChoices('auto (project default)')
 
@@ -93,13 +93,7 @@ export function ImportPanel({ repo }: { repo: string }) {
   const reviewingRef = useRef(false)
   const providers = useBacklogProviders(repo)
   const projectSettings = useRepoSettings(repo)
-  const providerOptions = useMemo(
-    () =>
-      providers.data?.filter((source) =>
-        projectSettings.data?.backlog_providers?.includes(source.id),
-      ) ?? [],
-    [providers.data, projectSettings.data?.backlog_providers],
-  )
+  const providerOptions = useMemo(() => providers.data ?? [], [providers.data])
   useEffect(() => {
     if (!providerOptions.some((source) => source.id === provider)) {
       setProvider(providerOptions[0]?.id ?? '')
@@ -113,10 +107,7 @@ export function ImportPanel({ repo }: { repo: string }) {
   const uid = useId()
 
   const providerMeta = providers.data?.find((p) => p.id === provider)
-  const providerTitle =
-    providerMeta?.kind === 'webhook'
-      ? `Web hooks · ${providerMeta.name}`
-      : PROVIDERS.find((p) => p.value === provider)?.short ?? providerMeta?.name ?? provider
+  const providerTitle = providerMeta?.name ?? provider
   const items = useMemo(() => backlog.data?.items ?? [], [backlog.data])
   const defaultsFor = (item: BacklogItem) => ({
     workflow:
@@ -319,7 +310,7 @@ export function ImportPanel({ repo }: { repo: string }) {
   if (providers.isError) {
     return (
       <ErrorNote>
-        Couldn&apos;t load server-provisioned backlog sources: {errorMessage(providers.error)}
+        Couldn&apos;t load project integrations: {errorMessage(providers.error)}
       </ErrorNote>
     )
   }
@@ -327,7 +318,7 @@ export function ImportPanel({ repo }: { repo: string }) {
     return (
       <div className="flex flex-col gap-3">
         <ErrorNote>
-          Project defaults unavailable: {errorMessage(projectSettings.error)} Backlog sources can&apos;t be shown
+          Project defaults unavailable: {errorMessage(projectSettings.error)} Imports can&apos;t be prepared
           until project settings load.
         </ErrorNote>
       </div>
@@ -335,30 +326,20 @@ export function ImportPanel({ repo }: { repo: string }) {
   }
   if (providers.isPending || projectSettings.isPending) {
     return (
-      <div role="status" aria-label="Loading backlog sources">
+      <div role="status" aria-label="Loading project integrations">
         <Skeleton className="h-24 w-full" />
       </div>
     )
   }
   if (providerOptions.length === 0) {
-    const hasProvisionedSources = providers.data.length > 0
     return (
       <EmptyState
-        title="No backlog sources enabled"
-        description={
-          hasProvisionedSources
-            ? 'Enable a server-provisioned source in project settings to import its issues.'
-            : 'No backlog sources are provisioned by the server.'
-        }
+        title="No project integrations configured"
+        description="Add a complete backlog connection in project settings to import issues."
         action={
-          hasProvisionedSources ? (
-            <Button
-              variant="secondary"
-              onClick={() => navigate(projectPath(repo, 'settings?tab=settings'))}
-            >
-              Configure project sources
-            </Button>
-          ) : undefined
+          <Button variant="secondary" onClick={() => navigate(projectPath(repo, 'settings?tab=integrations'))}>
+            Manage integrations
+          </Button>
         }
       />
     )
@@ -374,7 +355,7 @@ export function ImportPanel({ repo }: { repo: string }) {
               <SelectContent>
                 {providerOptions.map((p) => (
                   <SelectItem key={p.id} value={p.id}>
-                    {p.kind === 'webhook' ? `Web hooks · ${p.name}` : p.name}
+                    {p.name}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -389,7 +370,7 @@ export function ImportPanel({ repo }: { repo: string }) {
           >
             {providerOptions.map((p) => (
               <ToggleGroupItem key={p.id} value={p.id}>
-                {p.kind === 'webhook' ? `Web hooks · ${p.name}` : p.name}
+                {p.name}
               </ToggleGroupItem>
             ))}
           </ToggleGroup>

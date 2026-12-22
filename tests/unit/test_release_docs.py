@@ -30,6 +30,12 @@ def test_openapi_copy_is_current() -> None:
     assert committed["info"]["version"] == __version__
 
 
+def test_import_openapi_documents_incomplete_connection_response() -> None:
+    operation = create_app().openapi()["paths"]["/repos/{repo}/work-items/import"]["post"]
+
+    assert operation["responses"]["409"]["description"] == "Backlog integration is incomplete."
+
+
 def test_relative_links_resolve() -> None:
     broken = []
     for name in DOCS:
@@ -68,6 +74,25 @@ def test_cli_reference_covers_every_command() -> None:
         if not command.hidden and f"compose {name}" not in text
     ]
     assert missing == []
+
+
+def test_backlog_integration_guidance_is_current() -> None:
+    pages = [
+        ROOT / "docs" / "api.md",
+        ROOT / "docs" / "cli.md",
+        ROOT / "docs" / "app.md",
+        ROOT / "app" / "src" / "features" / "documentation" / "content.tsx",
+    ]
+    for page in pages:
+        text = " ".join(page.read_text().split()).lower()
+        assert "project-owned" in text, page
+        assert "secret_env" in text, page
+        assert "compose_integration_" in text, page
+        assert "only complete" in text, page
+        assert "read-only" in text, page
+        assert "500" in text, page
+        assert "server.backlog_hooks" in text, page
+        assert "jql" in text and "wiql" in text and "closed" in text, page
 
 
 # The old project's name, assembled so this file doesn't contain it.

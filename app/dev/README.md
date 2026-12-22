@@ -11,7 +11,7 @@ step context), `engine.py` (the fake engine and which script each skill gets), `
 ```sh
 uv run python app/dev/demo_server.py                 # prefers 8765, prints both actual ports
 uv run python app/dev/demo_server.py --idle          # started items never finish (tests)
-uv run python app/dev/demo_server.py --sample-data   # sample backlogs, import and scores
+uv run python app/dev/demo_server.py --sample-data   # placeholder test scores
 uv run python app/dev/demo_server.py --log-level debug  # verbose server logging
 ```
 
@@ -22,7 +22,7 @@ uv run python app/dev/demo_server.py --log-level debug  # verbose server logging
 | `--home DIR` | a temp dir | the `COMPOSE_HOME` to use. A temp home is deleted on exit; a `--home` is kept, and when it already holds a `config.yml` it is served as it is (no new repos, no seeding) |
 | `--no-seed` | off | register the repos (with settings and members) but create no work items |
 | `--idle` | off | `[demo:slow]` items wait forever, so `started` items stay started |
-| `--sample-data` | off | serve sample data, as `compose serve --sample-data`: the sample Jira / Azure DevOps / GitHub backlogs, import from them, and a placeholder test matrix on completed items. Without it the backlog is empty (`connected: false`), import is 409 and items have no `scores`. Current-branch Git assessments are available independently of this flag. On a kept `--home` it applies on every start (`server.sample_data` in its `config.yml` works too) |
+| `--sample-data` | off | serve a placeholder test matrix on completed items, as `compose serve --sample-data`. It does not provide sample backlog issues. Current-branch Git assessments are available independently of this flag. On a kept `--home` it applies on every start (`server.sample_data` in its `config.yml` works too) |
 | `--real-engines` | off | only `billing-engine-v2` and `payments-api` get the fake engine; any other repo registered in the home runs the real Claude / Copilot engines (the demo kit's `serve.sh` serves its `todo-lite` this way, from the home `setup.sh` seeded) |
 | `--seed-only` | off | with `--home`: make the two demo repos and their seeded items there (replacing earlier ones; other repos are kept), then exit. Uses an available API port by default so an open app connected to port 8765 cannot attach to the temporary seeder. Nothing is left running or `auto`: the slow items stay `pending`, so serving that home later starts no run on its own. The demo kit's `setup.sh` uses it with `--real-engines` and `--sample-data` |
 | `--log-level` | `warning` | Uvicorn log level: `critical`, `error`, `warning`, `info`, `debug`, or `trace`; use `--log-level debug` for verbose server logs |
@@ -34,7 +34,6 @@ it prints a table of keys and states, then `Ready`.
 
 - `config.yml`: `defaults.engine: fake`, `server.cors_origins` for `http://localhost:5173`,
   `http://127.0.0.1:5173` and `http://localhost:4173` (Vite dev and preview), notifications off.
-  The local Planning API REST webhook is added in memory while the server runs.
   No `auth.issuer`, so there is no sign-in: every request acts as `local`, an Admin
   (`GET /server` says `auth.enabled: false`).
 - Two git repos in `<home>/demo-repos/`, registered as projects:
@@ -49,17 +48,27 @@ it prints a table of keys and states, then `Ready`.
   `ana.silva@example.com` is Superuser of `payments-api`.
 - The fake engine is registered as `fake`, `claude` and `copilot`.
 
-The `Planning API` webhook is a deterministic local fixture on an available port. The demo
-server prints its URL and starts it alongside the Compose API; it returns `PLN-1` (feature) and
-`PLN-2` (bug) for the import flow. `--seed-only` does not start the fixture; the provider is
-added when the server runs. Ctrl-C closes both listeners. Existing `config.yml` files with a
-stale `planning` hook are overridden in memory, not rewritten.
+`billing-engine-v2` has a project-owned webhook integration named `Planning API`; the seeder
+creates or updates it through the integrations API, not in `config.yml`. When serving, the demo
+starts a deterministic fixture on an available loopback port and prints its URL. A demo-only
+transport routes that integration's fixed `https://planning.example.test/api/issues` URL to the
+fixture, which returns `PLN-1` (feature) and `PLN-2` (bug). This does not change production
+HTTPS or outbound-address validation. `--seed-only` stores the project integration but does not
+start the fixture. Ctrl-C closes both listeners.
+
+Only complete project connections appear as backlog sources. The cloud adapters are read-only,
+use the supported Jira Cloud, Azure DevOps and GitHub API hosts, and return at most 500 items;
+webhook connections require HTTPS, do not follow redirects, and are limited to 5 MiB and 500
+items. Credentials are configured by environment-variable name (`secret_env`); the actual value
+must be set in the server process environment. The retired `server.backlog_hooks` setting is
+rejected at startup: remove it from `config.yml` and recreate each connection in that project's
+settings.
 
 ## Seeded work items
 
 | status | items (billing-engine-v2 unless noted) |
 |---|---|
-| `pending` | 2 manual (a feature and a bug), 2 `auto` (created last, when the slow runs fill both slots), with `--sample-data` 2 imported from the sample Jira backlog (`ENG-102`, `ENG-105`), 1 in payments-api |
+| `pending` | 2 manual (a feature and a bug), 2 `auto` (created last, when the slow runs fill both slots), 1 in payments-api |
 | `started` | a feature in `implement` and a bug in `fix`, both `[demo:slow]` |
 | `needs_attention` | 2 billing features at `clarify-gate`, one feature in each repo at `skills-gate` with 2 selectable skills, a feature and a bug whose engine failed, a payments-api bug at `review-assessment` |
 | `stopped` | one paused by a person (`paused by local`), one aborted with a reason |

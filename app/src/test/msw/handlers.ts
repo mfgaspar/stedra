@@ -7,9 +7,11 @@ import type {
   Dashboard,
   EventsPage,
   Health,
+  IntegrationRequest,
   Me,
   Member,
   Repo,
+  RepoIntegration,
   RepoSettings,
   RunDetail,
   ServerInfo,
@@ -121,6 +123,37 @@ const notFound = (what: string) => HttpResponse.json({ detail: `${what} not foun
  */
 export function createHandlers(base = DEMO_URL): HttpHandler[] {
   const u = (path: string) => `${base}${path}`
+  const integrations: RepoIntegration[] = [
+    {
+      id: 'jira',
+      kind: 'jira',
+      name: 'Jira Cloud',
+      config: {
+        base_url: 'https://example.atlassian.net',
+        project_key: 'BILLING',
+        account_email: 'integrations@example.com',
+        bug_issue_types: ['Bug'],
+      },
+      secret_env: 'COMPOSE_INTEGRATION_JIRA_API_TOKEN',
+      complete: true,
+    },
+    {
+      id: 'azure_devops',
+      kind: 'azure_devops',
+      name: 'Azure DevOps',
+      config: { organization: 'example', project: 'Billing', bug_work_item_types: ['Bug'] },
+      secret_env: 'COMPOSE_INTEGRATION_AZURE_DEVOPS_PAT',
+      complete: true,
+    },
+    {
+      id: 'github',
+      kind: 'github',
+      name: 'GitHub Issues',
+      config: { owner: 'example', repo: 'billing', bug_labels: ['bug'] },
+      secret_env: 'COMPOSE_INTEGRATION_GITHUB_TOKEN',
+      complete: true,
+    },
+  ]
   return [
     http.get(u('/server'), () => HttpResponse.json(fixtures.server)),
     http.get(u('/me'), () => HttpResponse.json(fixtures.me)),
@@ -222,11 +255,11 @@ export function createHandlers(base = DEMO_URL): HttpHandler[] {
     http.get(u('/repos/:repo/backlog'), () => HttpResponse.json(fixtures.backlog)),
     http.get(u('/repos/:repo/backlog/imported'), () => HttpResponse.json([])),
     http.get(u('/repos/:repo/backlog/providers'), () =>
-      HttpResponse.json([
-        { id: 'jira', name: 'Jira Cloud', kind: 'provider', sample: true },
-        { id: 'azure_devops', name: 'Azure DevOps', kind: 'provider', sample: true },
-        { id: 'github', name: 'GitHub Issues', kind: 'provider', sample: true },
-      ]),
+      HttpResponse.json(
+        integrations
+          .filter((integration) => integration.complete)
+          .map(({ id, kind, name }) => ({ id, kind, name, complete: true as const })),
+      ),
     ),
     http.get(u('/repos/:repo/work-items/:key/files'), () => HttpResponse.json(fixtures.itemFiles)),
     http.get(u('/repos/:repo/work-items/:key/files/content'), ({ request }) => {
@@ -257,6 +290,28 @@ export function createHandlers(base = DEMO_URL): HttpHandler[] {
     http.put(u('/repos/:repo/settings'), async ({ request }) =>
       HttpResponse.json({ ...fixtures.settingsRepo, ...((await request.json()) as object) }),
     ),
+    http.get(u('/repos/:repo/integrations'), () => HttpResponse.json(integrations)),
+    http.post(u('/repos/:repo/integrations'), async ({ request }) => {
+      const body = (await request.json()) as IntegrationRequest
+      const id = `integration-${integrations.length + 1}`
+      integrations.push({ ...body, id, complete: true } as RepoIntegration)
+      return HttpResponse.json({ id }, { status: 201 })
+    }),
+    http.put(u('/repos/:repo/integrations/:id'), async ({ request, params }) => {
+      const id = String(params.id)
+      const body = (await request.json()) as IntegrationRequest
+      const index = integrations.findIndex((integration) => integration.id === id)
+      if (index < 0) return notFound(`Integration ${id}`)
+      integrations[index] = { ...body, id, complete: true } as RepoIntegration
+      return HttpResponse.json(integrations[index])
+    }),
+    http.delete(u('/repos/:repo/integrations/:id'), ({ params }) => {
+      const id = String(params.id)
+      const index = integrations.findIndex((integration) => integration.id === id)
+      if (index >= 0) integrations.splice(index, 1)
+      return new HttpResponse(null, { status: 204 })
+    }),
+    http.post(u('/repos/:repo/integrations/:id/test'), () => HttpResponse.json({ ok: true })),
     http.get(u('/repos/:repo/members'), () => HttpResponse.json(fixtures.members)),
     // the path names a signed-in user's id or an email; the body is {role}
     http.put(u('/repos/:repo/members/:who'), async ({ request, params }) => {

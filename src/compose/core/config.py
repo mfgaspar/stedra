@@ -15,8 +15,6 @@ from pydantic import (
     Field,
     TypeAdapter,
     ValidationError,
-    field_validator,
-    model_validator,
 )
 
 from compose.core.home import Home
@@ -24,6 +22,7 @@ from compose.core.home import Home
 TOKEN_ENV = "COMPOSE_API_TOKEN"
 SAMPLE_DATA_ENV = "COMPOSE_SAMPLE_DATA"
 _TRUE = frozenset({"1", "true", "yes", "on"})
+_HTTP_URL = TypeAdapter(AnyHttpUrl)
 
 
 class ConfigError(Exception):
@@ -32,11 +31,11 @@ class ConfigError(Exception):
 
 def secure_outbound_url(value: str) -> str:
     """Validate a server-side URL's scheme, credentials and fragment."""
-    url = TypeAdapter(AnyHttpUrl).validate_python(value)
+    url = _HTTP_URL.validate_python(value)
     if url.username or url.password or url.fragment:
         raise ValueError("outbound URLs cannot contain credentials or fragments")
     if url.scheme != "https":
-        host = url.host.strip("[]").lower()
+        host = (url.host or "").strip("[]").lower()
         try:
             loopback = ipaddress.ip_address(host).is_loopback
         except ValueError:
@@ -50,42 +49,6 @@ class _Section(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-class BacklogHook(_Section):
-    """A trusted server-side REST endpoint that returns normalized backlog issues."""
-
-    id: str = Field(pattern=r"^[a-z0-9][a-z0-9_-]*$")
-    name: str = Field(min_length=1)
-    url: AnyHttpUrl
-    token_env: str | None = None
-    items_path: str = "items"
-    fields: dict[str, str] = Field(
-        default_factory=lambda: {
-            "source_key": "id",
-            "title": "title",
-            "type": "type",
-            "spec": "description",
-        }
-    )
-
-    @field_validator("url")
-    @classmethod
-    def secure_url(cls, value: AnyHttpUrl) -> AnyHttpUrl:
-        secure_outbound_url(str(value))
-        return value
-
-    @model_validator(mode="after")
-    def validate_mapping(self) -> BacklogHook:
-        required = {"source_key", "title", "type", "spec"}
-        missing = sorted(required - self.fields.keys())
-        unsupported = sorted(self.fields.keys() - required - {"engine", "source_url"})
-        empty_paths = sorted(key for key, path in self.fields.items() if not path.strip())
-        if missing or unsupported or empty_paths or not self.items_path.strip():
-            raise ValueError(
-                "backlog hook fields must map source_key, title, type and spec to JSON paths"
-            )
-        return self
-
-
 class ServerConfig(_Section):
     name: str = "compose"  # what clients call this server (GET /server)
     host: str = "127.0.0.1"
@@ -95,20 +58,8 @@ class ServerConfig(_Section):
     # starting capacity (work item runs created or running at once); an Admin's
     # PUT /server/settings takes precedence once made
     capacity: int | None = Field(default=None, ge=1, le=50)
-    # made-up backlogs and quality scores for trying the import flow (compose serve --sample-data)
+    # made-up test scores for completed items (compose serve --sample-data)
     sample_data: bool = False
-    backlog_hooks: list[BacklogHook] = Field(default_factory=list)
-
-    @model_validator(mode="after")
-    def unique_backlog_hooks(self) -> ServerConfig:
-        ids = [hook.id for hook in self.backlog_hooks]
-        if len(ids) != len(set(ids)):
-            raise ValueError("backlog_hooks ids must be unique")
-        collisions = sorted({"jira", "azure_devops", "github"}.intersection(ids))
-        if collisions:
-            names = ", ".join(collisions)
-            raise ValueError(f"backlog_hooks ids cannot use reserved names: {names}")
-        return self
 
 
 class AuthConfig(_Section):
@@ -177,6 +128,12 @@ def load_config(home: Home) -> Config:
             raise ConfigError(f"Cannot parse compose config {path}: {exc}") from exc
         if not isinstance(data, dict):
             raise ConfigError(f"Invalid compose config in {path}: top level must be a mapping")
+        server = data.get("server")
+        if isinstance(server, dict) and "backlog_hooks" in server:
+            raise ConfigError(
+                f"Invalid compose config in {path}: server.backlog_hooks is no longer supported; "
+                "recreate connections in project settings."
+            )
     try:
         config = Config.model_validate(data)
     except ValidationError as exc:

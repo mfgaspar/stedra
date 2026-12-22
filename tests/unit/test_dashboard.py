@@ -1,29 +1,27 @@
 # ruff: noqa: F811  (the imported fixtures are used as test arguments)
-"""Dashboard counts, spend, who is asked, the sample backlog, import and placeholder scores."""
+"""Dashboard counts, spend, who is asked, project backlog imports and placeholder scores."""
 
 from __future__ import annotations
 
 from collections.abc import Callable
 from datetime import timedelta
-from threading import Thread
 
 import pytest
 from fastapi.testclient import TestClient
-from pydantic import ValidationError
 
-from app.dev.demo.webhook_fixture import create_fixture_server
-from compose.access import audit
+from compose.access import audit, integrations
 from compose.access import settings as access_settings
-from compose.access.models import RepoSettings
+from compose.access.models import RepoIntegration, RepoSettings
+from compose.api import routes_dashboard
 from compose.core import store
-from compose.core.config import SAMPLE_DATA_ENV, BacklogHook
+from compose.core.config import SAMPLE_DATA_ENV
 from compose.core.db import utcnow
-from compose.core.models import Run, StepExec
+from compose.core.models import Repo, Run, StepExec
 from compose.engines.fake import Script
 from compose.grill import store as grill_store
 from compose.repos import registry
 from compose.workitems import samples
-from compose.workitems.backlog_hooks import BacklogHookError, _normalize_item
+from compose.workitems.backlog_hooks import BacklogHookError, WebhookMapping, _normalize_item
 from compose.workitems.models import WorkItem
 from tests.unit.oidc_helpers import FakeIssuer
 from tests.unit.test_api_access import db_of, grant, ok, uid
@@ -51,6 +49,50 @@ STATUS_NAMES = {
     "buggy",
     "archived",
 }
+BACKLOG_FIXTURES = {
+    "jira": [
+        {
+            "source_key": "ENG-101",
+            "title": "Password reset by email",
+            "type": "feature",
+            "spec": "Users can request a reset link by email.",
+        },
+        {
+            "source_key": "ENG-102",
+            "title": "Export orders",
+            "type": "feature",
+            "spec": "Download matching orders as CSV.",
+        },
+        {
+            "source_key": "ENG-103",
+            "title": "Empty cart checkout",
+            "type": "bug",
+            "spec": "Redirect checkout to an empty cart.",
+        },
+    ],
+    "github": [
+        {
+            "source_key": "#318",
+            "title": "Webhook delivery log",
+            "type": "feature",
+            "spec": "Show recent webhook delivery status.",
+        },
+        {
+            "source_key": "#321",
+            "title": "Timezone in reports",
+            "type": "bug",
+            "spec": "Use the account timezone for reports.",
+        },
+    ],
+    "azure_devops": [
+        {
+            "source_key": "AB#2041",
+            "title": "Search suggestions",
+            "type": "feature",
+            "spec": "Suggest products while typing.",
+        }
+    ],
+}
 
 
 def set_import_defaults(
@@ -64,6 +106,7 @@ def set_import_defaults(
 ) -> None:
     db = db_of(client)
     project_id = registry.get_repo(db, repo).id
+    selected = ["jira"] if backlog_providers is None else backlog_providers
     access_settings.save_repo_settings(
         db,
         RepoSettings(
@@ -71,35 +114,38 @@ def set_import_defaults(
             default_engine=engine,
             feature_workflow=feature_workflow,
             bug_workflow=bug_workflow,
-            backlog_providers=["jira"] if backlog_providers is None else backlog_providers,
         ),
     )
-
-
-def test_backlog_web_hook_allows_http_only_for_loopback() -> None:
-    config = {
-        "id": "planning",
-        "name": "Planning API",
-        "fields": {"source_key": "id", "title": "title", "type": "type", "spec": "description"},
-    }
-    for url in (
-        "http://localhost/issues",
-        "http://127.0.0.1/issues",
-        "http://[::1]/issues",
-        "https://planning.example.test/issues",
-    ):
-        BacklogHook(**config, url=url)
-
-    with pytest.raises(ValidationError):
-        BacklogHook(**config, url="http://planning.example.test/issues")
-    with pytest.raises(ValidationError):
-        BacklogHook(**config, url="https://user:secret@planning.example.test/issues")
-    with pytest.raises(ValidationError):
-        BacklogHook(**config, url="https://planning.example.test/issues#fragment")
+    existing = integrations.list_for_repo(db, project_id)
+    for provider in selected:
+        kind = provider if provider in {"jira", "azure_devops", "github"} else "webhook"
+        if not any(item.kind == kind for item in existing):
+            config = {
+                "jira": {
+                    "base_url": "https://example.atlassian.net",
+                    "project_key": "ENG",
+                    "account_email": "user@example.test",
+                },
+                "azure_devops": {"organization": "example", "project": "app"},
+                "github": {"owner": "example", "repo": "app"},
+                "webhook": {"url": "https://planning.example.test/issues"},
+            }[kind]
+            secret_env = None if kind == "webhook" else "COMPOSE_INTEGRATION_TEST_BACKLOG_TOKEN"
+            integrations.save(
+                db,
+                RepoIntegration(
+                    id=provider,
+                    repo_id=project_id,
+                    kind=kind,
+                    name=provider,
+                    config=config,
+                    secret_env=secret_env,
+                ),
+            )
 
 
 def test_backlog_hook_preserves_optional_source_url_and_rejects_invalid_values() -> None:
-    hook = BacklogHook(
+    hook = WebhookMapping(
         id="planning",
         name="Planning API",
         url="https://planning.example.test/issues",
@@ -127,8 +173,23 @@ def test_backlog_hook_preserves_optional_source_url_and_rejects_invalid_values()
 
 @pytest.fixture(autouse=True)
 def sample_data(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The backlog, import and scores here are sample data: the server serves it."""
+    """Enable non-backlog sample fixtures and a test integration credential."""
     monkeypatch.setenv(SAMPLE_DATA_ENV, "1")
+    monkeypatch.setenv("COMPOSE_INTEGRATION_TEST_BACKLOG_TOKEN", "token")
+
+
+@pytest.fixture(autouse=True)
+def fake_backlog_connections(monkeypatch: pytest.MonkeyPatch) -> None:
+    def fetch(integration: RepoIntegration, repo_name: str) -> dict[str, object]:
+        return {
+            "provider": integration.kind,
+            "name": integration.name,
+            "connected": True,
+            "sample": False,
+            "items": [dict(item) for item in BACKLOG_FIXTURES[integration.kind]],
+        }
+
+    monkeypatch.setattr(routes_dashboard, "fetch_backlog", fetch)
 
 
 def test_counts_zero_filled_and_split(client: TestClient, repo: str, admin: dict[str, str]) -> None:
@@ -365,33 +426,22 @@ def test_all_repos_dashboard(client: TestClient, repo: str, admin: dict[str, str
     assert set(everything) == {"counts", "spend_usd", "attention"}
 
 
-def test_backlog_sample_flagged(client: TestClient, repo: str, admin: dict[str, str]) -> None:
-    set_import_defaults(client, repo, backlog_providers=list(samples.PROVIDERS))
-    for provider in ("jira", "azure_devops", "github"):
-        shown = ok(client.get("/repos/app/backlog", params={"provider": provider}, headers=admin))
-        assert shown["sample"] is True and shown["connected"] is False  # nothing is connected
-        assert shown["provider"] == provider and shown["board"] == "APP-ENG"
-        assert 4 <= len(shown["items"]) <= 6
-        assert set(shown["items"][0]) == {
-            "source_key", "title", "type", "workflow", "engine", "spec",
-        }  # fmt: skip
-    bad = client.get("/repos/app/backlog", params={"provider": "trello"}, headers=admin)
-    assert bad.status_code == 422
-
-
-def test_backlog_provider_catalog_lists_only_server_provisioned_sources(
+def test_sample_mode_does_not_offer_sample_backlogs(
     client: TestClient, repo: str, admin: dict[str, str]
 ) -> None:
-    server = client.app.state.server
-    server.config.server.backlog_hooks = [
-        BacklogHook(id="planning", name="Planning API", url="https://planning.test/issues")
-    ]
-    server.config.server.sample_data = False
+    assert ok(client.get(f"/repos/{repo}/backlog/providers", headers=admin)) == []
+    for provider in ("jira", "azure_devops", "github"):
+        response = client.get(
+            "/repos/app/backlog", params={"provider": provider}, headers=admin
+        )
+        assert response.status_code == 404
 
+
+def test_backlog_provider_catalog_starts_empty_without_project_connections(
+    client: TestClient, repo: str, admin: dict[str, str]
+) -> None:
     sources = ok(client.get(f"/repos/{repo}/backlog/providers", headers=admin))
-    assert sources == [
-        {"id": "planning", "name": "Planning API", "kind": "webhook", "sample": False}
-    ]
+    assert sources == []
 
 
 def test_project_disabled_provider_rejects_backlog_reads_and_imports(
@@ -413,8 +463,246 @@ def test_project_disabled_provider_rejects_backlog_reads_and_imports(
         headers=admin,
     )
 
-    assert backlog.status_code == imported.status_code == created.status_code == 409
+    assert backlog.status_code == imported.status_code == created.status_code == 404
     assert ok(client.get(BASE, headers=admin)) == []
+
+
+def test_backlog_operations_require_a_repo_owned_integration_id(
+    client: TestClient,
+    repo: str,
+    admin: dict[str, str],
+) -> None:
+    foreign = RepoIntegration(
+        id="foreign-connection",
+        repo_id="another-project",
+        kind="github",
+        name="Foreign GitHub",
+        config={"owner": "example", "repo": "other"},
+    )
+    db = db_of(client)
+    store.insert(db, Repo(id="another-project", name="another-project", path="/another-project"))
+    integrations.save(db, foreign)
+    item = {
+        "source_key": "#17",
+        "title": "Add export",
+        "type": "feature",
+        "workflow": "automated",
+        "engine": "auto",
+        "spec": "Export reports.",
+    }
+
+    for connection_id in (foreign.id, "deleted-connection"):
+        backlog = client.get(
+            f"/repos/{repo}/backlog",
+            params={"provider": connection_id},
+            headers=admin,
+        )
+        imported_keys = client.get(
+            f"/repos/{repo}/backlog/imported",
+            params={"provider": connection_id},
+            headers=admin,
+        )
+        imported = client.post(
+            f"{BASE}/import",
+            json={"provider": connection_id, "source_keys": ["#17"]},
+            headers=admin,
+        )
+        review = client.post(
+            f"{BASE}/import/review",
+            json={"provider": connection_id, "item": item},
+            headers=admin,
+        )
+        assert [
+            response.status_code for response in (backlog, imported_keys, imported, review)
+        ] == [404, 404, 404, 404]
+
+
+def test_same_provider_connections_keep_import_provenance_and_keys_separate(
+    client: TestClient,
+    repo: str,
+    admin: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    db = db_of(client)
+    repo_id = registry.get_repo(db, repo).id
+    first = RepoIntegration(
+        repo_id=repo_id,
+        kind="github",
+        name="First GitHub",
+        config={"owner": "example", "repo": "first"},
+        secret_env="COMPOSE_INTEGRATION_TEST_GITHUB_TOKEN",
+    )
+    second = RepoIntegration(
+        repo_id=repo_id,
+        kind="github",
+        name="Second GitHub",
+        config={"owner": "example", "repo": "second"},
+        secret_env="COMPOSE_INTEGRATION_TEST_GITHUB_TOKEN",
+    )
+    monkeypatch.setenv("COMPOSE_INTEGRATION_TEST_GITHUB_TOKEN", "token")
+    integrations.save(db, first)
+    integrations.save(db, second)
+
+    def fetch(integration: RepoIntegration, repo_name: str) -> dict[str, object]:
+        return {
+            "provider": integration.kind,
+            "connected": True,
+            "board": repo_name,
+            "name": integration.name,
+            "sample": False,
+            "items": [
+                {
+                    "source_key": "#17",
+                    "title": "Add export",
+                    "type": "feature",
+                    "spec": "Export reports.",
+                },
+                {
+                    "source_key": "#18",
+                    "title": "Add audit log",
+                    "type": "feature",
+                    "spec": "Record export activity.",
+                },
+            ],
+        }
+
+    monkeypatch.setattr(routes_dashboard, "fetch_backlog", fetch, raising=False)
+    first_backlog = ok(
+        client.get(
+            f"/repos/{repo}/backlog",
+            params={"provider": first.id},
+            headers=admin,
+        )
+    )
+    second_backlog = ok(
+        client.get(
+            f"/repos/{repo}/backlog",
+            params={"provider": second.id},
+            headers=admin,
+        )
+    )
+    assert first_backlog["provider"] == second_backlog["provider"] == "github"
+    assert first_backlog["name"] == "First GitHub"
+    assert second_backlog["name"] == "Second GitHub"
+    first_item = ok(
+        client.post(
+            f"{BASE}/import",
+            json={"provider": first.id, "source_keys": ["#17"]},
+            headers=admin,
+        ),
+        201,
+    )[0]
+    second_items = ok(
+        client.post(
+            f"{BASE}/import",
+            json={"provider": second.id, "source_keys": ["#17", "#18"]},
+            headers=admin,
+        ),
+        201,
+    )
+    second_item = second_items[0]
+
+    assert first_item["source"] == second_item["source"] == "github"
+    assert first_item["source_integration_id"] == first.id
+    assert second_item["source_integration_id"] == second.id
+    assert second_items[1]["source_integration_id"] == second.id
+    assert ok(
+        client.get(
+            f"/repos/{repo}/backlog/imported",
+            params={"provider": first.id},
+            headers=admin,
+        )
+    ) == ["#17"]
+    assert ok(
+        client.get(
+            f"/repos/{repo}/backlog/imported",
+            params={"provider": second.id},
+            headers=admin,
+        )
+    ) == ["#17", "#18"]
+
+    imports = audit.query(db, repo_ids={repo_id}, action="work_item_import")
+    assert {entry.detail["integration_id"] for entry in imports} == {first.id, second.id}
+
+
+def test_import_idempotency_includes_connection_id(
+    client: TestClient,
+    repo: str,
+    admin: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    db = db_of(client)
+    repo_id = registry.get_repo(db, repo).id
+    first = RepoIntegration(
+        repo_id=repo_id,
+        kind="github",
+        name="First GitHub",
+        config={"owner": "example", "repo": "first"},
+        secret_env="COMPOSE_INTEGRATION_TEST_GITHUB_TOKEN",
+    )
+    second = RepoIntegration(
+        repo_id=repo_id,
+        kind="github",
+        name="Second GitHub",
+        config={"owner": "example", "repo": "second"},
+        secret_env="COMPOSE_INTEGRATION_TEST_GITHUB_TOKEN",
+    )
+    integrations.save(db, first)
+    integrations.save(db, second)
+    monkeypatch.setenv("COMPOSE_INTEGRATION_TEST_GITHUB_TOKEN", "token")
+    monkeypatch.setattr(
+        routes_dashboard,
+        "fetch_backlog",
+        lambda integration, repo_name: {
+            "items": [
+                {
+                    "source_key": "#17",
+                    "title": "Add export",
+                    "type": "feature",
+                    "spec": "Export reports.",
+                }
+            ]
+        },
+    )
+    request_id = "be456850-2362-4f78-9dbc-9d3015cf9662"
+
+    first_import = client.post(
+        f"{BASE}/import",
+        json={"provider": first.id, "source_keys": ["#17"], "request_id": request_id},
+        headers=admin,
+    )
+    different_connection = client.post(
+        f"{BASE}/import",
+        json={"provider": second.id, "source_keys": ["#17"], "request_id": request_id},
+        headers=admin,
+    )
+
+    assert first_import.status_code == 201
+    assert different_connection.status_code == 409
+
+
+def test_import_rejects_incomplete_project_connection(
+    client: TestClient, repo: str, admin: dict[str, str]
+) -> None:
+    db = db_of(client)
+    connection = RepoIntegration(
+        repo_id=registry.get_repo(db, repo).id,
+        kind="jira",
+        name="Incomplete Jira connection",
+        config={},
+    )
+    integrations.save(db, connection)
+
+    response = client.post(
+        f"{BASE}/import",
+        json={"provider": connection.id, "source_keys": ["ENG-101"]},
+        headers=admin,
+    )
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == (
+        "Backlog integration is incomplete; update it in project settings"
+    )
 
 
 def test_import_creates_items_with_source(
@@ -431,12 +719,25 @@ def test_import_creates_items_with_source(
     assert made[1]["type"] == "bug" and made[0]["start_mode"] == "auto"
     rows = audit.query(db_of(client), repo_ids=None, action="work_item_import")
     assert len(rows) == 1
-    assert rows[0].detail == {"provider": "jira", "source_keys": ["ENG-101", "ENG-103"]}
+    assert rows[0].detail == {
+        "provider": "jira",
+        "integration_id": "jira",
+        "source_keys": ["ENG-101", "ENG-103"],
+    }
     for item, key in (("CB-1", "ENG-101"), ("CB-2", "ENG-103")):
         detail = ok(client.get(f"{BASE}/{item}", headers=bob))
         created = [e for e in detail["audit"] if e["action"] == "work_item_create"]
         assert [(e["actor_id"], e["work_item_id"], e["detail"]) for e in created] == [
-            (uid("bob"), item, {"source": "jira", "source_key": key, "import": True})
+            (
+                uid("bob"),
+                item,
+                {
+                    "source": "jira",
+                    "source_integration_id": "jira",
+                    "source_key": key,
+                    "import": True,
+                },
+            )
         ]
     eve = {"Authorization": "Bearer " + issuer.token("eve", email="e@example.com", name="Eve")}
     assert client.post(f"{BASE}/import", json=body, headers=eve).status_code == 403
@@ -448,7 +749,7 @@ def test_imported_backlog_lists_only_keys_for_project_and_provider(
     set_import_defaults(client, repo, backlog_providers=["jira"])
     db = db_of(client)
     project_id = registry.get_repo(db, repo).id
-    for record_repo, provider, keys in (
+    for record_repo, integration_id, keys in (
         (project_id, "jira", ["ENG-103", "ENG-101"]),
         (project_id, "jira", ["ENG-101"]),
         (project_id, "planning", ["ENG-201"]),
@@ -460,7 +761,7 @@ def test_imported_backlog_lists_only_keys_for_project_and_provider(
             actor_name="Tester",
             action="work_item_import",
             repo_id=record_repo,
-            detail={"provider": provider, "source_keys": keys},
+            detail={"integration_id": integration_id, "source_keys": keys},
         )
 
     imported = ok(
@@ -488,7 +789,7 @@ def test_imported_backlog_includes_all_import_audit_pages(
             actor_name="Tester",
             action="work_item_import",
             repo_id=project_id,
-            detail={"provider": "jira", "source_keys": [key]},
+            detail={"integration_id": "jira", "source_keys": [key]},
         )
 
     imported = ok(
@@ -602,10 +903,21 @@ def test_import_rejects_invalid_per_item_workflow_and_unselected_settings(
     assert ok(client.get(BASE, headers=admin)) == []
 
 
-def test_import_override_applies_confirmed_title_and_spec_and_keeps_provenance(
+def test_import_override_does_not_guess_connection_identity(
     client: TestClient, repo: str, admin: dict[str, str]
 ) -> None:
     set_import_defaults(client, repo, backlog_providers=["jira"])
+    db = db_of(client)
+    project_id = registry.get_repo(db, repo).id
+    integrations.save(
+        db,
+        RepoIntegration(
+            repo_id=project_id,
+            kind="jira",
+            name="secondary Jira connection",
+            config={"provider": "jira"},
+        ),
+    )
     backlog = ok(client.get("/repos/app/backlog", params={"provider": "jira"}, headers=admin))
     source = next(item for item in backlog["items"] if item["source_key"] == "ENG-101")
     confirmed = {"title": "Confirmed import title", "spec": "Confirmed full specification."}
@@ -628,6 +940,9 @@ def test_import_override_applies_confirmed_title_and_spec_and_keeps_provenance(
     assert imported["type"] == source["type"]
     assert imported["source"] == "jira"
     assert imported["source_key"] == "ENG-101"
+    connections = integrations.list_for_repo(db, project_id)
+    assert len([connection for connection in connections if connection.kind == "jira"]) == 2
+    assert imported["source_integration_id"] == "jira"
     assert imported["workflow"] == ("automated" if source["type"] == "feature" else "bugfix")
 
 
@@ -704,6 +1019,19 @@ def test_import_review_creates_ready_item_immediately(
     client: TestClient, repo: str, admin: dict[str, str]
 ) -> None:
     set_import_defaults(client, repo, backlog_providers=["jira"])
+    db = db_of(client)
+    selected_connection = RepoIntegration(
+        repo_id=registry.get_repo(db, repo).id,
+        kind="jira",
+        name="Selected Jira connection",
+        config={
+            "base_url": "https://example.atlassian.net",
+            "project_key": "ENG",
+            "account_email": "user@example.test",
+        },
+        secret_env="COMPOSE_INTEGRATION_TEST_BACKLOG_TOKEN",
+    )
+    integrations.save(db, selected_connection)
     server = client.app.state.server
     engine = server.engines.get("fake")
     engine.default = Script(final_text='{"status":"ready"}')
@@ -720,7 +1048,7 @@ def test_import_review_creates_ready_item_immediately(
     response = client.post(
         f"/repos/{repo}/work-items/import/review",
         json={
-            "provider": "jira",
+            "provider": selected_connection.id,
             "item": item,
             "start_mode": "auto",
             "workflow": "quick",
@@ -735,6 +1063,7 @@ def test_import_review_creates_ready_item_immediately(
     assert body["status"] == "imported"
     assert body["item"]["source"] == "jira"
     assert body["item"]["source_key"] == "ENG-101"
+    assert body["item"]["source_integration_id"] == selected_connection.id
     assert body["item"]["start_mode"] == "auto"
     assert body["item"]["engine"] == "copilot"
     assert body["item"]["workflow"] == "quick"
@@ -749,7 +1078,7 @@ def test_import_review_creates_ready_item_immediately(
     replay = client.post(
         f"/repos/{repo}/work-items/import/review",
         json={
-            "provider": "jira",
+            "provider": selected_connection.id,
             "item": item,
             "start_mode": "auto",
             "workflow": "quick",
@@ -942,122 +1271,105 @@ def test_rest_import_review_uses_full_mapped_spec(
     client: TestClient,
     repo: str,
     admin: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    fixture = create_fixture_server(port=0)
-    thread = Thread(target=fixture.serve_forever, daemon=True)
-    thread.start()
-    try:
-        server = client.app.state.server
-        server.config.server.backlog_hooks = [
-            BacklogHook(
-                id="planning",
-                name="Planning API",
-                url=f"http://127.0.0.1:{fixture.server_port}/api/issues",
-                items_path="issues",
-                fields={
-                    "source_key": "key",
-                    "title": "summary",
-                    "type": "kind",
-                    "spec": "description",
-                    "source_url": "html_url",
-                },
-            )
-        ]
-        set_import_defaults(client, repo, backlog_providers=["planning"])
-        backlog = ok(
-            client.get(
-                f"/repos/{repo}/backlog",
-                params={"provider": "planning"},
-                headers=admin,
-            )
-        )
-        item = backlog["items"][0]
-        assert item["spec"]
-        engine = server.engines.get("fake")
-        engine.default = Script(final_text='{"status":"ready"}')
+    set_import_defaults(client, repo, backlog_providers=["planning"])
+    source = {
+        "source_key": "PLN-1",
+        "title": "Add export",
+        "type": "feature",
+        "workflow": "automated",
+        "engine": "auto",
+        "spec": "The full mapped description.",
+        "source_url": "https://planning.example.test/issues/PLN-1",
+    }
+    monkeypatch.setattr(
+        routes_dashboard,
+        "fetch_backlog",
+        lambda integration, repo_name: {
+            "provider": integration.kind,
+            "connected": True,
+            "sample": False,
+            "items": [source],
+        },
+    )
+    server = client.app.state.server
+    engine = server.engines.get("fake")
+    engine.default = Script(final_text='{"status":"ready"}')
 
-        response = client.post(
-            f"/repos/{repo}/work-items/import/review",
-            json={"provider": "planning", "item": item},
-            headers=admin,
-        )
+    response = client.post(
+        f"/repos/{repo}/work-items/import/review",
+        json={"provider": "planning", "item": source},
+        headers=admin,
+    )
 
-        assert response.status_code == 200, response.text
-        assert response.json()["status"] == "imported"
-        assert response.json()["item"]["engine"] == item.get("engine", "auto")
-        assert item["spec"] in engine.calls[0][0].text
-    finally:
-        fixture.shutdown()
-        fixture.server_close()
-        thread.join(timeout=2)
+    assert response.status_code == 200, response.text
+    assert response.json()["status"] == "imported"
+    assert response.json()["item"]["source"] == "webhook"
+    assert response.json()["item"]["source_integration_id"] == "planning"
+    assert response.json()["item"]["engine"] == source["engine"]
+    assert source["spec"] in engine.calls[0][0].text
 
 
 def test_rest_web_hook_lists_fetches_and_imports_features_and_bugs(
     client: TestClient,
     repo: str,
     admin: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    fixture = create_fixture_server(port=0)
-    thread = Thread(target=fixture.serve_forever, daemon=True)
-    thread.start()
-    try:
-        server = client.app.state.server
-        server.config.server.backlog_hooks = [
-            BacklogHook(
-                id="planning",
-                name="Planning API",
-                url=f"http://127.0.0.1:{fixture.server_port}/api/issues",
-                items_path="issues",
-                fields={
-                    "source_key": "key",
-                    "title": "summary",
-                    "type": "kind",
-                    "spec": "description",
-                    "source_url": "html_url",
-                },
-            )
-        ]
-        set_import_defaults(client, repo, backlog_providers=["planning"])
-        sources = ok(client.get(f"/repos/{repo}/backlog/providers", headers=admin))
-        assert [source["id"] for source in sources] == [
-            "jira",
-            "azure_devops",
-            "github",
-            "planning",
-        ]
-        assert sources[-1] == {
-            "id": "planning",
-            "name": "Planning API",
-            "kind": "webhook",
+    set_import_defaults(client, repo, backlog_providers=["planning"])
+    records = [
+        {
+            "source_key": "PLN-1",
+            "title": "Export invoices",
+            "type": "feature",
+            "spec": "Allow invoice export.",
+            "source_url": "https://planning.example.test/issues/PLN-1",
+        },
+        {
+            "source_key": "PLN-2",
+            "title": "Fix rounding",
+            "type": "bug",
+            "spec": "Round totals consistently.",
+        },
+    ]
+    monkeypatch.setattr(
+        routes_dashboard,
+        "fetch_backlog",
+        lambda integration, repo_name: {
+            "provider": integration.kind,
+            "connected": True,
             "sample": False,
-        }
+            "items": records,
+        },
+    )
+    sources = ok(client.get(f"/repos/{repo}/backlog/providers", headers=admin))
+    assert sources == [
+        {"id": "planning", "kind": "webhook", "name": "planning", "complete": True}
+    ]
 
-        backlog = ok(
-            client.get(f"/repos/{repo}/backlog", params={"provider": "planning"}, headers=admin)
-        )
-        assert backlog["connected"] and not backlog["sample"]
-        assert [(item["source_key"], item["type"]) for item in backlog["items"]] == [
-            ("PLN-1", "feature"),
-            ("PLN-2", "bug"),
-        ]
+    backlog = ok(
+        client.get(f"/repos/{repo}/backlog", params={"provider": "planning"}, headers=admin)
+    )
+    assert backlog["connected"] and not backlog["sample"]
+    assert [(item["source_key"], item["type"]) for item in backlog["items"]] == [
+        ("PLN-1", "feature"),
+        ("PLN-2", "bug"),
+    ]
 
-        made = ok(
-            client.post(
-                f"{BASE}/import",
-                json={"provider": "planning", "source_keys": ["PLN-1", "PLN-2"]},
-                headers=admin,
-            ),
-            201,
-        )
-        assert [(item["source"], item["source_key"], item["type"]) for item in made] == [
-            ("rest", "PLN-1", "feature"),
-            ("rest", "PLN-2", "bug"),
-        ]
-        assert made[0]["source_url"] == "https://planning.example.test/issues/PLN-1"
-    finally:
-        fixture.shutdown()
-        fixture.server_close()
-        thread.join(timeout=2)
+    made = ok(
+        client.post(
+            f"{BASE}/import",
+            json={"provider": "planning", "source_keys": ["PLN-1", "PLN-2"]},
+            headers=admin,
+        ),
+        201,
+    )
+    assert [(item["source"], item["source_key"], item["type"]) for item in made] == [
+        ("webhook", "PLN-1", "feature"),
+        ("webhook", "PLN-2", "bug"),
+    ]
+    assert made[0]["source_url"] == "https://planning.example.test/issues/PLN-1"
 
 
 def test_import_unknown_key_422(client: TestClient, repo: str, admin: dict[str, str]) -> None:
@@ -1067,7 +1379,7 @@ def test_import_unknown_key_422(client: TestClient, repo: str, admin: dict[str, 
     assert refused.status_code == 422 and "ENG-101" in refused.text
     assert ok(client.get(BASE, headers=admin)) == []  # nothing created
     other = {"provider": "nope", "source_keys": []}
-    assert client.post(f"{BASE}/import", json=other, headers=admin).status_code == 422
+    assert client.post(f"{BASE}/import", json=other, headers=admin).status_code == 404
 
 
 def test_scores_stable_and_only_when_completed(

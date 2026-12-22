@@ -3,6 +3,5 @@
   "allowed_tools": "",
   "default_engine": "claude",
   "feature_workflow": "automated",
-  "bug_workflow": "bugfix",
-  "backlog_providers": ["jira", "azure_devops", "github"]
+  "bug_workflow": "bugfix"
 }

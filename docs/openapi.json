@@ -95,6 +95,17 @@
             "title": "Source Key",
             "type": "string"
           },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
           "spec": {
             "minLength": 1,
             "title": "Spec",
@@ -577,8 +588,22 @@
                 "type": "null"
               }
             ],
-            "description": "Override the source engine for every imported item.",
+            "description": "Legacy override for every imported item; project default when omitted.",
             "title": "Engine"
+          },
+          "item_settings": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/ImportItemSettings"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Settings"
           },
           "overrides": {
             "anyOf": [
@@ -637,6 +662,42 @@
         "title": "Import",
         "type": "object"
       },
+      "ImportItemSettings": {
+        "properties": {
+          "engine": {
+            "anyOf": [
+              {
+                "enum": [
+                  "auto",
+                  "claude",
+                  "copilot",
+                  "cursor",
+                  "codex",
+                  "antigravity"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Engine"
+          },
+          "workflow": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workflow"
+          }
+        },
+        "title": "ImportItemSettings",
+        "type": "object"
+      },
       "ImportOverride": {
         "properties": {
           "spec": {
@@ -676,7 +737,7 @@
                 "type": "null"
               }
             ],
-            "description": "Override the source engine for this imported item.",
+            "description": "Override the project's engine default for this imported item.",
             "title": "Engine"
           },
           "item": {
@@ -707,6 +768,18 @@
             ],
             "title": "Start Mode",
             "type": "string"
+          },
+          "workflow": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Override the project's workflow default for this imported item.",
+            "title": "Workflow"
           }
         },
         "required": [
@@ -714,6 +787,49 @@
           "item"
         ],
         "title": "ImportReview",
+        "type": "object"
+      },
+      "IntegrationBody": {
+        "additionalProperties": false,
+        "properties": {
+          "config": {
+            "additionalProperties": true,
+            "title": "Config",
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "jira",
+              "azure_devops",
+              "github",
+              "webhook"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "secret_env": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Secret Env"
+          }
+        },
+        "required": [
+          "kind",
+          "name",
+          "config"
+        ],
+        "title": "IntegrationBody",
         "type": "object"
       },
       "ItemGate": {
@@ -868,6 +984,7 @@
         "type": "object"
       },
       "RepoSettingsBody": {
+        "additionalProperties": false,
         "properties": {
           "allowed_tools": {
             "anyOf": [
@@ -2018,7 +2135,7 @@
     },
     "/repos/{repo}/backlog": {
       "get": {
-        "description": "Return a live REST web hook backlog or a sample backlog.",
+        "description": "Return a live backlog for one project connection.",
         "operationId": "backlog_repos__repo__backlog_get",
         "parameters": [
           {
@@ -2086,9 +2203,81 @@
         ]
       }
     },
+    "/repos/{repo}/backlog/imported": {
+      "get": {
+        "description": "Return imported source keys recorded for this project connection.",
+        "operationId": "imported_backlog_keys_repos__repo__backlog_imported_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "schema": {
+              "title": "Repo",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "title": "Provider",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "title": "Response Imported Backlog Keys Repos  Repo  Backlog Imported Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Imported Backlog Keys",
+        "tags": [
+          "dashboard"
+        ]
+      }
+    },
     "/repos/{repo}/backlog/providers": {
       "get": {
-        "description": "Return built-in provider options and configured REST web hooks.",
+        "description": "Complete project connections safe to show participants.",
         "operationId": "backlog_providers_repos__repo__backlog_providers_get",
         "parameters": [
           {
@@ -2146,7 +2335,7 @@
         },
         "summary": "Backlog Providers",
         "tags": [
-          "dashboard"
+          "integrations"
         ]
       }
     },
@@ -3530,6 +3719,345 @@
         ]
       }
     },
+    "/repos/{repo}/integrations": {
+      "get": {
+        "operationId": "list_integrations_repos__repo__integrations_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "schema": {
+              "title": "Repo",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response List Integrations Repos  Repo  Integrations Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Integrations",
+        "tags": [
+          "integrations"
+        ]
+      },
+      "post": {
+        "operationId": "create_integration_repos__repo__integrations_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "schema": {
+              "title": "Repo",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntegrationBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Create Integration Repos  Repo  Integrations Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Integration",
+        "tags": [
+          "integrations"
+        ]
+      }
+    },
+    "/repos/{repo}/integrations/{integration_id}": {
+      "delete": {
+        "operationId": "delete_integration_repos__repo__integrations__integration_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "schema": {
+              "title": "Repo",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "integration_id",
+            "required": true,
+            "schema": {
+              "title": "Integration Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Integration",
+        "tags": [
+          "integrations"
+        ]
+      },
+      "put": {
+        "operationId": "update_integration_repos__repo__integrations__integration_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "schema": {
+              "title": "Repo",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "integration_id",
+            "required": true,
+            "schema": {
+              "title": "Integration Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntegrationBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Update Integration Repos  Repo  Integrations  Integration Id  Put",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Integration",
+        "tags": [
+          "integrations"
+        ]
+      }
+    },
+    "/repos/{repo}/integrations/{integration_id}/test": {
+      "post": {
+        "operationId": "test_integration_repos__repo__integrations__integration_id__test_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "schema": {
+              "title": "Repo",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "integration_id",
+            "required": true,
+            "schema": {
+              "title": "Integration Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Test Integration Repos  Repo  Integrations  Integration Id  Test Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Test Integration",
+        "tags": [
+          "integrations"
+        ]
+      }
+    },
     "/repos/{repo}/members": {
       "get": {
         "description": "The repo's members, signed in and pending (added by email), highest role first.",
@@ -4389,7 +4917,7 @@
     },
     "/repos/{repo}/work-items/import": {
       "post": {
-        "description": "Create work items from a selected built-in or REST web hook backlog.",
+        "description": "Create work items from a selected project integration backlog.",
         "operationId": "import_items_repos__repo__work_items_import_post",
         "parameters": [
           {
@@ -4444,8 +4972,11 @@
             },
             "description": "Successful Response"
           },
+          "404": {
+            "description": "Integration not found."
+          },
           "409": {
-            "description": "No backlog integration is connected (sample data is off)."
+            "description": "Backlog integration is incomplete."
           },
           "422": {
             "content": {
@@ -6597,7 +7128,7 @@
     },
     "/server": {
       "get": {
-        "description": "What a client needs to connect: the server's name and version, where to sign in and\nwhether it serves sample data (backlogs, scores). Needs no sign-in.",
+        "description": "What a client needs to connect: the server's name and version, where to sign in and\nwhether it serves sample test scores. Needs no sign-in.",
         "operationId": "server_info_server_get",
         "responses": {
           "200": {

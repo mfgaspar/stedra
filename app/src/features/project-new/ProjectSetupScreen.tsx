@@ -1,7 +1,7 @@
 import { engineChoices } from '@/api/engines'
 import * as RadioGroupPrimitive from '@radix-ui/react-radio-group'
 import { ArrowLeftIcon, RocketIcon } from '@radix-ui/react-icons'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useCan } from '@/api/access'
 import { errorMessage } from '@/api/client'
@@ -54,12 +54,6 @@ import { NOT_CONNECTED, noBacklog } from '@/features/work-item-new/meta'
 import { BacklogItemSettings } from '@/features/work-item-new/BacklogItemSettings'
 import { DEFAULT_WORKFLOW, WorkflowField } from '@/features/settings/WorkflowField'
 import { StepTransition, WizardOnMobile, WizardSteps } from './WizardSteps'
-
-export const PROVIDERS: { id: BacklogProvider; name: string; blurb: string }[] = [
-  { id: 'jira', name: 'Jira Cloud', blurb: 'Issues from a Jira board' },
-  { id: 'azure_devops', name: 'Azure DevOps', blurb: 'Work items from a Boards project' },
-  { id: 'github', name: 'GitHub Issues', blurb: 'Issues from a GitHub repository' },
-]
 
 const PIPELINES = ['automated', 'bugfix'] as const
 
@@ -121,8 +115,7 @@ function ProjectSetup() {
   const [provider, setProvider] = useState<BacklogProvider>('')
   const providers = useBacklogProviders(repo)
   const settings = useRepoSettings(repo)
-  const providerOptions =
-    providers.data?.filter((source) => settings.data?.backlog_providers?.includes(source.id)) ?? []
+  const providerOptions = useMemo(() => providers.data ?? [], [providers.data])
   useEffect(() => {
     if (!providerOptions.some((source) => source.id === provider)) {
       setProvider(providerOptions[0]?.id ?? '')
@@ -229,29 +222,23 @@ function ProjectSetup() {
                 </p>
               ) : providers.isError ? (
                 <p role="alert" className="font-mono text-sm text-critical-ink">
-                  Server-provisioned sources unavailable: {errorMessage(providers.error)}
+                  Project integrations unavailable: {errorMessage(providers.error)}
                 </p>
               ) : settings.isPending || providers.isPending ? (
-                <div role="status" aria-label="Loading project backlog sources">
+                <div role="status" aria-label="Loading project integrations">
                   <Skeleton className="h-24 w-full" />
                 </div>
               ) : providerOptions.length === 0 ? (
                 <EmptyState
-                  title="No backlog sources enabled"
-                  description={
-                    providers.data.length
-                      ? 'Enable a server-provisioned source in project settings to choose backlog items.'
-                      : 'No backlog sources are provisioned by the server.'
-                  }
+                  title="No project integrations configured"
+                  description="Add a complete backlog connection in project settings to choose backlog items."
                   action={
-                    providers.data.length ? (
-                      <Button
-                        variant="secondary"
-                        onClick={() => navigate(projectPath(repo, 'settings?tab=settings'))}
-                      >
-                        Configure project sources
-                      </Button>
-                    ) : undefined
+                    <Button
+                      variant="secondary"
+                      onClick={() => navigate(projectPath(repo, 'settings?tab=integrations'))}
+                    >
+                      Manage integrations
+                    </Button>
                   }
                 />
               ) : (
@@ -284,9 +271,7 @@ function ProjectSetup() {
                         <span className="text-xs text-muted">
                           {p.kind === 'webhook'
                             ? 'REST API web hook'
-                            : p.sample
-                              ? 'Sample backlog'
-                              : 'Not connected'}
+                            : 'Project connection'}
                         </span>
                       </RadioGroupPrimitive.Item>
                     ))}

@@ -22,7 +22,7 @@ def serve(
     sample_data: bool = typer.Option(
         False,
         "--sample-data",
-        help="Serve sample backlogs and quality scores (default: config server.sample_data).",
+        help="Serve sample quality scores (default: config server.sample_data).",
     ),
 ) -> None:
     """Serve the compose API (OpenAPI document at /openapi.json, docs at /docs)."""

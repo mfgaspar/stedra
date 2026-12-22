@@ -18,7 +18,60 @@ export type WorkflowItemScope = WorkItemType | 'both'
 export type WorkItemStatus = 'pending' | 'queued' | 'started' | 'stopped' | 'needs_attention' | 'completed' | 'blocked' | 'buggy'
 export type RunStatus = 'created' | 'running' | 'paused' | 'completed' | 'failed' | 'aborted'
 export type ExecStatus = 'pending' | 'running' | 'completed' | 'failed' | 'skipped' | 'paused' | 'aborted'
+/** Opaque project integration ID, passed as `provider` to the backlog API. */
 export type BacklogProvider = string
+export type IntegrationKind = 'jira' | 'azure_devops' | 'github' | 'webhook'
+
+export interface JiraIntegrationConfig {
+  base_url: string
+  project_key: string
+  account_email: string
+  jql_filter?: string
+  bug_issue_types?: string[]
+}
+
+export interface AzureDevOpsIntegrationConfig {
+  organization: string
+  project: string
+  wiql_query?: string
+  bug_work_item_types?: string[]
+}
+
+export interface GitHubIntegrationConfig {
+  owner: string
+  repo: string
+  state?: 'open' | 'closed' | 'all'
+  bug_labels?: string[]
+}
+
+export interface WebhookIntegrationConfig {
+  url: string
+  items_path: string
+  fields: {
+    source_key: string
+    title: string
+    type: string
+    spec: string
+    engine?: string
+    source_url?: string
+  }
+}
+
+export type IntegrationRequest =
+  | { kind: 'jira'; name: string; config: JiraIntegrationConfig; secret_env: string | null }
+  | { kind: 'azure_devops'; name: string; config: AzureDevOpsIntegrationConfig; secret_env: string | null }
+  | { kind: 'github'; name: string; config: GitHubIntegrationConfig; secret_env: string | null }
+  | { kind: 'webhook'; name: string; config: WebhookIntegrationConfig; secret_env: string | null }
+
+export type IntegrationCreateResponse = { id: string }
+
+export type IntegrationTestResult = { ok: true } | { ok: false; error: string }
+
+export type RepoIntegration = IntegrationRequest & {
+  id: string
+  /** Whether the provider configuration and referenced server secret are available. */
+  complete: boolean
+}
 
 export interface Tokens {
   input: number
@@ -97,8 +150,6 @@ export interface RepoSettings {
   /** What a new feature / bug runs unless it picks another (older servers: absent). */
   feature_workflow?: string
   bug_workflow?: string
-  /** Server-provisioned backlog sources this project has enabled (older servers: absent). */
-  backlog_providers?: BacklogProvider[]
 }
 
 export interface RepoSettingsBody {
@@ -107,7 +158,6 @@ export interface RepoSettingsBody {
   default_engine?: Engine
   feature_workflow?: string
   bug_workflow?: string
-  backlog_providers?: BacklogProvider[]
 }
 
 export interface Member {
@@ -201,7 +251,8 @@ export interface WorkItem {
   queued: boolean
   engine: Engine
   inputs: WorkItemInputs
-  source: 'manual' | 'jira' | 'azure_devops' | 'github' | 'rest'
+  source: 'manual' | IntegrationKind | 'rest'
+  source_integration_id?: string | null
   source_key: string | null
   source_url: string | null
   created_by: string
@@ -376,8 +427,8 @@ export interface Backlog {
 export interface BacklogProviderInfo {
   id: BacklogProvider
   name: string
-  kind: 'provider' | 'webhook'
-  sample: boolean
+  kind: IntegrationKind
+  complete: true
 }
 
 // ------------------------------------------------------------------ runs

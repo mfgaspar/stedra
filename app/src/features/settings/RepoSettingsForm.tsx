@@ -1,15 +1,14 @@
 import { engineChoices } from '@/api/engines'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useCan } from '@/api/access'
 import { errorMessage } from '@/api/client'
 import {
-  useBacklogProviders,
   usePutRepoSettings,
   useRepoSettings,
   useWorkflows,
 } from '@/api/queries'
-import type { BacklogProvider, Engine, RepoSettings, RepoSettingsBody } from '@/api/types'
-import { Button, Checkbox, Field, Input, Panel, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Skeleton, Tip, toast } from '@/ui'
+import type { Engine, RepoSettings, RepoSettingsBody } from '@/api/types'
+import { Button, Field, Input, Panel, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Skeleton, Tip, toast } from '@/ui'
 import { Notice } from './MembersPanel'
 import { DEFAULT_WORKFLOW, WorkflowField } from './WorkflowField'
 
@@ -21,7 +20,6 @@ interface Draft {
   default_engine: Engine
   feature_workflow: string
   bug_workflow: string
-  backlog_providers: BacklogProvider[]
 }
 const toDraft = (s: RepoSettings): Draft => ({
   test_command: s.test_command ?? '',
@@ -29,7 +27,6 @@ const toDraft = (s: RepoSettings): Draft => ({
   default_engine: s.default_engine,
   feature_workflow: s.feature_workflow ?? DEFAULT_WORKFLOW.feature,
   bug_workflow: s.bug_workflow ?? DEFAULT_WORKFLOW.bug,
-  backlog_providers: s.backlog_providers ?? [],
 })
 
 /** Comma-separated, tidied: `Read, Edit ,Bash` → `Read,Edit,Bash`. */
@@ -50,11 +47,6 @@ export function changedFields(saved: RepoSettings, draft: Draft): RepoSettingsBo
   if (draft.default_engine !== saved.default_engine) body.default_engine = draft.default_engine
   if (draft.feature_workflow !== (saved.feature_workflow ?? DEFAULT_WORKFLOW.feature)) body.feature_workflow = draft.feature_workflow
   if (draft.bug_workflow !== (saved.bug_workflow ?? DEFAULT_WORKFLOW.bug)) body.bug_workflow = draft.bug_workflow
-  if (
-    JSON.stringify(draft.backlog_providers) !== JSON.stringify(saved.backlog_providers ?? [])
-  ) {
-    body.backlog_providers = draft.backlog_providers
-  }
   return body
 }
 
@@ -78,27 +70,8 @@ function Form({ repo, saved }: { repo: string; saved: RepoSettings }) {
   const { can } = useCan()
   const allowed = can('repo_settings', repo)
   const put = usePutRepoSettings(repo)
-  const backlogProviders = useBacklogProviders(repo)
   const [draft, setDraft] = useState<Draft>(() => toDraft(saved))
-  useEffect(() => {
-    if (!backlogProviders.data) return
-    const available = new Set(backlogProviders.data.map((provider) => provider.id))
-    setDraft((current) => {
-      const selected = current.backlog_providers.filter((id) => available.has(id))
-      return selected.length === current.backlog_providers.length
-        ? current
-        : { ...current, backlog_providers: selected }
-    })
-  }, [backlogProviders.data])
-  const savedForCatalog = backlogProviders.data
-    ? {
-        ...saved,
-        backlog_providers: (saved.backlog_providers ?? []).filter((id) =>
-          backlogProviders.data?.some((provider) => provider.id === id),
-        ),
-      }
-    : saved
-  const body = changedFields(savedForCatalog, draft)
+  const body = changedFields(saved, draft)
   const dirty = Object.keys(body).length > 0
   const disabled = !allowed.allowed
   const workflows = useWorkflows(repo)
@@ -157,49 +130,6 @@ function Form({ repo, saved }: { repo: string; saved: RepoSettings }) {
               </SelectContent>
             </Select>
           </Field>
-          <Field
-            label="Backlog sources"
-            hint="Choose which server-provisioned sources this project can import from. Connections are configured by the server."
-          >
-            {backlogProviders.isPending ? (
-              <p role="status" className="text-sm text-muted">Loading server-provisioned sources…</p>
-            ) : backlogProviders.isError ? (
-              <p role="alert" className="font-mono text-xs text-critical-ink">
-                Couldn&apos;t load backlog sources: {errorMessage(backlogProviders.error)}
-              </p>
-            ) : backlogProviders.data.length === 0 ? (
-              <p className="text-sm text-muted">No backlog sources are provisioned by the server.</p>
-            ) : (
-              <div role="group" aria-label="Available backlog sources" className="flex flex-col gap-2">
-                {backlogProviders.data.map((provider) => (
-                  <label
-                    key={provider.id}
-                    className="flex min-h-11 items-center gap-3 rounded-sm border border-control-edge bg-card px-3"
-                  >
-                    <Checkbox
-                      aria-label={`Enable ${provider.name}`}
-                      checked={draft.backlog_providers.includes(provider.id)}
-                      disabled={disabled}
-                      onCheckedChange={(checked) =>
-                        setDraft((current) => ({
-                          ...current,
-                          backlog_providers: checked
-                            ? [...current.backlog_providers, provider.id]
-                            : current.backlog_providers.filter((id) => id !== provider.id),
-                        }))
-                      }
-                    />
-                    <span className="min-w-0 flex-1 text-sm font-medium">
-                      {provider.kind === 'webhook' ? `Web hooks · ${provider.name}` : provider.name}
-                    </span>
-                    <span className="font-mono text-xs text-muted">
-                      {provider.kind === 'webhook' ? 'Web hook' : provider.sample ? 'Sample data' : 'Provider'}
-                    </span>
-                  </label>
-                ))}
-              </div>
-            )}
-          </Field>
           {perType && (
             <>
               <WorkflowField
@@ -236,7 +166,7 @@ function Form({ repo, saved }: { repo: string; saved: RepoSettings }) {
             <Button
               variant="ghost"
               disabled={disabled || !dirty}
-              onClick={() => setDraft(toDraft(savedForCatalog))}
+              onClick={() => setDraft(toDraft(saved))}
             >
               Reset
             </Button>
