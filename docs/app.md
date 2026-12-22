@@ -227,17 +227,43 @@ To try the app with a real project and coding engine instead of seeded data, fol
 | `npm run build` | type-check and build the web app into `app/dist/` (static files, serve them from any web server; routes are client-side, so send unknown paths to `index.html`) |
 | `npm run preview` | serve `app/dist/` on `http://localhost:4173` |
 | `npm run desktop:build` | build and package the desktop app, unpacked, into `app/release/` |
-| `npm run desktop:dist` | the installers: dmg and zip (macOS), NSIS (Windows), AppImage (Linux), unsigned |
+| `npm run desktop:dist` | create the unsigned installer for the current desktop platform |
+
+Installer formats:
+
+<!-- docs-os:macos -->
+
+- macOS: DMG and ZIP.
+
+<!-- /docs-os -->
+
+<!-- docs-os:windows -->
+
+- Windows: NSIS.
+
+<!-- /docs-os -->
+
+<!-- docs-os:linux -->
+
+- Linux: AppImage.
+
+<!-- /docs-os -->
 
 The packaged app loads its bundle over its own `app://stedra` protocol. `STEDRA_DEV_URL`
 points Electron at another dev server, `STEDRA_USE_DIST=1` makes an unpackaged run use
 `app/dist/`, and `STEDRA_USER_DATA` moves its data folder. The window's minimum size is
-1024 px wide. On macOS, development runs use the Stedra Dock icon but may still be named
-Electron by the Dock; packaged builds use the Stedra name.
-The browser favicon and desktop Dock, notification, and installer icons use the mark from
+1024 px wide. The browser favicon, notification, and installer icons use the mark from
 `design/brand/stedra-logo-vectorized.svg` (without its wordmark and tagline) on a rounded
-cream tile. On macOS, run `npm run icons:generate` from `app/` after changing the source
-logo to refresh `app/public/icon.svg` and `app/build/icon.{png,icns,ico}`.
+cream tile.
+
+<!-- docs-os:macos -->
+
+On macOS, development runs use the Stedra Dock icon but may still be named Electron by
+the Dock; packaged builds use the Stedra name. After changing the source logo, run
+`npm run icons:generate` from `app/` to refresh `app/public/icon.svg` and
+`app/build/icon.{png,icns,ico}`.
+
+<!-- /docs-os -->
 
 ## Servers and sign-in
 

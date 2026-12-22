@@ -87,10 +87,16 @@ From a checkout, the install scripts set everything up: they check git, install
 [uv](https://docs.astral.sh/uv/) if it is missing (asking first; `--yes`/`-Yes` skips
 the question), install Stedra with the Python it needs, and run `sted check`.
 
+<!-- docs-os:linux,macos -->
+
 ```bash
 ./install.sh                                  # Linux and macOS
 ./install.sh --source <path|git-url>          # install another checkout or a git URL
 ```
+
+<!-- /docs-os -->
+
+<!-- docs-os:windows -->
 
 ```powershell
 .\install.ps1                                 # Windows (PowerShell)
@@ -104,6 +110,8 @@ shell steps run under its `sh`. Or install by hand with uv:
 uv tool install --reinstall /path/to/stedra   # a local checkout (--reinstall picks up changes)
 uv tool install git+<repository-url>    # or straight from its git host
 ```
+
+<!-- /docs-os -->
 
 This puts `sted` on your PATH. Check the prerequisites:
 
