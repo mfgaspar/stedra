@@ -1,0 +1,1605 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Workflow reference | Stedra Docs</title>
+  <meta name="description" content="Look up built-in workflows, coding engines, YAML schemas, steps, inputs, hooks, and workflow expressions.">
+  <meta name="theme-color" content="#f7f6f1">
+  <link rel="canonical" href="https://mfgaspar.github.io/stedra/docs/workflow-reference/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Stedra">
+  <meta property="og:title" content="Workflow reference | Stedra Docs">
+  <meta property="og:description" content="Look up built-in workflows, coding engines, YAML schemas, steps, inputs, hooks, and workflow expressions.">
+  <meta property="og:url" content="https://mfgaspar.github.io/stedra/docs/workflow-reference/">
+  <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../styles.css">
+  <link rel="stylesheet" href="../../docs/docs.css">
+  <script src="../../docs/docs-view.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="../../index.html" aria-label="Stedra home">
+        <img src="../../assets/name-logo.svg" alt="" width="141" height="24">
+      </a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="../../index.html#workflow">Workflow</a>
+        <a href="../../index.html#app">The app</a>
+        <a href="../../docs/index.html" aria-current="location">Docs</a>
+      </nav>
+      <a class="github-link" href="https://github.com/mfgaspar/stedra">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="wrap docs-layout">
+    <details class="docs-browse" open>
+      <summary>Browse guides</summary>
+      <nav class="docs-sidebar" aria-label="Documentation navigation">
+        <a class="docs-home" href="../index.html">Documentation home</a>
+        <div><p>Getting started</p><ul><li data-doc-audience="shared"><a href="../install/index.html">Install Stedra and run your first build</a></li><li data-doc-audience="shared"><a href="../coding-agents/index.html">Configure your coding agent</a></li><li data-doc-audience="app"><a href="../app/index.html">Desktop and web app</a></li><li data-doc-audience="shared"><a href="../demo/index.html">Try the demo</a></li></ul></div>
+<div><p>Guides</p><ul><li data-doc-audience="app"><a href="../intention/index.html">Intention Foundation</a></li><li data-doc-audience="shared"><a href="../software-factory/index.html">How Stedra works</a></li><li data-doc-audience="cli"><a href="../custom-workflows/index.html">Writing workflows and hooks</a></li></ul></div>
+<div><p>Reference</p><ul><li data-doc-audience="cli"><a href="../cli/index.html">CLI reference</a></li><li data-doc-audience="shared"><a href="../api/index.html">HTTP API reference</a></li><li data-doc-audience="shared"><a href="index.html" aria-current="page">Workflow reference</a></li></ul></div>
+<div><p>Operations</p><ul><li data-doc-audience="shared"><a href="../deploy/index.html">Deploy the Stedra server</a></li><li data-doc-audience="shared"><a href="../secure-environment/index.html">Secure environment architecture</a></li><li data-doc-audience="shared"><a href="../troubleshooting/index.html">Troubleshooting</a></li></ul></div>
+      </nav>
+    </details>
+    <main class="docs-main docs-guide" id="main" tabindex="-1">
+      <header class="docs-intro">
+        <nav class="docs-crumb" aria-label="Breadcrumb"><a href="../index.html">Docs</a><span aria-hidden="true">/</span><span>Reference</span></nav>
+        <h1>Workflow reference</h1>
+        <span class="docs-audience">Shared</span>
+        <p class="docs-lead">Look up built-in workflows, coding engines, YAML schemas, steps, inputs, hooks, and workflow expressions.</p>
+        <div class="docs-tools">
+          <form class="docs-search docs-guide-search" role="search" action="../index.html" hidden><label for="docs-query">Search the docs</label><div><input id="docs-query" name="q" type="search" required maxlength="120" placeholder="Search every guide"><button class="button button-primary" type="submit">Search</button></div></form>
+
+          <fieldset class="docs-view" data-docs-home="../index.html" aria-describedby="docs-view-help" hidden>
+            <legend>Show instructions for</legend>
+            <div>
+              <label><input type="radio" name="docs-view" value="all" checked><span>All</span></label>
+              <label><input type="radio" name="docs-view" value="app"><span>App (UI)</span></label>
+              <label><input type="radio" name="docs-view" value="cli"><span>CLI</span></label>
+            </div>
+            <p id="docs-view-help" class="docs-assistive">Shared guidance stays visible in every view.</p>
+          </fieldset>
+        </div>
+      </header>
+      <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li data-doc-audience="shared"><a href="#where-workflows-live">Where workflows live</a></li><li data-doc-audience="shared"><a href="#yaml-specification-at-a-glance">YAML specification at a glance</a></li><li data-doc-audience="app"><a href="#editing-and-publishing-in-stedra">Editing and publishing in Stedra</a></li><li data-doc-audience="shared"><a href="#file-layout">File layout</a></li><li data-doc-audience="shared"><a href="#inputs">Inputs</a></li><li data-doc-audience="shared"><a href="#steps">Steps</a></li><li data-doc-audience="shared" class="docs-toc-subsection"><a href="#step-types">Step types</a></li><li data-doc-audience="shared" class="docs-toc-subsection"><a href="#step-outputs">Step outputs</a></li><li data-doc-audience="shared"><a href="#hooks">Hooks</a></li><li data-doc-audience="shared"><a href="#tracking">Tracking</a></li><li data-doc-audience="shared"><a href="#limits">Limits</a></li><li data-doc-audience="shared"><a href="#engines-and-models">Engines and models</a></li><li data-doc-audience="shared"><a href="#expressions">Expressions</a></li><li data-doc-audience="shared"><a href="#errors-pausing-and-resuming">Errors, pausing and resuming</a></li><li data-doc-audience="shared"><a href="#built-in-workflows">Built-in workflows</a></li><li data-doc-audience="cli"><a href="#running-and-reporting">Running and reporting</a></li><li data-doc-audience="shared"><a href="#http-api">HTTP API</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>A <strong>workflow</strong> is a versioned list of steps that Stedra runs against one feature of one
+repo. This page is the authoritative description of the format and its behavior.</p>
+<h2 id="where-workflows-live">Where workflows live</h2>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Location</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>built-in</td>
+<td>shipped with Stedra</td>
+<td><code>automated</code> (the default), <code>full-cycle</code>, <code>quick</code>, <code>bugfix</code>, <code>automated-retry</code>, <code>bugfix-retry</code></td>
+</tr>
+<tr>
+<td>repo</td>
+<td><code>.compose/workflows/&lt;id&gt;/workflow.yml</code></td>
+<td>installed with <code>sted workflow add</code>; shadows a user or built-in workflow with the same id</td>
+</tr>
+<tr>
+<td>user</td>
+<td><code>$COMPOSE_HOME/workflows/&lt;id&gt;/workflow.yml</code> (default <code>~/.compose/workflows/</code>)</td>
+<td>installed with <code>sted workflow add --user</code>; available in every repo; shadows a built-in with the same id</td>
+</tr>
+<tr>
+<td>file</td>
+<td>any path passed to <code>sted run</code></td>
+<td>e.g. <code>sted run ./my-flow.yml</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>An id is looked up in the repo, then your user folder, then the built-ins. Workflows
+outside the built-ins cannot use <code>type: fidelity</code> or <code>type: conversation</code> steps.</p>
+<p>A workflow folder can contain companion files (scripts, prompts, README). Its path is
+available to steps as <code>context.workflow_dir</code>. A run keeps a copy of the definition it
+started with, so editing a workflow never changes a run in progress.</p>
+<pre><code class="language-bash">sted workflow list
+sted workflow info full-cycle
+sted workflow validate ./my-flow.yml
+sted workflow add ./my-flow/          # or a file, or an https:// URL of a YAML file
+sted workflow add --user ./my-flow/   # into ~/.compose/workflows/, for every repo
+sted workflow remove my-flow          # --user to remove your own copy
+</code></pre>
+<h2 id="yaml-specification-at-a-glance">YAML specification at a glance</h2>
+<p>The root is a YAML mapping. Only <code>workflow</code> and a non-empty <code>steps</code> list are required;
+<code>schema_version</code> defaults to <code>&quot;1.0&quot;</code>. Unknown fields, including misspelled step fields,
+are rejected. This is a minimal valid server-wide workflow:</p>
+<pre><code class="language-yaml">schema_version: &quot;1.0&quot;
+workflow:
+  id: ship-check
+  name: Ship check
+  version: 1.0.0
+inputs:
+  spec:
+    type: string
+    required: true
+steps:
+  - id: plan
+    command: compose-plan
+    input:
+      args: &quot;{{ inputs.spec }}&quot;
+  - id: test
+    run: npm test
+</code></pre>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Root field</th>
+<th>Required</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>schema_version</code></td>
+<td>no</td>
+<td><code>&quot;1.0&quot;</code>; other versions are rejected</td>
+</tr>
+<tr>
+<td><code>workflow</code></td>
+<td>yes</td>
+<td>Metadata: <code>id</code> (lowercase letters, digits and hyphens) and non-empty <code>name</code> required; <code>version</code> defaults to <code>0.0.0</code>; optional engine, model, limits, scope, work-item types and tracking</td>
+</tr>
+<tr>
+<td><code>steps</code></td>
+<td>yes</td>
+<td>Non-empty ordered list with unique <code>id</code> values; <code>command</code>, <code>prompt</code> or <code>run</code> selects the common step types, or specify <code>type</code> for control flow and gates</td>
+</tr>
+<tr>
+<td><code>inputs</code></td>
+<td>no</td>
+<td>Named typed parameters, defaults, required flags and prompts; see <a href="#inputs">Inputs</a></td>
+</tr>
+<tr>
+<td><code>requires</code></td>
+<td>no</td>
+<td>Informational Stedra version and engine requirements</td>
+</tr>
+<tr>
+<td><code>hooks</code></td>
+<td>no</td>
+<td>Before/after run or step hooks; see <a href="#hooks">Hooks</a></td>
+</tr>
+<tr>
+<td><code>outputs</code></td>
+<td>no</td>
+<td>Named values exposed by the workflow; see <a href="#step-outputs">Outputs of steps</a></td>
+</tr>
+<tr>
+<td><code>stages</code></td>
+<td>no</td>
+<td>Named groups of top-level step IDs for the app's pipeline; see <a href="#stages">Stages</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>See <a href="#file-layout">File layout</a> for a fuller example, <a href="#step-types">step types</a> for
+branches, loops, gates and subworkflows, and <a href="#expressions">Expressions</a> for <code>{{ }}</code>
+substitutions. YAML syntax and schema are both checked before publishing: errors name
+the YAML line/column or the affected field path (for example <code>steps.0.run</code>). Fix every
+reported error before trying again. <code>sted workflow validate &lt;file-or-folder&gt;</code> uses
+the same server-side parser outside the app.</p>
+<div class="docs-scoped-section" data-doc-audience="app">
+<h2 id="editing-and-publishing-in-stedra">Editing and publishing in Stedra</h2>
+<p class="docs-section-audience"><span class="docs-audience">App (UI)</span></p>
+<p>Open <strong>Workflows</strong> on desktop or a wide web browser. <strong>Split View</strong> shows the editable
+YAML beside a read-only graph preview and step inspector; <strong>YAML Editor</strong> gives the
+source more room. Visual Builder and quick-add editing are not available yet. Edits are
+never published automatically.</p>
+<figure class="docs-figure">
+<picture>
+<source type="image/webp" srcset="../assets/stedra/workflows-640.webp 640w, ../assets/stedra/workflows-960.webp 960w, ../assets/stedra/workflows-1600.webp 1600w" sizes="auto, (max-width: 730px) 90vw, (max-width: 1280px) 67vw, 930px">
+<img src="../assets/stedra/workflows.png" alt="Read-only graph preview beside editable YAML and the step inspector." width="1600" height="900" loading="lazy" decoding="async">
+</picture>
+<figcaption><strong>Workflow editor</strong> <span class="docs-figure-label">Demo screenshot</span><br>Edit the YAML in Split view; use the graph and step inspector to check how the server interprets it. <a href="../assets/stedra/workflows.png" aria-label="Open full size: Workflow editor">Open full size</a></figcaption>
+</figure>
+<p>An Admin can edit the original YAML, including comments and formatting. After a short
+pause, the server validates the draft and refreshes the graph, inputs, inspector and
+effective hooks. While the draft is invalid or validation is pending, the graph is
+explicitly the <strong>last valid preview</strong>, not the draft. The editor displays parser or
+schema errors; an invalid draft is not discarded. <strong>Save &amp; Publish</strong> validates the
+current text again, shows validation and publishing progress, then confirms success or
+shows a meaningful error. Other signed-in users can inspect workflows but cannot edit
+or publish them.</p>
+<ul>
+<li>A <strong>built-in</strong> workflow cannot be overwritten. Change both <code>workflow.id</code> and
+<code>workflow.name</code> in its YAML, then choose <strong>Save as new workflow</strong>. The new ID must
+not already exist. The copy is installed server-wide in
+<code>$COMPOSE_HOME/workflows/&lt;new-id&gt;/workflow.yml</code> and can subsequently be updated.</li>
+<li>An <strong>installed server workflow</strong> uses <strong>Save &amp; Publish</strong> to update in place. Keep
+<code>workflow.id</code> unchanged. The server preserves an existing <code>workflow.yml</code> or
+<code>workflow.yaml</code> filename and the submitted text exactly.</li>
+<li>If another process changed the installed workflow since it was opened, publishing
+refuses to overwrite it. Reload that workflow and reconcile the edits before
+publishing. Switching workflows with unpublished edits asks for confirmation.</li>
+</ul>
+<p>These are server-wide workflows shared by all projects. This screen does not edit
+repo-local <code>.compose/workflows/</code> definitions. A running job retains the workflow
+snapshot from its start; a newly published version affects only future runs.</p>
+</div>
+<h2 id="file-layout">File layout</h2>
+<pre><code class="language-yaml">schema_version: &quot;1.0&quot;          # optional, must be &quot;1.0&quot;
+workflow:
+  id: review-and-ship          # lowercase letters, digits, hyphens
+  name: Review and ship
+  version: 1.2.0               # X.Y.Z, default 0.0.0
+  author: platform-team
+  description: Specify, plan, implement and run the tests.
+  engine: claude               # default engine for engine steps and hooks (claude, copilot, cursor, codex or antigravity)
+  model: claude-sonnet-5-5     # default model
+  reasoning_effort: medium
+  limits:
+    max_cost_usd: 25           # cap for the whole run
+  tracking: true               # built-in tracking hooks (default true)
+  scope: feature               # feature, bug, or both; defaults to both
+  execution_scope: feature     # feature (default) or repo, see below
+requires:
+  compose_version: &quot;&gt;=0.1&quot;     # informational
+  engines: [claude]
+inputs:
+  spec:
+    type: string
+    required: true
+    prompt: Describe the feature
+  run_tests:
+    type: boolean
+    default: true
+hooks:
+  after_implement:
+    - run: npm test
+      description: Tests must pass after implementation
+outputs:
+  plan_file:
+    value: &quot;{{ context.feature.dir }}/plan.md&quot;
+steps:
+  - id: specify
+    command: compose-specify
+    input:
+      args: &quot;{{ inputs.spec }}&quot;
+  - id: plan
+    command: compose-plan
+  - id: implement
+    command: compose-implement
+    limits:
+      max_cost_usd: 10
+      max_turns: 200
+stages:                        # optional: how the app groups the steps, see below
+  - name: specify &amp; plan
+    steps: [specify, plan]
+  - name: implement
+    steps: [implement]
+</code></pre>
+<p>Unknown keys anywhere are errors, so typos are caught by <code>sted workflow validate</code>.</p>
+<h3 id="scope">Scope</h3>
+<p><code>workflow.scope</code> says which work-item type can select the workflow:</p>
+<ul>
+<li><strong><code>feature</code></strong>: Features only.</li>
+<li><strong><code>bug</code></strong>: Bugs only.</li>
+<li><strong><code>both</code></strong> (the default): both Features and Bugs.</li>
+</ul>
+<p>The New work item selector and the project's Feature/Bug defaults show only workflows whose
+scope includes the selected type. Workflows must also satisfy the existing work-item
+eligibility rules; repository-execution and retry workflows are not selectable. During the
+transition, <code>work_item_types: [feature]</code>, <code>[bug]</code>, or <code>[feature, bug]</code> is accepted as a legacy
+alias for <code>scope: feature</code>, <code>bug</code>, or <code>both</code>. If both fields are present, they must agree.</p>
+<h3 id="execution-scope">Execution scope</h3>
+<p><code>workflow.execution_scope</code> says where a run works:</p>
+<ul>
+<li><strong><code>feature</code></strong> (the default): each run works on a feature, with its own numbered branch and
+worktree.</li>
+<li><strong><code>repo</code></strong>: the run works in the registered repository checkout. It has no feature
+(<code>--feature</code> is refused, <code>context.feature</code> is null, <code>COMPOSE_FEATURE</code> is unset and
+<code>COMPOSE_SCOPE=repo</code>). Only one repo-scoped run per repo can be running or paused at a time.</li>
+</ul>
+<p>For compatibility, legacy <code>scope: repo</code> is read as <code>execution_scope: repo</code>; new workflow YAML
+should use <code>execution_scope: repo</code>. Legacy <code>scope: feature</code> now explicitly limits selection to
+Features and keeps feature execution.</p>
+<h3 id="stages">Stages</h3>
+<p><code>stages</code> (optional) groups top-level steps into named stages, in the order a person reads the
+run. The desktop app shows each stage as one collapsible group of the pipeline, with the
+stage's status, step count, time and cost; Stedra itself runs the steps as before. Each stage
+has a <code>name</code> and a non-empty <code>steps</code> list of top-level step ids. Names are unique, and a step
+is in at most one stage. Steps nested in a loop or branch belong to their top-level step's
+stage, so they can't be listed. A step in no stage is shown on its own. Without <code>stages</code>, the
+app groups the steps itself. <code>GET /repos/{repo}/workflows/{id}</code> returns them as
+<code>definition.stages</code> (<code>null</code> when not declared). The built-in feature and bug workflows
+declare stages, for example <code>automated</code>:</p>
+<pre><code class="language-yaml">stages:
+  - name: specify &amp; clarify
+    steps: [constitution, specify, clarify]
+  - name: plan &amp; tasks
+    steps: [plan, skills, checklist, tasks]
+  - name: analyze
+    steps: [analyze]
+  - name: implement
+    steps: [implement]
+  - name: converge loop
+    steps: [converge-loop, converged-check]
+</code></pre>
+<p>The primary built-in feature workflows (<code>automated</code>, <code>quick</code>, and <code>full-cycle</code>) and bug
+workflow (<code>bugfix</code>) finish with a <strong>code review</strong> stage after convergence. The
+<code>compose-review</code> skill writes <code>review.md</code> in the feature folder, checking the changed
+implementation against its spec, plan, and every task, then reporting code-quality,
+overall-risk, blast-radius, and production-disruption-risk scores on 0–100 scales. Higher
+quality scores are better; higher risk scores are worse. Blast-radius and
+production-disruption scores are static estimates, not deployment or telemetry
+measurements, and the report states evidence, confidence, and unknowns.</p>
+<p>The workflow validates the report and its status marker. Missing or malformed review
+output fails the run; Critical or High findings pause at a human gate, where approval
+continues despite the findings and rejection aborts. A clear review continues
+automatically. This stage does not create a pull request, and the recovery-only retry
+workflows do not include it.</p>
+<h2 id="inputs">Inputs</h2>
+<p>Inputs are the only variables in a workflow. Each has:</p>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>type</code></td>
+<td><code>string</code></td>
+<td><code>string</code>, <code>number</code> or <code>boolean</code></td>
+</tr>
+<tr>
+<td><code>required</code></td>
+<td><code>false</code></td>
+<td>the run cannot start without it</td>
+</tr>
+<tr>
+<td><code>default</code></td>
+<td>none</td>
+<td>used when not supplied</td>
+</tr>
+<tr>
+<td><code>prompt</code></td>
+<td>none</td>
+<td>question shown when asking for a missing required input on a terminal</td>
+</tr>
+<tr>
+<td><code>description</code></td>
+<td>none</td>
+<td>documentation</td>
+</tr>
+<tr>
+<td><code>enum</code></td>
+<td>none</td>
+<td>allowed values</td>
+</tr>
+</tbody>
+</table></div>
+<p>Values given on the command line (<code>-i name=value</code>) or through the API are coerced to the
+input's type. Booleans accept <code>true/1/yes/y/on</code> and <code>false/0/no/n/off</code>. Numbers accept
+integers and decimals. An input that isn't supplied and has no default is <em>undefined</em> in
+expressions (use <code>| default(...)</code>).</p>
+<p>When a run starts without an existing feature, Stedra creates one and names it from the
+<code>feature_name</code> input if the workflow declares it and it has a value, otherwise from the
+first <em>required</em> string input (e.g. <code>spec</code>). A run on an existing feature passes the
+<code>feature</code> option (<code>sted run --feature 003-user-auth</code>), not an input.</p>
+<h2 id="steps">Steps</h2>
+<p>Every step has:</p>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>required</td>
+<td>unique within the workflow (nested steps included); letters, digits, <code>_</code>, <code>-</code>; <code>run</code> and <code>step</code> are reserved</td>
+</tr>
+<tr>
+<td><code>type</code></td>
+<td>inferred</td>
+<td>see below</td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td>none</td>
+<td>the label a foreground run shows for the step (default: its <code>id</code>)</td>
+</tr>
+<tr>
+<td><code>description</code></td>
+<td>none</td>
+<td>documentation</td>
+</tr>
+<tr>
+<td><code>quiet</code></td>
+<td><code>false</code></td>
+<td>leave the step out of a foreground run's progress unless it fails (<code>-v</code> shows it)</td>
+</tr>
+<tr>
+<td><code>continue_on_error</code></td>
+<td><code>false</code></td>
+<td>if the step fails, record it and carry on</td>
+</tr>
+<tr>
+<td><code>timeout</code></td>
+<td>none</td>
+<td>seconds; exceeding it fails the step</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>type</code> may be omitted: a step with <code>command:</code> is a <code>command</code> step, with <code>prompt:</code> a <code>prompt</code>
+step, with <code>run:</code> a <code>shell</code> step.</p>
+<h3 id="step-types">Step types</h3>
+<h4 id="command--run-a-skill-on-the-engine"><code>command</code> — run a skill on the engine</h4>
+<pre><code class="language-yaml">- id: plan
+  command: compose-plan          # skill name
+  input:
+    args: &quot;focus on the API first&quot;
+  engine: claude                 # optional overrides, see Engines and models
+  model: claude-opus-5-5
+  limits: { max_cost_usd: 5 }
+</code></pre>
+<h4 id="prompt--send-an-inline-prompt-to-the-engine"><code>prompt</code> — send an inline prompt to the engine</h4>
+<pre><code class="language-yaml">- id: review
+  prompt: |
+    Review {{ context.feature.dir }}/plan.md for missing error handling.
+</code></pre>
+<h4 id="shell--run-a-command-in-the-feature-worktree"><code>shell</code> — run a command in the feature worktree</h4>
+<pre><code class="language-yaml">- id: test
+  run: npm test
+  env: { CI: &quot;1&quot; }
+  timeout: 600
+  output_format: text            # or json: stdout is parsed into output.data
+  capture: true                  # keep stdout/stderr in the output (default true)
+  capture_max_bytes: 1000000
+</code></pre>
+<p>Values from <code>{{ }}</code> are substituted into <code>run</code> <strong>as plain text, without shell escaping</strong>.
+To pass untrusted values safely, set <code>strict: true</code> (which forbids <code>{{ }}</code> in <code>run</code>) and pass
+them through <code>env</code>:</p>
+<pre><code class="language-yaml">- id: notify
+  type: shell
+  strict: true
+  env:
+    TITLE: &quot;{{ inputs.spec }}&quot;
+  run: ./scripts/notify.sh &quot;$TITLE&quot;
+</code></pre>
+<h4 id="pull-request--publish-a-feature-branch-on-github"><code>pull-request</code> — publish a feature branch on GitHub</h4>
+<pre><code class="language-yaml">- id: pull-request
+  type: pull-request
+  title: &quot;{{ context.feature.name }}&quot;
+  body: &quot;{{ steps.pr-description.output.text }}&quot;
+</code></pre>
+<p>This feature-scoped step commits the feature branch, pushes it to <code>origin</code>, and opens a GitHub
+pull request with the authenticated <code>gh</code> CLI. It returns <code>state: opened</code> and a <code>url</code>, or
+<code>state: existing</code> and the URL when an open PR already exists for the branch. Both states
+prevent Stedra's configured local merge. It returns <code>state: skipped</code> and a reason when the
+run has no feature, a feature checklist is missing or still has unchecked tasks, no origin is
+configured, the origin is not GitHub, or <code>gh</code> is unavailable or unauthenticated; a skipped
+step leaves normal local merge behavior unchanged. Push and PR-creation errors fail the step
+and are reported.</p>
+<p>The <code>title</code> and <code>body</code> fields support workflow expressions. Put a <code>command</code> step before this
+one to prepare the body; it must return the Markdown body as its final response. A workflow
+reaches this step only if its preceding stages succeed.</p>
+<p>A non-zero exit code fails the step (use <code>continue_on_error: true</code> to branch on it).</p>
+<h4 id="webhook--post-json-to-an-external-service"><code>webhook</code> — POST JSON to an external service</h4>
+<pre><code class="language-yaml">- id: notify
+  type: webhook
+  url: https://hooks.example.com/events
+  payload:
+    event: completed
+    run_id: &quot;{{ context.run_id }}&quot;
+    details:
+      - name: &quot;{{ inputs.spec }}&quot;
+        attempts: 1
+  token_env: COMPOSE_WEBHOOK_TOKEN   # optional; reads a Bearer token from the server environment
+  timeout: 10                       # optional; seconds
+</code></pre>
+<p>The request body is <strong>exactly</strong> the JSON object in <code>payload</code>, with no automatic envelope.
+Strings in nested objects and arrays support <code>{{ }}</code> expressions; a value consisting of
+one expression retains its JSON type (for example a numeric input remains a number).
+<code>url</code> also supports expressions. A rendered URL must use HTTPS, except that HTTP is
+allowed for localhost or a loopback IP; credentials and fragments in URLs are rejected.
+Set the environment variable named by <code>token_env</code> on the <strong>server or CLI process running
+the workflow</strong>, not its value in workflow YAML: its value becomes
+the <code>Authorization: Bearer</code> header. The token and request body are not recorded in step
+activity or output. The graph and inspector display the configured URL, payload and
+environment-variable name, so do not put literal secrets in the YAML.</p>
+<p>Any 2xx response completes the step with <code>output.status_code</code>. A non-2xx response,
+missing token, invalid JSON payload, URL error, or network error fails the step; HTTP
+responses provide <code>output.status_code</code> even on failure. The request times out after
+10 seconds by default, or at the step's <code>timeout</code> when set. Redirects are not followed,
+response bodies are not captured, and Stedra does not automatically retry deliveries.
+Use <code>continue_on_error: true</code> to handle a failure in later steps. A manual retry or
+resumed run after an interrupted delivery can send the webhook again, so receivers
+should deduplicate using a stable identifier such as <code>{{ context.run_id }}</code> and step ID.</p>
+<h4 id="gate--ask-a-human"><code>gate</code> — ask a human</h4>
+<pre><code class="language-yaml">- id: review-spec
+  type: gate
+  message: &quot;Review {{ context.feature.dir }}/spec.md&quot;
+  options: [approve, reject]     # default; at least two, unique
+  verdict_input: spec_verdict    # optional: an input that answers the gate in advance
+  on_reject: abort               # abort | skip | retry
+</code></pre>
+<p>How the gate decides:</p>
+<ol>
+<li>If <code>verdict_input</code> names an input with a non-empty value, that value is the choice.</li>
+<li>Otherwise, a run in the foreground on a terminal asks the user.</li>
+<li>Otherwise the run <strong>pauses</strong>. Resume it with the choice:
+<code>sted resume &lt;run&gt; -i spec_verdict=approve</code>, or
+<code>POST /runs/{run}/gates/review-spec {&quot;choice&quot;: &quot;approve&quot;}</code>.</li>
+</ol>
+<p>A choice that isn't one of <code>options</code> is rejected and the gate stays paused. Choosing
+<code>reject</code> applies <code>on_reject</code>:</p>
+<ul>
+<li><code>abort</code> — the run ends with status <code>aborted</code>.</li>
+<li><code>skip</code> — the gate completes with <code>output.choice == &quot;reject&quot;</code> and the run continues; use
+an <code>if</code> step to branch on it.</li>
+<li><code>retry</code> — the run pauses at the same gate again (e.g. after someone edits the spec by
+hand); the next resume decides it anew. A pre-set verdict input is cleared on a retry,
+so the next resume must give a new answer.</li>
+</ul>
+<p>Any other choice completes the gate with <code>output.choice</code> set and the run continues.</p>
+<h4 id="questions--wait-for-answers-in-a-questions-file"><code>questions</code> — wait for answers in a questions file</h4>
+<pre><code class="language-yaml">- id: questions
+  type: questions
+  file: .intention/questions.yml   # relative to the run's working directory; may use {{ }}
+  ask: true                      # default; false only counts
+  holding_kinds: [setup, gap, conflict, review]   # default: every kind but approval
+</code></pre>
+<p>The file has the format of <a href="https://github.com/mfgaspar/stedra/blob/ff2aa1189157c9c35d849e75ccd29e70bee09132/src/compose/runner/questionnaire.py">the workflow questionnaire schema</a>.
+The step
+looks at its pending questions:</p>
+<ul>
+<li>None pending, or <code>ask: false</code>: it completes and reports the counts.</li>
+<li>In the foreground on a terminal: it asks each pending question (Enter takes the
+recommendation), records the answers with <code>answered_by</code> set to the git user name, and
+completes. An approval is asked only when the git user is its approver.</li>
+<li>Otherwise, while a question of a holding kind is pending, the run <strong>pauses</strong> here. The
+run's <code>waiting.questions</code> lists what it waits for. Edit the question file in the run's
+worktree and resume with <code>sted resume &lt;run&gt;</code>. On resume, the step pauses again if any
+are still pending; answers already given are kept.</li>
+</ul>
+<p>A malformed file fails the step with the parse error; fix it and resume.</p>
+<h4 id="if--branch"><code>if</code> — branch</h4>
+<pre><code class="language-yaml">- id: maybe-clarify
+  type: if
+  condition: &quot;{{ inputs.clarify }}&quot;
+  then:
+    - id: clarify
+      command: compose-clarify
+  else:
+    - id: note
+      run: echo &quot;skipping clarify&quot;
+</code></pre>
+<h4 id="switch--choose-among-cases"><code>switch</code> — choose among cases</h4>
+<pre><code class="language-yaml">- id: by-size
+  type: switch
+  expression: &quot;{{ inputs.size }}&quot;
+  cases:
+    small:
+      - id: quick-plan
+        command: compose-plan
+    large:
+      - id: deep-plan
+        command: compose-plan
+        model: claude-opus-5-5
+  default:
+    - id: default-plan
+      command: compose-plan
+</code></pre>
+<p>The expression's value is converted to text and compared with the case keys.</p>
+<h4 id="while-and-do-while--loop"><code>while</code> and <code>do-while</code> — loop</h4>
+<pre><code class="language-yaml">- id: fix-until-green
+  type: do-while               # body runs at least once
+  max_iterations: 3            # required
+  condition: &quot;{{ steps.test.output.exit_code != 0 }}&quot;
+  steps:
+    - id: fix
+      prompt: Make the failing tests pass.
+    - id: test
+      run: npm test
+      continue_on_error: true
+</code></pre>
+<p><code>while</code> checks the condition before each iteration, <code>do-while</code> after. Reaching
+<code>max_iterations</code> while the condition still holds is not a failure: the loop ends and
+<code>output.exhausted</code> is <code>true</code>. Each iteration of each inner step is recorded separately;
+<code>steps.&lt;id&gt;</code> refers to the most recent one.</p>
+<h4 id="fan-out-and-fan-in--parallel-items"><code>fan-out</code> and <code>fan-in</code> — parallel items</h4>
+<pre><code class="language-yaml">- id: per-service
+  type: fan-out
+  items: &quot;{{ inputs.services | split(',') }}&quot;
+  max_concurrency: 2
+  step:
+    id: review-service
+    prompt: &quot;Review the {{ item }} service against the plan.&quot;
+- id: collect
+  type: fan-in
+  wait_for: [per-service]
+  output:
+    count: &quot;{{ fan_in.results | length }}&quot;
+</code></pre>
+<p><code>item</code> is the current item inside the fan-out's template step. All items share the
+feature worktree, so file changes are recorded against the fan-out step as a whole;
+actions and cost are still recorded per item. In a fan-in step, <code>fan_in.&lt;step-id&gt;</code> is the
+list of item outputs of that fan-out and <code>fan_in.results</code> is all of them concatenated.</p>
+<h4 id="workflow--call-another-workflow"><code>workflow</code> — call another workflow</h4>
+<pre><code class="language-yaml">- id: run-bugfix
+  type: workflow
+  workflow: bugfix
+  input:
+    report: &quot;{{ inputs.report }}&quot;
+    test_command: npm test
+</code></pre>
+<p>The child runs in the same feature and worktree as a linked child run. Its declared
+<code>outputs</code> become this step's output. Calls nest up to 16 deep; a workflow cannot call
+itself directly or through others.</p>
+<p><code>type: conversation</code> is a reserved internal step type, not available to custom workflows.
+The Intention Foundation Grill is a separate SDK session and does not create workflow runs.</p>
+<h3 id="step-outputs">Step outputs</h3>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Step type</th>
+<th><code>steps.&lt;id&gt;.output</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>command</code>, <code>prompt</code></td>
+<td><code>text</code> (the engine's final response), <code>session_id</code></td>
+</tr>
+<tr>
+<td><code>shell</code></td>
+<td><code>exit_code</code>, <code>stdout</code>, <code>stderr</code> (when captured), <code>data</code> (with <code>output_format: json</code>)</td>
+</tr>
+<tr>
+<td><code>pull-request</code></td>
+<td><code>state</code> (<code>opened</code>, <code>existing</code> or <code>skipped</code>), optional <code>url</code> or <code>reason</code></td>
+</tr>
+<tr>
+<td><code>gate</code></td>
+<td><code>choice</code></td>
+</tr>
+<tr>
+<td><code>if</code></td>
+<td><code>branch</code>: <code>&quot;then&quot;</code>, <code>&quot;else&quot;</code> or <code>null</code></td>
+</tr>
+<tr>
+<td><code>switch</code></td>
+<td><code>case</code>: the matched key, <code>&quot;default&quot;</code> or <code>null</code></td>
+</tr>
+<tr>
+<td><code>while</code>, <code>do-while</code></td>
+<td><code>iterations</code>, <code>exhausted</code></td>
+</tr>
+<tr>
+<td><code>fan-out</code></td>
+<td><code>results</code> (one output per item, in item order), <code>count</code></td>
+</tr>
+<tr>
+<td><code>fan-in</code></td>
+<td>the evaluated <code>output</code> mapping</td>
+</tr>
+<tr>
+<td><code>workflow</code></td>
+<td>the child's declared outputs, plus <code>run_id</code></td>
+</tr>
+<tr>
+<td><code>questions</code></td>
+<td><code>answered</code> (answers recorded in this step), <code>pending</code>, <code>holding</code> (pending questions of a holding kind)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Every step also exposes its tracking values (see <a href="#tracking">Tracking</a>):</p>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Expression</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>steps.&lt;id&gt;.status</code></td>
+<td><code>completed</code>, <code>failed</code>, <code>skipped</code>, …</td>
+</tr>
+<tr>
+<td><code>steps.&lt;id&gt;.cost_usd</code></td>
+<td>cost of the step including its hooks</td>
+</tr>
+<tr>
+<td><code>steps.&lt;id&gt;.tokens.input</code> / <code>.output</code> / <code>.cache_read</code> / <code>.cache_write</code></td>
+<td>token counts</td>
+</tr>
+<tr>
+<td><code>steps.&lt;id&gt;.changes.files</code> / <code>.added</code> / <code>.removed</code></td>
+<td>files changed and lines added/removed</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="context">Context</h3>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Expression</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>context.run_id</code></td>
+<td>this run's id</td>
+</tr>
+<tr>
+<td><code>context.workflow_dir</code></td>
+<td>folder of the workflow definition</td>
+</tr>
+<tr>
+<td><code>context.worktree</code></td>
+<td>the worktree the run works in (the feature worktree, or the registered repo checkout for repo-scoped runs)</td>
+</tr>
+<tr>
+<td><code>context.repo.id</code>, <code>context.repo.name</code>, <code>context.repo.dir</code></td>
+<td>the repo; <code>dir</code> is the run's working directory</td>
+</tr>
+<tr>
+<td><code>context.feature.id</code>, <code>.name</code>, <code>.branch</code>, <code>.dir</code></td>
+<td>the feature; <code>dir</code> is <code>specs/&lt;name&gt;</code> relative to the worktree root. Null in a repo-scoped run</td>
+</tr>
+<tr>
+<td><code>context.constitution_exists</code></td>
+<td>whether <code>.compose/memory/constitution.md</code> exists</td>
+</tr>
+<tr>
+<td><code>context.engine</code></td>
+<td>the workflow's engine (<code>claude</code>, <code>copilot</code>, <code>cursor</code>, <code>codex</code> or <code>antigravity</code>): its <code>engine</code>, else the configured default</td>
+</tr>
+</tbody>
+</table></div>
+<p>Shell steps, hooks and engine steps also get these environment variables:</p>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>COMPOSE_RUN_ID</code></td>
+<td>this run's id</td>
+</tr>
+<tr>
+<td><code>COMPOSE_REPO</code></td>
+<td>the repo's name</td>
+</tr>
+<tr>
+<td><code>COMPOSE_SCOPE</code></td>
+<td><code>feature</code> or <code>repo</code> (the workflow's <code>scope</code>)</td>
+</tr>
+<tr>
+<td><code>COMPOSE_FEATURE</code></td>
+<td>the feature's name; unset in a repo-scoped run</td>
+</tr>
+<tr>
+<td><code>COMPOSE_WORKFLOW_DIR</code></td>
+<td>folder of the workflow definition</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="hooks">Hooks</h2>
+<p>Hooks run before or after steps, or around the whole run. They are declared only in the
+workflow, under <code>hooks:</code>, keyed by event:</p>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Event</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>before_run</code>, <code>after_run</code></td>
+<td>once, around the whole run (<code>after_run</code> only when it completes)</td>
+</tr>
+<tr>
+<td><code>before_step</code>, <code>after_step</code></td>
+<td>around every step</td>
+</tr>
+<tr>
+<td><code>before_&lt;step-id&gt;</code>, <code>after_&lt;step-id&gt;</code></td>
+<td>around one step</td>
+</tr>
+</tbody>
+</table></div>
+<pre><code class="language-yaml">hooks:
+  before_implement:
+    - run: npm ci
+      description: Install dependencies
+  after_implement:
+    - run: npm test
+    - command: compose-checklist
+      optional: true
+      prompt_text: Generate a release checklist?
+      condition: &quot;{{ inputs.release }}&quot;
+      priority: 20
+  after_step:
+    run: ./scripts/post-progress.sh
+    optional: true
+</code></pre>
+<p>Each event takes one hook or a list. Hook fields:</p>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>command</code> / <code>prompt</code> / <code>run</code></td>
+<td>—</td>
+<td>exactly one: a skill (with optional <code>args</code>), an inline engine prompt, or a shell command</td>
+</tr>
+<tr>
+<td><code>optional</code></td>
+<td><code>false</code></td>
+<td>a failure is recorded but doesn't fail the step</td>
+</tr>
+<tr>
+<td><code>prompt_text</code></td>
+<td>none</td>
+<td>for optional hooks: question asked on a terminal before running; non-interactive runs just run the hook</td>
+</tr>
+<tr>
+<td><code>description</code></td>
+<td>none</td>
+<td>label shown in traces</td>
+</tr>
+<tr>
+<td><code>condition</code></td>
+<td>none</td>
+<td>expression; the hook is skipped when false</td>
+</tr>
+<tr>
+<td><code>priority</code></td>
+<td><code>10</code></td>
+<td>lower runs first; ties keep declaration order</td>
+</tr>
+<tr>
+<td><code>env</code>, <code>timeout</code></td>
+<td>none</td>
+<td>as for shell steps</td>
+</tr>
+<tr>
+<td><code>engine</code>, <code>model</code>, <code>reasoning_effort</code>, <code>engine_options</code></td>
+<td>inherited</td>
+<td>for <code>command</code>/<code>prompt</code> hooks</td>
+</tr>
+</tbody>
+</table></div>
+<p>Semantics:</p>
+<ul>
+<li>Stedra runs hooks itself (not the engine), in the feature worktree, with the same
+environment as steps.</li>
+<li>For a step, the order is: <code>before_step</code> hooks, then <code>before_&lt;id&gt;</code> hooks, the step, then
+<code>after_&lt;id&gt;</code>, then <code>after_step</code> (each group sorted by priority).</li>
+<li>A required <code>before</code> hook that fails fails the step without running it. A required
+<code>after</code> hook that fails fails the step. <code>after</code> hooks run only if the step succeeded.</li>
+<li>Tracking's end hook runs even when the step or one of its hooks failed, so every step
+execution gets a record.</li>
+<li><code>after</code> hooks can read the step they follow as <code>steps.&lt;id&gt;</code> (its status and output).</li>
+<li>A hook whose <code>condition</code> is false, or whose <code>prompt_text</code> question is answered no, is
+recorded as <code>skipped</code>.</li>
+<li>Hooks' actions, tokens, cost and file changes are added to the step they surround (so
+<code>steps.&lt;id&gt;.cost_usd</code> includes them); traces still show each hook separately. Hook cost
+counts toward the run's <code>max_cost_usd</code>; step <code>limits</code> apply to the step only.</li>
+<li>Hooks don't run around control-flow steps themselves (<code>if</code>, <code>switch</code>, loops, <code>fan-out</code>,
+<code>fan-in</code>, <code>workflow</code>), only around the steps inside them; <code>before_&lt;id&gt;</code> / <code>after_&lt;id&gt;</code>
+naming a control-flow step is a validation error. The exception is the fan-out
+template step: its hooks run once per item and can use <code>item</code>.</li>
+<li>A required <code>before_run</code> hook that fails fails the run before any step runs; a required
+<code>after_run</code> hook that fails fails the run.</li>
+<li>On resume, hooks that already finished for the same step execution (a gate that paused)
+or for the run (<code>before_run</code>, earlier <code>after_run</code> hooks) are not run again.</li>
+</ul>
+<h2 id="tracking">Tracking</h2>
+<p>Every workflow implicitly includes two built-in hooks (shown by <code>sted workflow info</code>):</p>
+<ul>
+<li><code>compose.track.begin</code> on <code>before_step</code>, always first: snapshots the worktree.</li>
+<li><code>compose.track.end</code> on <code>after_step</code>, always last: records the files changed, lines
+added and removed, engine actions, tokens and cost of the step and its hooks.</li>
+</ul>
+<p>Tracking wraps every step that does work (<code>command</code>, <code>prompt</code>, <code>shell</code>, <code>webhook</code>, <code>gate</code>) and, as
+a whole, every <code>fan-out</code> (its items share the worktree, so their file changes can't be
+told apart). Snapshots never commit or touch your index. Files ignored by git and
+Stedra's own files are excluded. Set <code>workflow.tracking: false</code> to turn tracking off.</p>
+<p>A step's changes cover everything from just before its first hook to just after its
+last: the step itself, its hooks, and any edits made by hand while a gate was waiting.
+Each hook is also measured on its own, so a step record shows which hook changed what.
+Fan-out items keep their own cost and actions, but their file changes are recorded on
+the fan-out. A loop or <code>if</code> shows the sum of the steps inside it. Run and feature totals add up each
+step's own totals, so a file changed by several steps counts once per step; the paths are
+in the run's <code>steps/&lt;exec id&gt;.changes.jsonl</code> files.</p>
+<h2 id="limits">Limits</h2>
+<pre><code class="language-yaml">workflow:
+  limits: { max_cost_usd: 30 }         # whole run
+steps:
+  - id: implement
+    command: compose-implement
+    limits: { max_cost_usd: 10, max_turns: 150 }
+</code></pre>
+<p>When a limit is reached Stedra stops the engine and the step fails with reason
+<code>limit_exceeded</code>.</p>
+<h2 id="engines-and-models">Engines and models</h2>
+<p><code>engine</code>, <code>model</code>, <code>reasoning_effort</code> and <code>engine_options</code> can be set on the workflow, on
+an engine step, or on a hook. The most specific setting wins; unset values come from the
+workflow, then from <code>defaults</code> in <code>~/.compose/config.yml</code>. To switch between <code>claude</code>,
+<code>copilot</code>, <code>cursor</code>, <code>codex</code> and <code>antigravity</code>, set <code>engine</code> at one of those levels (a
+workflow can mix them: name the engine on the steps that differ); the CLI prints <code>⚙ Engine: &lt;engine&gt; (&lt;model&gt;)</code> when a step first uses
+one and whenever it changes. <code>engine_options</code> are passed to
+the engine adapter. Their values may contain expressions; in a list, an item that is one
+expression giving a list is spliced in, so tools can come from an input:</p>
+<pre><code class="language-yaml">steps:
+  - id: implement
+    command: compose-implement
+    engine_options:
+      allowed_tools: [&quot;{{ inputs.allowed_tools | split(',') }}&quot;]
+</code></pre>
+<p>For Claude Code (<code>engine: claude</code>):</p>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th><code>engine_options</code> key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>transport</code></td>
+<td><code>cli</code></td>
+<td><code>cli</code> runs <code>claude -p --output-format stream-json --verbose</code> with the prompt on stdin and reads its JSON lines; <code>sdk</code> drives Claude Code through the Claude Agent SDK. Both record the same trace, tokens and cost</td>
+</tr>
+<tr>
+<td><code>permission_mode</code></td>
+<td><code>auto</code></td>
+<td><code>auto</code> lets Claude Code decide each permission itself: it runs ordinary commands and edits without asking and blocks risky actions. Also <code>default</code>, <code>acceptEdits</code> (edits only; commands need <code>allowed_tools</code>), <code>plan</code>, <code>bypassPermissions</code> or <code>dontAsk</code></td>
+</tr>
+<tr>
+<td><code>allowed_tools</code></td>
+<td><code>sted</code> CLI only</td>
+<td>tools allowed without asking, e.g. <code>[&quot;Bash(npm test)&quot;]</code>; added to <code>Bash(sted:*)</code>, which Stedra's skills need. Spaces around entries and empty entries are dropped</td>
+</tr>
+<tr>
+<td><code>disallowed_tools</code></td>
+<td>none</td>
+<td>tools never allowed</td>
+</tr>
+<tr>
+<td><code>setting_sources</code></td>
+<td><code>[project]</code></td>
+<td>which Claude Code settings to load: <code>user</code>, <code>project</code>, <code>local</code></td>
+</tr>
+<tr>
+<td><code>add_dirs</code></td>
+<td>none</td>
+<td>extra directories Claude Code may access</td>
+</tr>
+<tr>
+<td><code>cli_path</code></td>
+<td><code>claude</code> on PATH, else the SDK's bundled one</td>
+<td>a specific <code>claude</code> executable</td>
+</tr>
+</tbody>
+</table></div>
+<p>Defaults for every run can go in <code>~/.compose/config.yml</code>, under the options of the
+workflow and the step:</p>
+<pre><code class="language-yaml">engines:
+  claude:
+    transport: sdk
+    cli_path: /opt/claude/bin/claude
+    permission_mode: acceptEdits   # if your Claude Code account can't use auto mode
+</code></pre>
+<p>With the <code>cli</code> transport, the final <code>result</code> line gives the step's cost, tokens, turns and
+errors; if the process is stopped before it prints one (abort, timeout), the tokens seen so
+far are kept and the cost is unknown. The <code>sdk</code> transport behaves the same way.</p>
+<p>For GitHub Copilot (<code>engine: copilot</code>), Stedra runs <code>copilot --output-format=json</code> with
+the prompt on stdin, in the same worktree and with the same skills (installed in
+<code>.github/skills/</code> for Copilot, <code>.claude/skills/</code> for Claude Code):</p>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th><code>engine_options</code> key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>permission_mode</code></td>
+<td><code>allow-all</code></td>
+<td><code>allow-all</code> approves every tool and every path, so an unattended run is never blocked. <code>assisted</code> has Copilot's approval judge review each action; it can refuse ordinary edits or copies, and a refusal is final since nobody can answer. <code>rules</code> allows only <code>allowed_tools</code>; anything else is refused, since nobody can answer</td>
+</tr>
+<tr>
+<td><code>allowed_tools</code></td>
+<td><code>sted</code> CLI only</td>
+<td>tools allowed without asking, in Copilot's form (<code>shell(npm test)</code>, <code>shell(npm:*)</code>, <code>write</code>) or Claude Code's (<code>Bash(npm test)</code>, <code>Edit</code>, <code>Read</code>), which is translated; added to <code>shell(sted:*)</code></td>
+</tr>
+<tr>
+<td><code>disallowed_tools</code></td>
+<td>none</td>
+<td>tools never allowed, in either form; these win over every allow</td>
+</tr>
+<tr>
+<td><code>allowed_urls</code></td>
+<td>none</td>
+<td>URLs or domains Copilot may fetch without asking</td>
+</tr>
+<tr>
+<td><code>add_dirs</code></td>
+<td>none</td>
+<td>extra directories Copilot may access</td>
+</tr>
+<tr>
+<td><code>cli_path</code></td>
+<td><code>copilot</code> on PATH</td>
+<td>a specific <code>copilot</code> executable</td>
+</tr>
+</tbody>
+</table></div>
+<p>What differs from Claude Code:</p>
+<ul>
+<li><strong>Cost.</strong> Copilot bills in AI credits, at one US cent each. Stedra records a step's
+credits as dollars, and passes <code>max_cost_usd</code> as the session's credit cap (Copilot accepts
+no cap under 30 credits, $0.30). Copilot reports tokens and credits when a step ends, so
+the live line shows no cost while it runs. On the older premium-request plans Copilot
+reports no credits and the cost stays 0.</li>
+<li><strong>Turns.</strong> Copilot has no turn limit of its own; Stedra counts turns and stops the step
+when <code>max_turns</code> is passed.</li>
+<li><strong>Models and effort.</strong> <code>model</code> is a Copilot model name (<code>copilot --model</code>), and
+<code>reasoning_effort</code> is one of <code>none</code>, <code>minimal</code>, <code>low</code>, <code>medium</code>, <code>high</code>, <code>xhigh</code>, <code>max</code>.</li>
+<li><strong>Sign-in.</strong> <code>sted check</code> confirms the CLI runs but cannot tell whether it is signed in;
+a signed-out step fails with Copilot's message.</li>
+<li><strong>Skills.</strong> Copilot does not fill in a skill's <code>$ARGUMENTS</code>, so Stedra sends the skill's
+text with the arguments in place.</li>
+</ul>
+<h3 id="cursor-codex-and-antigravity">Cursor, Codex and Antigravity</h3>
+<p>Stedra runs these three as a CLI process with the prompt on stdin, in the same worktree
+and with the same skills, installed in <code>.agents/skills/</code> (which all three read). What they
+have in common:</p>
+<ul>
+<li><strong>Skills.</strong> None of them fills in a skill's <code>$ARGUMENTS</code>, so Stedra sends the skill's
+text with the arguments in place, as for Copilot.</li>
+<li><strong>Unattended.</strong> Nobody can answer a permission question, so each runs in a mode where it
+does not ask (see each table). <code>allowed_tools</code> is accepted everywhere; a
+<code>disallowed_tools</code> rule an agent cannot enforce fails the step rather than being ignored.</li>
+<li><strong>Cost and turns.</strong> None of them reports cost. Stedra records tokens and turns, the cost
+stays 0, and a <code>max_cost_usd</code> or <code>max_turns</code> that applies to a step is shown as a warning
+in the step log instead of being enforced. Use <code>timeout</code> on the step (or the run) to bound
+a step's time.</li>
+<li><strong>Activity.</strong> Their tool calls are shown under Claude Code's names (<code>Bash</code>, <code>Read</code>,
+<code>Edit</code>, <code>Write</code> …), so the step log, the Grill and <code>sted trace</code> read the same.</li>
+<li><strong>Work-item drafting</strong> (the New work item chat) needs <code>claude</code> or <code>copilot</code> as the
+server's default engine, because only those two can keep the chat to the attached files.
+Runs and the Grill work on all five.</li>
+</ul>
+<p>For Cursor (<code>engine: cursor</code>), Stedra runs <code>cursor-agent -p --output-format stream-json --trust</code> (or <code>agent</code>, its other name):</p>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th><code>engine_options</code> key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>permission_mode</code></td>
+<td><code>force</code></td>
+<td><code>force</code> allows every tool unless the project's <code>.cursor/cli.json</code> denies it. <code>auto-review</code> lets Cursor's classifier run what it judges safe and refuse the rest. <code>rules</code> allows only what <code>.cursor/cli.json</code> allows</td>
+</tr>
+<tr>
+<td><code>allowed_tools</code></td>
+<td>none</td>
+<td>accepted; <code>force</code> already allows them</td>
+</tr>
+<tr>
+<td><code>disallowed_tools</code></td>
+<td>none</td>
+<td>not available per run: the step fails if set. Deny tools in <code>.cursor/cli.json</code></td>
+</tr>
+<tr>
+<td><code>sandbox</code></td>
+<td>Cursor's setting</td>
+<td><code>enabled</code> or <code>disabled</code>: Cursor's terminal sandbox</td>
+</tr>
+<tr>
+<td><code>approve_mcps</code></td>
+<td><code>true</code></td>
+<td>approve the project's MCP servers without asking</td>
+</tr>
+<tr>
+<td><code>add_dirs</code></td>
+<td>none</td>
+<td>extra workspace directories</td>
+</tr>
+<tr>
+<td><code>stream_text</code></td>
+<td><code>false</code></td>
+<td>stream the reply as it is written</td>
+</tr>
+<tr>
+<td><code>cli_path</code></td>
+<td><code>cursor-agent</code> on PATH, else <code>agent</code></td>
+<td>a specific executable</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>model</code> is a Cursor model name (<code>cursor-agent --list-models</code>); <code>reasoning_effort</code> is sent
+with it as <code>model[effort=…]</code>, so it needs a model. Sign in with <code>cursor-agent login</code> or set
+<code>CURSOR_API_KEY</code>; <code>sted check</code> confirms both.</p>
+<p>For OpenAI Codex (<code>engine: codex</code>), Stedra runs <code>codex exec --json -</code>:</p>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th><code>engine_options</code> key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sandbox</code></td>
+<td><code>workspace-write</code></td>
+<td><code>workspace-write</code> lets the step write the worktree and the Stedra home (the skills call the <code>sted</code> CLI, which keeps its state there). <code>read-only</code> writes nothing. <code>danger-full-access</code> and <code>bypass</code> (no sandbox and no approvals) are for isolated runners only</td>
+</tr>
+<tr>
+<td><code>network_access</code></td>
+<td><code>true</code></td>
+<td>network access in the <code>workspace-write</code> sandbox, as the other engines have</td>
+</tr>
+<tr>
+<td><code>allowed_tools</code></td>
+<td>none</td>
+<td>accepted; the sandbox decides</td>
+</tr>
+<tr>
+<td><code>disallowed_tools</code></td>
+<td>none</td>
+<td>not available: the step fails if set. Restrict the step with <code>sandbox</code></td>
+</tr>
+<tr>
+<td><code>add_dirs</code></td>
+<td>none</td>
+<td>extra writable directories</td>
+</tr>
+<tr>
+<td><code>profile</code></td>
+<td>none</td>
+<td>a profile from the Codex config</td>
+</tr>
+<tr>
+<td><code>config</code></td>
+<td>none</td>
+<td>extra Codex config overrides, as a mapping (<code>-c key=value</code>)</td>
+</tr>
+<tr>
+<td><code>cli_path</code></td>
+<td><code>codex</code> on PATH</td>
+<td>a specific <code>codex</code> executable</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>model</code> is a Codex model name; <code>reasoning_effort</code> is one of <code>none</code>, <code>minimal</code>, <code>low</code>,
+<code>medium</code>, <code>high</code>, <code>xhigh</code>, <code>max</code>, <code>ultra</code> (what a model accepts varies). Sign in with
+<code>codex login</code> or set <code>CODEX_API_KEY</code>. Codex sends whole messages, so a reply is not streamed
+as it is written.</p>
+<p>For Google Antigravity (<code>engine: antigravity</code>), Stedra runs <code>agy --input-format stream-json --output-format stream-json</code> and sends the prompt as one <code>user</code> line:</p>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th><code>engine_options</code> key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>permission_mode</code></td>
+<td><code>skip</code></td>
+<td><code>skip</code> approves every tool call (<code>--dangerously-skip-permissions</code>); deny rules still apply. <code>sandbox</code> does the same inside Antigravity's terminal sandbox. <code>rules</code> uses your Antigravity settings plus <code>allowed_tools</code>; anything that needs approval is refused, since nobody can answer</td>
+</tr>
+<tr>
+<td><code>allowed_tools</code></td>
+<td>none (<code>sted</code> CLI in <code>rules</code> mode)</td>
+<td>allow rules for this run only, in Antigravity's form (<code>command(npm test)</code>, <code>write_file(/tmp)</code>) or Claude Code's (<code>Bash(npm test)</code>, <code>Edit</code>), which is translated</td>
+</tr>
+<tr>
+<td><code>disallowed_tools</code></td>
+<td>none</td>
+<td>deny rules for this run only, in either form; these win over every allow</td>
+</tr>
+<tr>
+<td><code>add_dirs</code></td>
+<td>none</td>
+<td>extra workspace directories</td>
+</tr>
+<tr>
+<td><code>agent</code></td>
+<td>none</td>
+<td>a named Antigravity agent (<code>agy agents</code>)</td>
+</tr>
+<tr>
+<td><code>model_provider</code></td>
+<td>your Antigravity settings</td>
+<td>Antigravity's <code>modelProvider</code> for this run; <code>gemini</code> signs in with <code>GEMINI_API_KEY</code> (set it for every run with <code>engines: {antigravity: {model_provider: gemini}}</code> in the server config)</td>
+</tr>
+<tr>
+<td><code>timeout</code></td>
+<td>none</td>
+<td>stop the run after this long, e.g. <code>30m</code>; the step then fails</td>
+</tr>
+<tr>
+<td><code>stream_text</code></td>
+<td><code>false</code></td>
+<td>stream the reply as it is written</td>
+</tr>
+<tr>
+<td><code>cli_path</code></td>
+<td><code>agy</code> on PATH</td>
+<td>a specific <code>agy</code> executable</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>model</code> is an Antigravity model (<code>agy models</code>); <code>reasoning_effort</code> is one of <code>low</code>,
+<code>medium</code>, <code>high</code>, <code>xhigh</code>, <code>max</code>. Sign in once with <code>agy login</code> in a terminal (headless runs
+use the saved sign-in). On a server or in a container, where there is no browser or keyring, set
+<code>GEMINI_API_KEY</code> with <code>model_provider: gemini</code>, or <code>AGY_ADC_AUTH=true</code> with Google Cloud
+application default credentials.
+On a resumed conversation Stedra counts only the new run's tokens, not the conversation's.</p>
+<p><code>reasoning_effort</code> is one of <code>low</code>, <code>medium</code>, <code>high</code>, <code>xhigh</code>, <code>max</code>. A step's
+<code>max_cost_usd</code>, or what is left of the run's, is passed to Claude Code as its budget, so
+it stops itself when the budget runs out. A <code>command</code> step runs as the slash command
+<code>/&lt;skill&gt; &lt;args&gt;</code>, the same as typing it. Stedra installs its skills into each feature
+worktree and hides them from git, unless the repo commits its own copies.</p>
+<h2 id="expressions">Expressions</h2>
+<p>Text fields can contain <code>{{ expression }}</code>. A field that is exactly one expression gets the
+expression's typed value (a number, list, boolean…); otherwise the result is text.
+Conditions (<code>if</code>, <code>while</code>, hook <code>condition</code>) may be written with or without braces.</p>
+<ul>
+<li><strong>Names:</strong> <code>inputs</code>, <code>steps</code>, <code>context</code>, and inside fan-out/fan-in <code>item</code> and <code>fan_in</code>.
+Keys are letters, digits, <code>_</code> and <code>-</code>: <code>steps.review-spec.output.choice</code>.</li>
+<li><strong>Lookups:</strong> <code>a.b</code>, <code>a[0]</code>, <code>a.0</code>, <code>a[inputs.key]</code>.</li>
+<li><strong>Literals:</strong> <code>'text'</code>, <code>&quot;text&quot;</code>, <code>42</code>, <code>-1.5</code>, <code>true</code>, <code>false</code>, <code>null</code>, <code>[1, 2]</code>.</li>
+<li><strong>Comparisons:</strong> <code>== != &gt; &lt; &gt;= &lt;=</code>, <code>in</code>, <code>not in</code> (substring for text).</li>
+<li><strong>Logic:</strong> <code>and</code>, <code>or</code>, <code>not</code>.</li>
+<li><strong>Filters:</strong> <code>value | filter</code> or <code>value | filter(arg)</code>, binding tighter than comparisons:</li>
+</ul>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Filter</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>default(x)</code></td>
+<td><code>x</code> when the value is undefined or null</td>
+</tr>
+<tr>
+<td><code>join(sep)</code></td>
+<td>list joined into text (default <code>,</code>)</td>
+</tr>
+<tr>
+<td><code>contains(x)</code></td>
+<td>whether a list/text contains <code>x</code></td>
+</tr>
+<tr>
+<td><code>map(key)</code></td>
+<td>list of <code>item[key]</code></td>
+</tr>
+<tr>
+<td><code>from_json</code>, <code>to_json</code></td>
+<td>parse / serialize JSON</td>
+</tr>
+<tr>
+<td><code>upper</code>, <code>lower</code></td>
+<td>case</td>
+</tr>
+<tr>
+<td><code>split(sep)</code></td>
+<td>text split into a list (default: whitespace)</td>
+</tr>
+<tr>
+<td><code>length</code></td>
+<td>length of a list, mapping or text</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Undefined:</strong> looking up something missing gives <em>undefined</em>. It is falsy and equals
+<code>null</code> in comparisons; <code>default</code> replaces it; rendering it into text is an error. An
+unknown top-level name (e.g. <code>input.spec</code>) is always an error.</li>
+<li><strong>Text conversion:</strong> <code>true</code>/<code>false</code>, <code>null</code> → empty, lists and mappings → JSON.</li>
+<li><strong>Not supported:</strong> arithmetic, function calls, string concatenation operators.</li>
+</ul>
+<p><code>sted workflow validate</code> checks every expression's syntax and that it only names
+declared inputs and existing steps.</p>
+<h2 id="errors-pausing-and-resuming">Errors, pausing and resuming</h2>
+<p>Run states: <code>created → running → completed | paused | failed | aborted</code>.</p>
+<ul>
+<li>A step fails when its engine reports an error, a shell command exits non-zero, a limit
+or timeout is reached, or a required hook fails. The run then fails, unless the step has
+<code>continue_on_error: true</code>.</li>
+<li>A run pauses at a gate with no answer, or at a <code>questions</code> step with pending questions. <code>sted resume &lt;run&gt;</code> (optionally with
+<code>-i name=value</code>) continues a <code>paused</code> or <code>failed</code> run: steps that completed are not run
+again; the failed or paused step starts over. <code>--choice &lt;option&gt;</code> answers the gate
+that is waiting, even one inside a called workflow.</li>
+<li><code>sted abort &lt;run&gt;</code> stops a running run between engine events and marks it <code>aborted</code>.
+A paused or failed run is aborted at once; an aborted run cannot be resumed.</li>
+<li>A run whose process died is marked <code>failed</code> the next time Stedra starts, and can be
+resumed.</li>
+</ul>
+<h2 id="built-in-workflows">Built-in workflows</h2>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>id</th>
+<th>steps</th>
+<th>inputs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>automated</code> (default)</td>
+<td>constitution (if missing or <code>with_constitution</code>) → specify → clarify + clarify review gate (unless <code>skip_clarify</code>) → plan → find skills + install gate when any are suggested (unless <code>with_skills=false</code>) → checklist (if <code>with_checklist</code>) → tasks → analyze → implement → converge loop → verification report → code review/gate → Pull Request when complete and GitHub is configured</td>
+<td><code>spec</code>, <code>feature_name</code>, <code>with_constitution</code>, <code>with_skills</code>, <code>review_skills_verdict</code>, <code>with_checklist</code>, <code>checklist_topic</code>, <code>skip_clarify</code>, <code>review_clarify_verdict</code>, <code>reasoning</code>, <code>plan</code>, <code>code</code>, <code>allowed_tools</code></td>
+</tr>
+<tr>
+<td><code>quick</code></td>
+<td>specify → plan → tasks → implement → converge → code review/gate → Pull Request when complete and GitHub is configured</td>
+<td><code>spec</code>, <code>feature_name</code>, <code>converge</code>, <code>allowed_tools</code></td>
+</tr>
+<tr>
+<td><code>full-cycle</code></td>
+<td>constitution (if missing) → specify → clarify (if <code>clarify</code>) → spec review gate → plan → plan review gate → tasks → analyze → implement → converge → code review/gate → Pull Request when complete and GitHub is configured</td>
+<td><code>spec</code>, <code>feature_name</code>, <code>clarify</code>, <code>review_spec_verdict</code>, <code>review_plan_verdict</code>, <code>converge</code>, <code>allowed_tools</code></td>
+</tr>
+<tr>
+<td><code>automated-retry</code></td>
+<td>retry the remaining work on an existing feature for up to 3 rounds, or just recheck the checklist with <code>verify_only=true</code></td>
+<td><code>reasoning</code>, <code>code</code>, <code>allowed_tools</code>, <code>verify_only</code></td>
+</tr>
+<tr>
+<td><code>bugfix-retry</code></td>
+<td>the fix loop again on an existing feature (3 fresh tries) → bug test (verify, when the tests pass) → convergence check → Pull Request when verification succeeds and GitHub is configured. Started with <code>feature=&lt;existing name&gt;</code> after a <code>bugfix</code> run failed at <code>converged-check</code></td>
+<td><code>test_command</code>, <code>allowed_tools</code></td>
+</tr>
+<tr>
+<td><code>bugfix</code></td>
+<td>bug assess → assessment review gate → (bug fix → test) until the tests pass, at most 3 times and only while the fix changes files → bug test → convergence check → code review/gate → Pull Request when verification succeeds and GitHub is configured</td>
+<td><code>report</code>, <code>test_command</code>, <code>feature_name</code>, <code>review_assessment_verdict</code>, <code>allowed_tools</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The Intention Foundation Grill runs in the app's direct SDK session and is not a workflow.
+<code>sted build</code> starts <code>defaults.workflow</code> with the description as its first
+required string input.</p>
+<p>In a background run, implement (and bugfix's fix step) can only run the commands you allow:
+pass them as <code>-i allowed_tools=&quot;Bash(npm test),Bash(npm run lint)&quot;</code>. Rejecting a review
+gate in <code>full-cycle</code> or <code>automated</code> aborts the run.</p>
+<p><code>sted run</code> without a workflow starts <code>defaults.workflow</code> from <code>~/.compose/config.yml</code>
+(<code>automated</code> unless you change it). In <code>automated</code>, <code>reasoning</code>, <code>plan</code> and <code>code</code> pick the
+model for the thinking steps, plan and implement; left empty they use the configured
+default model. <code>model</code> and <code>reasoning_effort</code> on any step or hook may use <code>{{ }}</code>
+expressions; one that renders empty falls back to the workflow's, then the config's.</p>
+<p>By default, <code>automated</code> runs <code>/compose-find-skills</code> right after plan, when
+the stack is known and before tasks and implement, which can then use what gets
+installed. It writes its suggestions to <code>specs/&lt;feature&gt;/skills.md</code> and installs nothing
+itself. It is told to suggest skills about the stack only: the project is spec-driven, so a
+skill that sets how the work is done (test-driven or behaviour-driven development, planning,
+review workflows) is left out, and one named for TDD or BDD is never listed or installed
+even if suggested. When it suggests at least one skill, the run stops at <code>skills-gate</code>, and the
+question lists each skill it would install with what it is for:</p>
+<pre><code class="language-text">? Install these skills into this feature's worktree?
+  - vercel-labs/agent-skills@web-design-guidelines: UI review rules
+  - anthropics/skills@webapp-testing: browser tests with Playwright
+What each one does: specs/004-dashboard/skills.md
+</code></pre>
+<p><code>install</code> runs <code>npx skills add &lt;owner/repo@skill&gt; -a claude-code -y</code> for each listed
+skill, into the feature worktree; <code>reject</code> skips it. The list comes from the lines under
+<code>## Install</code> in <code>skills.md</code>, and only well-formed names are listed or passed on. When
+nothing is suggested there is no question and the run carries on.
+Installed files show in that step's changes; committing them is up to you. Needs
+Node.js and network access; a failed install is recorded and the run carries on.</p>
+<p><strong>Converge</strong> (on by default; <code>-i converge=false</code> turns it off) runs <code>/compose-converge</code>,
+which checks the code against the spec, plan, tasks and constitution and appends what is
+still missing to <code>tasks.md</code> as a new <code>Phase N: Convergence</code>. While <code>tasks.md</code> has open
+tasks, <code>implement-gaps</code> runs implement on them and converge checks again, up to 3 rounds.
+<code>automated</code> and <code>automated-retry</code> retry the remaining tasks if the previous attempt
+closed tasks or identified a concrete way to retry a still-open task. This can include
+a verification retry that makes no code changes. A task blocked on unavailable tooling or a manual check does not cause a retry by
+itself. Converge does not append another task for a gap already covered by an
+unchecked task; it reports the existing task ID and blocker instead.</p>
+<p>If work remains, the build finishes with a <code>buggy</code> verification outcome, the reason and
+recommended actions. It exits 1 and leaves the feature branch unmerged. Run JSON keeps
+<code>status</code> as the execution state (<code>completed</code>) and reports the result separately as
+<code>verification.outcome</code>. When all open tasks have valid <code>blocked</code> verification notes,
+<code>verification.blocked</code> is true and the linked work item appears as <code>blocked</code> with its
+tasks and next actions; mixed or missing notes leave it <code>buggy</code>. A hard step failure
+still stops execution. Resolving a prerequisite does not check off tasks: retry the
+verification and complete them only after the actual checks pass.
+The <code>open-tasks</code> and <code>remaining-tasks</code> checks both succeed when no unchecked
+tasks remain; the latter reports <code>no_remaining_tasks</code> after implementation.
+They still report a failure for an unreadable checklist or another shell error;
+the final <code>converged-check</code> decides the feature's verification outcome.
+Older runs retain a recorded failed task scan when grep found no matches;
+the work item page explains that legacy label when final verification was
+<code>verified</code>, without changing the saved run history.</p>
+<p>Workflows with known host prerequisites can declare an early shell check and gate
+before implementation, so the person can prepare the host before verification.
+Keep the final test and checklist check even when a gate has been approved; approval
+alone never verifies the feature. Unknown prerequisites are surfaced when a check
+first encounters them.</p>
+<p>Use <code>sted run automated-retry --feature &lt;name&gt;</code> to retry with the required tools
+available. Once you finish and record any manual checks, add <code>-i verify_only=true</code>
+to recheck the checklist without running an agent. For older runs that failed at
+<code>converged-check</code>, <code>sted resume &lt;run-id&gt;</code> reruns only the final check; use it
+after clearing the blocker.</p>
+<p><code>bugfix</code> still fails at <code>converged-check</code> when tests fail, or when the bug test ends
+with <code>RESULT: failed</code>; <code>partial</code> passes. <code>bugfix-retry</code> reruns the fix loop, bug test
+and convergence check on the same feature.
+Each round's steps (<code>converge</code>, <code>open-tasks</code>, <code>implement-gaps</code>) show separately in
+<code>sted status</code>, with their own cost.</p>
+<p>In <code>bugfix</code> each bug is a feature of its own: <code>/compose-bug-assess</code> writes
+<code>specs/&lt;feature&gt;/assessment.md</code> (verdict, severity, suspected code, proposed fix) without
+changing code, and the run stops at <code>review-assessment</code> until you approve it (or pass
+<code>-i review_assessment_verdict=approve</code>). <code>/compose-bug-fix</code> then applies the fix and
+records it in <code>fix.md</code>; the tests always run in their own shell step, and their output is
+passed to the next fix attempt. <code>/compose-bug-test</code> finally reruns the reproduction and
+checks and writes <code>test.md</code>, ending with <code>RESULT: verified</code>, <code>partial</code> or <code>failed</code>. The
+three skills also work by hand in Claude Code, in that order.</p>
+<div class="docs-scoped-section" data-doc-audience="cli">
+<h2 id="running-and-reporting">Running and reporting</h2>
+<p class="docs-section-audience"><span class="docs-audience">CLI</span></p>
+<pre><code class="language-bash">sted run &lt;workflow|file&gt; [-i name=value ...] [--feature NNN-name] [--repo r] [--detach]
+sted status [&lt;run&gt;] [--status paused] [--feature f]
+sted resume &lt;run&gt; [--choice option] [-i name=value ...] [--detach]
+sted abort &lt;run&gt;
+sted trace &lt;run&gt; [--step id] [--full]
+sted changes &lt;run&gt; [--step id]
+sted cost [--run r | --feature f | --repo r | --all] [--by step|run|feature|repo|day|user]
+             [--since 2026-11-01] [--until 2026-12-01]
+</code></pre>
+<ul>
+<li>Every command takes <code>--json</code>. <code>-i name=@file</code> reads an input from a file.</li>
+<li>In the foreground, Stedra prints a line per step and, on a terminal, asks for missing
+inputs and gate decisions (<code>--no-interactive</code> pauses at gates instead).</li>
+<li><code>--detach</code> starts the run in a background process and returns at once; its output goes
+to <code>process.log</code> in the run folder.</li>
+<li><code>run</code> and <code>resume</code> exit with 0 when the run completes, 1 when it fails or is aborted, and
+3 when it pauses at a gate.</li>
+<li><code>trace</code> lists each step's messages, tool calls and results, with each hook's own actions
+under it. The built-in tracking hooks appear only in <code>--json</code>.</li>
+<li><code>cost</code> defaults to the repository you are in (all repositories elsewhere, or with
+<code>--all</code>) and groups by run, or by step with <code>--run</code>.</li>
+</ul>
+</div>
+<h2 id="http-api">HTTP API</h2>
+<p><code>sted serve [--host 127.0.0.1] [--port 8765]</code> serves the same operations over HTTP;
+the OpenAPI document is at <code>/openapi.json</code> and interactive docs at <code>/docs</code>. Runs started
+through the API execute inside the server; runs started by the CLI are visible and
+resumable through it, and the other way round.</p>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>method and path</th>
+<th>what it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /health</code></td>
+<td>liveness, version, runs executing in this server</td>
+</tr>
+<tr>
+<td><code>GET/POST /repos</code>, <code>GET/DELETE /repos/{repo}</code></td>
+<td>list, add (<code>path</code> or <code>url</code>), show, remove</td>
+</tr>
+<tr>
+<td><code>GET /workflows[/{id}]</code></td>
+<td>the server's workflows (built-in and <code>$COMPOSE_HOME/workflows</code>), or one with its effective hooks</td>
+</tr>
+<tr>
+<td><code>GET /repos/{repo}/workflows[/{id}]</code></td>
+<td>the same plus the repo's own, or one with its effective hooks</td>
+</tr>
+<tr>
+<td><code>GET /repos/{repo}/features[/{feature}]</code></td>
+<td>features, or one with its files, runs and totals</td>
+</tr>
+<tr>
+<td><code>POST /repos/{repo}/runs</code></td>
+<td><code>{workflow, feature?, inputs}</code>: start a run (202 with <code>warnings</code>; 409 if the feature or repo is busy, or the request is invalid)</td>
+</tr>
+<tr>
+<td><code>POST /repos/{repo}/builds</code></td>
+<td><code>{spec, workflow?, feature?, inputs?}</code>: as <code>sted build</code></td>
+</tr>
+<tr>
+<td><code>GET/POST /repos/{repo}/grill</code>, <code>…/grill/sessions</code>, <code>…/grill/documents</code></td>
+<td>Intention Foundation Grill sessions and document preview; see <a href="../api/index.html#intention-foundation-grill">api.md</a></td>
+</tr>
+<tr>
+<td><code>GET /runs?repo=&amp;feature=&amp;status=&amp;since=&amp;limit=</code></td>
+<td>root runs, newest first</td>
+</tr>
+<tr>
+<td><code>GET /runs/{run}</code></td>
+<td>status, waiting gate (with <code>waiting.questions</code> at a questions step), every step, totals</td>
+</tr>
+<tr>
+<td><code>GET /runs/{run}/steps/{exec_id}</code></td>
+<td>one step execution with hooks, files and actions</td>
+</tr>
+<tr>
+<td><code>GET /runs/{run}/trace?step=</code>, <code>GET /runs/{run}/changes?step=</code></td>
+<td>as <code>sted trace</code> / <code>changes</code></td>
+</tr>
+<tr>
+<td><code>GET /runs/{run}/events?after=&amp;limit=</code></td>
+<td>the event log, paged by <code>seq</code></td>
+</tr>
+<tr>
+<td><code>GET /runs/{run}/events?stream=true</code></td>
+<td>Server-Sent Events until the run stops (honours <code>Last-Event-ID</code>)</td>
+</tr>
+<tr>
+<td><code>POST /runs/{run}/resume</code></td>
+<td><code>{inputs?, choice?}</code></td>
+</tr>
+<tr>
+<td><code>POST /runs/{run}/gates/{step}</code></td>
+<td><code>{choice}</code>: answer the waiting gate and resume</td>
+</tr>
+<tr>
+<td><code>POST /runs/{run}/abort</code></td>
+<td>abort</td>
+</tr>
+<tr>
+<td><code>GET /costs?repo=&amp;feature=&amp;run=&amp;group_by=&amp;from=&amp;to=</code></td>
+<td>as <code>sted cost</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Set <code>server.token</code> in <code>config.yml</code> (or <code>COMPOSE_API_TOKEN</code>) to require
+<code>Authorization: Bearer &lt;token&gt;</code> on every route except <code>/health</code>. Errors are JSON
+<code>{&quot;detail&quot;: ...}</code>: 404 for an unknown repo, run or feature, 409 for a busy feature or a run
+in the wrong state, 422 for bad inputs or workflows. Stopping the server marks the runs it
+was executing <code>failed</code>, so they can be resumed.</p>
+</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/ff2aa1189157c9c35d849e75ccd29e70bee09132/docs/workflow-reference.md">View source on GitHub ↗</a></nav></div>
+    </main>
+  </div>
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p>Stedra · From intention to merged work.</p>
+      <nav aria-label="Resources">
+        <a href="../../index.html">Stedra home</a>
+        <a href="https://github.com/mfgaspar/stedra/issues">Report a problem <span aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,971 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HTTP API reference | Stedra Docs</title>
+  <meta name="description" content="Explore authentication, endpoints, live events, and the downloadable OpenAPI definition.">
+  <meta name="theme-color" content="#f7f6f1">
+  <link rel="canonical" href="https://mfgaspar.github.io/stedra/docs/api/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Stedra">
+  <meta property="og:title" content="HTTP API reference | Stedra Docs">
+  <meta property="og:description" content="Explore authentication, endpoints, live events, and the downloadable OpenAPI definition.">
+  <meta property="og:url" content="https://mfgaspar.github.io/stedra/docs/api/">
+  <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../styles.css">
+  <link rel="stylesheet" href="../../docs/docs.css">
+  <script src="../../docs/docs-view.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="../../index.html" aria-label="Stedra home">
+        <img src="../../assets/name-logo.svg" alt="" width="141" height="24">
+      </a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="../../index.html#workflow">Workflow</a>
+        <a href="../../index.html#app">The app</a>
+        <a href="../../docs/index.html" aria-current="location">Docs</a>
+      </nav>
+      <a class="github-link" href="https://github.com/mfgaspar/stedra">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="wrap docs-layout">
+    <details class="docs-browse" open>
+      <summary>Browse guides</summary>
+      <nav class="docs-sidebar" aria-label="Documentation navigation">
+        <a class="docs-home" href="../index.html">Documentation home</a>
+        <div><p>Getting started</p><ul><li data-doc-audience="shared"><a href="../install/index.html">Install Stedra and run your first build</a></li><li data-doc-audience="shared"><a href="../coding-agents/index.html">Configure your coding agent</a></li><li data-doc-audience="app"><a href="../app/index.html">Desktop and web app</a></li><li data-doc-audience="shared"><a href="../demo/index.html">Try the demo</a></li></ul></div>
+<div><p>Guides</p><ul><li data-doc-audience="app"><a href="../intention/index.html">Intention Foundation</a></li><li data-doc-audience="shared"><a href="../software-factory/index.html">How Stedra works</a></li><li data-doc-audience="cli"><a href="../custom-workflows/index.html">Writing workflows and hooks</a></li></ul></div>
+<div><p>Reference</p><ul><li data-doc-audience="cli"><a href="../cli/index.html">CLI reference</a></li><li data-doc-audience="shared"><a href="index.html" aria-current="page">HTTP API reference</a></li><li data-doc-audience="shared"><a href="../workflow-reference/index.html">Workflow reference</a></li></ul></div>
+<div><p>Operations</p><ul><li data-doc-audience="shared"><a href="../deploy/index.html">Deploy the Stedra server</a></li><li data-doc-audience="shared"><a href="../secure-environment/index.html">Secure environment architecture</a></li><li data-doc-audience="shared"><a href="../troubleshooting/index.html">Troubleshooting</a></li></ul></div>
+      </nav>
+    </details>
+    <main class="docs-main docs-guide" id="main" tabindex="-1">
+      <header class="docs-intro">
+        <nav class="docs-crumb" aria-label="Breadcrumb"><a href="../index.html">Docs</a><span aria-hidden="true">/</span><span>Reference</span></nav>
+        <h1>HTTP API reference</h1>
+        <span class="docs-audience">Shared</span>
+        <p class="docs-lead">Explore authentication, endpoints, live events, and the downloadable OpenAPI definition.</p>
+        <div class="docs-tools">
+          <form class="docs-search docs-guide-search" role="search" action="../index.html" hidden><label for="docs-query">Search the docs</label><div><input id="docs-query" name="q" type="search" required maxlength="120" placeholder="Search every guide"><button class="button button-primary" type="submit">Search</button></div></form>
+
+          <fieldset class="docs-view" data-docs-home="../index.html" aria-describedby="docs-view-help" hidden>
+            <legend>Show instructions for</legend>
+            <div>
+              <label><input type="radio" name="docs-view" value="all" checked><span>All</span></label>
+              <label><input type="radio" name="docs-view" value="app"><span>App (UI)</span></label>
+              <label><input type="radio" name="docs-view" value="cli"><span>CLI</span></label>
+            </div>
+            <p id="docs-view-help" class="docs-assistive">Shared guidance stays visible in every view.</p>
+          </fieldset>
+        </div>
+      </header>
+      <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li data-doc-audience="shared"><a href="#authentication-and-roles">Authentication and roles</a></li><li data-doc-audience="shared"><a href="#errors">Errors</a></li><li data-doc-audience="shared"><a href="#routes">Routes</a></li><li data-doc-audience="shared"><a href="#work-items">Work items</a></li><li data-doc-audience="shared"><a href="#dashboard-and-sample-test-matrix">Dashboard and sample test matrix</a></li><li data-doc-audience="shared"><a href="#audit">Audit</a></li><li data-doc-audience="shared"><a href="#intention-foundation-grill">Intention Foundation Grill</a></li><li data-doc-audience="shared"><a href="#example-a-run-with-a-review-gate">Example: a run with a review gate</a></li><li data-doc-audience="shared"><a href="#events">Events</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p><code>sted serve</code> serves a JSON API on <code>http://127.0.0.1:8765</code> by default. The full OpenAPI
+document is served at <code>/openapi.json</code> (a copy is in <a href="../openapi.json">openapi.json</a>), with
+interactive docs at <code>/docs</code>.</p>
+<p>Runs started through the API execute inside the server. The server and the CLI share one
+store (<code>~/.compose</code>), so a run started by either can be followed, answered and resumed by
+the other. Stopping the server marks the runs it was executing <code>failed</code>; resume them later.</p>
+<h2 id="authentication-and-roles">Authentication and roles</h2>
+<p>Without <code>auth.issuer</code>, the server works as it always has: with <code>server.token</code> set in
+<code>~/.compose/config.yml</code> (or <code>COMPOSE_API_TOKEN</code> in the server's environment), every route
+except <code>/health</code> and <code>/server</code> needs <code>Authorization: Bearer &lt;token&gt;</code>. Without a token, anyone
+who can reach the port can start runs, so keep the default localhost binding unless you set
+one. Every request then acts as <code>local</code>, with Admin rights.</p>
+<h3 id="sign-in">Sign-in</h3>
+<p>With an OpenID Connect issuer (Dex) configured, people sign in:</p>
+<pre><code class="language-yaml">auth:
+  issuer: https://dex.example.com              # Dex issuer URL
+  client_ids: [compose-desktop, compose-web]   # accepted token audiences
+  public_client_id: compose-desktop            # the client id GET /server tells clients
+  admin_groups: [compose-admins]               # token groups that make an Admin
+  groups_claim: groups                         # default
+server:
+  name: Stedra                                 # what GET /server calls this server
+  cors_origins: [https://stedra.example.com]   # browser origins allowed to call the API
+  capacity: 3                                  # starting capacity; PUT /server/settings wins
+  sample_data: false                           # sample test scores (--sample-data)
+</code></pre>
+<p>Clients sign in to Dex themselves (authorization code with PKCE) and send
+<code>Authorization: Bearer &lt;id token&gt;</code>. The server checks the token's signature against the
+issuer's keys, its issuer, audience (one of <code>client_ids</code>) and expiry. A person is known by
+the token's issuer and <code>sub</code> (user id <code>&lt;issuer&gt;|&lt;sub&gt;</code>); their email and name are kept for
+display. A person is an Admin while their token's groups include one of <code>admin_groups</code>.</p>
+<p>A request with <code>server.token</code> still works and acts as <code>service</code>, with Admin rights (for
+scripts). When a person is signed in, the server records the authenticated person's name on session
+messages and audit events. Workflow runs they start carry their name in <code>started_by</code>.</p>
+<h3 id="roles">Roles</h3>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Scope</th>
+<th>Can do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Admin</strong></td>
+<td>Whole server</td>
+<td>Everything in every repo, plus: register and remove repos, name Superusers, read the whole audit trail</td>
+</tr>
+<tr>
+<td><strong>Superuser</strong></td>
+<td>One repo</td>
+<td>Everything a Tech lead can, plus: assign Tech leads and Members in that repo, change that repo's settings, read that repo's audit</td>
+</tr>
+<tr>
+<td><strong>Tech lead</strong></td>
+<td>One repo</td>
+<td>Everything a Member can, plus work-item gate decisions (also <code>resume</code> with a <code>choice</code>)</td>
+</tr>
+<tr>
+<td><strong>Member</strong></td>
+<td>One repo</td>
+<td>Start, resume and abort workflow runs; use the Intention Foundation Grill; start builds</td>
+</tr>
+</tbody>
+</table></div>
+<p>Each role includes the ones below it. Everyone signed in can read every repo. Grill session
+reads require <code>view</code>; creating or changing a session requires the project work role.</p>
+<p>Every change made through the API writes an audit row (who, what, which repo and run), and
+so does every refusal (<code>result: denied</code>), and a person's first sign-in each day.</p>
+<ul>
+<li><code>401</code> <code>{&quot;detail&quot;: &quot;sign in required&quot;}</code> without a token; <code>{&quot;detail&quot;: &quot;invalid token: …&quot;}</code>
+for an expired, forged or foreign one.</li>
+<li><code>403</code> names the role needed: <code>{&quot;detail&quot;: &quot;Approving needs the Tech lead role on app&quot;}</code>,
+or <code>{&quot;detail&quot;: &quot;This needs the Admin role&quot;}</code>.</li>
+</ul>
+<h3 id="server-me-and-members">Server, me and members</h3>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>method and path</th>
+<th>what it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /server</code></td>
+<td>no sign-in: <code>{name, version, auth: {enabled, issuer, client_id}, sample_data}</code>, what a client needs to connect; <code>sample_data</code> says whether the server serves <a href="#dashboard-and-sample-test-matrix">sample test scores</a></td>
+</tr>
+<tr>
+<td><code>GET /me</code></td>
+<td><code>{id, name, email, admin, kind, repos: {&quot;&lt;repo&gt;&quot;: &quot;&lt;role&gt;&quot;}}</code>; <code>kind</code> is <code>person</code>, <code>service</code> or <code>local</code></td>
+</tr>
+<tr>
+<td><code>GET /users</code></td>
+<td>people who have signed in, <code>[{id, name, email, last_seen}]</code> (a Superuser of any repo, or Admin)</td>
+</tr>
+<tr>
+<td><code>GET /repos/{repo}/members</code></td>
+<td>the repo's members, highest role first; <code>pending</code> for one added by email who hasn't signed in</td>
+</tr>
+<tr>
+<td><code>PUT /repos/{repo}/members/{user_id or email}</code></td>
+<td><code>{role}</code> (<code>superuser</code>, <code>tech_lead</code> or <code>member</code>): give a role, replacing an earlier one. The path names a signed-in user's id (from <code>GET /users</code>; 404 for an id nobody signed in with) or an email (someone not signed in yet). Superuser; naming a Superuser, or changing a Superuser's role, needs Admin (an Admin may demote the last one). A role given by email goes to the signed-in user with that email only when the identity provider verified it (<code>email_verified</code>) and no other verified user has it; otherwise it stays pending and binds when such a user signs in</td>
+</tr>
+<tr>
+<td><code>DELETE /repos/{repo}/members/{user_id or email}</code></td>
+<td>remove a member. Superuser; 404 when no member matches; 409 for the repo's last Superuser unless an Admin asks</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="settings">Settings</h3>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>method and path</th>
+<th>what it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /server/settings</code></td>
+<td><code>{capacity, slots_in_use}</code> (any role); <code>capacity</code> is the Admin's value, else <code>server.capacity</code> from <code>config.yml</code>, else 3</td>
+</tr>
+<tr>
+<td><code>PUT /server/settings</code></td>
+<td><code>{capacity}</code>, a whole number from 1 to 50 (422 otherwise). Admin; audited as <code>server_settings</code></td>
+</tr>
+<tr>
+<td><code>GET /repos/{repo}/settings</code></td>
+<td><code>{test_command, allowed_tools, default_engine, feature_workflow, bug_workflow}</code> (any role)</td>
+</tr>
+<tr>
+<td><code>PUT /repos/{repo}/settings</code></td>
+<td>any of <code>{test_command, allowed_tools, default_engine, feature_workflow, bug_workflow}</code>; fields left out are kept, <code>test_command: null</code> clears it; <code>default_engine</code> is <code>auto</code>, <code>claude</code>, <code>copilot</code>, <code>cursor</code>, <code>codex</code> or <code>antigravity</code>; <code>feature_workflow</code> and <code>bug_workflow</code> (default <code>automated</code> and <code>bugfix</code>) are the workflows the repo's new features and bugs run unless they pick another, each one a work item can run (422 otherwise). Superuser; audited as <code>repo_settings</code> with the new values</td>
+</tr>
+</tbody>
+</table></div>
+<p>A repo's settings feed its work items' runs: <code>test_command</code> (a bug can't start without one),
+<code>allowed_tools</code>, and <code>default_engine</code> for items whose engine is <code>auto</code>.</p>
+<h2 id="errors">Errors</h2>
+<p>Errors are JSON <code>{&quot;detail&quot;: &quot;...&quot;}</code>:</p>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>status</th>
+<th>when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>401</td>
+<td>missing or wrong token; with sign-in, no token or an invalid one</td>
+</tr>
+<tr>
+<td>403</td>
+<td>the caller's role doesn't allow it (the detail names the role needed)</td>
+</tr>
+<tr>
+<td>404</td>
+<td>unknown repo, workflow, feature, run, step, or project integration (including an integration owned by another repo)</td>
+</tr>
+<tr>
+<td>409</td>
+<td>the feature already has an active run; the repo has an active root workflow; the run is in the wrong state; a workflow publish targets an existing ID or a stale revision; a project integration is incomplete; or the requested Grill session change is not valid in its current state</td>
+</tr>
+<tr>
+<td>422</td>
+<td>missing or invalid inputs, an invalid workflow, an unknown engine, a bad query value, or an unknown request field</td>
+</tr>
+</tbody>
+</table></div>
+<p>A run that starts returns 202 with the run brief plus <code>run_id</code> and any applicable <code>warnings</code>.</p>
+<h2 id="routes">Routes</h2>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>method and path</th>
+<th>what it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /health</code></td>
+<td><code>{status, version, active_runs}</code></td>
+</tr>
+<tr>
+<td><code>GET /repos</code></td>
+<td>registered repos</td>
+</tr>
+<tr>
+<td><code>POST /repos</code></td>
+<td><code>{path}</code> or <code>{url}</code>, optional <code>name</code>: register or clone (201)</td>
+</tr>
+<tr>
+<td><code>GET /repos/{repo}</code> · <code>DELETE /repos/{repo}?force=&amp;delete_clone=</code></td>
+<td>show · unregister</td>
+</tr>
+<tr>
+<td><code>GET /workflows</code> · <code>GET /workflows/{id}</code></td>
+<td>the server's workflows, shared by every repo: built-in and installed in <code>$COMPOSE_HOME/workflows</code> (no repo's own) · one's normalized <code>definition</code>, <code>effective_hooks</code>, original <code>yaml</code> and SHA-256 content <code>revision</code></td>
+</tr>
+<tr>
+<td><code>POST /workflows/validate</code></td>
+<td>Admin: <code>{yaml}</code>; validate without writing, returning normalized <code>definition</code> and <code>effective_hooks</code> or 422 with YAML/schema diagnostics</td>
+</tr>
+<tr>
+<td><code>POST /workflows</code></td>
+<td>Admin: <code>{yaml, based_on}</code> where <code>based_on</code> is a built-in ID; create a server-wide copy with a different <code>workflow.id</code> and <code>workflow.name</code> (201); an existing ID is a 409 conflict</td>
+</tr>
+<tr>
+<td><code>PUT /workflows/{id}</code></td>
+<td>Admin: <code>{yaml, revision}</code>; update a server-installed workflow with unchanged ID; a stale revision is a 409 conflict, and a built-in cannot be updated</td>
+</tr>
+<tr>
+<td><code>DELETE /workflows/{id}?revision=&lt;sha256&gt;</code></td>
+<td>Admin: remove a server-installed workflow only when its revision still matches. Built-ins cannot be deleted; a server default or a project Feature/Bug default must be changed first (409). Audited as <code>delete_workflow</code></td>
+</tr>
+<tr>
+<td><code>GET /repos/{repo}/workflows</code></td>
+<td>built-in and installed workflows, the server's and the repo's own (<code>.compose/workflows</code>, which shadow a server one with the same id); <code>work_item: true</code> marks eligible workflows and <code>scope</code> is <code>feature</code>, <code>bug</code> or <code>both</code></td>
+</tr>
+<tr>
+<td><code>GET /repos/{repo}/workflows/{id}</code></td>
+<td>definition (with <code>stages</code>, null when the workflow declares none, see <a href="../workflow-reference/index.html#stages">Stages</a>) and effective hooks</td>
+</tr>
+<tr>
+<td><code>GET /repos/{repo}/features</code></td>
+<td>features with run counts</td>
+</tr>
+<tr>
+<td><code>GET /repos/{repo}/features/{feature}</code></td>
+<td>paths, which spec files exist, worktree, runs, totals</td>
+</tr>
+<tr>
+<td><code>POST /repos/{repo}/runs</code></td>
+<td><code>{workflow, feature?, inputs}</code>: start a run (202, with <code>warnings</code>). <code>test_command</code> or <code>allowed_tools</code> in <code>inputs</code> needs the Superuser role (they are the repo's settings), as on <code>/builds</code> and <code>/runs/{run}/resume</code></td>
+</tr>
+<tr>
+<td><code>GET /runs?repo=&amp;feature=&amp;status=&amp;since=&amp;limit=</code></td>
+<td>root runs, newest first, with cost</td>
+</tr>
+<tr>
+<td><code>GET /runs/{run}</code></td>
+<td>status, current step, <code>waiting</code> (the gate or questions step it's paused at; at a skills gate, <code>waiting.skills</code> lists eligible <code>{package, description}</code> suggestions; at a questions step, <code>waiting.questions</code> lists the pending questions it waits for), every step, totals and worktree</td>
+</tr>
+<tr>
+<td><code>GET /runs/{run}/steps/{exec_id}</code></td>
+<td>one step execution: totals, hooks, files, actions</td>
+</tr>
+<tr>
+<td><code>GET /runs/{run}/trace?step=</code></td>
+<td>actions per step, hooks nested</td>
+</tr>
+<tr>
+<td><code>GET /runs/{run}/changes?step=</code></td>
+<td>files and lines per step</td>
+</tr>
+<tr>
+<td><code>GET /runs/{run}/events?after=&amp;limit=</code></td>
+<td>the event log, paged</td>
+</tr>
+<tr>
+<td><code>GET /runs/{run}/events?stream=true</code></td>
+<td>the event log as Server-Sent Events</td>
+</tr>
+<tr>
+<td><code>POST /runs/{run}/resume</code></td>
+<td><code>{inputs?, choice?, selected_skills?}</code>: continue a paused or failed run (202). At a skills gate, <code>choice: &quot;install&quot;</code> requires a nonempty <code>selected_skills</code> array of eligible packages. A work item's run keeps the repo settings' <code>test_command</code> and <code>allowed_tools</code>, whatever <code>inputs</code> says</td>
+</tr>
+<tr>
+<td><code>POST /runs/{run}/gates/{step}</code></td>
+<td><code>{choice, selected_skills?}</code>: answer the waiting gate and resume (202); <code>selected_skills</code> is required for skills installation</td>
+</tr>
+<tr>
+<td><code>POST /runs/{run}/abort</code></td>
+<td><code>{reason?}</code>: abort. A work item's run needs a <code>reason</code> (422 without one), shown on the item with who aborted it</td>
+</tr>
+<tr>
+<td><code>GET /dashboard?since=&amp;until=&amp;all_time=</code> · <code>GET /repos/{repo}/dashboard?since=&amp;until=&amp;all_time=</code></td>
+<td>work item counts per status, spend and the items waiting for you, see <a href="#dashboard-and-sample-test-matrix">Dashboard</a></td>
+</tr>
+<tr>
+<td><code>GET /repos/{repo}/spend?since=&amp;until=&amp;all_time=</code></td>
+<td>project spend by activity</td>
+</tr>
+<tr>
+<td><code>GET /repos/{repo}/integrations</code> · <code>POST /repos/{repo}/integrations</code></td>
+<td>project settings permission: list or create a Jira, Azure DevOps, GitHub or webhook connection</td>
+</tr>
+<tr>
+<td><code>PUT /repos/{repo}/integrations/{integration_id}</code> · <code>DELETE /repos/{repo}/integrations/{integration_id}</code></td>
+<td>project settings permission: update or delete a connection owned by this project</td>
+</tr>
+<tr>
+<td><code>POST /repos/{repo}/integrations/{integration_id}/test</code></td>
+<td>project settings permission: test a connection without returning its backlog</td>
+</tr>
+<tr>
+<td><code>GET /repos/{repo}/backlog/providers</code></td>
+<td>complete project connection summaries <code>{id, kind, name, complete}</code></td>
+</tr>
+<tr>
+<td><code>GET /repos/{repo}/backlog?provider=&lt;integration-id&gt;</code></td>
+<td>live backlog for the selected project connection</td>
+</tr>
+<tr>
+<td><code>GET /repos/{repo}/backlog/imported?provider=&lt;integration-id&gt;</code></td>
+<td>imported source keys for the selected project connection</td>
+</tr>
+<tr>
+<td><code>POST /repos/{repo}/work-items/import</code></td>
+<td><code>{provider: &quot;&lt;integration-id&gt;&quot;, source_keys, start_mode?, engine?, item_settings?, overrides?, request_id?}</code>: create work items from that connection's backlog (201); unknown, foreign or deleted connections return 404; incomplete connections return 409; <code>item_settings</code> maps each selected source key to its optional <code>workflow</code> and <code>engine</code>; per-item values override project defaults, and an explicit legacy batch <code>engine</code> takes precedence over the project engine when no item engine is set; each <code>overrides</code> entry maps a key to confirmed <code>{title, spec}</code>; <code>request_id</code> (UUID) makes a one-item request idempotent and conflicting reuse returns 409</td>
+</tr>
+<tr>
+<td><code>POST /repos/{repo}/work-items/import/review</code></td>
+<td><code>{provider: &quot;&lt;integration-id&gt;&quot;, item, start_mode?, workflow?, engine?, request_id?}</code>: assess an item against the selected connection; unknown, foreign or deleted connections return 404; per-item workflow and engine override the project's type-specific workflow and coding-agent defaults; create it if ready, otherwise return the discussion reason</td>
+</tr>
+<tr>
+<td><code>GET /audit?repo=&amp;user=&amp;action=&amp;work_item=&amp;since=&amp;until=&amp;limit=&amp;before=&amp;format=</code></td>
+<td>the audit trail, see <a href="#audit">Audit</a></td>
+</tr>
+<tr>
+<td><code>GET /costs?repo=&amp;feature=&amp;run=&amp;group_by=&amp;from=&amp;to=</code></td>
+<td>totals grouped by <code>step</code>, <code>run</code>, <code>feature</code>, <code>repo</code> or <code>day</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Response bodies have the same shape as the matching CLI command's <code>--json</code> output.</p>
+<p>Run-step summaries may include <code>pricing</code>, with <code>input_per_million_usd</code>,
+<code>output_per_million_usd</code>, <code>cache_read_per_million_usd</code>, and <code>cache_write_per_million_usd</code>.
+All rates are USD per million tokens. Known Claude models use the server's Claude pricing
+table used for estimates; an unknown model returns <code>null</code>. Older server responses may omit
+the field.</p>
+<h2 id="work-items">Work items</h2>
+<p>A work item is a unit of work in one repo: a <code>feature</code> (runs the <code>automated</code> workflow, branch
+label <code>feat/</code>) or a <code>bug</code> (runs <code>bugfix</code>, label <code>fix/</code>). Ids are <code>CB-&lt;n&gt;</code>, one sequence per
+server. Everything is under <code>/repos/{repo}/work-items</code>; viewing needs no role, changing needs
+Member, and the gate needs Tech lead. Every change writes one audit row (<code>work_item_create</code>,
+<code>_edit</code>, <code>_delete</code>, <code>_start</code>, <code>_pause</code>, <code>_resume</code>, <code>_retry</code>, <code>_abort</code>, <code>_gate</code>, <code>_archive</code>,
+<code>_unarchive</code>) carrying the
+item's key, and the run's id when there is one.</p>
+<p><code>POST /repos/{repo}/work-item-draft/turn</code> takes
+<code>{&quot;type&quot;:&quot;feature&quot;|&quot;bug&quot;,&quot;history&quot;:[{&quot;role&quot;:&quot;user&quot;|&quot;assistant&quot;,&quot;text&quot;:&quot;...&quot;}],&quot;message&quot;:&quot;...&quot;,&quot;previous_proposal&quot;:{&quot;title&quot;:&quot;...&quot;,&quot;spec&quot;:&quot;...&quot;}?,&quot;source_context&quot;:{&quot;provider&quot;:&quot;...&quot;,&quot;source_key&quot;:&quot;...&quot;,&quot;title&quot;:&quot;...&quot;,&quot;type&quot;:&quot;feature&quot;|&quot;bug&quot;,&quot;spec&quot;:&quot;...&quot;}?}</code>.
+It requires the Member work permission and returns <code>{&quot;reply&quot;:&quot;...&quot;,&quot;proposal&quot;:null}</code> while
+questions remain, or a proposed <code>{&quot;title&quot;:&quot;...&quot;,&quot;spec&quot;:&quot;...&quot;}</code> for review. The client
+supplies the temporary conversation on each turn; the server does not save drafts or create
+work items from this endpoint. When supplied, <code>source_context</code> is included only for that turn,
+separately from chat history and marked as untrusted source data; it preserves the imported
+issue's provider, source key, title, type and full specification. The drafting agent sees bounded
+committed project context and has no workspace tools.</p>
+<p><code>POST /repos/{repo}/work-item-draft/turn-with-files</code> accepts multipart form fields <code>type</code>,
+<code>history</code> (the same message list encoded as JSON), <code>message</code>, optional <code>previous_proposal</code> and
+<code>source_context</code> (each encoded as JSON), and one or more <code>files</code>. Folder uploads preserve their relative paths.
+It uses the same Member work permission, supported document types, and limits as Grill
+attachments: 10 files, 10 MiB per file, and 25 MiB total. Invalid paths and file counts return
+422; exceeded byte limits return 413. Files are staged in a request-scoped temporary directory
+and deleted after the turn, including failures. The drafting agent may read only those files;
+it cannot modify them or access other workspace paths. The browser keeps selected files only
+for the current page and sends them again on follow-up turns. Only <code>POST /work-items</code> creates
+the confirmed item.</p>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>method and path</th>
+<th>body</th>
+<th>what it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET &quot;&quot;?status=&amp;type=&amp;q=</code></td>
+<td></td>
+<td>items, newest first; <code>q</code> matches the key or the title (any case)</td>
+</tr>
+<tr>
+<td><code>POST &quot;&quot;</code></td>
+<td><code>{type, title, spec, priority?, start_mode?, queued?, engine?, workflow?, inputs?, start?}</code></td>
+<td>create (201); <code>queued: true</code> adds it to the queue; <code>start: true</code> also starts it</td>
+</tr>
+<tr>
+<td><code>GET /{item}</code></td>
+<td></td>
+<td>the item plus <code>audit</code>, its audit entries newest first</td>
+</tr>
+<tr>
+<td><code>PATCH /{item}</code></td>
+<td>any of the create fields</td>
+<td>edit a pending item</td>
+</tr>
+<tr>
+<td><code>DELETE /{item}</code></td>
+<td></td>
+<td>delete a pending item</td>
+</tr>
+<tr>
+<td><code>POST /{item}/start</code></td>
+<td></td>
+<td>start a pending item</td>
+</tr>
+<tr>
+<td><code>POST /{item}/pause</code> · <code>/resume</code></td>
+<td></td>
+<td>pause at the end of the current step · continue a run a person paused</td>
+</tr>
+<tr>
+<td><code>POST /{item}/retry</code></td>
+<td></td>
+<td>buggy or blocked: a new run on the item's feature of <code>&lt;workflow&gt;-retry</code> when the repo has that workflow (<code>automated-retry</code>, <code>bugfix-retry</code>), else of the item's workflow again; failed otherwise (a restart included): resume from the failed step</td>
+</tr>
+<tr>
+<td><code>POST /{item}/complete</code></td>
+<td><code>{&quot;reason&quot;}</code></td>
+<td>manually complete a blocked item without changing its verification report; a blank reason is 422, and an item no longer blocked is 409</td>
+</tr>
+<tr>
+<td><code>POST /{item}/abort</code></td>
+<td><code>{reason}</code></td>
+<td>abort; a blank reason is 422</td>
+</tr>
+<tr>
+<td><code>POST /{item}/archive</code> · <code>/unarchive</code></td>
+<td></td>
+<td>archive a pending, queued or stopped item · restore its original status; archived items must be unarchived before editing, deleting, starting or resuming</td>
+</tr>
+<tr>
+<td><code>POST /{item}/remove-from-queue</code></td>
+<td></td>
+<td>take an unstarted queued item out of the queue, leaving it pending and manually startable; 409 if no longer queued</td>
+</tr>
+<tr>
+<td><code>POST /{item}/gate</code></td>
+<td><code>{choice, note?, selected_skills?}</code></td>
+<td>answer the gate its run waits at; <code>note</code> goes in the audit detail. At <code>skills-gate</code>, <code>install</code> requires a nonempty, distinct subset of <code>waiting.skills</code> packages; only those packages are installed and audited. <code>reject</code> skips installation</td>
+</tr>
+<tr>
+<td><code>GET /{item}/files</code></td>
+<td></td>
+<td>the files the item changed: <code>{branch, base, source, files: [{path, old_path, status, added, removed}], totals}</code>. Its branch against where the branch started (the oldest entry of its reflog, else its merge base with the default branch), read from its worktree while it has one (<code>source: &quot;worktree&quot;</code>, uncommitted edits and new files included), else from the branch's last commit (<code>&quot;branch&quot;</code>); <code>status</code> is git's letter (<code>A</code>, <code>M</code>, <code>D</code>, <code>R</code>…), <code>added</code>/<code>removed</code> null for a binary file; no files and <code>source: null</code> before the first run</td>
+</tr>
+<tr>
+<td><code>GET /{item}/files/content?path=</code></td>
+<td></td>
+<td>one of those files: <code>{path, source, size, binary, truncated, text}</code>, UTF-8 text cut at 512 KB (<code>truncated</code>), no text for a binary file; a deleted file as it was at the base (<code>source: &quot;base&quot;</code>). 422 for a path outside the project or in <code>.git</code>, 404 for no such file</td>
+</tr>
+</tbody>
+</table></div>
+<p>Fields: <code>priority</code> is <code>P0</code>, <code>P1</code> or <code>P2</code> (default <code>P2</code>); <code>start_mode</code> is <code>manual</code> (default) or
+<code>auto</code>; <code>queued</code> is independent of start mode (defaults to true for <code>auto</code>, false for <code>manual</code>).
+Only queued <code>auto</code> items start when capacity permits; <code>engine</code> is <code>auto</code> (default), <code>claude</code>, <code>copilot</code>, <code>cursor</code>, <code>codex</code> or <code>antigravity</code>; <code>workflow</code> is the workflow the
+item runs, one with <code>work_item: true</code> and a matching <code>scope</code> in
+<code>GET /repos/{repo}/workflows</code> (422 for any other),
+by default the repo's <code>feature_workflow</code> or <code>bug_workflow</code> setting (out of the box <code>automated</code>
+and <code>bugfix</code>; changing a pending item's <code>type</code> moves it to the new type's default unless it had
+chosen another workflow); the item's spec
+goes in the workflow's first required string input (<code>spec</code>, or <code>report</code> for <code>bugfix</code>).
+<code>inputs</code> holds the boolean <code>with_checklist</code>, passed when the workflow declares it (the
+<code>automated</code> workflow's <code>with_constitution</code> and <code>skip_clarify</code> are for <code>sted run</code>; switches
+stored on older items other than <code>with_checklist</code> are ignored). An item's body adds <code>key</code>,
+<code>label</code>, <code>status</code>, <code>queued</code>, <code>archived</code> (a reversible visibility flag), <code>reason</code>, <code>verification</code> (the latest run's checklist report, if any, including blocked tasks and next actions), <code>waiting_for</code> (<code>{kind, step_id, role}</code>), <code>run_id</code> (the latest
+run), <code>run_status</code> (that run's status: <code>created</code>, <code>running</code>, <code>paused</code>, <code>failed</code>, <code>completed</code> or
+<code>aborted</code>; null before the first run), <code>branch</code>, <code>current_step</code>, <code>progress</code> (<code>{step, of}</code>), <code>cost_usd</code> and <code>diff</code>
+(<code>{files, added, removed}</code>), summed across every run's step executions (a file changed in
+multiple steps counts multiple times). This activity total can differ from the net branch
+diff returned by <code>GET /{item}/files</code>.</p>
+<p>Bad input is 422; an action the status doesn't allow (editing a started item, starting twice,
+retrying a running one) is 409. If <code>start: true</code> is refused (for example a bug whose repo has no
+test command), the item stays pending and the 201 body carries <code>&quot;start_error&quot;: &quot;&lt;message&gt;&quot;</code>.</p>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>status</th>
+<th>when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pending</code></td>
+<td>not started and not queued</td>
+</tr>
+<tr>
+<td><code>queued</code></td>
+<td>not started and queued</td>
+</tr>
+<tr>
+<td><code>started</code></td>
+<td>its run is created or running</td>
+</tr>
+<tr>
+<td><code>needs_attention</code></td>
+<td>the run waits at a gate, a question or a message; failed for any reason but unconverged (a server restart included: <code>reason</code> is &quot;interrupted by a server restart&quot;); or an automatic start was refused</td>
+</tr>
+<tr>
+<td><code>stopped</code></td>
+<td>paused by a person, or aborted (<code>reason</code> says who and why)</td>
+</tr>
+<tr>
+<td><code>completed</code></td>
+<td>the run completed with successful verification (if required), or a member manually completed a blocked item</td>
+</tr>
+<tr>
+<td><code>blocked</code></td>
+<td>a completed run has unchecked tasks, all explicitly reported as blocked on prerequisites; resolve them, then retry verification</td>
+</tr>
+<tr>
+<td><code>buggy</code></td>
+<td>a completed run has unchecked tasks not all reported as blocked (<code>automated</code>), or the run failed at <code>converged-check</code> (older runs or <code>bugfix</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Archive does not change the derived status, run history or spend. The queue hides archived
+items by default and offers an Archived filter for finding and unarchiving them.
+Manual completion is recorded separately from run verification; the verification report
+continues to show the blocked tasks and the audit trail records who completed the item and why.</p>
+<h3 id="capacity-and-the-scheduler">Capacity and the scheduler</h3>
+<p>Capacity (<code>GET</code>/<code>PUT /server/settings</code>; until an Admin sets it, <code>server.capacity</code> in
+<code>config.yml</code>, default 3) caps how many work item runs may be
+<code>created</code> or <code>running</code> at once; those are the slots in use. Paused runs (at a gate, a question
+or by a person) don't hold a slot. The scheduler starts unarchived <code>auto</code> items that are <code>queued</code>, by
+priority (<code>P0</code> first) and then age, while a slot is free. It looks every 30 seconds, and at once
+when a run ends, an item is created, edited, unarchived, started or retried by hand, or capacity changes.
+Its starts are audited as <code>work_item_start</code> by <code>scheduler</code>, with detail <code>{&quot;auto&quot;: true}</code>, and
+the run's <code>started_by</code> is <code>scheduler</code>. Starts by hand don't wait for a slot.</p>
+<p>If the scheduler's start is refused (for example a bug whose repo has no test command), the
+item becomes <code>needs_attention</code> with the refusal as its <code>reason</code> (and <code>start_error</code>), and the
+scheduler moves on to the next item. It doesn't try that item again until a person edits it
+or starts it by hand, which clears the refusal.</p>
+<pre><code class="language-sh">curl -s -X POST $API/repos/shop/work-items -H 'content-type: application/json' \
+  -d '{&quot;type&quot;: &quot;feature&quot;, &quot;title&quot;: &quot;Wishlist&quot;, &quot;spec&quot;: &quot;Customers can save products&quot;, &quot;start&quot;: true}'
+# {&quot;key&quot;: &quot;CB-1&quot;, &quot;status&quot;: &quot;started&quot;, &quot;run_id&quot;: &quot;run_…&quot;, …}
+curl -s $API/repos/shop/work-items?status=needs_attention | jq '.[] | {key, reason, waiting_for}'
+curl -s -X POST $API/repos/shop/work-items/CB-1/gate -H 'content-type: application/json' \
+  -d '{&quot;choice&quot;: &quot;approve&quot;, &quot;note&quot;: &quot;Reviewed the plan&quot;}'
+</code></pre>
+<h2 id="dashboard-and-sample-test-matrix">Dashboard and sample test matrix</h2>
+<p><code>GET /dashboard</code> covers every repo, <code>GET /repos/{repo}/dashboard</code> one. Both take <code>since</code>
+(inclusive) and <code>until</code> (exclusive) as ISO datetimes; the default window is the last 7 days
+ending now. Set <code>all_time=true</code> to include spend from all recorded activity through now; when
+set, it ignores <code>since</code> and <code>until</code>. Viewing needs no role.</p>
+<pre><code class="language-json">{&quot;counts&quot;: {&quot;pending&quot;: {&quot;total&quot;: 2, &quot;features&quot;: 1, &quot;bugs&quot;: 1}, &quot;queued&quot;: {...}, &quot;started&quot;: {...}, &quot;stopped&quot;: {...},
+            &quot;needs_attention&quot;: {...}, &quot;completed&quot;: {...}, &quot;blocked&quot;: {...}, &quot;buggy&quot;: {...}, &quot;archived&quot;: {...}},
+ &quot;spend_usd&quot;: 1.25,
+ &quot;attention&quot;: [{&quot;key&quot;: &quot;CB-4&quot;, &quot;status&quot;: &quot;needs_attention&quot;, &quot;waiting_for&quot;: {&quot;kind&quot;: &quot;gate&quot;, &quot;role&quot;: &quot;tech_lead&quot;}, &quot;...&quot;: &quot;...&quot;}]}
+</code></pre>
+<p><code>counts</code> has all derived statuses plus an <code>archived</code> bucket (zero when empty). Older
+servers may omit <code>blocked</code>; the app treats that single missing count as zero until the
+server is upgraded. Other missing status counts remain invalid responses. Archived
+items count only in that bucket and do not appear in <code>attention</code>. <code>spend_usd</code> is the cost of work done in
+the window on those repos. <code>attention</code> lists the <code>needs_attention</code> and <code>blocked</code> items the caller can act on:
+those waiting for a role they hold (a gate needs Tech lead, a question or message needs
+Member), and those waiting for nobody in particular (a refused start, a failed run) for any
+member of the repo. An admin sees all of them.</p>
+<p><code>GET /repos/{repo}/spend</code> takes the same <code>since</code> and <code>until</code> window (or <code>all_time=true</code>) as the
+project dashboard and breaks that project's spend down by root run:</p>
+<pre><code class="language-json">{&quot;spend_usd&quot;: 0.95, &quot;intention_foundation_usd&quot;: 0.34,
+ &quot;work_items_usd&quot;: 0.57, &quot;other_usd&quot;: 0.04}
+</code></pre>
+<p>Work items include all their runs and retries, even when archived. Intention Foundation spend
+comes only from Grill SDK turns. Other is project run spend not owned by a work item; all
+amounts use the dashboard's step-cost accounting and date window.</p>
+<h3 id="project-backlog-integrations">Project backlog integrations</h3>
+<p>An Admin or project Superuser configures each connection with
+<code>POST /repos/{repo}/integrations</code>; the matching <code>GET</code>, <code>PUT</code> and <code>DELETE</code> routes manage that
+project's connections, and <code>POST .../{integration_id}/test</code> checks read access. Connections are
+project-owned, so multiple connections of the same kind remain distinct and an ID from another
+project or a deleted connection returns 404. Backlog route <code>provider</code> query/body values are
+opaque integration IDs, not provider kinds. <code>GET /repos/{repo}/backlog/providers</code> exposes only
+complete connections as <code>{id, kind, name, complete: true}</code>; incomplete connections remain
+visible in project settings, but are unavailable for backlog reads and imports (409).</p>
+<p>Create requests use <code>{kind, name, config, secret_env?}</code>. Example provider configuration fields:</p>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th><code>kind</code></th>
+<th><code>config</code></th>
+<th>Credentials</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>jira</code></td>
+<td><code>{&quot;base_url&quot;:&quot;https://&lt;site&gt;.atlassian.net&quot;,&quot;project_key&quot;:&quot;PROJ&quot;,&quot;account_email&quot;:&quot;name@example.com&quot;,&quot;jql_filter&quot;:&quot;status = Open&quot;}</code>; <code>account_email</code> is optional with CLI auth</td>
+<td>Prefer a matching authenticated Atlassian CLI (<code>acli</code>) session; otherwise use <code>secret_env</code> (Jira API token), which requires <code>account_email</code></td>
+</tr>
+<tr>
+<td><code>azure_devops</code></td>
+<td><code>{&quot;organization&quot;:&quot;org&quot;,&quot;project&quot;:&quot;project&quot;,&quot;wiql_query&quot;:&quot;[System.State] = 'Active'&quot;}</code></td>
+<td>Prefer Azure CLI (<code>az</code>) auth; otherwise use <code>secret_env</code> (PAT)</td>
+</tr>
+<tr>
+<td><code>github</code></td>
+<td><code>{&quot;owner&quot;:&quot;org&quot;,&quot;repo&quot;:&quot;repo&quot;,&quot;state&quot;:&quot;closed&quot;}</code></td>
+<td>Prefer GitHub CLI (<code>gh</code>) auth; otherwise use <code>secret_env</code> (token)</td>
+</tr>
+<tr>
+<td><code>webhook</code></td>
+<td><code>{&quot;url&quot;:&quot;https://issues.example.com/api/issues&quot;,&quot;items_path&quot;:&quot;issues&quot;,&quot;fields&quot;:{&quot;source_key&quot;:&quot;key&quot;,&quot;title&quot;:&quot;summary&quot;,&quot;type&quot;:&quot;kind&quot;,&quot;spec&quot;:&quot;description&quot;}}</code></td>
+<td><code>secret_env</code> is optional (Bearer token)</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>secret_env</code> is the name of an environment variable, not the secret value. Use a variable name
+matching <code>COMPOSE_INTEGRATION_[A-Za-z0-9_]+</code>, and set its value in the Stedra server process
+environment. References outside this namespace are rejected for every integration kind. Jira,
+Azure DevOps and GitHub can use their provider CLI on the same host as the Stedra server; when
+that CLI is installed, its authentication is preferred over <code>secret_env</code>. If CLI authentication
+is unavailable, the server falls back to <code>secret_env</code>. CLI credentials on a desktop are not
+forwarded to a remote server. A provider connection needs either an installed provider CLI or an
+available secret to appear as complete; test the connection to verify login and access. Jira's
+<code>account_email</code> is needed only for API-token fallback. Credential values are never returned by
+integration or source-list routes. The cloud adapters
+are read-only: Jira Cloud URLs must use <code>*.atlassian.net</code>, Azure DevOps uses
+<code>dev.azure.com</code> or <code>*.visualstudio.com</code>, and GitHub reads Issues through <code>api.github.com</code>.
+They return at most 500 issues; GitHub pull requests are excluded.</p>
+<p><code>jql_filter</code> and <code>wiql_query</code> are optional, single-condition filters up to 2,000 characters.
+They are grouped under the configured Jira/Azure project constraint; they cannot change the
+provider host, pagination or result limits. When omitted, the adapters keep their default
+project query. GitHub <code>state</code> accepts <code>open</code>, <code>closed</code> or <code>all</code> and defaults to <code>open</code>; paging
+limits and pull-request exclusion are unchanged.</p>
+<p>By default, webhook URLs must use HTTPS without credentials, fragments or custom ports; at
+request time their hostname must resolve only to public addresses. The demo server may set
+<code>COMPOSE_ALLOW_LOCAL_WEBHOOKS=1</code> to allow HTTP for literal loopback IPs (<code>127.0.0.1</code> or <code>::1</code>)
+on its local fixture; requests are pinned to that loopback destination. Do not enable this
+option in production. Requests do not follow redirects, time out after 10 seconds, and each
+response is limited to 5 MiB and 500 items. <code>items_path</code> selects the JSON array and <code>fields</code>
+maps <code>source_key</code>, <code>title</code>, <code>type</code> and <code>spec</code> (optional: <code>engine</code>, <code>source_url</code>) from each issue.</p>
+<p>The retired <code>server.backlog_hooks</code> setting is rejected at startup. Remove it from server
+configuration, then recreate each old hook as a project-owned webhook connection in project
+settings (including its HTTPS URL, item mapping and optional <code>secret_env</code>). Sample mode no
+longer exposes sample backlogs; it still provides placeholder test scores for completed items.</p>
+<p><code>POST /repos/{repo}/work-items/import</code> (needs the Member role) takes
+<code>{&quot;provider&quot;: &quot;&lt;integration-id&gt;&quot;, &quot;source_keys&quot;: [...], &quot;start_mode&quot;?, &quot;item_settings&quot;?}</code> and
+creates one work item per key, with <code>source</code> set to the provider kind, <code>source_integration_id</code>
+set to the selected connection ID, <code>source_key</code> to the key, and <code>source_url</code> when supplied.
+<code>item_settings</code> is keyed by source key and may
+select a work-item workflow and coding agent independently for each item. When a setting is
+omitted, the project's saved <code>feature_workflow</code> or <code>bug_workflow</code> and <code>default_engine</code> apply;
+the upstream item's workflow and engine are not import defaults. An explicit per-item choice
+wins. The legacy batch <code>engine</code> applies when no per-item engine is supplied and takes precedence
+over the project's <code>default_engine</code>. If an older project has no per-type workflow setting, the
+server's type default applies. A workflow that is not a valid work-item workflow is 422. A key
+that isn't in that connection's backlog is 422 and nothing is created. One <code>work_item_import</code>
+audit row is written per call, with detail <code>{provider, integration_id, source_keys}</code>, and each
+item gets its own <code>work_item_create</code> row (with its <code>work_item_id</code>, detail
+<code>{source, source_integration_id, source_key, &quot;import&quot;: true}</code>). Imported-key queries and
+idempotency checks are connection-scoped.</p>
+<p><code>POST /repos/{repo}/work-items/import/review</code> takes the same integration ID in <code>provider</code>, uses
+the matching provider kind for provenance, and shares the same project defaults when <code>workflow</code>
+or <code>engine</code> is omitted. Its optional <code>workflow</code> and <code>engine</code> fields override those defaults for
+that imported item. Idempotent request hashes include the integration ID, effective choices and
+project defaults used to resolve omitted fields.</p>
+<h3 id="sample-test-matrix">Sample test matrix</h3>
+<p>With sample data on, a <code>completed</code> work item's view carries
+<code>scores</code> with <code>&quot;placeholder&quot;: true</code> and <code>tests</code> (<code>unit</code>, <code>integration</code>, <code>e2e</code> and
+<code>security_lint</code>, each as <code>{passed, total}</code>), also marked <code>&quot;placeholder&quot;: true</code>. These counts
+are made up and seeded by item id. No merge or blast-radius score is fabricated. Items in
+any other status, and every item without sample data, have no <code>scores</code>.</p>
+<p><strong>Current change assessment.</strong> <code>GET /repos/{repo}/work-items/{key}/change-assessment</code>
+requires view access and evaluates the current branch on demand, independently of any
+selected run. It is not calculated for work-item list or dashboard requests.</p>
+<pre><code class="language-json">{
+  &quot;version&quot;: 1, &quot;as_of&quot;: &quot;2026-12-07T10:00:00Z&quot;,
+  &quot;merge&quot;: {
+    &quot;status&quot;: &quot;diverged&quot;, &quot;target_branch&quot;: &quot;main&quot;,
+    &quot;target_sha&quot;: &quot;&lt;commit SHA&gt;&quot;, &quot;feature_sha&quot;: &quot;&lt;commit SHA&gt;&quot;,
+    &quot;trial&quot;: &quot;clean&quot;, &quot;conflicting_paths&quot;: [],
+    &quot;uncommitted_changes&quot;: false,
+    &quot;reason&quot;: &quot;Default branch advanced; Stedra requires a fast-forward&quot;
+  },
+  &quot;blast_radius&quot;: {&quot;status&quot;: &quot;unknown&quot;, &quot;reason&quot;: &quot;No deployable mapping configured&quot;},
+  &quot;production_disruption&quot;: {
+    &quot;status&quot;: &quot;unknown&quot;, &quot;reason&quot;: &quot;No linked deployment and production telemetry&quot;
+  }
+}
+</code></pre>
+<p><code>merge.status</code> is <code>fast_forward</code>, <code>diverged</code>, <code>already_integrated</code> or <code>unknown</code>.
+<code>merge.trial</code> is <code>clean</code>, <code>conflicts</code>, <code>not_needed</code> or <code>unknown</code>. A clean trial on
+diverged commits does <strong>not</strong> make a branch mergeable under Stedra's fast-forward-only
+policy. The trial uses committed snapshots only: <code>uncommitted_changes</code> flags staged,
+unstaged or untracked work in the feature checkout, and is <code>null</code> when no checkout can
+be inspected. A missing branch/ref gives <code>unknown</code> with an explicit reason and null
+SHA; an operational Git failure returns 503 with a diagnostic. The assessment does not
+check CI, reviews, service topology, deployments, or production health.</p>
+<h2 id="audit">Audit</h2>
+<p><code>GET /audit</code> returns the audit trail, newest first.</p>
+<p>Who sees what: an <strong>Admin</strong> sees every entry. Anyone else sees their own entries (in any
+repo) plus every entry of the repos where they are <strong>Superuser</strong>. Entries with no repo
+(<code>sign_in</code>, <code>server_settings</code>) are therefore visible to Admins and to the person who made them.</p>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>query</th>
+<th>meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>repo</code></td>
+<td>one repo (id or name): all of its entries for an Admin or a Superuser there, only the caller's own entries in it for anyone else</td>
+</tr>
+<tr>
+<td><code>user</code></td>
+<td>actor id (a person's id, <code>service</code>, <code>local</code> or <code>scheduler</code>)</td>
+</tr>
+<tr>
+<td><code>action</code></td>
+<td>an exact action, e.g. <code>work_item_gate</code> or <code>denied:approve</code></td>
+</tr>
+<tr>
+<td><code>work_item</code></td>
+<td>a work item key, <code>CB-&lt;n&gt;</code></td>
+</tr>
+<tr>
+<td><code>since</code>, <code>until</code></td>
+<td>timestamps, both inclusive</td>
+</tr>
+<tr>
+<td><code>limit</code></td>
+<td>1 to 500, default 100</td>
+</tr>
+<tr>
+<td><code>before</code></td>
+<td>an entry id: only older entries (the previous page's <code>next</code>)</td>
+</tr>
+<tr>
+<td><code>format</code></td>
+<td><code>json</code> (default) or <code>csv</code></td>
+</tr>
+</tbody>
+</table></div>
+<pre><code>{&quot;entries&quot;: [{&quot;id&quot;: &quot;aud_…&quot;, &quot;ts&quot;: &quot;2026-11-27T09:30:00.000000Z&quot;, &quot;actor_id&quot;: &quot;…&quot;,
+              &quot;actor_name&quot;: &quot;Alice&quot;, &quot;action&quot;: &quot;work_item_start&quot;, &quot;repo_id&quot;: &quot;…&quot;,
+              &quot;work_item_id&quot;: &quot;CB-3&quot;, &quot;run_id&quot;: &quot;run_…&quot;, &quot;detail&quot;: {}, &quot;result&quot;: &quot;ok&quot;}],
+ &quot;next&quot;: &quot;aud_…&quot;}
+</code></pre>
+<p><code>next</code> is the id of the last entry when a full page came back, else <code>null</code>. With
+<code>format=csv</code> the same cursor is the <code>X-Next-Before</code> response header (absent on the last page), so
+an export of any size is read page by page with <code>before</code>; the page is sent as <code>text/csv</code> with <code>Content-Disposition: attachment; filename=&quot;compose-audit.csv&quot;</code> (columns <code>id, ts, actor_id, actor_name, action, repo_id, work_item_id, run_id, result, detail</code>); cells that start with <code>=</code>, <code>+</code>, <code>-</code>, <code>@</code>, a tab or a
+carriage return get a leading <code>'</code> so spreadsheets do not read them as formulas.</p>
+<p>Audited actions: <code>sign_in</code> (first sign-in each UTC day), <code>add_repo</code>, <code>remove_repo</code>,
+<code>server_settings</code>, <code>repo_settings</code>, <code>member_set</code>, <code>member_remove</code>, <code>start_run</code>, <code>resume_run</code>,
+<code>abort_run</code>, <code>decide_gate</code>, <code>grill_start</code>, <code>grill_change_preset</code>, <code>grill_attachment_upload</code>,
+<code>start_build</code>, <code>work_item_create</code>,
+<code>work_item_edit</code>, <code>work_item_delete</code>, <code>work_item_start</code>, <code>work_item_pause</code>,
+<code>work_item_resume</code>, <code>work_item_retry</code>, <code>work_item_mark_completed</code>, <code>work_item_abort</code>, <code>work_item_gate</code>,
+<code>work_item_import</code>, and <code>denied:&lt;action&gt;</code> (<code>view</code>, <code>work</code>, <code>approve</code>, <code>manage_members</code>,
+<code>repo_settings</code>, <code>admin</code>) with <code>result: &quot;denied&quot;</code> for each refusal.</p>
+<h2 id="intention-foundation-grill">Intention Foundation Grill</h2>
+<p>The Grill is one shared, resumable SDK conversation per project. It is separate from workflow
+runs; only feature and bug work starts workflows. All paths below are under <code>/repos/{repo}</code>.
+Reads require <code>view</code>; writes require the project's work role. Grill actions are audited.</p>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>method and path</th>
+<th>body or query</th>
+<th>response</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /grill/presets</code></td>
+<td>—</td>
+<td>presets with <code>id</code>, <code>label</code>, <code>included_documents</code>, and <code>omitted_documents</code></td>
+</tr>
+<tr>
+<td><code>GET /grill</code></td>
+<td>—</td>
+<td>active <code>{session, turns, events, attachments, spend_usd}</code>, or <code>{session: null, spend_usd: 0}</code></td>
+</tr>
+<tr>
+<td><code>GET /grill/sessions</code></td>
+<td>—</td>
+<td>session history and per-session spend</td>
+</tr>
+<tr>
+<td><code>POST /grill/sessions/{id}/publish</code></td>
+<td>—</td>
+<td>commits the session's <code>.intention/</code> and <code>.compose/memory/</code> changes and merges its branch into the default branch (local, nothing pushed); <code>{branch, committed, merged}</code>. 409 while a turn runs, when the project folder is not on the default branch, or on a merge conflict</td>
+</tr>
+<tr>
+<td><code>POST /grill/sessions</code></td>
+<td><code>{intention, preset?, coverage_mode?, custom_document_paths?}</code></td>
+<td>201 session view; creates an isolated session worktree. <code>preset</code> defaults to <code>shipped-defaults</code>; <code>coverage_mode</code> is <code>optional</code> or <code>mandatory</code>, defaults to <code>optional</code>, and is fixed for the session</td>
+</tr>
+<tr>
+<td><code>GET /grill/sessions/{session_id}</code></td>
+<td>—</td>
+<td>one session view, including turns, events, attachments, and spend</td>
+</tr>
+<tr>
+<td><code>PATCH /grill/sessions/{session_id}</code></td>
+<td><code>{preset, custom_document_paths?}</code></td>
+<td>updated session metadata; changing guidance does not delete documents</td>
+</tr>
+<tr>
+<td><code>POST /grill/sessions/{session_id}/messages</code></td>
+<td><code>{text, key?, attachments?}</code> or <code>Idempotency-Key</code> header</td>
+<td>202 turn; the key is required and repeated keys are idempotent</td>
+</tr>
+<tr>
+<td><code>POST /grill/sessions/{session_id}/attachments</code></td>
+<td>multipart <code>files</code></td>
+<td>201 attachment metadata; files are read-only context for the agent</td>
+</tr>
+<tr>
+<td><code>POST /grill/sessions/{session_id}/stop</code></td>
+<td>—</td>
+<td>stops the active SDK turn</td>
+</tr>
+<tr>
+<td><code>GET /grill/sessions/{session_id}/events?after_seq=</code></td>
+<td>—</td>
+<td>resumable server-sent <code>grill_event</code> events</td>
+</tr>
+<tr>
+<td><code>GET /grill/documents</code></td>
+<td>—</td>
+<td>current project documents, read from the active session worktree when available</td>
+</tr>
+<tr>
+<td><code>GET /grill/documents/content?path=</code></td>
+<td>—</td>
+<td>document content in the active session, or 404</td>
+</tr>
+<tr>
+<td><code>GET /grill/sessions/{session_id}/documents</code></td>
+<td>—</td>
+<td>documents in that session's worktree</td>
+</tr>
+<tr>
+<td><code>GET /grill/sessions/{session_id}/documents/content?path=</code></td>
+<td>—</td>
+<td>one document from that session's worktree</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>custom_document_paths</code> is an optional list of unique paths relative to <code>.intention/</code>; every path
+must be in the shipped template catalog. Omitted or <code>null</code> uses the named preset's included paths;
+<code>[]</code> is an explicit empty Custom selection. Session responses return <code>custom_document_paths</code>
+(<code>null</code> for a named preset) and effective <code>document_paths</code>. On PATCH, omit this field to clear a
+previous Custom selection and restore the named preset defaults. In Optional coverage, included
+paths are priorities and other documents remain available. In Mandatory coverage, exactly the
+included paths are required; not-included paths are not required but may be created when useful.
+Changing guidance never deletes existing files. A new session archives the previous active
+session and creates a separate worktree from the repo's default branch. The client should
+inspect document content through the Grill document routes rather than treating a session as
+a workflow run.</p>
+<pre><code class="language-bash">API=http://127.0.0.1:8765
+curl -s -X POST $API/repos/shop/grill/sessions \
+  -H 'content-type: application/json' \
+  -d '{&quot;intention&quot;: &quot;A wishlist service for our shop&quot;, &quot;preset&quot;: &quot;shipped-defaults&quot;}'
+curl -s $API/repos/shop/grill | jq '.session, .spend_usd'
+</code></pre>
+<p><code>POST /repos/{repo}/builds</code> remains <code>{spec, workflow?, feature?, inputs?}</code> and starts a
+workflow run; see <a href="#work-items">Work items</a>.</p>
+<h2 id="example-a-run-with-a-review-gate">Example: a run with a review gate</h2>
+<pre><code class="language-bash">API=http://127.0.0.1:8765
+
+curl -s -X POST $API/repos -H 'content-type: application/json' \
+  -d '{&quot;path&quot;: &quot;/work/shop&quot;}'
+
+RUN=$(curl -s -X POST $API/repos/shop/runs -H 'content-type: application/json' \
+  -d '{&quot;workflow&quot;: &quot;full-cycle&quot;, &quot;inputs&quot;: {&quot;spec&quot;: &quot;Wishlist for signed-in users&quot;}}' \
+  | jq -r .run_id)
+
+curl -s $API/runs/$RUN | jq '{status, waiting}'
+# {&quot;status&quot;: &quot;paused&quot;, &quot;waiting&quot;: {&quot;step_id&quot;: &quot;review-spec&quot;, &quot;message&quot;: &quot;Review ...&quot;,
+#  &quot;options&quot;: [&quot;approve&quot;, &quot;reject&quot;], ...}}
+
+curl -s -X POST $API/runs/$RUN/gates/review-spec -H 'content-type: application/json' \
+  -d '{&quot;choice&quot;: &quot;approve&quot;}'
+
+curl -s &quot;$API/costs?run=$RUN&amp;group_by=step&quot; | jq '.groups[] | {key, cost_usd, changes}'
+</code></pre>
+<h2 id="events">Events</h2>
+<p>Each line of a run's event log is an event with a <code>type</code> (<code>run_started</code>, <code>step_started</code>,
+<code>engine_event</code>, <code>hook_finished</code>, <code>gate_waiting</code>, <code>step_finished</code>, <code>run_paused</code>,
+<code>run_finished</code>, …) and a <code>seq</code>, its position in the log.</p>
+<ul>
+<li><strong>Paged:</strong> <code>GET /runs/{run}/events?after=&lt;seq&gt;&amp;limit=500</code> returns
+<code>{run_id, events, next}</code>; pass <code>next</code> as <code>after</code> to continue.</li>
+<li><strong>Live:</strong> <code>GET /runs/{run}/events?stream=true</code> is a Server-Sent Events stream. Each
+message has <code>id: &lt;seq&gt;</code>, <code>event: &lt;type&gt;</code> and the event as JSON in <code>data</code>. It ends with an
+<code>end</code> event once the run completes, pauses, fails or aborts; reconnect after a resume.
+Reconnecting with <code>Last-Event-ID</code> (or <code>after</code>) continues where you left off. A comment
+line is sent every 15 seconds when nothing happens.</li>
+</ul>
+<pre><code class="language-bash">curl -N &quot;$API/runs/$RUN/events?stream=true&quot;
+</code></pre>
+<p>Steps of a called workflow (<code>type: workflow</code>) are logged in that child run's own log; its
+id is in <code>children</code> of <code>GET /runs/{run}</code>.</p>
+</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/ff2aa1189157c9c35d849e75ccd29e70bee09132/docs/api.md">View source on GitHub ↗</a></nav></div>
+    </main>
+  </div>
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p>Stedra · From intention to merged work.</p>
+      <nav aria-label="Resources">
+        <a href="../../index.html">Stedra home</a>
+        <a href="https://github.com/mfgaspar/stedra/issues">Report a problem <span aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

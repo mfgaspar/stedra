@@ -1,0 +1,842 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Secure environment architecture | Stedra Docs</title>
+  <meta name="description" content="Review the proposed deployment architecture, threat model, and boundaries between the server and coding agents.">
+  <meta name="theme-color" content="#f7f6f1">
+  <link rel="canonical" href="https://mfgaspar.github.io/stedra/docs/secure-environment/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Stedra">
+  <meta property="og:title" content="Secure environment architecture | Stedra Docs">
+  <meta property="og:description" content="Review the proposed deployment architecture, threat model, and boundaries between the server and coding agents.">
+  <meta property="og:url" content="https://mfgaspar.github.io/stedra/docs/secure-environment/">
+  <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../styles.css">
+  <link rel="stylesheet" href="../../docs/docs.css">
+  <script src="../../docs/docs-view.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="../../index.html" aria-label="Stedra home">
+        <img src="../../assets/name-logo.svg" alt="" width="141" height="24">
+      </a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="../../index.html#workflow">Workflow</a>
+        <a href="../../index.html#app">The app</a>
+        <a href="../../docs/index.html" aria-current="location">Docs</a>
+      </nav>
+      <a class="github-link" href="https://github.com/mfgaspar/stedra">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="wrap docs-layout">
+    <details class="docs-browse" open>
+      <summary>Browse guides</summary>
+      <nav class="docs-sidebar" aria-label="Documentation navigation">
+        <a class="docs-home" href="../index.html">Documentation home</a>
+        <div><p>Getting started</p><ul><li data-doc-audience="shared"><a href="../install/index.html">Install Stedra and run your first build</a></li><li data-doc-audience="shared"><a href="../coding-agents/index.html">Configure your coding agent</a></li><li data-doc-audience="app"><a href="../app/index.html">Desktop and web app</a></li><li data-doc-audience="shared"><a href="../demo/index.html">Try the demo</a></li></ul></div>
+<div><p>Guides</p><ul><li data-doc-audience="app"><a href="../intention/index.html">Intention Foundation</a></li><li data-doc-audience="shared"><a href="../software-factory/index.html">How Stedra works</a></li><li data-doc-audience="cli"><a href="../custom-workflows/index.html">Writing workflows and hooks</a></li></ul></div>
+<div><p>Reference</p><ul><li data-doc-audience="cli"><a href="../cli/index.html">CLI reference</a></li><li data-doc-audience="shared"><a href="../api/index.html">HTTP API reference</a></li><li data-doc-audience="shared"><a href="../workflow-reference/index.html">Workflow reference</a></li></ul></div>
+<div><p>Operations</p><ul><li data-doc-audience="shared"><a href="../deploy/index.html">Deploy the Stedra server</a></li><li data-doc-audience="shared"><a href="index.html" aria-current="page">Secure environment architecture</a></li><li data-doc-audience="shared"><a href="../troubleshooting/index.html">Troubleshooting</a></li></ul></div>
+      </nav>
+    </details>
+    <main class="docs-main docs-guide" id="main" tabindex="-1">
+      <header class="docs-intro">
+        <nav class="docs-crumb" aria-label="Breadcrumb"><a href="../index.html">Docs</a><span aria-hidden="true">/</span><span>Operations</span></nav>
+        <h1>Secure environment architecture</h1>
+        <span class="docs-audience">Shared</span>
+        <p class="docs-lead">Review the proposed deployment architecture, threat model, and boundaries between the server and coding agents.</p>
+        <div class="docs-tools">
+          <form class="docs-search docs-guide-search" role="search" action="../index.html" hidden><label for="docs-query">Search the docs</label><div><input id="docs-query" name="q" type="search" required maxlength="120" placeholder="Search every guide"><button class="button button-primary" type="submit">Search</button></div></form>
+
+          <fieldset class="docs-view" data-docs-home="../index.html" aria-describedby="docs-view-help" hidden>
+            <legend>Show instructions for</legend>
+            <div>
+              <label><input type="radio" name="docs-view" value="all" checked><span>All</span></label>
+              <label><input type="radio" name="docs-view" value="app"><span>App (UI)</span></label>
+              <label><input type="radio" name="docs-view" value="cli"><span>CLI</span></label>
+            </div>
+            <p id="docs-view-help" class="docs-assistive">Shared guidance stays visible in every view.</p>
+          </fieldset>
+        </div>
+      </header>
+      <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li data-doc-audience="shared"><a href="#1-scope-and-threat-model">1. Scope and threat model</a></li><li data-doc-audience="shared"><a href="#2-principles">2. Principles</a></li><li data-doc-audience="shared"><a href="#3-architecture-overview">3. Architecture overview</a></li><li data-doc-audience="shared"><a href="#4-network-the-tailnet">4. Network: the tailnet</a></li><li data-doc-audience="shared"><a href="#5-server-zone">5. Server zone</a></li><li data-doc-audience="shared"><a href="#6-agent-zone">6. Agent zone</a></li><li data-doc-audience="shared"><a href="#7-authentication-and-authorization">7. Authentication and authorization</a></li><li data-doc-audience="shared"><a href="#8-gap-analysis-against-the-current-implementation">8. Gap analysis against the current implementation</a></li><li data-doc-audience="shared"><a href="#9-rollout-plan">9. Rollout plan</a></li><li data-doc-audience="shared"><a href="#10-if-tailscale-is-not-an-option">10. If Tailscale is not an option</a></li><li data-doc-audience="shared"><a href="#11-residual-risks">11. Residual risks</a></li><li data-doc-audience="shared"><a href="#12-operations-checklist">12. Operations checklist</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>This document describes how to run a Stedra server and its coding agents on infrastructure that
+is reachable from the internet, for a small, known group of users. It is a target architecture:
+the <a href="#8-gap-analysis-against-the-current-implementation">gap analysis</a> says what the current
+code already supports, what can be done with configuration alone, and what still has to be
+built. Read it with <a href="../deploy/index.html">Deploying the server</a>, which covers the mechanics of the shipped
+Docker Compose, Kubernetes and Helm deployments.</p>
+<p><strong>In short:</strong></p>
+<ul>
+<li>Two isolated trust zones: the <strong>server zone</strong> (Stedra API, Dex, the store, Git, credentials)
+and the <strong>agent zone</strong> (coding engines and every command that runs repository code).</li>
+<li><strong>Nothing is published to the internet.</strong> Users, the server and the agents meet on a
+private <a href="https://tailscale.com">Tailscale</a> tailnet; access is granted by identity-based ACLs.
+No public IP, no open inbound port, no Tailscale Funnel.</li>
+<li>The agent zone can open connections <strong>only to the Stedra server</strong>. Model APIs, package
+registries and Git are reached through gateways the server zone runs and controls.</li>
+<li>Two independent authentication layers: the tailnet admits a device and user; Stedra then
+requires an OIDC sign-in (Dex in front of the company identity provider, with MFA).</li>
+<li>Agents never hold the server's Admin token, the database, other projects' files or, where
+the engine allows it, the model provider's API key.</li>
+</ul>
+<h2 id="1-scope-and-threat-model">1. Scope and threat model</h2>
+<h3 id="assumptions">Assumptions</h3>
+<ul>
+<li>A handful of users (a team, not the public), all of whom have a company identity.</li>
+<li>The machines run on a cloud provider or a hosted server, so the hosts themselves have an
+internet connection, but the service must not be discoverable or reachable from it.</li>
+<li>Repositories may be private and commercially sensitive.</li>
+<li>Coding agents execute tools, shell commands and tests chosen by a model. A model's choices
+can be steered by any text it reads: the repository, issue text, a dependency's README, a web
+page. <strong>Treat everything that runs in the agent zone as untrusted code.</strong></li>
+</ul>
+<h3 id="what-we-protect">What we protect</h3>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Asset</th>
+<th>Where it lives</th>
+<th>Why it matters</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Source code of registered repositories</td>
+<td>Server zone (<code>/data/repos</code>), checked out per run in the agent zone</td>
+<td>Confidentiality and integrity of the product</td>
+</tr>
+<tr>
+<td>Model provider keys, <code>GH_TOKEN</code>, backlog credentials, and optional local provider CLI sessions</td>
+<td>Server zone secrets or same-host CLI stores</td>
+<td>Spend, and access to the Git host and backlogs</td>
+</tr>
+<tr>
+<td><code>COMPOSE_API_TOKEN</code> (acts as an Admin)</td>
+<td>Server zone secrets</td>
+<td>Full control of the server</td>
+</tr>
+<tr>
+<td>The store: SQLite database, audit trail, transcripts</td>
+<td>Server zone (<code>/data</code>)</td>
+<td>Integrity of records and gate decisions</td>
+</tr>
+<tr>
+<td>Identities and sessions</td>
+<td>Company IdP, Dex</td>
+<td>Who may approve gates and administer projects</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="threats-we-design-against">Threats we design against</h3>
+<ol>
+<li><strong>Internet attacker</strong> scanning for exposed services or attacking the sign-in page.</li>
+<li><strong>Compromised or prompt-injected agent</strong> trying to exfiltrate code or secrets, reach other
+systems (cloud metadata, internal networks), tamper with the store or other projects, or
+escalate onto the server.</li>
+<li><strong>Malicious dependency or test code</strong> executed by <code>npm install</code>, <code>pytest</code>, a hook or a
+workflow shell step.</li>
+<li><strong>Stolen user device or token.</strong></li>
+<li><strong>Supply chain</strong>: engine CLIs installed at their latest version at image build time.</li>
+</ol>
+<p>Out of scope: a malicious tailnet administrator, a compromised identity provider, and
+compromise of the model providers themselves.</p>
+<h2 id="2-principles">2. Principles</h2>
+<ol>
+<li><strong>Zero inbound exposure.</strong> No port of either zone is reachable from the internet. Remote
+access is an outbound, authenticated, encrypted overlay network.</li>
+<li><strong>Identity at every hop.</strong> The network admits identities, not IP ranges; the application
+admits signed-in users; each agent job carries its own short-lived, narrowly scoped token.</li>
+<li><strong>Default-deny egress for agents.</strong> The agent zone talks to one destination, the Stedra
+server. Everything else is refused at the host firewall, not only by policy inside the VM.</li>
+<li><strong>Ephemeral, per-run sandboxes.</strong> Each run gets a fresh, disposable environment that holds
+only that run's worktree and is destroyed afterwards.</li>
+<li><strong>Secrets stay in the server zone.</strong> Agents get capabilities (a gateway URL, a scoped job
+token), not credentials.</li>
+<li><strong>Pull, don't push.</strong> Agents fetch work from the server. The server never needs to open a
+connection into the agent zone, so the agent zone has no listening service either.</li>
+<li><strong>Defense in depth.</strong> Every boundary is enforced twice: once by Tailscale ACLs and once by
+a host or cloud firewall, so a single misconfiguration does not open the system.</li>
+</ol>
+<h2 id="3-architecture-overview">3. Architecture overview</h2>
+<pre><code class="language-mermaid">flowchart LR
+    subgraph Users[&quot;User devices (tailnet: group:stedra-users)&quot;]
+        Web[&quot;Browser: Stedra web app&quot;]
+        Desk[&quot;Stedra desktop app&quot;]
+    end
+
+    subgraph TS[&quot;Tailscale control plane&quot;]
+        ACL[&quot;ACL / grants policy&lt;br/&gt;Device approval, tailnet lock&quot;]
+    end
+
+    subgraph ServerZone[&quot;Server zone (tag:stedra-server)&quot;]
+        Serve[&quot;tailscale serve :443&lt;br/&gt;(TLS, tailnet only)&quot;]
+        API[&quot;Stedra API + scheduler&lt;br/&gt;127.0.0.1:8765&quot;]
+        Dex[&quot;Dex OIDC&lt;br/&gt;127.0.0.1:5556&quot;]
+        Store[(&quot;Store /data&lt;br/&gt;SQLite, repos, transcripts&quot;)]
+        GitSrv[&quot;Git endpoint&lt;br/&gt;(per-job scoped)&quot;]
+        LLM[&quot;Model gateway&lt;br/&gt;(injects provider keys)&quot;]
+        Pkg[&quot;Package proxy / mirror&lt;br/&gt;(allow-listed registries)&quot;]
+        Secrets[&quot;Secrets&lt;br/&gt;(provider keys, GH_TOKEN,&lt;br/&gt;API token)&quot;]
+        LocalCLI[&quot;Optional provider CLI sessions&lt;br/&gt;(local server host only)&quot;]
+        Serve --&gt; API
+        Serve --&gt; Dex
+        API --&gt; Store
+        API --&gt; GitSrv
+        LLM --&gt; Secrets
+        API --&gt; Secrets
+        API -. &quot;local CLI auth only&quot; .-&gt; LocalCLI
+    end
+
+    subgraph AgentZone[&quot;Agent zone (tag:stedra-agent)&quot;]
+        Runner[&quot;Runner&lt;br/&gt;(outbound only)&quot;]
+        subgraph Sandbox[&quot;Per-run microVM / sandbox&quot;]
+            Engine[&quot;Coding engine CLI&lt;br/&gt;Claude, Copilot, Codex, Cursor, Antigravity&quot;]
+            Shell[&quot;Shell steps, hooks, tests&quot;]
+            WT[&quot;Run worktree&quot;]
+        end
+        Runner --&gt; Sandbox
+    end
+
+    IdP[&quot;Company IdP&lt;br/&gt;(Entra ID, MFA)&quot;]
+    Providers[&quot;Model providers&quot;]
+    Registries[&quot;npm, PyPI, ...&quot;]
+    GitHost[&quot;Git host&quot;]
+
+    Web --&gt;|&quot;WireGuard via tailnet&quot;| Serve
+    Desk --&gt;|&quot;WireGuard via tailnet&quot;| Serve
+    Runner --&gt;|&quot;claim jobs, stream events&quot;| Serve
+    Engine --&gt;|&quot;model calls&quot;| Serve
+    Shell --&gt;|&quot;packages&quot;| Serve
+    Dex --&gt;|&quot;OIDC&quot;| IdP
+    LLM --&gt;|&quot;HTTPS&quot;| Providers
+    Pkg --&gt;|&quot;HTTPS&quot;| Registries
+    API --&gt;|&quot;clone, fetch, push, PRs&quot;| GitHost
+    ACL -.-&gt;|&quot;policy&quot;| ServerZone
+    ACL -.-&gt;|&quot;policy&quot;| AgentZone
+    ACL -.-&gt;|&quot;policy&quot;| Users
+</code></pre>
+<p class="diagram-link"><a href="https://github.com/mfgaspar/stedra/blob/ff2aa1189157c9c35d849e75ccd29e70bee09132/docs/secure-environment.md#3-architecture-overview">View the rendered diagram on GitHub</a></p>
+<p><code>tailscale serve</code> on the server host terminates TLS with the tailnet's certificate for
+<code>stedra.&lt;tailnet&gt;.ts.net</code> and routes paths to local services: <code>/</code> and the API to the Stedra
+API, <code>/dex</code> to Dex, <code>/llm/</code> to the model gateway, <code>/pkg/</code> to the package proxy, <code>/git/</code> to the
+Git endpoint. Every service listens on <code>127.0.0.1</code> only.</p>
+<p>For local development, the Stedra server may use a provider CLI login stored on that same
+host. The web or desktop client never reads or forwards those credentials. Remote servers should
+use server-side secrets instead; a CLI login on the user's device is not available across the
+network boundary.</p>
+<h3 id="physical-layout">Physical layout</h3>
+<p><strong>Recommended: two hosts, two networks.</strong> One VM for the server zone and one (or more) for the
+agent zone, in separate subnets or virtual networks, with no public IP on either. The cloud
+firewall (for example an Azure Network Security Group) on each allows outbound UDP 41641 and
+TCP 443 only, for Tailscale's own coordination, DERP relays and peer traffic, and no inbound
+rule at all. Tailscale then carries the only traffic between them.</p>
+<p><strong>Minimum: one host.</strong> If only one machine is available, run the server zone in a container and
+each agent run in a hardware-isolated sandbox (<a href="https://katacontainers.io">Kata Containers</a>,
+<a href="https://firecracker-microvm.github.io">Firecracker</a> or <a href="https://gvisor.dev">gVisor</a>) on a
+separate network namespace whose only route is to the server's tailnet address. This keeps the
+logical zones but shares a kernel or hypervisor; it is weaker and should be treated as a
+stepping stone.</p>
+<h2 id="4-network-the-tailnet">4. Network: the tailnet</h2>
+<h3 id="why-tailscale">Why Tailscale</h3>
+<p>For a few known users, an overlay network is a better fit than a hardened public endpoint:</p>
+<ul>
+<li>Nothing is listening on the internet, so there is nothing to scan, brute-force or exploit
+pre-authentication. Connections are WireGuard, end to end.</li>
+<li>Membership comes from the company IdP (SSO with MFA), so leaving the company removes access.</li>
+<li>ACLs are expressed by user, group and tag, and are versioned as one policy file.</li>
+<li><code>tailscale serve</code> provides valid TLS certificates without a public DNS record or a public
+certificate authority challenge against an exposed host.</li>
+<li>Works through NAT for laptops, phones (the responsive mobile companion) and cloud VMs.</li>
+</ul>
+<h3 id="tailnet-settings">Tailnet settings</h3>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Value</th>
+<th>Reason</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Identity provider</td>
+<td>Company SSO (Microsoft Entra ID / Okta / Google Workspace) with MFA</td>
+<td>Same identity as Stedra sign-in</td>
+</tr>
+<tr>
+<td>Device approval</td>
+<td>On</td>
+<td>A new device needs an admin's approval before it joins</td>
+</tr>
+<tr>
+<td><a href="https://tailscale.com/kb/1226/tailnet-lock">Tailnet lock</a></td>
+<td>On, signing keys held by two admins</td>
+<td>The coordination server alone cannot add nodes</td>
+</tr>
+<tr>
+<td>Key expiry</td>
+<td>On for user devices (for example 30 days); off only for the server node</td>
+<td>Stolen devices age out</td>
+</tr>
+<tr>
+<td>Funnel</td>
+<td><strong>Disabled in the policy</strong> (no <code>funnel</code> node attribute)</td>
+<td>Nothing is published to the internet</td>
+</tr>
+<tr>
+<td>Agent nodes</td>
+<td>Joined with <strong>ephemeral, pre-authorized, tagged</strong> auth keys (<code>tag:stedra-agent</code>)</td>
+<td>Nodes vanish when they go offline; tags, not a person, own them</td>
+</tr>
+<tr>
+<td>Server node</td>
+<td>Tagged <code>tag:stedra-server</code></td>
+<td>Access to it is granted by tag, not by who installed it</td>
+</tr>
+<tr>
+<td>MagicDNS</td>
+<td>On</td>
+<td>The certificate and URLs use <code>stedra.&lt;tailnet&gt;.ts.net</code></td>
+</tr>
+<tr>
+<td>Tailscale SSH</td>
+<td>On for the server and agent hosts, <code>check</code> mode, <code>group:stedra-admins</code> only</td>
+<td>Admin shell access without an SSH port; re-authenticates periodically</td>
+</tr>
+<tr>
+<td>Logging</td>
+<td>Network flow logs and configuration audit logs on, streamed to the SIEM</td>
+<td>Who reached what</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="policy">Policy</h3>
+<p>The policy below grants exactly the flows in the <a href="#communication-matrix">communication matrix</a>.
+Because Tailscale denies by default, no flow that is not listed is possible. Agents can reach
+the server on 443 and nothing else; nothing can reach an agent.</p>
+<pre><code class="language-jsonc">{
+  &quot;groups&quot;: {
+    &quot;group:stedra-users&quot;:  [&quot;alice@example.com&quot;, &quot;bob@example.com&quot;],
+    &quot;group:stedra-admins&quot;: [&quot;alice@example.com&quot;]
+  },
+
+  &quot;tagOwners&quot;: {
+    &quot;tag:stedra-server&quot;: [&quot;group:stedra-admins&quot;],
+    &quot;tag:stedra-agent&quot;:  [&quot;group:stedra-admins&quot;]
+  },
+
+  &quot;grants&quot;: [
+    // people use the web and desktop apps (API, Dex sign-in)
+    { &quot;src&quot;: [&quot;group:stedra-users&quot;],  &quot;dst&quot;: [&quot;tag:stedra-server&quot;], &quot;ip&quot;: [&quot;tcp:443&quot;] },
+
+    // agents claim jobs, call the model gateway, fetch packages and Git: one port, one host
+    { &quot;src&quot;: [&quot;tag:stedra-agent&quot;],    &quot;dst&quot;: [&quot;tag:stedra-server&quot;], &quot;ip&quot;: [&quot;tcp:443&quot;] }
+
+    // deliberately absent: anything -&gt; tag:stedra-agent, agent -&gt; agent,
+    // server -&gt; users, and any route to the internet through an exit node
+  ],
+
+  &quot;ssh&quot;: [
+    {
+      &quot;action&quot;: &quot;check&quot;,
+      &quot;src&quot;:    [&quot;group:stedra-admins&quot;],
+      &quot;dst&quot;:    [&quot;tag:stedra-server&quot;, &quot;tag:stedra-agent&quot;],
+      &quot;users&quot;:  [&quot;ops&quot;]
+    }
+  ],
+
+  &quot;nodeAttrs&quot;: [],          // no &quot;funnel&quot; attribute: Funnel cannot be turned on
+  &quot;autoApprovers&quot;: {},      // no auto-approved subnet routes or exit nodes
+
+  &quot;tests&quot;: [
+    { &quot;src&quot;: &quot;alice@example.com&quot;, &quot;accept&quot;: [&quot;tag:stedra-server:443&quot;], &quot;deny&quot;: [&quot;tag:stedra-agent:22&quot;] },
+    { &quot;src&quot;: &quot;tag:stedra-agent&quot;,  &quot;accept&quot;: [&quot;tag:stedra-server:443&quot;], &quot;deny&quot;: [&quot;tag:stedra-server:22&quot;, &quot;tag:stedra-agent:443&quot;] }
+  ]
+}
+</code></pre>
+<p>Keep the policy in Git, change it by pull request and apply it with the Tailscale GitOps action
+so that the <code>tests</code> block runs on every change.</p>
+<h3 id="communication-matrix">Communication matrix</h3>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>From</th>
+<th>To</th>
+<th>Port</th>
+<th>Carried over</th>
+<th>Authentication</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>User device</td>
+<td>Server <code>/</code>, <code>/repos</code>, ...</td>
+<td>443</td>
+<td>Tailnet, TLS</td>
+<td>Tailnet identity + Dex ID token</td>
+<td>App and API</td>
+</tr>
+<tr>
+<td>User device</td>
+<td>Server <code>/dex</code></td>
+<td>443</td>
+<td>Tailnet, TLS</td>
+<td>Tailnet identity, then IdP SSO + MFA</td>
+<td>Sign-in</td>
+</tr>
+<tr>
+<td>Runner</td>
+<td>Server <code>/runners/...</code></td>
+<td>443</td>
+<td>Tailnet, TLS</td>
+<td>Runner credential, then per-job token</td>
+<td>Claim jobs, stream events, report results</td>
+</tr>
+<tr>
+<td>Sandbox</td>
+<td>Server <code>/git/...</code></td>
+<td>443</td>
+<td>Tailnet, TLS</td>
+<td>Per-job token</td>
+<td>Fetch the base, push the run's branch only</td>
+</tr>
+<tr>
+<td>Sandbox</td>
+<td>Server <code>/llm/...</code></td>
+<td>443</td>
+<td>Tailnet, TLS</td>
+<td>Per-job token</td>
+<td>Model calls (gateway adds the provider key)</td>
+</tr>
+<tr>
+<td>Sandbox</td>
+<td>Server <code>/pkg/...</code></td>
+<td>443</td>
+<td>Tailnet, TLS</td>
+<td>Per-job token</td>
+<td>Allow-listed package registries</td>
+</tr>
+<tr>
+<td>Server: Dex</td>
+<td>Company IdP</td>
+<td>443</td>
+<td>Internet, TLS</td>
+<td>OIDC client secret</td>
+<td>Upstream sign-in</td>
+</tr>
+<tr>
+<td>Server: model gateway</td>
+<td>Model providers</td>
+<td>443</td>
+<td>Internet, TLS</td>
+<td>Provider API keys</td>
+<td>Model traffic</td>
+</tr>
+<tr>
+<td>Server: package proxy</td>
+<td>Registries</td>
+<td>443</td>
+<td>Internet, TLS</td>
+<td>none or registry token</td>
+<td>Packages</td>
+</tr>
+<tr>
+<td>Server: API</td>
+<td>Git host, backlogs, webhooks</td>
+<td>443</td>
+<td>Internet, TLS</td>
+<td><code>GH_TOKEN</code>, backlog tokens</td>
+<td>Clone, push, PRs, import, notifications</td>
+</tr>
+<tr>
+<td>Admin</td>
+<td>Any Stedra host</td>
+<td>22 (Tailscale SSH)</td>
+<td>Tailnet</td>
+<td>Tailscale SSH <code>check</code></td>
+<td>Operations</td>
+</tr>
+</tbody>
+</table></div>
+<p>The server zone's own egress is also restricted, by the cloud firewall or an egress proxy, to
+the destinations in the last four rows plus Tailscale's coordination and DERP servers and the
+OS package mirror.</p>
+<h2 id="5-server-zone">5. Server zone</h2>
+<h3 id="components">Components</h3>
+<ul>
+<li><strong>Stedra API and scheduler</strong> (<code>sted serve</code>), bound to <code>127.0.0.1:8765</code> with
+<code>server.host: 127.0.0.1</code>. Exactly one replica, as today. It owns the store, gates, audit,
+Git operations against the Git host, PRs, webhooks and backlog imports. With the runner split
+it <strong>schedules</strong> engine and shell work but no longer <strong>executes</strong> it.</li>
+<li><strong>Dex</strong>, bound to <code>127.0.0.1:5556</code>, issuer <code>https://stedra.&lt;tailnet&gt;.ts.net/dex</code>. The
+password database is disabled (<code>enablePasswordDB: false</code>, no <code>staticPasswords</code>); the only
+connector is the company IdP (<code>oidc</code> or <code>microsoft</code> type) returning groups, and MFA is
+enforced by the IdP's conditional access policy.</li>
+<li><strong>Git endpoint</strong>: a smart-HTTP Git service in front of the server's bare repositories that
+authorizes each request against the job token: read the run's base commit, push only to that
+run's branch (<code>refs/heads/&lt;feature branch&gt;</code>), no tags, no force-push to anything else.</li>
+<li><strong>Model gateway</strong>: a TLS-terminating reverse proxy (for example
+<a href="https://docs.litellm.ai">LiteLLM</a> or an Envoy/nginx route per provider) that accepts the
+per-job token, swaps it for the real provider key, enforces per-run spend and rate limits and
+logs request metadata. Engines that accept a custom base URL point at it
+(<code>ANTHROPIC_BASE_URL</code> for Claude Code, a custom <code>model_providers</code> entry for Codex). Engines
+that do not are given an <code>HTTPS_PROXY</code> to a forward proxy in the server zone that allows only
+their provider's hostnames; those engines must then hold a provider key, which should be a
+dedicated, spend-capped key for the agent zone only.</li>
+<li><strong>Package proxy</strong>: a caching mirror or allow-listing proxy for the registries projects need
+(Verdaccio, devpi, Artifactory, Nexus or a forward proxy with a host allow-list). Agents set
+<code>npm_config_registry</code>, <code>PIP_INDEX_URL</code>, <code>UV_INDEX_URL</code>, and so on, to <code>/pkg/...</code>.</li>
+<li><strong>Secrets</strong>: provider keys, <code>GH_TOKEN</code>, backlog tokens, Dex connector secret and
+<code>COMPOSE_API_TOKEN</code> in a secret manager (Azure Key Vault, or Kubernetes Secrets with
+encryption at rest), loaded into the server zone processes only.</li>
+</ul>
+<h3 id="hardening">Hardening</h3>
+<ul>
+<li>Host firewall (nftables or the cloud firewall): <strong>inbound</strong> allow only on <code>tailscale0</code>, only
+TCP 443 (and 22 for Tailscale SSH, which is handled by <code>tailscaled</code>); drop everything on the
+physical interface. <strong>Outbound</strong> as listed above.</li>
+<li>The container runs as the existing non-root user (uid 10001), with a read-only root
+filesystem, <code>/data</code> as the only writable volume, <code>no-new-privileges</code>, all capabilities
+dropped.</li>
+<li>Pin images by digest and pin engine CLI versions in the image (the <code>Dockerfile</code> currently
+installs each CLI's latest version at build time). Rebuild on a schedule, scan the image,
+and roll forward deliberately.</li>
+<li>Encrypt <code>/data</code> at rest (managed disk encryption) and its backups; test restores.</li>
+<li><code>COMPOSE_API_TOKEN</code> is for break-glass and automation only: keep it in the secret manager,
+never in a shell history or a client, and rotate it on any suspicion (see
+<a href="../deploy/index.html#rotating-secrets">Rotating secrets</a>).</li>
+<li><code>server.cors_origins</code> lists only the tailnet origin of the web app. Remove the <code>localhost</code>
+origins used for development.</li>
+<li>Turn on the optional OpenTelemetry export and ship server logs, Dex logs, gateway logs and
+Tailscale flow logs to one place, alongside Stedra's own audit trail.</li>
+</ul>
+<h2 id="6-agent-zone">6. Agent zone</h2>
+<h3 id="runner-and-job-lifecycle">Runner and job lifecycle</h3>
+<p>The runner is a small, unprivileged daemon on each agent host. It makes outbound calls only,
+like a self-hosted CI runner, and starts one sandbox per job.</p>
+<pre><code class="language-mermaid">sequenceDiagram
+    autonumber
+    participant U as Reviewer
+    participant S as Stedra server
+    participant R as Runner (agent host)
+    participant X as Run sandbox
+    participant G as Model gateway (server zone)
+
+    R-&gt;&gt;S: Register once (one-time registration token, tailnet identity tag:stedra-agent)
+    S--&gt;&gt;R: Runner credential (bound to the node)
+    loop Long poll
+        R-&gt;&gt;S: Claim job (runner credential)
+    end
+    S--&gt;&gt;R: Job: step spec, base commit, engine, limits, job token (expires, one run)
+    R-&gt;&gt;X: Create fresh microVM, inject job token and gateway URLs only
+    X-&gt;&gt;S: git fetch base (job token)
+    X-&gt;&gt;G: Model calls (job token; gateway adds provider key)
+    X-&gt;&gt;S: Packages via /pkg (job token)
+    X-&gt;&gt;S: Stream engine events and transcript
+    X-&gt;&gt;S: git push run branch (job token, branch-scoped)
+    X--&gt;&gt;R: Exit status
+    R-&gt;&gt;S: Report result, release job
+    R-&gt;&gt;X: Destroy sandbox and its disk
+    S-&gt;&gt;U: Gate: review changes, evidence and cost
+    U-&gt;&gt;S: Approve or reject (OIDC session)
+</code></pre>
+<p class="diagram-link"><a href="https://github.com/mfgaspar/stedra/blob/ff2aa1189157c9c35d849e75ccd29e70bee09132/docs/secure-environment.md#runner-and-job-lifecycle">View the rendered diagram on GitHub</a></p>
+<p>The job token is minted by the server for one step execution: it names the run, the repository
+and the branch it may push, the gateways it may use and a spend budget, and it expires when the
+step's time limit does. The server revokes it when the step ends, fails or is aborted. A token
+taken out of a sandbox is therefore worth one branch of one project for a short time.</p>
+<p>The server treats everything that comes back as untrusted input: it validates event payloads,
+caps sizes, reads changed files from the pushed branch itself rather than trusting a reported
+list, and never executes pushed content on the server. Gates, merges, PR creation and webhooks
+stay on the server and act only on records the server verified.</p>
+<h3 id="sandbox-hardening">Sandbox hardening</h3>
+<ul>
+<li><strong>Isolation</strong>: one microVM per job (Firecracker, Kata Containers or Cloud Hypervisor), or at
+least gVisor. Not a plain container on the server's kernel. No Docker socket, no host mounts
+other than the job's scratch disk.</li>
+<li><strong>Ephemeral</strong>: created from a pinned, signed image; destroyed with its disk after the job.
+Nothing persists between runs, so a compromised run cannot poison the next one.</li>
+<li><strong>Contents</strong>: the engine CLIs, Git, language toolchains and the run's worktree. Not the
+store, not <code>config.yml</code>, not other projects' repositories or worktrees, not the Stedra
+server code's data.</li>
+<li><strong>Environment</strong>: an explicit allow-list: <code>COMPOSE_RUN_ID</code>, <code>COMPOSE_REPO</code>,
+<code>COMPOSE_FEATURE</code>, the job token, the gateway and package proxy URLs, the Git identity. No
+inherited server environment.</li>
+<li><strong>Process</strong>: non-root user, read-only root filesystem except the worktree and a temp
+directory, <code>no-new-privileges</code>, seccomp default profile, all capabilities dropped.</li>
+<li><strong>Resources</strong>: CPU, memory, disk, process count and wall-clock limits per job, in addition
+to Stedra's own turn and cost limits.</li>
+<li><strong>Engine permissions</strong>: inside a sandbox like this the sandbox is the security boundary, so
+permissive engine modes (Copilot <code>allow-all</code>, Antigravity <code>skip</code>, Codex <code>workspace-write</code>
+with network) are acceptable. Use <code>disallowed_tools</code> for anything that should never happen
+regardless, such as reading outside the worktree.</li>
+</ul>
+<h3 id="egress-enforcement">Egress enforcement</h3>
+<p>Tailscale ACLs stop the agent reaching other tailnet nodes, but an agent host still has an
+internet route for Tailscale itself. Close it at the host firewall, outside the sandbox, where
+the job cannot change it:</p>
+<pre><code class="language-nft"># /etc/nftables.conf on an agent host (sketch)
+table inet stedra {
+  chain output {
+    type filter hook output priority 0; policy drop;
+    oif &quot;lo&quot; accept
+    ct state established,related accept
+    # Tailscale's own transport: coordination, DERP and WireGuard peers
+    udp dport 41641 accept
+    tcp dport 443 meta skuid &quot;root&quot; accept   # tailscaled runs as root; sandboxes never do
+    udp dport 3478 accept                     # STUN for NAT traversal
+    # over the tailnet, only the Stedra server's tailnet address, only 443
+    oifname &quot;tailscale0&quot; ip daddr &lt;stedra-server-100.x.y.z&gt; tcp dport 443 accept
+    oifname &quot;tailscale0&quot; ip6 daddr &lt;stedra-server-fd7a:...&gt; tcp dport 443 accept
+  }
+  chain forward {
+    type filter hook forward priority 0; policy drop;
+    # sandbox interfaces may reach the Stedra server through tailscale0, nothing else
+    iifname &quot;fc-*&quot; oifname &quot;tailscale0&quot; ip daddr &lt;stedra-server-100.x.y.z&gt; tcp dport 443 accept
+    ct state established,related accept
+  }
+}
+</code></pre>
+<p>Also:</p>
+<ul>
+<li>Block the cloud metadata endpoint (<code>169.254.169.254</code>) for everything except the host agent
+that needs it, and give the agent hosts a cloud identity with no permissions.</li>
+<li>Resolve DNS for sandboxes with a resolver that answers only the server's MagicDNS name, so
+DNS cannot be used as a covert channel.</li>
+<li>Do not use an exit node or subnet router on agent hosts.</li>
+</ul>
+<p>The matching cloud firewall rule (outbound UDP 41641 and TCP 443 to Tailscale's published
+ranges only, if the provider supports it) gives a second, independent layer.</p>
+<h2 id="7-authentication-and-authorization">7. Authentication and authorization</h2>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Who</th>
+<th>Mechanism</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Network</td>
+<td>People</td>
+<td>Tailscale via company SSO + MFA, device approval, key expiry</td>
+<td>Users outside <code>group:stedra-users</code> cannot reach the server at all</td>
+</tr>
+<tr>
+<td>Network</td>
+<td>Agents</td>
+<td>Tagged, ephemeral, pre-authorized auth keys</td>
+<td>Generated per agent host by an admin or the host's provisioning; short expiry</td>
+</tr>
+<tr>
+<td>Application</td>
+<td>People</td>
+<td>Dex OIDC (PKCE) in front of the company IdP; <code>auth.issuer</code> set; password DB off</td>
+<td>ID tokens are verified against the issuer's keys (<code>src/compose/access/oidc.py</code>)</td>
+</tr>
+<tr>
+<td>Application</td>
+<td>People: roles</td>
+<td><code>admin_groups</code> from IdP groups; per-project roles (Superuser, ...)</td>
+<td>Gates and administration follow the roles in <a href="../app/index.html">the app guide</a></td>
+</tr>
+<tr>
+<td>Application</td>
+<td>Runners</td>
+<td>Runner credential from a one-time registration token; bound to the node identity</td>
+<td>Revocable per runner</td>
+</tr>
+<tr>
+<td>Application</td>
+<td>Jobs</td>
+<td>Short-lived job token: one run, one branch, one budget</td>
+<td>Used by Git, model gateway and package proxy</td>
+</tr>
+<tr>
+<td>Application</td>
+<td>Automation</td>
+<td><code>COMPOSE_API_TOKEN</code></td>
+<td>Break-glass only; never given to agents or clients</td>
+</tr>
+</tbody>
+</table></div>
+<p>Optionally, the server can also check the <code>Tailscale-User-Login</code> header that <code>tailscale serve</code>
+adds, and refuse requests whose tailnet user does not match the OIDC identity. This binds a
+session to a device a user owns. It is defense in depth, not a replacement for OIDC, because
+headers are only trustworthy for connections that really arrive through <code>tailscale serve</code>.</p>
+<p>Sign-in URLs on the tailnet:</p>
+<ul>
+<li>Issuer: <code>https://stedra.&lt;tailnet&gt;.ts.net/dex</code> (set in <code>dex.yml</code> and <code>auth.issuer</code>).</li>
+<li>Web client <code>compose-web</code>: redirect <code>https://stedra.&lt;tailnet&gt;.ts.net/callback</code>.</li>
+<li>Desktop client <code>compose-desktop</code>: the fixed loopback callback, unchanged.</li>
+</ul>
+<h2 id="8-gap-analysis-against-the-current-implementation">8. Gap analysis against the current implementation</h2>
+<p>What the code does today, checked against this architecture:</p>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Today</th>
+<th>Risk</th>
+<th>Needed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Engines and shell steps run as <strong>child processes of the server</strong>, in the same container, on the same <code>/data</code> volume (<code>src/compose/engines/cli_agent.py</code>, <code>src/compose/runner/steps/shell.py</code>).</td>
+<td>A compromised run can read or change the SQLite store, audit trail, <code>config.yml</code> and other projects' repositories and worktrees.</td>
+<td>The runner split in <a href="#6-agent-zone">section 6</a>: a runner protocol (register, claim, events, result), job tokens, and a Git endpoint.</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Child processes inherit the <strong>whole server environment</strong> (<code>env={**os.environ, ...}</code>), which includes <code>COMPOSE_API_TOKEN</code>, every provider key and <code>GH_TOKEN</code>.</td>
+<td>Any prompt-injected tool call can read the Admin token and every key.</td>
+<td>Build the child environment from an allow-list. Small, and valuable even before the runner split.</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Skills call the <strong>local <code>sted</code> CLI</strong>, which opens the store under <code>COMPOSE_HOME</code> directly (<code>RunContext.env</code> in <code>src/compose/runner/runner.py</code>).</td>
+<td>Agents need write access to the store.</td>
+<td>In the agent zone, the CLI talks to the server API with the job token instead of opening the store.</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Engines reach model providers <strong>directly</strong> with keys in their environment.</td>
+<td>Keys are exposed to agents; egress cannot be limited to the server.</td>
+<td>Model gateway and package proxy; engine base-URL / proxy settings per engine.</td>
+</tr>
+<tr>
+<td>5</td>
+<td>The Docker Compose example ships a <strong>placeholder Dex password</strong> and enables the password DB.</td>
+<td>Weak sign-in if exposed.</td>
+<td>Configuration only: company IdP connector, <code>enablePasswordDB: false</code>.</td>
+</tr>
+<tr>
+<td>6</td>
+<td>One shared <strong>Admin token</strong> with no scopes or expiry.</td>
+<td>High-value credential.</td>
+<td>Configuration: keep it out of every client and agent. Code: scoped, expiring service tokens.</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Engine CLIs are installed at <strong>latest</strong> at build time.</td>
+<td>Unreviewed supply-chain changes.</td>
+<td>Pin versions in the <code>Dockerfile</code>; rebuild deliberately.</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Hooks, webhooks and PR steps run on the server.</td>
+<td>Webhooks and PRs belong there; <strong>hooks that run repository code</strong> do not.</td>
+<td>Hooks that execute commands move to the runner with shell steps.</td>
+</tr>
+</tbody>
+</table></div>
+<p>What is already in place and should be kept: OIDC verification with issuer, audience, key
+rotation and refetch limits; per-project roles and admin groups; the audit trail; loopback
+default bind with a warning when serving elsewhere without a token; HTTPS-only outbound URLs
+for webhooks by default (<code>secure_outbound_url</code>), with a demo-only opt-in for literal loopback
+HTTP; a Git credential helper that keeps <code>GH_TOKEN</code> out of <code>.git/config</code>; one feature per
+branch and worktree.</p>
+<h2 id="9-rollout-plan">9. Rollout plan</h2>
+<h3 id="phase-1-private-access-and-real-sign-in-configuration-only">Phase 1: private access and real sign-in (configuration only)</h3>
+<p>Gets the server off the internet and behind company identity, with no code change.</p>
+<ol>
+<li>Create the server VM with no public IP; cloud firewall: no inbound, outbound to Tailscale,
+the IdP, model providers, registries and the Git host.</li>
+<li>Join it to the tailnet as <code>tag:stedra-server</code>; apply the policy in
+<a href="#policy">section 4</a> with device approval, tailnet lock and Funnel disabled.</li>
+<li>Run the shipped Docker Compose deployment, still bound to <code>127.0.0.1</code>, and publish it with
+<code>tailscale serve --bg --https=443 http://127.0.0.1:8765</code> plus a <code>/dex</code> route to <code>:5556</code>.</li>
+<li>Switch Dex to the company IdP connector, disable the password DB, set the tailnet issuer,
+redirect URIs and <code>cors_origins</code>. Make the first Admin through <code>admin_groups</code>.</li>
+<li>Pin engine CLI versions; move secrets to the secret manager.</li>
+</ol>
+<p><strong>Residual risk after phase 1:</strong> agents still run inside the server zone (gaps 1 to 4). Use
+only trusted repositories, keep engine keys spend-capped, and restrict the server container's
+egress to the destinations above.</p>
+<h3 id="phase-2-contain-the-agent-inside-the-server-host-small-code-changes">Phase 2: contain the agent inside the server host (small code changes)</h3>
+<ol>
+<li>Allow-listed environment for engine and shell child processes (gap 2).</li>
+<li>Model gateway and package proxy in the server zone; point engines at them (gap 4).</li>
+<li>Run each engine and shell step in a per-run sandbox on the same host (gVisor or Kata) that
+mounts only that run's worktree, with egress only to the gateways.</li>
+</ol>
+<h3 id="phase-3-separate-agent-zone-the-target">Phase 3: separate agent zone (the target)</h3>
+<ol>
+<li>Runner protocol, job tokens, Git endpoint and API-backed CLI for skills (gaps 1 and 3).</li>
+<li>Dedicated agent host(s) as <code>tag:stedra-agent</code>, joined with ephemeral keys; host firewall as
+in <a href="#egress-enforcement">Egress enforcement</a>; one microVM per job.</li>
+<li>Remove engine CLIs and provider keys from the server image.</li>
+<li>Optional: bind OIDC sessions to the tailnet identity; scoped service tokens (gap 6).</li>
+</ol>
+<h2 id="10-if-tailscale-is-not-an-option">10. If Tailscale is not an option</h2>
+<p>In order of preference:</p>
+<ol>
+<li><strong><a href="https://headscale.net">Headscale</a></strong>: the same model with a self-hosted coordination
+server, when data sovereignty rules out Tailscale's SaaS control plane. Clients are the
+standard Tailscale clients; ACLs use the same policy format. Some features (for example
+tailnet lock, <code>tailscale serve</code> certificates) differ; check before relying on them.</li>
+<li><strong>Identity-aware tunnel</strong> such as Cloudflare Tunnel with Cloudflare Access (or an
+equivalent zero-trust access proxy): the server dials out, so there is still no inbound
+port, and the proxy requires SSO + MFA before any request reaches Stedra. Agents connect
+with service tokens through the same tunnel. Traffic is decrypted at the provider's edge,
+which some policies forbid.</li>
+<li><strong>Plain WireGuard</strong> with a small, static peer list: strong, but key distribution, revocation
+and ACLs are manual; reasonable for two or three fixed users.</li>
+<li><strong>Public HTTPS reverse proxy</strong> (last resort): a single 443 port with TLS, mutual TLS client
+certificates for every device and runner, IP allow-listing where possible, rate limiting and
+a WAF in front of Dex and the API. All other recommendations in this document still apply.</li>
+</ol>
+<h2 id="11-residual-risks">11. Residual risks</h2>
+<ul>
+<li><strong>Exfiltration through allowed channels.</strong> An agent can still send code to the model
+provider (that is how it works) and can encode data into model requests or pushed branches.
+The gateway's request logs, per-run spend limits and human review at gates reduce, but do
+not remove, this risk. Use providers and contracts that match the data's classification.</li>
+<li><strong>Malicious changes in the pushed branch.</strong> Isolation protects the infrastructure, not the
+product. Reviews, CI and release controls remain required before anything ships.</li>
+<li><strong>Package proxy as a channel.</strong> An allow-listed registry still serves arbitrary packages;
+prefer a curated mirror for sensitive projects.</li>
+<li><strong>Tailnet administration</strong> is now a security-critical role: protect admin accounts with
+phishing-resistant MFA and keep tailnet lock keys with more than one person.</li>
+<li><strong>Single server instance.</strong> The store is a single SQLite file on one volume: availability
+depends on that host and on tested backups.</li>
+</ul>
+<h2 id="12-operations-checklist">12. Operations checklist</h2>
+<ul>
+<li>[ ] No public IP or inbound cloud firewall rule on any Stedra host.</li>
+<li>[ ] Tailnet: SSO + MFA, device approval, tailnet lock, Funnel disabled, policy tests pass.</li>
+<li>[ ] Server services bound to <code>127.0.0.1</code>; <code>tailscale serve</code> is the only listener.</li>
+<li>[ ] Dex: company IdP connector, password DB disabled, issuer and redirect URIs on the tailnet name.</li>
+<li>[ ] <code>cors_origins</code> contains only the tailnet web origin.</li>
+<li>[ ] <code>COMPOSE_API_TOKEN</code> in the secret manager only; rotation date recorded.</li>
+<li>[ ] Engine CLI versions and image digests pinned; image scanned.</li>
+<li>[ ] Agent hosts: default-deny egress at the host firewall, metadata endpoint blocked, no exit node.</li>
+<li>[ ] One ephemeral sandbox per job; environment allow-list; no store or other repositories mounted.</li>
+<li>[ ] Model gateway and package proxy enforce per-job tokens and spend limits.</li>
+<li>[ ] Logs from Stedra audit, server, Dex, gateways and Tailscale collected together.</li>
+<li>[ ] <code>/data</code> encrypted, backed up, restore tested.</li>
+<li>[ ] Quarterly: review tailnet members, Stedra roles and admin groups; rotate secrets.</li>
+</ul>
+</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/ff2aa1189157c9c35d849e75ccd29e70bee09132/docs/secure-environment.md">View source on GitHub ↗</a></nav></div>
+    </main>
+  </div>
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p>Stedra · From intention to merged work.</p>
+      <nav aria-label="Resources">
+        <a href="../../index.html">Stedra home</a>
+        <a href="https://github.com/mfgaspar/stedra/issues">Report a problem <span aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

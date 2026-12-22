@@ -1,0 +1,28 @@
+# Stedra
+
+> Stedra turns feature and bug requests into reviewable workflows executed by a configured coding agent. It tracks step activity, reported usage, and changed files.
+
+`sted` is the Stedra command-line tool. The web and desktop apps connect to a Stedra server to manage projects, follow runs, inspect changes, and act on review gates. Workflows can use Claude Code, GitHub Copilot, Cursor, OpenAI Codex, or Google Antigravity.
+
+Intention Foundation is a separate conversation for developing project guidance under `.intention/`. Feature delivery can use committed guidance. Each feature uses its own Git branch and worktree. Stedra does not replace code review, CI, or release approval.
+
+## Source
+
+- [Project repository](https://github.com/mfgaspar/stedra): Source code and original documentation.
+
+## Documentation
+
+- [Install Stedra and run your first build](https://mfgaspar.github.io/stedra/docs/install/): Install the sted CLI on macOS, Linux, or Windows and run a workflow in your Git repository.
+- [Configure your coding agent](https://mfgaspar.github.io/stedra/docs/coding-agents/): Set up Claude Code, GitHub Copilot, Cursor, OpenAI Codex, or Google Antigravity for the app or CLI.
+- [Desktop and web app](https://mfgaspar.github.io/stedra/docs/app/): Connect to a Stedra server, manage projects and work items, and review runs.
+- [Try the demo](https://mfgaspar.github.io/stedra/docs/demo/): Run the demo server, explore seeded projects, or try a real workflow in the Todo Lite sample repository.
+- [Intention Foundation](https://mfgaspar.github.io/stedra/docs/intention/): Develop reusable project guidance with a coding agent, choose documents, and carry committed guidance into delivery runs.
+- [How Stedra works](https://mfgaspar.github.io/stedra/docs/software-factory/): Explore the architecture and follow a complete delivery walkthrough.
+- [Writing workflows and hooks](https://mfgaspar.github.io/stedra/docs/custom-workflows/): Create, validate, and publish a workflow with YAML examples.
+- [CLI reference](https://mfgaspar.github.io/stedra/docs/cli/): Look up sted commands, configuration, review decisions, scheduling, and telemetry.
+- [HTTP API reference](https://mfgaspar.github.io/stedra/docs/api/): Explore authentication, endpoints, live events, and the downloadable OpenAPI definition.
+- [Workflow reference](https://mfgaspar.github.io/stedra/docs/workflow-reference/): Look up built-in workflows, coding engines, YAML schemas, steps, inputs, hooks, and workflow expressions.
+- [Deploy the Stedra server](https://mfgaspar.github.io/stedra/docs/deploy/): Set up the server with Docker Compose, Kubernetes, or Helm and configure authentication, persistence, and secrets.
+- [Secure environment architecture](https://mfgaspar.github.io/stedra/docs/secure-environment/): Review the proposed deployment architecture, threat model, and boundaries between the server and coding agents.
+- [Troubleshooting](https://mfgaspar.github.io/stedra/docs/troubleshooting/): Diagnose installation, connection, permissions, backlog import, and workflow run problems.
+- [OpenAPI definition](https://mfgaspar.github.io/stedra/docs/openapi.json): Machine-readable Stedra HTTP API schema.

@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CLI reference | Stedra Docs</title>
+  <meta name="description" content="Look up sted commands, configuration, review decisions, scheduling, and telemetry.">
+  <meta name="theme-color" content="#f7f6f1">
+  <link rel="canonical" href="https://mfgaspar.github.io/stedra/docs/cli/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Stedra">
+  <meta property="og:title" content="CLI reference | Stedra Docs">
+  <meta property="og:description" content="Look up sted commands, configuration, review decisions, scheduling, and telemetry.">
+  <meta property="og:url" content="https://mfgaspar.github.io/stedra/docs/cli/">
+  <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../styles.css">
+  <link rel="stylesheet" href="../../docs/docs.css">
+  <script src="../../docs/docs-view.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="../../index.html" aria-label="Stedra home">
+        <img src="../../assets/name-logo.svg" alt="" width="141" height="24">
+      </a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="../../index.html#workflow">Workflow</a>
+        <a href="../../index.html#app">The app</a>
+        <a href="../../docs/index.html" aria-current="location">Docs</a>
+      </nav>
+      <a class="github-link" href="https://github.com/mfgaspar/stedra">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="wrap docs-layout">
+    <details class="docs-browse" open>
+      <summary>Browse guides</summary>
+      <nav class="docs-sidebar" aria-label="Documentation navigation">
+        <a class="docs-home" href="../index.html">Documentation home</a>
+        <div><p>Getting started</p><ul><li data-doc-audience="shared"><a href="../install/index.html">Install Stedra and run your first build</a></li><li data-doc-audience="shared"><a href="../coding-agents/index.html">Configure your coding agent</a></li><li data-doc-audience="app"><a href="../app/index.html">Desktop and web app</a></li><li data-doc-audience="shared"><a href="../demo/index.html">Try the demo</a></li></ul></div>
+<div><p>Guides</p><ul><li data-doc-audience="app"><a href="../intention/index.html">Intention Foundation</a></li><li data-doc-audience="shared"><a href="../software-factory/index.html">How Stedra works</a></li><li data-doc-audience="cli"><a href="../custom-workflows/index.html">Writing workflows and hooks</a></li></ul></div>
+<div><p>Reference</p><ul><li data-doc-audience="cli"><a href="index.html" aria-current="page">CLI reference</a></li><li data-doc-audience="shared"><a href="../api/index.html">HTTP API reference</a></li><li data-doc-audience="shared"><a href="../workflow-reference/index.html">Workflow reference</a></li></ul></div>
+<div><p>Operations</p><ul><li data-doc-audience="shared"><a href="../deploy/index.html">Deploy the Stedra server</a></li><li data-doc-audience="shared"><a href="../secure-environment/index.html">Secure environment architecture</a></li><li data-doc-audience="shared"><a href="../troubleshooting/index.html">Troubleshooting</a></li></ul></div>
+      </nav>
+    </details>
+    <main class="docs-main docs-guide" id="main" tabindex="-1">
+      <header class="docs-intro">
+        <nav class="docs-crumb" aria-label="Breadcrumb"><a href="../index.html">Docs</a><span aria-hidden="true">/</span><span>Reference</span></nav>
+        <h1>CLI reference</h1>
+        <span class="docs-audience">CLI</span>
+        <p class="docs-lead">Look up sted commands, configuration, review decisions, scheduling, and telemetry.</p>
+        <div class="docs-tools">
+          <form class="docs-search docs-guide-search" role="search" action="../index.html" hidden><label for="docs-query">Search the docs</label><div><input id="docs-query" name="q" type="search" required maxlength="120" placeholder="Search every guide"><button class="button button-primary" type="submit">Search</button></div></form>
+
+          <fieldset class="docs-view" data-docs-home="../index.html" aria-describedby="docs-view-help" hidden>
+            <legend>Show instructions for</legend>
+            <div>
+              <label><input type="radio" name="docs-view" value="all" checked><span>All</span></label>
+              <label><input type="radio" name="docs-view" value="app"><span>App (UI)</span></label>
+              <label><input type="radio" name="docs-view" value="cli"><span>CLI</span></label>
+            </div>
+            <p id="docs-view-help" class="docs-assistive">Shared guidance stays visible in every view.</p>
+          </fieldset>
+        </div>
+      </header>
+      <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li><a href="#setup">Setup</a></li><li><a href="#repos">Repos</a></li><li><a href="#features">Features</a></li><li><a href="#workflows">Workflows</a></li><li><a href="#runs">Runs</a></li><li><a href="#intention-foundation-and-build">Intention Foundation and build</a></li><li><a href="#reports">Reports</a></li><li><a href="#server">Server</a></li><li><a href="#configuration">Configuration</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>Every command that reports something takes <code>--json</code> and prints a stable JSON shape (the
+same as the <a href="../api/index.html">HTTP API</a>). <code>--repo</code> defaults to the registered repo containing the
+current directory. <code>sted &lt;command&gt; --help</code> shows the same options.</p>
+<h2 id="setup">Setup</h2>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>command</th>
+<th>what it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sted init [--engine claude|copilot|cursor|codex|antigravity] [--path .]</code></td>
+<td>install skills and templates (<code>.claude/skills/</code> for Claude Code, <code>.github/skills/</code> for Copilot, <code>.agents/skills/</code> for Cursor, Codex and Antigravity), add a starter constitution and <code>.gitignore</code> entries, register the repo. Safe to run again; commits nothing</td>
+</tr>
+<tr>
+<td><code>sted check [--engine claude|copilot|cursor|codex|antigravity]</code></td>
+<td>check git, the engine (installed; for every engine but Copilot also signed in) and the current repo; exits 1 if something required is missing, with how to fix it</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="repos">Repos</h2>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>command</th>
+<th>what it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sted repo add &lt;path|url&gt; [--name n]</code></td>
+<td>register a local clone, or clone a git URL into <code>~/.compose/repos/</code></td>
+</tr>
+<tr>
+<td><code>sted repo list</code></td>
+<td>registered repos</td>
+</tr>
+<tr>
+<td><code>sted repo remove &lt;repo&gt; [--force] [--delete-clone]</code></td>
+<td>unregister (<code>--force</code> if it has runs; <code>--delete-clone</code> only for repos Stedra cloned)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="features">Features</h2>
+<p>Used by the skills; also handy by hand. Outside a workflow run, a feature is a numbered
+branch plus <code>specs/NNN-name/</code> in your current checkout.</p>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>command</th>
+<th>what it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sted feature new &lt;description&gt; [--name short] [--no-switch]</code></td>
+<td>create the next numbered branch and specs folder (inside a run: returns the run's feature)</td>
+</tr>
+<tr>
+<td><code>sted feature paths</code></td>
+<td>paths of the current feature (from <code>COMPOSE_FEATURE</code> or the branch)</td>
+</tr>
+<tr>
+<td><code>sted feature list</code></td>
+<td>features found in branches and specs folders</td>
+</tr>
+<tr>
+<td><code>sted feature show &lt;feature&gt;</code></td>
+<td>a feature's paths and which spec files exist</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="workflows">Workflows</h2>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>command</th>
+<th>what it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sted workflow list</code></td>
+<td>built-in workflows, yours in <code>$COMPOSE_HOME/workflows/</code>, and the repo's in <code>.compose/workflows/</code> (repo shadows user, user shadows built-in)</td>
+</tr>
+<tr>
+<td><code>sted workflow info &lt;id|path&gt;</code></td>
+<td>inputs, steps and the hooks that will run, tracking included</td>
+</tr>
+<tr>
+<td><code>sted workflow validate &lt;path&gt;</code></td>
+<td>check a workflow without running it</td>
+</tr>
+<tr>
+<td><code>sted workflow add &lt;folder|file|url&gt; [--force] [--user]</code></td>
+<td>install into <code>.compose/workflows/&lt;id&gt;/</code>, or <code>$COMPOSE_HOME/workflows/&lt;id&gt;/</code> with <code>--user</code> (works outside a repo)</td>
+</tr>
+<tr>
+<td><code>sted workflow remove &lt;id&gt; [--user]</code></td>
+<td>remove an installed workflow</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="runs">Runs</h2>
+<pre><code class="language-bash">sted run [workflow|path] [-i name=value ...] [--feature NNN-name] [--repo r]
+            [--detach] [--interactive/--no-interactive] [-v]
+sted status [&lt;run&gt;] [--status s] [--feature f] [--repo r] [-n 20]
+sted resume &lt;run&gt; [--choice option] [-i name=value ...] [--detach] [-v]
+sted abort &lt;run&gt;
+</code></pre>
+<ul>
+<li><code>-i name=value</code> sets an input; repeat it. <code>-i name=@file</code> reads the value from a file.</li>
+<li>Without <code>--feature</code>, a run creates a new feature (named from <code>feature_name</code> or the first
+required text input) with its own branch and worktree.</li>
+<li>When a feature run stops (completed, paused, failed or aborted) Stedra commits the
+worktree on the feature branch (<code>&lt;feature&gt;: &lt;workflow name&gt;</code>, with the state when it
+didn't complete; files ignored by git and the engines' own files stay out).</li>
+<li>When a feature run <strong>completes</strong>, Stedra also fast-forwards the default branch to the
+feature branch, so the work shows in the repo's own folder. It only fast-forwards: when
+the default branch changed since the feature started, or your checkout has files the
+merge would overwrite, nothing is merged, and Stedra prints the reason with the branch,
+the worktree folder and the <code>git diff</code> and <code>git merge</code> commands to run yourself. Turn it
+off with <code>features: {merge: false}</code> in the config. Ordinary run finalization does not
+push; the final Pull Request step in built-in feature and bug workflows pushes to GitHub
+and opens a PR when <code>origin</code> is a GitHub remote and <code>gh</code> is authenticated. An opened or
+existing PR suppresses the local merge; a skipped PR step leaves the configured local
+merge behavior unchanged. A finalization commit or merge failure does not change the run's
+outcome, while a push or PR-creation failure fails the Pull Request step.</li>
+<li>In the foreground a run prints one line per step when the step ends, with its files,
+time and cost (<code>✓ Draft the documents   7 files · 1m12s · $0.03</code>), and a closing line
+with the run's totals. A step shows its <code>name</code> (its id when it has none); steps that only
+arrange others (<code>if</code>, <code>do-while</code>…) and <code>quiet</code> steps are left out unless they fail. On a
+terminal a live line shows the running step, its time, the files written so far, its
+cost and the model's latest commentary. Claude reports the cost only when a step ends,
+so until then the line shows an estimate from the tokens at the model's list price
+(<code>~$0.12</code>). <code>-v</code> shows every step, a
+<code>✎ &lt;path&gt;</code> line per file written, the commentary as <code>» …</code> lines and every other tool
+call with a hint (<code>· Read docs/a.md</code>).
+On a terminal it asks for missing inputs and gate decisions; <code>--no-interactive</code> pauses at
+gates.</li>
+<li>The foreground output names the coding engine and model when a step first uses them, and
+again whenever they change (<code>⚙ Engine: copilot (gpt-5)</code>). <code>--json</code> and <code>--detach</code> print
+nothing; the <code>engine_started</code> event carries <code>engine</code> and <code>model</code>.</li>
+<li><strong>Notifications</strong>: Stedra sends a desktop notification when a run waits for answers or a
+gate decision, completes or fails, in the foreground, detached or through the API. On macOS,
+notifications are sent by the Stedra desktop app; install and launch it once, then allow Stedra
+under System Settings &gt; Notifications. Linux uses <code>notify-send</code>, and Windows a PowerShell
+toast. <code>sted init</code> prints the system settings guidance the first time. Turn it off
+with <code>notifications: {enabled: false}</code> in the config, or <code>COMPOSE_NOTIFY=0</code>.</li>
+<li><code>--detach</code> runs in a background process and returns the run id at once. Its output goes
+to <code>~/.compose/runs/&lt;run&gt;/process.log</code>.</li>
+<li><code>resume</code> continues a paused or failed run. Completed steps are not run again; the failed
+or paused step starts over. <code>--choice</code> answers the gate it waits at.</li>
+<li><code>abort</code> stops a running run at its next engine event, or ends a paused or failed one.
+An aborted run cannot be resumed.</li>
+<li>Exit codes of <code>run</code> and <code>resume</code>: 0 completed (or detached), 1 failed or aborted,
+3 paused at a gate.</li>
+<li>A run whose process died is marked failed the next time Stedra looks, and can be
+resumed. Only one run at a time per feature.</li>
+<li>Feature runs use relevant committed <code>.intention/</code> documents as context when available.
+Intention Foundation Grill conversations run in the Stedra app or through the Grill API;
+they do not create workflow runs.</li>
+</ul>
+<h2 id="intention-foundation-and-build">Intention Foundation and build</h2>
+<p>Intention Foundation documents are created and updated in the app's Grill session, not through
+CLI commands. The CLI starts and manages feature workflows; <code>sted build</code> is the shortcut
+for creating a feature with the default workflow. See <a href="../intention/index.html">Intention Foundation</a> and
+the <a href="../api/index.html#intention-foundation-grill">Grill API</a>.</p>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>command</th>
+<th>what it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sted build DESCRIPTION</code></td>
+<td>run the default workflow (or <code>--workflow</code>) on a new feature (or <code>--feature</code>) with DESCRIPTION as its spec. <code>-i</code> sets other inputs, as in <code>sted run</code>. <code>--auto-approve</code> (<code>-y</code>) takes <code>approve</code> (or <code>install</code>, as at the skills gate) at every gate that has a <code>reject</code> option, printing <code>✓ auto-approved: &lt;gate message&gt; → &lt;choice&gt;</code> for each, and says yes to hook confirmations. Question steps that require a person's decision still wait for their answer</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="reports">Reports</h2>
+<pre><code class="language-bash">sted trace &lt;run&gt; [--step id] [--full]
+sted changes &lt;run&gt; [--step id]
+sted cost [--run r | --feature f | --repo r | --all] [--by step|run|feature|repo|day|user]
+             [--since 2026-11-01] [--until 2026-12-01]
+</code></pre>
+<p><code>--by user</code> groups by who started the run: the git user name, else the OS user, recorded
+when the run is created. A run started before that was recorded shows as <code>unknown</code>.</p>
+<ul>
+<li><code>trace</code>: each step's messages, tool calls and results (from
+<code>steps/&lt;exec id&gt;.actions.jsonl</code>), with each hook's own actions under
+it, cut to one line each, and the path of each engine step's transcript. <code>--full</code> reads the
+transcripts instead: the prompt Stedra sent, the session (id, model, permission mode,
+Claude Code version), the model's thinking and messages, every tool call with its whole
+input and result (subagents marked <code>↳</code>), permission refusals and the final result. With
+<code>--json</code>, <code>--full</code> adds each transcript's entries under <code>transcript_entries</code>. The built-in
+tracking hooks show only in <code>--json</code>.</li>
+<li><strong>Transcripts</strong>: every engine execution (step or hook) keeps its whole session in
+<code>~/.compose/runs/&lt;run&gt;/steps/&lt;exec id&gt;.transcript.jsonl</code>. The first line (<code>compose_task</code>)
+is what Stedra asked: prompt, folder, permission mode, allowed tools and, for the <code>cli</code>
+transport, the command line. Every line after it is Claude Code's <code>stream-json</code> output,
+exactly as printed (the <code>sdk</code> transport writes its messages in the same shape), and a
+last <code>compose_stderr</code> line holds what Claude Code wrote to stderr. Lines are written as
+they arrive, so an aborted or killed step keeps what it did. Stedra never deletes them.</li>
+<li><code>changes</code>: files and lines per step, counting everything in the step's window (its hooks
+too); <code>--json</code> also breaks out what each hook changed. Read from
+<code>~/.compose/runs/&lt;run&gt;/steps/&lt;exec id&gt;.changes.jsonl</code>.</li>
+<li><code>cost</code>: cost, tokens (input, output, cache read, cache write), files and lines, grouped.
+Defaults to the current repo and <code>--by run</code> (or <code>--by step</code> with <code>--run</code>). Files and lines
+are summed from each step's own totals, so a file changed by two steps counts in both.
+Called workflows count toward the run that called
+them.</li>
+</ul>
+<h2 id="server">Server</h2>
+<pre><code class="language-bash">sted serve [--host 127.0.0.1] [--port 8765] [--log-level info] [--sample-data]
+</code></pre>
+<p><code>--sample-data</code> serves a placeholder test matrix for completed items (see
+<a href="../api/index.html#dashboard-and-sample-test-matrix">api.md</a>); it does not provide sample backlog issues.
+Also <code>server.sample_data: true</code> or <code>COMPOSE_SAMPLE_DATA=1</code>. Off by default.</p>
+<p><code>--log-level</code> is passed to Uvicorn; it accepts <code>critical</code>, <code>error</code>, <code>warning</code>, <code>info</code>, <code>debug</code>,
+or <code>trace</code> and defaults to <code>info</code>. Use <code>sted serve --log-level debug</code> to include debug-level
+server logs.</p>
+<p>See <a href="../api/index.html">api.md</a>. Set <code>server.token</code> in <code>~/.compose/config.yml</code> (or
+<code>COMPOSE_API_TOKEN</code>) before binding to anything but localhost.</p>
+<h3 id="project-backlog-connections">Project backlog connections</h3>
+<p>There is no CLI command for managing backlog providers. An Admin or project Superuser adds and
+maintains Jira, Azure DevOps, GitHub Issues or webhook connections in Project settings →
+Integrations, or through the project integration API described in
+<a href="../api/index.html#project-backlog-integrations">api.md</a>. Each project-owned connection belongs to one
+project. The <code>secret_env</code> field contains only an environment-variable name; set the corresponding
+secret in the Stedra server process environment. Names must start with <code>COMPOSE_INTEGRATION_</code>.
+On the server host, GitHub <code>gh</code>, Atlassian <code>acli</code>, or Azure <code>az</code> CLI authentication is preferred
+when available; otherwise Jira, Azure DevOps and GitHub use <code>secret_env</code>. A desktop CLI login is
+not sent to a remote server. Jira's account email is only required when falling back to an API
+token. Webhook authentication remains optional. Settings never return credential values. Jira
+accepts an optional bounded JQL condition, Azure DevOps
+an optional bounded condition within its project-scoped WIQL query, and GitHub supports open
+(default), closed or all issue states.</p>
+<p>Only complete connections appear as backlog sources or can be imported. The cloud adapters are
+read-only, use Jira Cloud <code>*.atlassian.net</code>, Azure DevOps <code>dev.azure.com</code> or <code>*.visualstudio.com</code>,
+and GitHub <code>api.github.com</code>, and return at most 500 issues (GitHub pull requests are excluded).
+Webhook URLs must use HTTPS and resolve to public addresses; redirects are not followed and
+responses are limited to 5 MiB and 500 items.</p>
+<p><code>server.backlog_hooks</code> is retired and causes startup to fail. Remove the old global setting and
+recreate each hook under the project that owns its backlog. See the API guide for provider
+configuration fields and legacy-hook migration details.</p>
+<h2 id="configuration">Configuration</h2>
+<p><code>~/.compose/config.yml</code> (or <code>$COMPOSE_HOME/config.yml</code>), all optional:</p>
+<pre><code class="language-yaml">defaults:
+  engine: claude             # or copilot, cursor, codex, antigravity: every step without its own or its workflow's `engine`;
+                             # init and check use it when --engine is not given
+  model: claude-sonnet-5-5   # used when a workflow or step names none
+  workflow: automated        # what sted run and sted build start when none is named
+features:
+  merge: true                # a completed feature run fast-forwards the default branch to it
+notifications:
+  enabled: true              # desktop notifications (COMPOSE_NOTIFY=0 also turns them off)
+telemetry:
+  enabled: false             # export runs as OpenTelemetry traces and metrics (see below)
+  service_name: stedra
+server:
+  name: Stedra               # what GET /server calls this server
+  host: 127.0.0.1
+  port: 8765
+  token: null
+  cors_origins: []           # browser origins allowed to call the API
+  capacity: null             # starting capacity (1-50, null: 3); PUT /server/settings wins
+  sample_data: false         # placeholder test matrix only (--sample-data, COMPOSE_SAMPLE_DATA)
+auth:                        # sign-in through Dex; see api.md (no issuer: as without it)
+  issuer: null
+  client_ids: []
+  public_client_id: compose-desktop
+  admin_groups: []
+  groups_claim: groups
+engines:                     # default engine_options per engine
+  claude:
+    transport: cli           # cli (claude -p, stream-json) or sdk (Claude Agent SDK)
+  copilot:
+    permission_mode: allow-all  # allow-all (default), assisted or rules
+</code></pre>
+<p>Inside a run, steps and hooks see <code>COMPOSE_RUN_ID</code>, <code>COMPOSE_REPO</code>, <code>COMPOSE_SCOPE</code>
+(<code>feature</code> or <code>repo</code>), <code>COMPOSE_FEATURE</code> (feature runs only) and
+<code>COMPOSE_WORKFLOW_DIR</code>.</p>
+<h3 id="opentelemetry">OpenTelemetry</h3>
+<p>Set <code>telemetry: {enabled: true}</code> and install the extra (<code>pip install 'compose-sdd[otel]'</code>) to
+export runs over OTLP/HTTP. Where they go is set by the standard environment variables
+(<code>OTEL_EXPORTER_OTLP_ENDPOINT</code>, <code>OTEL_EXPORTER_OTLP_HEADERS</code>…). With the SDK missing,
+Stedra logs a warning and exports nothing.</p>
+<ul>
+<li><strong>Traces</strong>: one trace per root run (child <code>workflow</code> steps nest under their parent). Spans
+are <code>run &lt;workflow&gt;</code> and <code>&lt;type&gt; &lt;step id&gt;</code>, written when they end with their recorded start
+and end, so a run that paused at a gate and resumed later (even in another process) is one
+trace, and a step that waited at a gate is one span covering the wait. Attributes:
+<code>compose.run_id</code>, <code>compose.workflow</code>, <code>compose.step_id</code>, <code>compose.step_type</code>,
+<code>compose.status</code>, <code>compose.cost_usd</code>, <code>gen_ai.system</code> (the engine), <code>gen_ai.request.model</code>,
+<code>gen_ai.usage.*_tokens</code> and <code>enduser.id</code> (who started the run). Failed and aborted steps
+and runs have error status. Hooks are not exported yet.</li>
+<li><strong>Metrics</strong>: counters <code>compose.cost</code> (USD), <code>compose.tokens</code> (by <code>gen_ai.token.type</code>),
+<code>compose.steps</code> and <code>compose.runs</code>, by workflow, repo, engine, model and user.</li>
+<li>Prompts, tool calls and file contents are never exported.</li>
+</ul>
+</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/ff2aa1189157c9c35d849e75ccd29e70bee09132/docs/cli.md">View source on GitHub ↗</a></nav></div>
+    </main>
+  </div>
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p>Stedra · From intention to merged work.</p>
+      <nav aria-label="Resources">
+        <a href="../../index.html">Stedra home</a>
+        <a href="https://github.com/mfgaspar/stedra/issues">Report a problem <span aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

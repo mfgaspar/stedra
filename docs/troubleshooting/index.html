@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Troubleshooting | Stedra Docs</title>
+  <meta name="description" content="Diagnose installation, connection, permissions, backlog import, and workflow run problems.">
+  <meta name="theme-color" content="#f7f6f1">
+  <link rel="canonical" href="https://mfgaspar.github.io/stedra/docs/troubleshooting/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Stedra">
+  <meta property="og:title" content="Troubleshooting | Stedra Docs">
+  <meta property="og:description" content="Diagnose installation, connection, permissions, backlog import, and workflow run problems.">
+  <meta property="og:url" content="https://mfgaspar.github.io/stedra/docs/troubleshooting/">
+  <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../styles.css">
+  <link rel="stylesheet" href="../../docs/docs.css">
+  <script src="../../docs/docs-view.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="../../index.html" aria-label="Stedra home">
+        <img src="../../assets/name-logo.svg" alt="" width="141" height="24">
+      </a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="../../index.html#workflow">Workflow</a>
+        <a href="../../index.html#app">The app</a>
+        <a href="../../docs/index.html" aria-current="location">Docs</a>
+      </nav>
+      <a class="github-link" href="https://github.com/mfgaspar/stedra">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="wrap docs-layout">
+    <details class="docs-browse" open>
+      <summary>Browse guides</summary>
+      <nav class="docs-sidebar" aria-label="Documentation navigation">
+        <a class="docs-home" href="../index.html">Documentation home</a>
+        <div><p>Getting started</p><ul><li data-doc-audience="shared"><a href="../install/index.html">Install Stedra and run your first build</a></li><li data-doc-audience="shared"><a href="../coding-agents/index.html">Configure your coding agent</a></li><li data-doc-audience="app"><a href="../app/index.html">Desktop and web app</a></li><li data-doc-audience="shared"><a href="../demo/index.html">Try the demo</a></li></ul></div>
+<div><p>Guides</p><ul><li data-doc-audience="app"><a href="../intention/index.html">Intention Foundation</a></li><li data-doc-audience="shared"><a href="../software-factory/index.html">How Stedra works</a></li><li data-doc-audience="cli"><a href="../custom-workflows/index.html">Writing workflows and hooks</a></li></ul></div>
+<div><p>Reference</p><ul><li data-doc-audience="cli"><a href="../cli/index.html">CLI reference</a></li><li data-doc-audience="shared"><a href="../api/index.html">HTTP API reference</a></li><li data-doc-audience="shared"><a href="../workflow-reference/index.html">Workflow reference</a></li></ul></div>
+<div><p>Operations</p><ul><li data-doc-audience="shared"><a href="../deploy/index.html">Deploy the Stedra server</a></li><li data-doc-audience="shared"><a href="../secure-environment/index.html">Secure environment architecture</a></li><li data-doc-audience="shared"><a href="index.html" aria-current="page">Troubleshooting</a></li></ul></div>
+      </nav>
+    </details>
+    <main class="docs-main docs-guide" id="main" tabindex="-1">
+      <header class="docs-intro">
+        <nav class="docs-crumb" aria-label="Breadcrumb"><a href="../index.html">Docs</a><span aria-hidden="true">/</span><span>Operations</span></nav>
+        <h1>Troubleshooting</h1>
+        <span class="docs-audience">Shared</span>
+        <p class="docs-lead">Diagnose installation, connection, permissions, backlog import, and workflow run problems.</p>
+        <div class="docs-tools">
+          <form class="docs-search docs-guide-search" role="search" action="../index.html" hidden><label for="docs-query">Search the docs</label><div><input id="docs-query" name="q" type="search" required maxlength="120" placeholder="Search every guide"><button class="button button-primary" type="submit">Search</button></div></form>
+
+          <fieldset class="docs-view" data-docs-home="../index.html" aria-describedby="docs-view-help" hidden>
+            <legend>Show instructions for</legend>
+            <div>
+              <label><input type="radio" name="docs-view" value="all" checked><span>All</span></label>
+              <label><input type="radio" name="docs-view" value="app"><span>App (UI)</span></label>
+              <label><input type="radio" name="docs-view" value="cli"><span>CLI</span></label>
+            </div>
+            <p id="docs-view-help" class="docs-assistive">Shared guidance stays visible in every view.</p>
+          </fieldset>
+        </div>
+      </header>
+      <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li data-doc-audience="cli"><a href="#sted-or-the-coding-agent-is-not-found">sted or the coding agent is not found</a></li><li data-doc-audience="app"><a href="#the-app-cannot-connect-or-a-project-is-missing">The app cannot connect or a project is missing</a></li><li data-doc-audience="app"><a href="#a-work-item-will-not-start">A work item will not start</a></li><li data-doc-audience="shared"><a href="#a-run-is-paused-or-failed">A run is paused or failed</a></li><li data-doc-audience="app"><a href="#imported-backlog-issues-do-not-appear">Imported backlog issues do not appear</a></li><li data-doc-audience="shared"><a href="#the-run-finished-but-changes-are-not-on-the-default-branch">The run finished but changes are not on the default branch</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><div class="docs-scoped-section" data-doc-audience="cli">
+<h2 id="sted-or-the-coding-agent-is-not-found">sted or the coding agent is not found</h2>
+<p class="docs-section-audience"><span class="docs-audience">CLI</span></p>
+<p>Run <code>sted check</code> in the project checkout. If your shell cannot find <code>sted</code>, follow the <a href="../install/index.html#install">installation guide</a> and make sure the directory where <code>uv</code> installs tools is on your <code>PATH</code>. If the CLI cannot find the agent, check its executable and sign-in method in <a href="../coding-agents/index.html">coding agent setup</a>.</p>
+</div>
+<div class="docs-scoped-section" data-doc-audience="app">
+<h2 id="the-app-cannot-connect-or-a-project-is-missing">The app cannot connect or a project is missing</h2>
+<p class="docs-section-audience"><span class="docs-audience">App (UI)</span></p>
+<p>Check that the Stedra server is running and confirm its URL in the app's server switcher. Reconnect or sign in again if the session has expired. If the server is reachable but a project is missing, confirm you selected the right server and that the project is registered and visible to your account. See <a href="../app/index.html#servers-and-sign-in">servers and sign-in</a>.</p>
+</div>
+<div class="docs-scoped-section" data-doc-audience="app">
+<h2 id="a-work-item-will-not-start">A work item will not start</h2>
+<p class="docs-section-audience"><span class="docs-audience">App (UI)</span></p>
+<p>Open the work item and read the start error or reason before retrying. It may be waiting for server capacity, or the selected workflow may require a test command in the project's settings. If a control is disabled, focus or hover over it to see whether a role is required. Authoring is not available in the mobile companion; switch to a wider window. See the <a href="../app/index.html#screens">app guide</a>.</p>
+</div>
+<h2 id="a-run-is-paused-or-failed">A run is paused or failed</h2>
+<p>Open the work item's latest run. A paused run may be waiting for a gate decision or an answer; inspect the step and its evidence before you act. If the run failed, read the failed step's error and logs before retrying. From the CLI, <code>sted status &lt;run&gt;</code> shows what the run is waiting for, and <code>sted resume &lt;run&gt;</code> continues a paused run when the required choice or input is available. See the <a href="../cli/index.html#runs">CLI commands for runs</a> and <a href="../app/index.html#gate-review">gate review</a>.</p>
+<div class="docs-scoped-section" data-doc-audience="app">
+<h2 id="imported-backlog-issues-do-not-appear">Imported backlog issues do not appear</h2>
+<p class="docs-section-audience"><span class="docs-audience">App (UI)</span></p>
+<p>Open <strong>Project settings → Integrations</strong> for the project you are importing into. If you have permission to manage integrations, test the connection there; otherwise ask a project Superuser or Admin. Only complete connections appear in the Import tab.</p>
+<p>For GitHub, Jira, and Azure DevOps, check sign-in to <code>gh</code>, <code>acli</code>, or <code>az</code> on the <strong>Stedra server host</strong>. A login on your desktop is not shared with a remote server. If using a token instead, check the environment variable named by <code>secret_env</code>; do not paste the token into settings. See <a href="../api/index.html#project-backlog-integrations">provider requirements and fields</a>.</p>
+<p>If the connection works, clear the issue search and check its configured project, repository, or filters. Demo fixtures are separate from live tracker issues.</p>
+</div>
+<h2 id="the-run-finished-but-changes-are-not-on-the-default-branch">The run finished but changes are not on the default branch</h2>
+<p>Check the run output for the branch and worktree or a pull request. A configured GitHub pull request can replace the local merge. A local fast-forward also will not happen if it is disabled or if the branches or checkout no longer permit it. Review the changes before merging; see the <a href="../cli/index.html#runs">CLI run reference</a>.</p>
+</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a></nav></div>
+    </main>
+  </div>
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p>Stedra · From intention to merged work.</p>
+      <nav aria-label="Resources">
+        <a href="../../index.html">Stedra home</a>
+        <a href="https://github.com/mfgaspar/stedra/issues">Report a problem <span aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stedra — Spec-driven AI software factory</title>
+  <meta name="description" content="Stedra turns feature requests into specs, plans, and code. Run your coding agent in an isolated Git worktree with review gates, live progress, and a record of every change.">
+  <meta name="theme-color" content="#f7f6f1">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Stedra">
+  <meta property="og:title" content="Stedra — From intention to merged work">
+  <meta property="og:description" content="Spec-driven delivery for coding agents. Plan, build, and review in isolated Git worktrees, with every step and change on the record.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://mfgaspar.github.io/stedra/">
+  <meta property="og:url" content="https://mfgaspar.github.io/stedra/">
+  <meta property="og:image" content="https://mfgaspar.github.io/stedra/assets/project-queue.png">
+  <meta property="og:image:width" content="1600">
+  <meta property="og:image:height" content="900">
+  <meta property="og:image:alt" content="Stedra project dashboard with a demo work queue.">
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="./assets/archivo-800.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./site.js" defer></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Stedra",
+    "description": "A spec-driven AI software factory for coding agents, with Git worktree isolation, configurable review gates, and per-step traceability.",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Linux, macOS, Windows",
+    "downloadUrl": "https://github.com/mfgaspar/stedra",
+    "sameAs": "https://github.com/mfgaspar/stedra"
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="top">
+    <div class="wrap header-inner">
+      <a class="brand" href="#top" aria-label="Stedra home">
+        <img src="./assets/name-logo.svg" alt="" width="141" height="24">
+      </a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="#workflow">Workflow</a>
+        <a href="#app">The app</a>
+        <a href="#quickstart">Quickstart</a>
+        <a href="./docs/index.html">Docs</a>
+      </nav>
+      <a class="github-link" href="https://github.com/mfgaspar/stedra">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero wrap" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="brand-square" aria-hidden="true"></span> Spec-driven AI software factory</p>
+        <h1 id="hero-title">From intention<br class="hero-break"> to merged work.</h1>
+        <p class="hero-description">Turn a feature request into a spec, a plan, and a branch you can review. Stedra runs your coding agent through a workflow, with human gates where you need them and every change on the record.</p>
+        <div class="actions">
+          <a class="button button-primary" href="#quickstart">Get started <span aria-hidden="true">→</span></a>
+          <a class="button button-secondary" href="https://github.com/mfgaspar/stedra">View on GitHub <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+
+      <figure class="run-figure">
+        <div class="run-window">
+          <div class="run-chrome">
+            <span class="chrome-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span>STEDRA / DELIVERY RUN</span>
+            <span class="run-example">EXAMPLE</span>
+          </div>
+          <div class="run-content">
+            <p class="run-command"><span aria-hidden="true">$</span> <code>sted build "Add CSV export"</code></p>
+            <div class="run-heading">
+              <span class="mono run-key">FEATURE / 001</span>
+              <span class="run-status">Awaiting review</span>
+            </div>
+            <p class="run-title">Add CSV export</p>
+            <ol class="run-steps">
+              <li><span class="step-marker complete" aria-hidden="true">✓</span><strong>Specify</strong><span>Complete</span></li>
+              <li><span class="step-marker complete" aria-hidden="true">✓</span><strong>Plan</strong><span>Complete</span></li>
+              <li class="run-active"><span class="step-marker gate" aria-hidden="true"></span><strong>Review plan</strong><span>Needs you</span></li>
+              <li><span class="step-marker" aria-hidden="true"></span><strong>Implement</strong><span>Queued</span></li>
+            </ol>
+            <p class="run-branch"><span aria-hidden="true">⑂</span> 001-add-csv-export <span class="run-isolated">ISOLATED WORKTREE</span></p>
+          </div>
+        </div>
+        <figcaption class="figure-label"><span>FIG. 01</span> A delivery run at a configured review gate</figcaption>
+      </figure>
+    </section>
+
+    <div class="engines">
+      <div class="wrap engines-inner">
+        <p class="eyebrow">Bring your coding engine</p>
+        <ul aria-label="Supported coding engines">
+          <li><a href="./docs/coding-agents/index.html#claude-code">Claude Code</a></li>
+          <li><a href="./docs/coding-agents/index.html#github-copilot">GitHub Copilot</a></li>
+          <li><a href="./docs/coding-agents/index.html#cursor">Cursor</a></li>
+          <li><a href="./docs/coding-agents/index.html#openai-codex">OpenAI Codex</a></li>
+          <li><a href="./docs/coding-agents/index.html#google-antigravity">Google Antigravity</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <section class="section wrap" id="workflow" aria-labelledby="workflow-title">
+      <p class="eyebrow section-label"><span>01</span> The workflow</p>
+      <div class="section-intro">
+        <h2 id="workflow-title">Make delivery repeatable.</h2>
+        <p>Separate the decisions that guide your project from the steps that ship each feature. Then give both a place to live.</p>
+      </div>
+      <ol class="workflow-grid">
+        <li>
+          <span class="workflow-number" aria-hidden="true">01</span>
+          <h3>Set the intention</h3>
+          <p>Work through goals and constraints in an Intention Foundation conversation. Keep the resulting guidance in <code>.intention/</code>.</p>
+        </li>
+        <li>
+          <span class="workflow-number" aria-hidden="true">02</span>
+          <h3>Describe the work</h3>
+          <p>Start with a sentence or an upstream issue. Stedra turns the request into a specification, a plan, and tasks.</p>
+        </li>
+        <li>
+          <span class="workflow-number" aria-hidden="true">03</span>
+          <h3>Run with gates</h3>
+          <p>Review at the gates you configure. Each feature gets its own Git branch and worktree so parallel work stays separate.</p>
+        </li>
+        <li>
+          <span class="workflow-number" aria-hidden="true">04</span>
+          <h3>Inspect the result</h3>
+          <p>See what changed, what each step did, and its reported tokens and cost. Use that record alongside normal code review and CI.</p>
+        </li>
+      </ol>
+      <a class="text-link" href="./docs/workflow-reference/index.html">Explore the workflow reference <span aria-hidden="true">→</span></a>
+    </section>
+
+    <section class="app-section section" id="app" aria-labelledby="app-title">
+      <div class="wrap app-grid">
+        <div>
+          <p class="eyebrow section-label"><span>02</span> Web &amp; desktop app</p>
+          <h2 id="app-title">See what needs you.</h2>
+          <p>The web and desktop apps connect to a Stedra server so you can follow the work without living in the terminal.</p>
+          <ul class="app-points">
+            <li>Find queued work and runs waiting for a decision.</li>
+            <li>Review plans, changed files, and live step logs.</li>
+            <li>Check reported usage and audit activity across projects.</li>
+          </ul>
+          <a class="text-link" href="./docs/app/index.html">Read the app guide <span aria-hidden="true">→</span></a>
+        </div>
+        <figure class="app-figure">
+          <a href="./assets/project-queue.png" aria-label="View full-size Stedra project queue screenshot">
+            <img src="./assets/project-queue.png" alt="Stedra's project dashboard, with a work-item queue and review and run actions." width="1600" height="900" loading="lazy" decoding="async">
+          </a>
+          <figcaption class="figure-label"><span>FIG. 02</span> The Stedra project queue, shown with demo data</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section wrap quickstart" id="quickstart" aria-labelledby="quickstart-title">
+      <div>
+        <p class="eyebrow section-label"><span>03</span> Quickstart</p>
+        <h2 id="quickstart-title">Run your first build.</h2>
+        <p>Sign in to a coding agent, install the <code>sted</code> CLI, then run your first build from your own Git repository. The commands shown are for macOS and Linux.</p>
+        <div class="quickstart-links">
+          <a class="text-link" href="./docs/coding-agents/index.html">Configure your coding agent <span aria-hidden="true">→</span></a>
+          <a class="text-link" href="./docs/install/index.html#install">Full install guide, including Windows <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <div class="code-stack">
+        <div class="code-card">
+          <div class="code-heading">
+            <h3>01 / Install Stedra</h3>
+            <button type="button" class="copy-button" data-copy="install-command" aria-label="Copy install commands" hidden>Copy</button>
+          </div>
+          <pre tabindex="0"><code id="install-command">git clone https://github.com/mfgaspar/stedra.git
+cd stedra
+./install.sh</code></pre>
+        </div>
+        <div class="code-card">
+          <div class="code-heading">
+            <h3>02 / In your project repo</h3>
+            <button type="button" class="copy-button" data-copy="build-command" aria-label="Copy build commands" hidden>Copy</button>
+          </div>
+          <pre tabindex="0"><code id="build-command">sted init
+sted build "Add a CSV export to the reports page"</code></pre>
+        </div>
+        <p class="copy-feedback" role="status" aria-atomic="true"></p>
+      </div>
+    </section>
+
+    <section class="faq section" aria-labelledby="faq-title">
+      <div class="wrap faq-grid">
+        <div>
+          <p class="eyebrow section-label"><span>04</span> Frequently asked</p>
+          <h2 id="faq-title">Good to know.</h2>
+        </div>
+        <div class="faq-list">
+          <details>
+            <summary>What command do I run in the terminal?</summary>
+            <p>Use <code>sted</code>, the Stedra CLI. The web and desktop apps use a Stedra server; they are another way to run and review work.</p>
+          </details>
+          <details>
+            <summary>Can I use Stedra with an existing repository?</summary>
+            <p>Yes. Run <code>sted init</code> in a Git checkout to register it and install the project templates and skills. With the app, you can register repositories on your Stedra server.</p>
+          </details>
+          <details>
+            <summary>Can my team define its own workflow?</summary>
+            <p>Yes. Stedra ships with built-in workflows for features and bugs. You can define your own in YAML using agent steps, shell commands, review gates, and hooks.</p>
+          </details>
+          <details>
+            <summary>Does Stedra replace code review or CI?</summary>
+            <p>No. Workflows produce reviewable changes and record what happened, but maintainers still decide what to ship. Keep your required tests, code review, and release controls.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div>
+        <a class="brand" href="#top" aria-label="Stedra home">
+          <img src="./assets/name-logo.svg" alt="" width="141" height="24">
+        </a>
+        <p>From intention to merged work.</p>
+      </div>
+      <nav aria-label="Resources">
+        <a href="https://github.com/mfgaspar/stedra">GitHub <span aria-hidden="true">↗</span></a>
+        <a href="./docs/index.html">Documentation</a>
+        <a href="./docs/cli/index.html">CLI reference</a>
+        <a href="./docs/intention/index.html">Intention Foundation</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

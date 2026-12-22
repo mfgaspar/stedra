@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Try the demo | Stedra Docs</title>
+  <meta name="description" content="Run the demo server, explore seeded projects, or try a real workflow in the Todo Lite sample repository.">
+  <meta name="theme-color" content="#f7f6f1">
+  <link rel="canonical" href="https://mfgaspar.github.io/stedra/docs/demo/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Stedra">
+  <meta property="og:title" content="Try the demo | Stedra Docs">
+  <meta property="og:description" content="Run the demo server, explore seeded projects, or try a real workflow in the Todo Lite sample repository.">
+  <meta property="og:url" content="https://mfgaspar.github.io/stedra/docs/demo/">
+  <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../styles.css">
+  <link rel="stylesheet" href="../../docs/docs.css">
+  <script src="../../docs/docs-view.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="../../index.html" aria-label="Stedra home">
+        <img src="../../assets/name-logo.svg" alt="" width="141" height="24">
+      </a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="../../index.html#workflow">Workflow</a>
+        <a href="../../index.html#app">The app</a>
+        <a href="../../docs/index.html" aria-current="location">Docs</a>
+      </nav>
+      <a class="github-link" href="https://github.com/mfgaspar/stedra">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="wrap docs-layout">
+    <details class="docs-browse" open>
+      <summary>Browse guides</summary>
+      <nav class="docs-sidebar" aria-label="Documentation navigation">
+        <a class="docs-home" href="../index.html">Documentation home</a>
+        <div><p>Getting started</p><ul><li data-doc-audience="shared"><a href="../install/index.html">Install Stedra and run your first build</a></li><li data-doc-audience="shared"><a href="../coding-agents/index.html">Configure your coding agent</a></li><li data-doc-audience="app"><a href="../app/index.html">Desktop and web app</a></li><li data-doc-audience="shared"><a href="index.html" aria-current="page">Try the demo</a></li></ul></div>
+<div><p>Guides</p><ul><li data-doc-audience="app"><a href="../intention/index.html">Intention Foundation</a></li><li data-doc-audience="shared"><a href="../software-factory/index.html">How Stedra works</a></li><li data-doc-audience="cli"><a href="../custom-workflows/index.html">Writing workflows and hooks</a></li></ul></div>
+<div><p>Reference</p><ul><li data-doc-audience="cli"><a href="../cli/index.html">CLI reference</a></li><li data-doc-audience="shared"><a href="../api/index.html">HTTP API reference</a></li><li data-doc-audience="shared"><a href="../workflow-reference/index.html">Workflow reference</a></li></ul></div>
+<div><p>Operations</p><ul><li data-doc-audience="shared"><a href="../deploy/index.html">Deploy the Stedra server</a></li><li data-doc-audience="shared"><a href="../secure-environment/index.html">Secure environment architecture</a></li><li data-doc-audience="shared"><a href="../troubleshooting/index.html">Troubleshooting</a></li></ul></div>
+      </nav>
+    </details>
+    <main class="docs-main docs-guide" id="main" tabindex="-1">
+      <header class="docs-intro">
+        <nav class="docs-crumb" aria-label="Breadcrumb"><a href="../index.html">Docs</a><span aria-hidden="true">/</span><span>Getting started</span></nav>
+        <h1>Try the demo</h1>
+        <span class="docs-audience">Shared</span>
+        <p class="docs-lead">Run the demo server, explore seeded projects, or try a real workflow in the Todo Lite sample repository.</p>
+        <div class="docs-tools">
+          <form class="docs-search docs-guide-search" role="search" action="../index.html" hidden><label for="docs-query">Search the docs</label><div><input id="docs-query" name="q" type="search" required maxlength="120" placeholder="Search every guide"><button class="button button-primary" type="submit">Search</button></div></form>
+
+          <fieldset class="docs-view" data-docs-home="../index.html" aria-describedby="docs-view-help" hidden>
+            <legend>Show instructions for</legend>
+            <div>
+              <label><input type="radio" name="docs-view" value="all" checked><span>All</span></label>
+              <label><input type="radio" name="docs-view" value="app"><span>App (UI)</span></label>
+              <label><input type="radio" name="docs-view" value="cli"><span>CLI</span></label>
+            </div>
+            <p id="docs-view-help" class="docs-assistive">Shared guidance stays visible in every view.</p>
+          </fieldset>
+        </div>
+      </header>
+      <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li data-doc-audience="shared"><a href="#what-it-sets-up">What it sets up</a></li><li data-doc-audience="shared"><a href="#seeded-work-items">Seeded work items</a></li><li data-doc-audience="shared"><a href="#steering-the-fake-engine">Steering the fake engine</a></li><li data-doc-audience="shared"><a href="#demo-the-intention-foundation-grill">Demo the Intention Foundation Grill</a></li><li data-doc-audience="shared"><a href="#fixtures">Fixtures</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p><code>demo_server.py</code> serves the <strong>real</strong> Stedra API (<code>create_app</code>) with a scripted fake engine and
+seeded data, so the app can be developed without Dex, Claude or Copilot.</p>
+<p>It is the command line only; the parts are in <code>demo/</code>: <code>base.py</code> (repo names, spec markers, the
+step context), <code>engine.py</code> (the fake engine and which script each skill gets), <code>features.py</code>
+(feature and bug skills), <code>repos.py</code> (the two demo git repos and server config), and <code>seed.py</code>
+(the work items it seeds).</p>
+<pre><code class="language-sh">uv run python app/dev/demo_server.py                 # prefers 8765, prints both actual ports
+uv run python app/dev/demo_server.py --idle          # started items never finish (tests)
+uv run python app/dev/demo_server.py --sample-data   # placeholder test scores
+uv run python app/dev/demo_server.py --log-level debug  # verbose server logging
+</code></pre>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>flag</th>
+<th>default</th>
+<th>what it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--port N</code></td>
+<td><code>8765</code> when serving; available port with <code>--seed-only</code></td>
+<td>preferred API port; if 8765 is occupied, the demo selects an available port. <code>0</code> explicitly requests an available port</td>
+</tr>
+<tr>
+<td><code>--host H</code></td>
+<td><code>127.0.0.1</code></td>
+<td>address to bind</td>
+</tr>
+<tr>
+<td><code>--home DIR</code></td>
+<td>a temp dir</td>
+<td>the <code>COMPOSE_HOME</code> to use. A temp home is deleted on exit; a <code>--home</code> is kept, and when it already holds a <code>config.yml</code> it is served as it is (no new repos, no seeding)</td>
+</tr>
+<tr>
+<td><code>--no-seed</code></td>
+<td>off</td>
+<td>register the repos (with settings and members) but create no work items</td>
+</tr>
+<tr>
+<td><code>--idle</code></td>
+<td>off</td>
+<td><code>[demo:slow]</code> items wait forever, so <code>started</code> items stay started</td>
+</tr>
+<tr>
+<td><code>--sample-data</code></td>
+<td>off</td>
+<td>serve a placeholder test matrix on completed items, as <code>sted serve --sample-data</code>. It does not provide sample backlog issues. Current-branch Git assessments are available independently of this flag. On a kept <code>--home</code> it applies on every start (<code>server.sample_data</code> in its <code>config.yml</code> works too)</td>
+</tr>
+<tr>
+<td><code>--real-engines</code></td>
+<td>off</td>
+<td>only <code>billing-engine-v2</code> and <code>payments-api</code> get the fake engine; any other repo registered in the home runs the real Claude / Copilot engines (the demo kit's <code>serve.sh</code> serves its <code>todo-lite</code> this way, from the home <code>setup.sh</code> seeded)</td>
+</tr>
+<tr>
+<td><code>--seed-only</code></td>
+<td>off</td>
+<td>with <code>--home</code>: make the two demo repos and their seeded items there (replacing earlier ones; other repos are kept), then exit. Uses an available API port by default so an open app connected to port 8765 cannot attach to the temporary seeder. Nothing is left running or <code>auto</code>: the slow items stay <code>pending</code>, so serving that home later starts no run on its own. The demo kit's <code>setup.sh</code> uses it with <code>--real-engines</code> and <code>--sample-data</code></td>
+</tr>
+<tr>
+<td><code>--log-level</code></td>
+<td><code>warning</code></td>
+<td>Uvicorn log level: <code>critical</code>, <code>error</code>, <code>warning</code>, <code>info</code>, <code>debug</code>, or <code>trace</code>; use <code>--log-level debug</code> for verbose server logs</td>
+</tr>
+</tbody>
+</table></div>
+<p>Ctrl-C stops it. Seeding runs in the background once the server is up and takes about a minute;
+it prints a table of keys and states, then <code>Ready</code>.</p>
+<h2 id="what-it-sets-up">What it sets up</h2>
+<ul>
+<li><code>config.yml</code>: <code>defaults.engine: fake</code>, <code>server.cors_origins</code> for <code>http://localhost:5173</code>,
+<code>http://127.0.0.1:5173</code> and <code>http://localhost:4173</code> (Vite dev and preview), notifications off.
+No <code>auth.issuer</code>, so there is no sign-in: every request acts as <code>local</code>, an Admin
+(<code>GET /server</code> says <code>auth.enabled: false</code>).</li>
+<li>Two git repos in <code>&lt;home&gt;/demo-repos/</code>, registered as projects:
+<ul>
+<li><code>billing-engine-v2</code>: a small Python billing service (money, invoices, proration, tax,
+webhooks, unittest tests) in four commits, with a constitution, so the constitution step is
+skipped.</li>
+<li><code>payments-api</code>: a smaller one.</li>
+</ul>
+</li>
+<li>Repo settings on both: <code>test_command: python3 -m unittest discover -q</code>,
+<code>default_engine: claude</code>. Server capacity 2 (set at the end of seeding).</li>
+<li>Members of <code>billing-engine-v2</code> added by email (pending, as nobody signs in):
+<code>ana.silva@example.com</code> (Tech lead) and <code>rui.costa@example.com</code> (Member);
+<code>ana.silva@example.com</code> is Superuser of <code>payments-api</code>.</li>
+<li>The fake engine is registered as <code>fake</code>, <code>claude</code> and <code>copilot</code>.</li>
+</ul>
+<p><code>billing-engine-v2</code> has a project-owned webhook integration named <code>Planning API</code>; the seeder
+creates or updates it through the integrations API, not in <code>config.yml</code>. When serving, the demo
+starts a deterministic fixture on an available loopback port and prints its URL. A demo-only
+transport routes that integration's fixed <code>https://planning.example.test/api/issues</code> URL to the
+fixture, which returns <code>PLN-1</code> (feature) and <code>PLN-2</code> (bug). This does not change production
+HTTPS or outbound-address validation. <code>--seed-only</code> stores the project integration but does not
+start the fixture. Ctrl-C closes both listeners.</p>
+<p>Only complete project connections appear as backlog sources. The cloud adapters are read-only,
+use the supported Jira Cloud, Azure DevOps and GitHub API hosts, and return at most 500 items;
+webhook connections require HTTPS, do not follow redirects, and are limited to 5 MiB and 500
+items. Credentials are configured by environment-variable name (<code>secret_env</code>); the actual value
+must be set in the server process environment. The retired <code>server.backlog_hooks</code> setting is
+rejected at startup: remove it from <code>config.yml</code> and recreate each connection in that project's
+settings.</p>
+<h2 id="seeded-work-items">Seeded work items</h2>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>status</th>
+<th>items (billing-engine-v2 unless noted)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pending</code></td>
+<td>2 manual (a feature and a bug), 2 <code>auto</code> (created last, when the slow runs fill both slots), 1 in payments-api</td>
+</tr>
+<tr>
+<td><code>started</code></td>
+<td>a feature in <code>implement</code> and a bug in <code>fix</code>, both <code>[demo:slow]</code></td>
+</tr>
+<tr>
+<td><code>needs_attention</code></td>
+<td>2 billing features at <code>clarify-gate</code>, one feature in each repo at <code>skills-gate</code> with 2 selectable skills, a feature and a bug whose engine failed, a payments-api bug at <code>review-assessment</code></td>
+</tr>
+<tr>
+<td><code>stopped</code></td>
+<td>one paused by a person (<code>paused by local</code>), one aborted with a reason</td>
+</tr>
+<tr>
+<td><code>completed</code></td>
+<td>2 features (one on copilot) and a bug, plus one in payments-api</td>
+</tr>
+<tr>
+<td><code>buggy</code></td>
+<td>a feature and a bug that fail at <code>converged-check</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Priorities are mixed P0/P1/P2. The seeder approves the gates of items not meant to stop there
+(with a note, so <code>work_item_gate</code> audit rows exist).</p>
+<p>Without <code>--idle</code>, the slow items finish after 2 to 5 minutes; their slots then free up and the
+scheduler starts the two <code>auto</code> items, which stop at their review gate.</p>
+<h2 id="steering-the-fake-engine">Steering the fake engine</h2>
+<p>Put a marker in a work item's spec (the engine sees it in the specify/assess prompt and then
+reads it back from the feature's <code>spec.md</code> / <code>assessment.md</code>):</p>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>marker</th>
+<th>behaviour</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>(none)</td>
+<td>converge and complete</td>
+</tr>
+<tr>
+<td><code>[demo:gate]</code></td>
+<td>nothing different in the engine; the seeder just doesn't answer the gate</td>
+</tr>
+<tr>
+<td><code>[demo:skills]</code></td>
+<td>the fake finder writes two published skill suggestions with package, purpose, source and install count; the seeder approves the earlier clarify gate, then leaves this item at <code>skills-gate</code></td>
+</tr>
+<tr>
+<td><code>[demo:fail]</code></td>
+<td>the engine fails in <code>implement</code> (a bug: in <code>fix</code>) → <code>needs_attention</code></td>
+</tr>
+<tr>
+<td><code>[demo:unconverged]</code></td>
+<td>a feature keeps an open task in <code>tasks.md</code>; a bug's regression test keeps failing → <code>buggy</code>. <strong>Retry</strong> converges</td>
+</tr>
+<tr>
+<td><code>[demo:slow]</code></td>
+<td><code>implement</code> / <code>fix</code> takes 2 to 5 minutes of steady output (forever with <code>--idle</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Every feature run waits at <code>clarify-gate</code> and every bug run at <code>review-assessment</code> (that is the
+real workflow): answer the gate from the app (the work item API no longer takes
+<code>skip_clarify</code>; <code>sted run automated -i skip_clarify=true</code> still does). Each step streams a few messages, tool
+calls (<code>Read</code>, <code>Grep</code>, <code>Bash</code>, <code>Write</code>, <code>Edit</code>) with outputs, writes files
+(<code>specs/NNN-name/spec.md</code>, <code>plan.md</code>, <code>tasks.md</code>, code and tests) and reports usage
+($0.02 to $0.40 per step), with 0.3 to 1.2 s pauses.</p>
+<p>The skills gates are <strong>Reconcile subscription webhook invoices</strong> in <code>billing-engine-v2</code>
+(Stripe integration and Python unittest) and <strong>Idempotent payment webhook retries</strong> in
+<code>payments-api</code> (Stripe integration and OpenAPI contracts). Each starts with nothing checked:
+select one or both to approve, or skip installation. Approval uses the real <code>npx skills add</code>
+command for each selected package in that feature's worktree, so it needs Node.js and network
+access; the demo fake engine does not simulate the install. Existing <code>--home</code> data is not
+reseeded on ordinary restart; use a fresh demo home to see the new examples.</p>
+<h2 id="demo-the-intention-foundation-grill">Demo the Intention Foundation Grill</h2>
+<p>Open <strong>Intention Foundation</strong> from the <code>billing-engine-v2</code> project and start with an intention.
+The fake engine runs a short scripted Grill (<code>demo/grill.py</code>): each turn settles one thing, writes
+a Foundation document under <code>.intention/</code> and asks the next question as a card. Stedra then
+regenerates <code>.intention/index.md</code>, the panel shows the &quot;not on main yet&quot; warning, and <strong>Publish
+to main</strong> merges them. With <code>--real-engines</code> the Grill on any repo runs the real Claude or
+Copilot SDK (the skill and templates are installed into its worktree).</p>
+<p>The same session can be started and queried through the API (replace <code>PORT</code> with the printed
+port):</p>
+<pre><code class="language-sh">B='http://127.0.0.1:PORT'
+curl -s -X POST &quot;$B/repos/billing-engine-v2/grill/sessions&quot; \
+  -H 'content-type: application/json' \
+  -d '{&quot;intention&quot;:&quot;A service that helps finance teams issue invoices&quot;,&quot;preset&quot;:&quot;shipped-defaults&quot;}'
+curl -s &quot;$B/repos/billing-engine-v2/grill&quot; | jq '.session, .events'
+</code></pre>
+<h2 id="fixtures">Fixtures</h2>
+<p><code>fixtures/</code> holds real responses from a seeded demo server with sample data on (paths under
+the temp home are replaced with <code>/home/demo/.compose</code>). To regenerate them:</p>
+<pre><code class="language-sh">uv run python app/dev/demo_server.py --idle --sample-data   # wait for &quot;Ready&quot;
+uv run python app/dev/capture_fixtures.py --url 'http://127.0.0.1:PORT'
+</code></pre>
+<p><code>sse-sample.txt</code> is the first 30 lines of <code>GET /runs/{run}/events?stream=true</code> for a started
+run.</p>
+</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/ff2aa1189157c9c35d849e75ccd29e70bee09132/app/dev/README.md">View source on GitHub ↗</a></nav></div>
+    </main>
+  </div>
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p>Stedra · From intention to merged work.</p>
+      <nav aria-label="Resources">
+        <a href="../../index.html">Stedra home</a>
+        <a href="https://github.com/mfgaspar/stedra/issues">Report a problem <span aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>
