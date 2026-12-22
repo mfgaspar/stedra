@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="../../styles.css">
   <link rel="stylesheet" href="../../docs/docs.css">
   <script src="../../docs/docs-view.js" defer></script>
+  <script src="../../docs/image-viewer.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -67,7 +68,7 @@
 guide builds one up step by step; the <a href="../workflow-reference/index.html">workflow reference</a> lists
 every field.</p>
 <h2 id="1-start-from-the-skills">1. Start from the skills</h2>
-<p>Save this as <code>.compose/workflows/ship-it/workflow.yml</code> in your repo:</p>
+<p>Save this as <code>.stedra/workflows/ship-it/workflow.yml</code> in your repo:</p>
 <pre><code class="language-yaml">schema_version: &quot;1.0&quot;
 workflow:
   id: ship-it
@@ -81,27 +82,27 @@ inputs:
     prompt: Describe the change
 steps:
   - id: specify
-    command: compose-specify
+    command: stedra-specify
     input:
       args: &quot;{{ inputs.spec }}&quot;
   - id: plan
-    command: compose-plan
+    command: stedra-plan
   - id: tasks
-    command: compose-tasks
+    command: stedra-tasks
   - id: implement
-    command: compose-implement
+    command: stedra-implement
 </code></pre>
 <p>Check it and run it:</p>
-<pre><code class="language-bash">sted workflow validate .compose/workflows/ship-it
+<pre><code class="language-bash">sted workflow validate .stedra/workflows/ship-it
 sted run ship-it -i spec=&quot;Show the build number in the footer&quot;
 </code></pre>
-<p>A workflow in <code>.compose/workflows/</code> is found by id from anywhere in the repo, and a repo's
+<p>A workflow in <code>.stedra/workflows/</code> is found by id from anywhere in the repo, and a repo's
 <code>quick</code>, <code>full-cycle</code> or <code>bugfix</code> replaces the built-in one. To use a workflow in every
-repo, put it in <code>~/.compose/workflows/&lt;id&gt;/</code> (<code>$COMPOSE_HOME/workflows/</code>) or install it
+repo, put it in <code>~/.stedra/workflows/&lt;id&gt;/</code> (<code>$STEDRA_HOME/workflows/</code>) or install it
 with <code>sted workflow add --user &lt;folder|file|url&gt;</code>; a repo's copy still wins. You can also run a file
 directly (<code>sted run ./ship-it.yml</code>) or install one from elsewhere
 (<code>sted workflow add &lt;folder|file|url&gt;</code>).</p>
-<p><code>command</code> steps run a skill on the engine, exactly as typing <code>/compose-plan</code> in Claude
+<p><code>command</code> steps run a skill on the engine, exactly as typing <code>/stedra-plan</code> in Claude
 Code. <code>input.args</code> is what follows the slash command. On Copilot (<code>engine: copilot</code>) the
 same skill runs with the same arguments.</p>
 <h2 id="2-add-a-review-gate-and-a-model">2. Add a review gate and a model</h2>
@@ -118,10 +119,10 @@ inputs:
   plan_verdict: {type: string, default: &quot;&quot;}
 steps:
   - id: specify
-    command: compose-specify
+    command: stedra-specify
     input: {args: &quot;{{ inputs.spec }}&quot;}
   - id: plan
-    command: compose-plan
+    command: stedra-plan
   - id: review-plan
     type: gate
     message: &quot;Read {{ context.feature.dir }}/plan.md: go ahead?&quot;
@@ -129,9 +130,9 @@ steps:
     on_reject: abort
     verdict_input: plan_verdict
   - id: tasks
-    command: compose-tasks
+    command: stedra-tasks
   - id: implement
-    command: compose-implement
+    command: stedra-implement
     model: claude-opus-5-5
     limits: {max_cost_usd: 10}
 </code></pre>
@@ -163,10 +164,10 @@ inputs:
     default: &quot;Bash(npm test),Bash(npm run lint)&quot;
 steps:
   - id: specify
-    command: compose-specify
+    command: stedra-specify
     input: {args: &quot;{{ inputs.spec }}&quot;}
   - id: implement
-    command: compose-implement
+    command: stedra-implement
     engine_options:
       allowed_tools: [&quot;{{ inputs.allowed_tools | split(',') }}&quot;]
 </code></pre>
@@ -193,25 +194,25 @@ hooks:
   after_implement:
     - run: npm test
       description: Tests must pass
-    - command: compose-checklist
+    - command: stedra-checklist
       args: release readiness
       optional: true
       condition: &quot;{{ inputs.release }}&quot;
       prompt_text: Write a release checklist?
   after_step:
-    run: ./scripts/notify.sh &quot;$COMPOSE_RUN_ID&quot; done
+    run: ./scripts/notify.sh &quot;$STEDRA_RUN_ID&quot; done
     optional: true
     priority: 50
 steps:
   - id: specify
-    command: compose-specify
+    command: stedra-specify
     input: {args: &quot;{{ inputs.spec }}&quot;}
   - id: plan
-    command: compose-plan
+    command: stedra-plan
   - id: tasks
-    command: compose-tasks
+    command: stedra-tasks
   - id: implement
-    command: compose-implement
+    command: stedra-implement
 </code></pre>
 <ul>
 <li>A hook that fails fails its step, unless it is <code>optional</code>. A failing <code>before_</code> hook stops
@@ -287,7 +288,7 @@ branch to GitHub. For another per-step commit, add a <code>shell</code> step or 
 <li>Use <code>{{ context.feature.dir }}</code> for the feature's specs folder, and <code>steps.&lt;id&gt;.cost_usd</code>
 or <code>steps.&lt;id&gt;.changes.files</code> to branch on what a step did.</li>
 </ul>
-</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/ff2aa1189157c9c35d849e75ccd29e70bee09132/docs/custom-workflows.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/7b063e22bdbce19d9cb4592e90044e05b7f8a048/docs/custom-workflows.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">
@@ -299,5 +300,9 @@ or <code>steps.&lt;id&gt;.changes.files</code> to branch on what a step did.</li
       </nav>
     </div>
   </footer>
+  <dialog class="image-viewer" id="image-viewer" aria-label="Full-size screenshot">
+    <button class="image-viewer-close" type="button">Close</button>
+    <img id="image-viewer-image" alt="">
+  </dialog>
 </body>
 </html>

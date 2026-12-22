@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="../../styles.css">
   <link rel="stylesheet" href="../../docs/docs.css">
   <script src="../../docs/docs-view.js" defer></script>
+  <script src="../../docs/image-viewer.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -115,7 +116,7 @@ page. <strong>Treat everything that runs in the agent zone as untrusted code.</s
 <td>Spend, and access to the Git host and backlogs</td>
 </tr>
 <tr>
-<td><code>COMPOSE_API_TOKEN</code> (acts as an Admin)</td>
+<td><code>STEDRA_API_TOKEN</code> (acts as an Admin)</td>
 <td>Server zone secrets</td>
 <td>Full control of the server</td>
 </tr>
@@ -219,7 +220,7 @@ a host or cloud firewall, so a single misconfiguration does not open the system.
     ACL -.-&gt;|&quot;policy&quot;| AgentZone
     ACL -.-&gt;|&quot;policy&quot;| Users
 </code></pre>
-<p class="diagram-link"><a href="https://github.com/mfgaspar/stedra/blob/ff2aa1189157c9c35d849e75ccd29e70bee09132/docs/secure-environment.md#3-architecture-overview">View the rendered diagram on GitHub</a></p>
+<p class="diagram-link"><a href="https://github.com/mfgaspar/stedra/blob/7b063e22bdbce19d9cb4592e90044e05b7f8a048/docs/secure-environment.md#3-architecture-overview">View the rendered diagram on GitHub</a></p>
 <p><code>tailscale serve</code> on the server host terminates TLS with the tailnet's certificate for
 <code>stedra.&lt;tailnet&gt;.ts.net</code> and routes paths to local services: <code>/</code> and the API to the Stedra
 API, <code>/dex</code> to Dex, <code>/llm/</code> to the model gateway, <code>/pkg/</code> to the package proxy, <code>/git/</code> to the
@@ -492,7 +493,7 @@ dedicated, spend-capped key for the agent zone only.</li>
 (Verdaccio, devpi, Artifactory, Nexus or a forward proxy with a host allow-list). Agents set
 <code>npm_config_registry</code>, <code>PIP_INDEX_URL</code>, <code>UV_INDEX_URL</code>, and so on, to <code>/pkg/...</code>.</li>
 <li><strong>Secrets</strong>: provider keys, <code>GH_TOKEN</code>, backlog tokens, Dex connector secret and
-<code>COMPOSE_API_TOKEN</code> in a secret manager (Azure Key Vault, or Kubernetes Secrets with
+<code>STEDRA_API_TOKEN</code> in a secret manager (Azure Key Vault, or Kubernetes Secrets with
 encryption at rest), loaded into the server zone processes only.</li>
 </ul>
 <h3 id="hardening">Hardening</h3>
@@ -507,7 +508,7 @@ dropped.</li>
 installs each CLI's latest version at build time). Rebuild on a schedule, scan the image,
 and roll forward deliberately.</li>
 <li>Encrypt <code>/data</code> at rest (managed disk encryption) and its backups; test restores.</li>
-<li><code>COMPOSE_API_TOKEN</code> is for break-glass and automation only: keep it in the secret manager,
+<li><code>STEDRA_API_TOKEN</code> is for break-glass and automation only: keep it in the secret manager,
 never in a shell history or a client, and rotate it on any suspicion (see
 <a href="../deploy/index.html#rotating-secrets">Rotating secrets</a>).</li>
 <li><code>server.cors_origins</code> lists only the tailnet origin of the web app. Remove the <code>localhost</code>
@@ -545,7 +546,7 @@ like a self-hosted CI runner, and starts one sandbox per job.</p>
     S-&gt;&gt;U: Gate: review changes, evidence and cost
     U-&gt;&gt;S: Approve or reject (OIDC session)
 </code></pre>
-<p class="diagram-link"><a href="https://github.com/mfgaspar/stedra/blob/ff2aa1189157c9c35d849e75ccd29e70bee09132/docs/secure-environment.md#runner-and-job-lifecycle">View the rendered diagram on GitHub</a></p>
+<p class="diagram-link"><a href="https://github.com/mfgaspar/stedra/blob/7b063e22bdbce19d9cb4592e90044e05b7f8a048/docs/secure-environment.md#runner-and-job-lifecycle">View the rendered diagram on GitHub</a></p>
 <p>The job token is minted by the server for one step execution: it names the run, the repository
 and the branch it may push, the gateways it may use and a spend budget, and it expires when the
 step's time limit does. The server revokes it when the step ends, fails or is aborted. A token
@@ -564,8 +565,8 @@ Nothing persists between runs, so a compromised run cannot poison the next one.<
 <li><strong>Contents</strong>: the engine CLIs, Git, language toolchains and the run's worktree. Not the
 store, not <code>config.yml</code>, not other projects' repositories or worktrees, not the Stedra
 server code's data.</li>
-<li><strong>Environment</strong>: an explicit allow-list: <code>COMPOSE_RUN_ID</code>, <code>COMPOSE_REPO</code>,
-<code>COMPOSE_FEATURE</code>, the job token, the gateway and package proxy URLs, the Git identity. No
+<li><strong>Environment</strong>: an explicit allow-list: <code>STEDRA_RUN_ID</code>, <code>STEDRA_REPO</code>,
+<code>STEDRA_FEATURE</code>, the job token, the gateway and package proxy URLs, the Git identity. No
 inherited server environment.</li>
 <li><strong>Process</strong>: non-root user, read-only root filesystem except the worktree and a temp
 directory, <code>no-new-privileges</code>, seccomp default profile, all capabilities dropped.</li>
@@ -639,7 +640,7 @@ ranges only, if the provider supports it) gives a second, independent layer.</p>
 <td>Application</td>
 <td>People</td>
 <td>Dex OIDC (PKCE) in front of the company IdP; <code>auth.issuer</code> set; password DB off</td>
-<td>ID tokens are verified against the issuer's keys (<code>src/compose/access/oidc.py</code>)</td>
+<td>ID tokens are verified against the issuer's keys (<code>src/stedra/access/oidc.py</code>)</td>
 </tr>
 <tr>
 <td>Application</td>
@@ -662,7 +663,7 @@ ranges only, if the provider supports it) gives a second, independent layer.</p>
 <tr>
 <td>Application</td>
 <td>Automation</td>
-<td><code>COMPOSE_API_TOKEN</code></td>
+<td><code>STEDRA_API_TOKEN</code></td>
 <td>Break-glass only; never given to agents or clients</td>
 </tr>
 </tbody>
@@ -674,8 +675,8 @@ headers are only trustworthy for connections that really arrive through <code>ta
 <p>Sign-in URLs on the tailnet:</p>
 <ul>
 <li>Issuer: <code>https://stedra.&lt;tailnet&gt;.ts.net/dex</code> (set in <code>dex.yml</code> and <code>auth.issuer</code>).</li>
-<li>Web client <code>compose-web</code>: redirect <code>https://stedra.&lt;tailnet&gt;.ts.net/callback</code>.</li>
-<li>Desktop client <code>compose-desktop</code>: the fixed loopback callback, unchanged.</li>
+<li>Web client <code>stedra-web</code>: redirect <code>https://stedra.&lt;tailnet&gt;.ts.net/callback</code>.</li>
+<li>Desktop client <code>stedra-desktop</code>: the fixed loopback callback, unchanged.</li>
 </ul>
 <h2 id="8-gap-analysis-against-the-current-implementation">8. Gap analysis against the current implementation</h2>
 <p>What the code does today, checked against this architecture:</p>
@@ -691,19 +692,19 @@ headers are only trustworthy for connections that really arrive through <code>ta
 <tbody>
 <tr>
 <td>1</td>
-<td>Engines and shell steps run as <strong>child processes of the server</strong>, in the same container, on the same <code>/data</code> volume (<code>src/compose/engines/cli_agent.py</code>, <code>src/compose/runner/steps/shell.py</code>).</td>
+<td>Engines and shell steps run as <strong>child processes of the server</strong>, in the same container, on the same <code>/data</code> volume (<code>src/stedra/engines/cli_agent.py</code>, <code>src/stedra/runner/steps/shell.py</code>).</td>
 <td>A compromised run can read or change the SQLite store, audit trail, <code>config.yml</code> and other projects' repositories and worktrees.</td>
 <td>The runner split in <a href="#6-agent-zone">section 6</a>: a runner protocol (register, claim, events, result), job tokens, and a Git endpoint.</td>
 </tr>
 <tr>
 <td>2</td>
-<td>Child processes inherit the <strong>whole server environment</strong> (<code>env={**os.environ, ...}</code>), which includes <code>COMPOSE_API_TOKEN</code>, every provider key and <code>GH_TOKEN</code>.</td>
+<td>Child processes inherit the <strong>whole server environment</strong> (<code>env={**os.environ, ...}</code>), which includes <code>STEDRA_API_TOKEN</code>, every provider key and <code>GH_TOKEN</code>.</td>
 <td>Any prompt-injected tool call can read the Admin token and every key.</td>
 <td>Build the child environment from an allow-list. Small, and valuable even before the runner split.</td>
 </tr>
 <tr>
 <td>3</td>
-<td>Skills call the <strong>local <code>sted</code> CLI</strong>, which opens the store under <code>COMPOSE_HOME</code> directly (<code>RunContext.env</code> in <code>src/compose/runner/runner.py</code>).</td>
+<td>Skills call the <strong>local <code>sted</code> CLI</strong>, which opens the store under <code>STEDRA_HOME</code> directly (<code>RunContext.env</code> in <code>src/stedra/runner/runner.py</code>).</td>
 <td>Agents need write access to the store.</td>
 <td>In the agent zone, the CLI talks to the server API with the job token instead of opening the store.</td>
 </tr>
@@ -817,7 +818,7 @@ depends on that host and on tested backups.</li>
 <li>[ ] Server services bound to <code>127.0.0.1</code>; <code>tailscale serve</code> is the only listener.</li>
 <li>[ ] Dex: company IdP connector, password DB disabled, issuer and redirect URIs on the tailnet name.</li>
 <li>[ ] <code>cors_origins</code> contains only the tailnet web origin.</li>
-<li>[ ] <code>COMPOSE_API_TOKEN</code> in the secret manager only; rotation date recorded.</li>
+<li>[ ] <code>STEDRA_API_TOKEN</code> in the secret manager only; rotation date recorded.</li>
 <li>[ ] Engine CLI versions and image digests pinned; image scanned.</li>
 <li>[ ] Agent hosts: default-deny egress at the host firewall, metadata endpoint blocked, no exit node.</li>
 <li>[ ] One ephemeral sandbox per job; environment allow-list; no store or other repositories mounted.</li>
@@ -826,7 +827,7 @@ depends on that host and on tested backups.</li>
 <li>[ ] <code>/data</code> encrypted, backed up, restore tested.</li>
 <li>[ ] Quarterly: review tailnet members, Stedra roles and admin groups; rotate secrets.</li>
 </ul>
-</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/ff2aa1189157c9c35d849e75ccd29e70bee09132/docs/secure-environment.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/7b063e22bdbce19d9cb4592e90044e05b7f8a048/docs/secure-environment.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">
@@ -838,5 +839,9 @@ depends on that host and on tested backups.</li>
       </nav>
     </div>
   </footer>
+  <dialog class="image-viewer" id="image-viewer" aria-label="Full-size screenshot">
+    <button class="image-viewer-close" type="button">Close</button>
+    <img id="image-viewer-image" alt="">
+  </dialog>
 </body>
 </html>

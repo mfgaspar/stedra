@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="../../styles.css">
   <link rel="stylesheet" href="../../docs/docs.css">
   <script src="../../docs/docs-view.js" defer></script>
+  <script src="../../docs/image-viewer.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -82,12 +83,12 @@ repo. This page is the authoritative description of the format and its behavior.
 </tr>
 <tr>
 <td>repo</td>
-<td><code>.compose/workflows/&lt;id&gt;/workflow.yml</code></td>
+<td><code>.stedra/workflows/&lt;id&gt;/workflow.yml</code></td>
 <td>installed with <code>sted workflow add</code>; shadows a user or built-in workflow with the same id</td>
 </tr>
 <tr>
 <td>user</td>
-<td><code>$COMPOSE_HOME/workflows/&lt;id&gt;/workflow.yml</code> (default <code>~/.compose/workflows/</code>)</td>
+<td><code>$STEDRA_HOME/workflows/&lt;id&gt;/workflow.yml</code> (default <code>~/.stedra/workflows/</code>)</td>
 <td>installed with <code>sted workflow add --user</code>; available in every repo; shadows a built-in with the same id</td>
 </tr>
 <tr>
@@ -106,7 +107,7 @@ started with, so editing a workflow never changes a run in progress.</p>
 sted workflow info full-cycle
 sted workflow validate ./my-flow.yml
 sted workflow add ./my-flow/          # or a file, or an https:// URL of a YAML file
-sted workflow add --user ./my-flow/   # into ~/.compose/workflows/, for every repo
+sted workflow add --user ./my-flow/   # into ~/.stedra/workflows/, for every repo
 sted workflow remove my-flow          # --user to remove your own copy
 </code></pre>
 <h2 id="yaml-specification-at-a-glance">YAML specification at a glance</h2>
@@ -124,7 +125,7 @@ inputs:
     required: true
 steps:
   - id: plan
-    command: compose-plan
+    command: stedra-plan
     input:
       args: &quot;{{ inputs.spec }}&quot;
   - id: test
@@ -199,7 +200,7 @@ never published automatically.</p>
 <source type="image/webp" srcset="../assets/stedra/workflows-640.webp 640w, ../assets/stedra/workflows-960.webp 960w, ../assets/stedra/workflows-1600.webp 1600w" sizes="auto, (max-width: 730px) 90vw, (max-width: 1280px) 67vw, 930px">
 <img src="../assets/stedra/workflows.png" alt="Read-only graph preview beside editable YAML and the step inspector." width="1600" height="900" loading="lazy" decoding="async">
 </picture>
-<figcaption><strong>Workflow editor</strong> <span class="docs-figure-label">Demo screenshot</span><br>Edit the YAML in Split view; use the graph and step inspector to check how the server interprets it. <a href="../assets/stedra/workflows.png" aria-label="Open full size: Workflow editor">Open full size</a></figcaption>
+<figcaption><strong>Workflow editor</strong> <span class="docs-figure-label">Demo screenshot</span><br>Edit the YAML in Split view; use the graph and step inspector to check how the server interprets it. <a href="../assets/stedra/workflows.png" data-image-viewer aria-label="Open full size: Workflow editor">Open full size</a></figcaption>
 </figure>
 <p>An Admin can edit the original YAML, including comments and formatting. After a short
 pause, the server validates the draft and refreshes the graph, inputs, inspector and
@@ -213,7 +214,7 @@ or publish them.</p>
 <li>A <strong>built-in</strong> workflow cannot be overwritten. Change both <code>workflow.id</code> and
 <code>workflow.name</code> in its YAML, then choose <strong>Save as new workflow</strong>. The new ID must
 not already exist. The copy is installed server-wide in
-<code>$COMPOSE_HOME/workflows/&lt;new-id&gt;/workflow.yml</code> and can subsequently be updated.</li>
+<code>$STEDRA_HOME/workflows/&lt;new-id&gt;/workflow.yml</code> and can subsequently be updated.</li>
 <li>An <strong>installed server workflow</strong> uses <strong>Save &amp; Publish</strong> to update in place. Keep
 <code>workflow.id</code> unchanged. The server preserves an existing <code>workflow.yml</code> or
 <code>workflow.yaml</code> filename and the submitted text exactly.</li>
@@ -222,7 +223,7 @@ refuses to overwrite it. Reload that workflow and reconcile the edits before
 publishing. Switching workflows with unpublished edits asks for confirmation.</li>
 </ul>
 <p>These are server-wide workflows shared by all projects. This screen does not edit
-repo-local <code>.compose/workflows/</code> definitions. A running job retains the workflow
+repo-local <code>.stedra/workflows/</code> definitions. A running job retains the workflow
 snapshot from its start; a newly published version affects only future runs.</p>
 </div>
 <h2 id="file-layout">File layout</h2>
@@ -242,7 +243,7 @@ workflow:
   scope: feature               # feature, bug, or both; defaults to both
   execution_scope: feature     # feature (default) or repo, see below
 requires:
-  compose_version: &quot;&gt;=0.1&quot;     # informational
+  stedra_version: &quot;&gt;=0.1&quot;     # informational
   engines: [claude]
 inputs:
   spec:
@@ -261,13 +262,13 @@ outputs:
     value: &quot;{{ context.feature.dir }}/plan.md&quot;
 steps:
   - id: specify
-    command: compose-specify
+    command: stedra-specify
     input:
       args: &quot;{{ inputs.spec }}&quot;
   - id: plan
-    command: compose-plan
+    command: stedra-plan
   - id: implement
-    command: compose-implement
+    command: stedra-implement
     limits:
       max_cost_usd: 10
       max_turns: 200
@@ -296,8 +297,8 @@ alias for <code>scope: feature</code>, <code>bug</code>, or <code>both</code>. I
 <li><strong><code>feature</code></strong> (the default): each run works on a feature, with its own numbered branch and
 worktree.</li>
 <li><strong><code>repo</code></strong>: the run works in the registered repository checkout. It has no feature
-(<code>--feature</code> is refused, <code>context.feature</code> is null, <code>COMPOSE_FEATURE</code> is unset and
-<code>COMPOSE_SCOPE=repo</code>). Only one repo-scoped run per repo can be running or paused at a time.</li>
+(<code>--feature</code> is refused, <code>context.feature</code> is null, <code>STEDRA_FEATURE</code> is unset and
+<code>STEDRA_SCOPE=repo</code>). Only one repo-scoped run per repo can be running or paused at a time.</li>
 </ul>
 <p>For compatibility, legacy <code>scope: repo</code> is read as <code>execution_scope: repo</code>; new workflow YAML
 should use <code>execution_scope: repo</code>. Legacy <code>scope: feature</code> now explicitly limits selection to
@@ -326,7 +327,7 @@ declare stages, for example <code>automated</code>:</p>
 </code></pre>
 <p>The primary built-in feature workflows (<code>automated</code>, <code>quick</code>, and <code>full-cycle</code>) and bug
 workflow (<code>bugfix</code>) finish with a <strong>code review</strong> stage after convergence. The
-<code>compose-review</code> skill writes <code>review.md</code> in the feature folder, checking the changed
+<code>stedra-review</code> skill writes <code>review.md</code> in the feature folder, checking the changed
 implementation against its spec, plan, and every task, then reporting code-quality,
 overall-risk, blast-radius, and production-disruption-risk scores on 0–100 scales. Higher
 quality scores are better; higher risk scores are worse. Blast-radius and
@@ -441,7 +442,7 @@ step, with <code>run:</code> a <code>shell</code> step.</p>
 <h3 id="step-types">Step types</h3>
 <h4 id="command--run-a-skill-on-the-engine"><code>command</code> — run a skill on the engine</h4>
 <pre><code class="language-yaml">- id: plan
-  command: compose-plan          # skill name
+  command: stedra-plan          # skill name
   input:
     args: &quot;focus on the API first&quot;
   engine: claude                 # optional overrides, see Engines and models
@@ -500,7 +501,7 @@ reaches this step only if its preceding stages succeed.</p>
     details:
       - name: &quot;{{ inputs.spec }}&quot;
         attempts: 1
-  token_env: COMPOSE_WEBHOOK_TOKEN   # optional; reads a Bearer token from the server environment
+  token_env: STEDRA_WEBHOOK_TOKEN   # optional; reads a Bearer token from the server environment
   timeout: 10                       # optional; seconds
 </code></pre>
 <p>The request body is <strong>exactly</strong> the JSON object in <code>payload</code>, with no automatic envelope.
@@ -555,7 +556,7 @@ so the next resume must give a new answer.</li>
   ask: true                      # default; false only counts
   holding_kinds: [setup, gap, conflict, review]   # default: every kind but approval
 </code></pre>
-<p>The file has the format of <a href="https://github.com/mfgaspar/stedra/blob/ff2aa1189157c9c35d849e75ccd29e70bee09132/src/compose/runner/questionnaire.py">the workflow questionnaire schema</a>.
+<p>The file has the format of <a href="https://github.com/mfgaspar/stedra/blob/7b063e22bdbce19d9cb4592e90044e05b7f8a048/src/stedra/runner/questionnaire.py">the workflow questionnaire schema</a>.
 The step
 looks at its pending questions:</p>
 <ul>
@@ -575,7 +576,7 @@ are still pending; answers already given are kept.</li>
   condition: &quot;{{ inputs.clarify }}&quot;
   then:
     - id: clarify
-      command: compose-clarify
+      command: stedra-clarify
   else:
     - id: note
       run: echo &quot;skipping clarify&quot;
@@ -587,14 +588,14 @@ are still pending; answers already given are kept.</li>
   cases:
     small:
       - id: quick-plan
-        command: compose-plan
+        command: stedra-plan
     large:
       - id: deep-plan
-        command: compose-plan
+        command: stedra-plan
         model: claude-opus-5-5
   default:
     - id: default-plan
-      command: compose-plan
+      command: stedra-plan
 </code></pre>
 <p>The expression's value is converted to text and compared with the case keys.</p>
 <h4 id="while-and-do-while--loop"><code>while</code> and <code>do-while</code> — loop</h4>
@@ -757,7 +758,7 @@ The Intention Foundation Grill is a separate SDK session and does not create wor
 </tr>
 <tr>
 <td><code>context.constitution_exists</code></td>
-<td>whether <code>.compose/memory/constitution.md</code> exists</td>
+<td>whether <code>.stedra/memory/constitution.md</code> exists</td>
 </tr>
 <tr>
 <td><code>context.engine</code></td>
@@ -775,23 +776,23 @@ The Intention Foundation Grill is a separate SDK session and does not create wor
 </thead>
 <tbody>
 <tr>
-<td><code>COMPOSE_RUN_ID</code></td>
+<td><code>STEDRA_RUN_ID</code></td>
 <td>this run's id</td>
 </tr>
 <tr>
-<td><code>COMPOSE_REPO</code></td>
+<td><code>STEDRA_REPO</code></td>
 <td>the repo's name</td>
 </tr>
 <tr>
-<td><code>COMPOSE_SCOPE</code></td>
+<td><code>STEDRA_SCOPE</code></td>
 <td><code>feature</code> or <code>repo</code> (the workflow's <code>scope</code>)</td>
 </tr>
 <tr>
-<td><code>COMPOSE_FEATURE</code></td>
+<td><code>STEDRA_FEATURE</code></td>
 <td>the feature's name; unset in a repo-scoped run</td>
 </tr>
 <tr>
-<td><code>COMPOSE_WORKFLOW_DIR</code></td>
+<td><code>STEDRA_WORKFLOW_DIR</code></td>
 <td>folder of the workflow definition</td>
 </tr>
 </tbody>
@@ -827,7 +828,7 @@ workflow, under <code>hooks:</code>, keyed by event:</p>
       description: Install dependencies
   after_implement:
     - run: npm test
-    - command: compose-checklist
+    - command: stedra-checklist
       optional: true
       prompt_text: Generate a release checklist?
       condition: &quot;{{ inputs.release }}&quot;
@@ -916,8 +917,8 @@ or for the run (<code>before_run</code>, earlier <code>after_run</code> hooks) a
 <h2 id="tracking">Tracking</h2>
 <p>Every workflow implicitly includes two built-in hooks (shown by <code>sted workflow info</code>):</p>
 <ul>
-<li><code>compose.track.begin</code> on <code>before_step</code>, always first: snapshots the worktree.</li>
-<li><code>compose.track.end</code> on <code>after_step</code>, always last: records the files changed, lines
+<li><code>stedra.track.begin</code> on <code>before_step</code>, always first: snapshots the worktree.</li>
+<li><code>stedra.track.end</code> on <code>after_step</code>, always last: records the files changed, lines
 added and removed, engine actions, tokens and cost of the step and its hooks.</li>
 </ul>
 <p>Tracking wraps every step that does work (<code>command</code>, <code>prompt</code>, <code>shell</code>, <code>webhook</code>, <code>gate</code>) and, as
@@ -936,7 +937,7 @@ in the run's <code>steps/&lt;exec id&gt;.changes.jsonl</code> files.</p>
   limits: { max_cost_usd: 30 }         # whole run
 steps:
   - id: implement
-    command: compose-implement
+    command: stedra-implement
     limits: { max_cost_usd: 10, max_turns: 150 }
 </code></pre>
 <p>When a limit is reached Stedra stops the engine and the step fails with reason
@@ -944,7 +945,7 @@ steps:
 <h2 id="engines-and-models">Engines and models</h2>
 <p><code>engine</code>, <code>model</code>, <code>reasoning_effort</code> and <code>engine_options</code> can be set on the workflow, on
 an engine step, or on a hook. The most specific setting wins; unset values come from the
-workflow, then from <code>defaults</code> in <code>~/.compose/config.yml</code>. To switch between <code>claude</code>,
+workflow, then from <code>defaults</code> in <code>~/.stedra/config.yml</code>. To switch between <code>claude</code>,
 <code>copilot</code>, <code>cursor</code>, <code>codex</code> and <code>antigravity</code>, set <code>engine</code> at one of those levels (a
 workflow can mix them: name the engine on the steps that differ); the CLI prints <code>⚙ Engine: &lt;engine&gt; (&lt;model&gt;)</code> when a step first uses
 one and whenever it changes. <code>engine_options</code> are passed to
@@ -952,7 +953,7 @@ the engine adapter. Their values may contain expressions; in a list, an item tha
 expression giving a list is spliced in, so tools can come from an input:</p>
 <pre><code class="language-yaml">steps:
   - id: implement
-    command: compose-implement
+    command: stedra-implement
     engine_options:
       allowed_tools: [&quot;{{ inputs.allowed_tools | split(',') }}&quot;]
 </code></pre>
@@ -1003,7 +1004,7 @@ expression giving a list is spliced in, so tools can come from an input:</p>
 </tr>
 </tbody>
 </table></div>
-<p>Defaults for every run can go in <code>~/.compose/config.yml</code>, under the options of the
+<p>Defaults for every run can go in <code>~/.stedra/config.yml</code>, under the options of the
 workflow and the step:</p>
 <pre><code class="language-yaml">engines:
   claude:
@@ -1400,12 +1401,12 @@ required string input.</p>
 <p>In a background run, implement (and bugfix's fix step) can only run the commands you allow:
 pass them as <code>-i allowed_tools=&quot;Bash(npm test),Bash(npm run lint)&quot;</code>. Rejecting a review
 gate in <code>full-cycle</code> or <code>automated</code> aborts the run.</p>
-<p><code>sted run</code> without a workflow starts <code>defaults.workflow</code> from <code>~/.compose/config.yml</code>
+<p><code>sted run</code> without a workflow starts <code>defaults.workflow</code> from <code>~/.stedra/config.yml</code>
 (<code>automated</code> unless you change it). In <code>automated</code>, <code>reasoning</code>, <code>plan</code> and <code>code</code> pick the
 model for the thinking steps, plan and implement; left empty they use the configured
 default model. <code>model</code> and <code>reasoning_effort</code> on any step or hook may use <code>{{ }}</code>
 expressions; one that renders empty falls back to the workflow's, then the config's.</p>
-<p>By default, <code>automated</code> runs <code>/compose-find-skills</code> right after plan, when
+<p>By default, <code>automated</code> runs <code>/stedra-find-skills</code> right after plan, when
 the stack is known and before tasks and implement, which can then use what gets
 installed. It writes its suggestions to <code>specs/&lt;feature&gt;/skills.md</code> and installs nothing
 itself. It is told to suggest skills about the stack only: the project is spec-driven, so a
@@ -1424,7 +1425,7 @@ skill, into the feature worktree; <code>reject</code> skips it. The list comes f
 nothing is suggested there is no question and the run carries on.
 Installed files show in that step's changes; committing them is up to you. Needs
 Node.js and network access; a failed install is recorded and the run carries on.</p>
-<p><strong>Converge</strong> (on by default; <code>-i converge=false</code> turns it off) runs <code>/compose-converge</code>,
+<p><strong>Converge</strong> (on by default; <code>-i converge=false</code> turns it off) runs <code>/stedra-converge</code>,
 which checks the code against the spec, plan, tasks and constitution and appends what is
 still missing to <code>tasks.md</code> as a new <code>Phase N: Convergence</code>. While <code>tasks.md</code> has open
 tasks, <code>implement-gaps</code> runs implement on them and converge checks again, up to 3 rounds.
@@ -1463,12 +1464,12 @@ with <code>RESULT: failed</code>; <code>partial</code> passes. <code>bugfix-retr
 and convergence check on the same feature.
 Each round's steps (<code>converge</code>, <code>open-tasks</code>, <code>implement-gaps</code>) show separately in
 <code>sted status</code>, with their own cost.</p>
-<p>In <code>bugfix</code> each bug is a feature of its own: <code>/compose-bug-assess</code> writes
+<p>In <code>bugfix</code> each bug is a feature of its own: <code>/stedra-bug-assess</code> writes
 <code>specs/&lt;feature&gt;/assessment.md</code> (verdict, severity, suspected code, proposed fix) without
 changing code, and the run stops at <code>review-assessment</code> until you approve it (or pass
-<code>-i review_assessment_verdict=approve</code>). <code>/compose-bug-fix</code> then applies the fix and
+<code>-i review_assessment_verdict=approve</code>). <code>/stedra-bug-fix</code> then applies the fix and
 records it in <code>fix.md</code>; the tests always run in their own shell step, and their output is
-passed to the next fix attempt. <code>/compose-bug-test</code> finally reruns the reproduction and
+passed to the next fix attempt. <code>/stedra-bug-test</code> finally reruns the reproduction and
 checks and writes <code>test.md</code>, ending with <code>RESULT: verified</code>, <code>partial</code> or <code>failed</code>. The
 three skills also work by hand in Claude Code, in that order.</p>
 <div class="docs-scoped-section" data-doc-audience="cli">
@@ -1520,7 +1521,7 @@ resumable through it, and the other way round.</p>
 </tr>
 <tr>
 <td><code>GET /workflows[/{id}]</code></td>
-<td>the server's workflows (built-in and <code>$COMPOSE_HOME/workflows</code>), or one with its effective hooks</td>
+<td>the server's workflows (built-in and <code>$STEDRA_HOME/workflows</code>), or one with its effective hooks</td>
 </tr>
 <tr>
 <td><code>GET /repos/{repo}/workflows[/{id}]</code></td>
@@ -1584,12 +1585,12 @@ resumable through it, and the other way round.</p>
 </tr>
 </tbody>
 </table></div>
-<p>Set <code>server.token</code> in <code>config.yml</code> (or <code>COMPOSE_API_TOKEN</code>) to require
+<p>Set <code>server.token</code> in <code>config.yml</code> (or <code>STEDRA_API_TOKEN</code>) to require
 <code>Authorization: Bearer &lt;token&gt;</code> on every route except <code>/health</code>. Errors are JSON
 <code>{&quot;detail&quot;: ...}</code>: 404 for an unknown repo, run or feature, 409 for a busy feature or a run
 in the wrong state, 422 for bad inputs or workflows. Stopping the server marks the runs it
 was executing <code>failed</code>, so they can be resumed.</p>
-</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/ff2aa1189157c9c35d849e75ccd29e70bee09132/docs/workflow-reference.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/7b063e22bdbce19d9cb4592e90044e05b7f8a048/docs/workflow-reference.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">
@@ -1601,5 +1602,9 @@ was executing <code>failed</code>, so they can be resumed.</p>
       </nav>
     </div>
   </footer>
+  <dialog class="image-viewer" id="image-viewer" aria-label="Full-size screenshot">
+    <button class="image-viewer-close" type="button">Close</button>
+    <img id="image-viewer-image" alt="">
+  </dialog>
 </body>
 </html>

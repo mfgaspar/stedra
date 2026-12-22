@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="../docs/docs.css">
   <script src="../docs/docs-view.js" defer></script>
   <script src="./search.js" defer></script>
+  <script src="../docs/image-viewer.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -99,5 +100,9 @@
       </nav>
     </div>
   </footer>
+  <dialog class="image-viewer" id="image-viewer" aria-label="Full-size screenshot">
+    <button class="image-viewer-close" type="button">Close</button>
+    <img id="image-viewer-image" alt="">
+  </dialog>
 </body>
 </html>

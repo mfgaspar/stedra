@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="../../styles.css">
   <link rel="stylesheet" href="../../docs/docs.css">
   <script src="../../docs/docs-view.js" defer></script>
+  <script src="../../docs/image-viewer.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -96,7 +97,7 @@ uv run python app/dev/demo_server.py --log-level debug  # verbose server logging
 <tr>
 <td><code>--home DIR</code></td>
 <td>a temp dir</td>
-<td>the <code>COMPOSE_HOME</code> to use. A temp home is deleted on exit; a <code>--home</code> is kept, and when it already holds a <code>config.yml</code> it is served as it is (no new repos, no seeding)</td>
+<td>the <code>STEDRA_HOME</code> to use. A temp home is deleted on exit; a <code>--home</code> is kept, and when it already holds a <code>config.yml</code> it is served as it is (no new repos, no seeding)</td>
 </tr>
 <tr>
 <td><code>--no-seed</code></td>
@@ -273,13 +274,13 @@ curl -s &quot;$B/repos/billing-engine-v2/grill&quot; | jq '.session, .events'
 </code></pre>
 <h2 id="fixtures">Fixtures</h2>
 <p><code>fixtures/</code> holds real responses from a seeded demo server with sample data on (paths under
-the temp home are replaced with <code>/home/demo/.compose</code>). To regenerate them:</p>
+the temp home are replaced with <code>/home/demo/.stedra</code>). To regenerate them:</p>
 <pre><code class="language-sh">uv run python app/dev/demo_server.py --idle --sample-data   # wait for &quot;Ready&quot;
 uv run python app/dev/capture_fixtures.py --url 'http://127.0.0.1:PORT'
 </code></pre>
 <p><code>sse-sample.txt</code> is the first 30 lines of <code>GET /runs/{run}/events?stream=true</code> for a started
 run.</p>
-</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/ff2aa1189157c9c35d849e75ccd29e70bee09132/app/dev/README.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/7b063e22bdbce19d9cb4592e90044e05b7f8a048/app/dev/README.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">
@@ -291,5 +292,9 @@ run.</p>
       </nav>
     </div>
   </footer>
+  <dialog class="image-viewer" id="image-viewer" aria-label="Full-size screenshot">
+    <button class="image-viewer-close" type="button">Close</button>
+    <img id="image-viewer-image" alt="">
+  </dialog>
 </body>
 </html>

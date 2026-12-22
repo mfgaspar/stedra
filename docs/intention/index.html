@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="../../styles.css">
   <link rel="stylesheet" href="../../docs/docs.css">
   <script src="../../docs/docs-view.js" defer></script>
+  <script src="../../docs/image-viewer.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -88,7 +89,7 @@ apply a new Custom selection.</p>
 <source type="image/webp" srcset="../assets/stedra/intention-foundation-640.webp 640w, ../assets/stedra/intention-foundation-960.webp 960w, ../assets/stedra/intention-foundation-1600.webp 1600w" sizes="auto, (max-width: 730px) 90vw, (max-width: 1280px) 67vw, 930px">
 <img src="../assets/stedra/intention-foundation.png" alt="Foundation conversation next to the Workspace document panel." width="1600" height="900" loading="lazy" decoding="async">
 </picture>
-<figcaption><strong>Intention Foundation</strong> <span class="docs-figure-label">Demo screenshot</span><br>Discuss project intent in the conversation, and use Workspace to inspect the guidance as it changes. <a href="../assets/stedra/intention-foundation.png" aria-label="Open full size: Intention Foundation">Open full size</a></figcaption>
+<figcaption><strong>Intention Foundation</strong> <span class="docs-figure-label">Demo screenshot</span><br>Discuss project intent in the conversation, and use Workspace to inspect the guidance as it changes. <a href="../assets/stedra/intention-foundation.png" data-image-viewer aria-label="Open full size: Intention Foundation">Open full size</a></figcaption>
 </figure>
 <p>In <strong>Optional</strong> coverage, included documents are priorities, not an allowlist: the agent should
 create only documents that fit the project and may still create an essential document outside the
@@ -149,7 +150,7 @@ other documents it needs with <code>--document &lt;path&gt;</code>. A project wi
 the manifest's documents for each stage, and <code>--all</code> forces that.</p>
 </li>
 <li>
-<p>Templates are shipped in <code>.compose/templates/intention/</code>. The agent should read the
+<p>Templates are shipped in <code>.stedra/templates/intention/</code>. The agent should read the
 relevant template before creating a document and preserve its structure and front matter.</p>
 </li>
 <li>
@@ -177,7 +178,7 @@ documents panel keeps a warning that they are not on main yet, until they are pu
 <p>Each document in the panel shows its lines added and removed against the default branch; a document main does not have yet also carries a <strong>New</strong> tag, which goes away once the agent edits it again. Unchanged documents show nothing.</p>
 </li>
 <li>
-<p><strong>Publish to main</strong> (in the documents panel) commits the session's <code>.intention/</code> and <code>.compose/memory/</code> (constitution) changes and
+<p><strong>Publish to main</strong> (in the documents panel) commits the session's <code>.intention/</code> and <code>.stedra/memory/</code> (constitution) changes and
 merges the session branch into the default branch, locally. Nothing is pushed. It needs the
 project folder to have the default branch checked out and no turn running; on a conflict the
 merge is aborted and the default branch is left untouched.</p>
@@ -195,7 +196,7 @@ restart is marked for reconciliation rather than silently replayed.</p>
 </ul>
 <p>The responsive mobile companion can inspect the conversation and documents; authoring is
 available in the desktop and web layouts.</p>
-</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/ff2aa1189157c9c35d849e75ccd29e70bee09132/docs/intention.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/7b063e22bdbce19d9cb4592e90044e05b7f8a048/docs/intention.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">
@@ -207,5 +208,9 @@ available in the desktop and web layouts.</p>
       </nav>
     </div>
   </footer>
+  <dialog class="image-viewer" id="image-viewer" aria-label="Full-size screenshot">
+    <button class="image-viewer-close" type="button">Close</button>
+    <img id="image-viewer-image" alt="">
+  </dialog>
 </body>
 </html>

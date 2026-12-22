@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="../../styles.css">
   <link rel="stylesheet" href="../../docs/docs.css">
   <script src="../../docs/docs-view.js" defer></script>
+  <script src="../../docs/image-viewer.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -144,7 +145,7 @@ capabilities.</p>
     ProviderCLI[&quot;Provider CLI sessions&lt;br/&gt;(server host only)&quot;] -. local authentication .-&gt; Server
     GitHub[Optional GitHub integration] -. configured delivery .-&gt; Engine
 </code></pre>
-<p class="diagram-link"><a href="https://github.com/mfgaspar/stedra/blob/ff2aa1189157c9c35d849e75ccd29e70bee09132/docs/stedra.md#2-architecture">View the rendered diagram on GitHub</a></p>
+<p class="diagram-link"><a href="https://github.com/mfgaspar/stedra/blob/7b063e22bdbce19d9cb4592e90044e05b7f8a048/docs/stedra.md#2-architecture">View the rendered diagram on GitHub</a></p>
 <h3 id="main-parts">Main parts</h3>
 <ul>
 <li><strong>Stedra app:</strong> a browser app or Electron desktop window for projects, work items, Foundation
@@ -193,7 +194,7 @@ machine:</p>
 
     Providers[&quot;Backlogs, Git host, secrets, CI/CD, and telemetry&quot;] -. optional integrations .-&gt; API
 </code></pre>
-<p class="diagram-link"><a href="https://github.com/mfgaspar/stedra/blob/ff2aa1189157c9c35d849e75ccd29e70bee09132/docs/stedra.md#deployment-architecture">View the rendered diagram on GitHub</a></p>
+<p class="diagram-link"><a href="https://github.com/mfgaspar/stedra/blob/7b063e22bdbce19d9cb4592e90044e05b7f8a048/docs/stedra.md#deployment-architecture">View the rendered diagram on GitHub</a></p>
 <p>For the local demo, the API binds to <code>127.0.0.1</code> by default, the web app is served by Vite, and
 repositories, worktrees, configuration, and run records live under the demo Stedra home. This
 is a single-host topology with no authentication enabled and is suitable for demonstration and
@@ -269,7 +270,7 @@ the <a href="../secure-environment/index.html">secure environment architecture</
 <p>In another terminal, from this repository's <code>app/</code> folder:</p>
 <pre><code class="language-bash">cd app
 npm install
-VITE_COMPOSE_SERVER=&quot;http://127.0.0.1:PORT&quot; npm run dev
+VITE_STEDRA_SERVER=&quot;http://127.0.0.1:PORT&quot; npm run dev
 </code></pre>
 <p>Replace <code>PORT</code> with the API port the demo server printed. Open the Vite URL (normally
 <code>http://localhost:5173</code>). <code>npm install</code> is needed only once. If the app already has saved
@@ -338,7 +339,7 @@ backlog is being queried.</p>
 <source type="image/webp" srcset="../assets/stedra/upstream-import-640.webp 640w, ../assets/stedra/upstream-import-960.webp 960w, ../assets/stedra/upstream-import-1600.webp 1600w" sizes="auto, (max-width: 730px) 90vw, (max-width: 1280px) 67vw, 930px">
 <img src="../assets/stedra/upstream-import.png" alt="Upstream import tab showing sample Planning API webhook issues" width="1600" height="900" loading="lazy" decoding="async">
 </picture>
-<figcaption><strong>Backlog import</strong> <span class="docs-figure-label">Demo screenshot</span><br>Check the selected provider and the sample-data label before selecting issues to import. <a href="../assets/stedra/upstream-import.png" aria-label="Open full size: Backlog import">Open full size</a></figcaption>
+<figcaption><strong>Backlog import</strong> <span class="docs-figure-label">Demo screenshot</span><br>Check the selected provider and the sample-data label before selecting issues to import. <a href="../assets/stedra/upstream-import.png" data-image-viewer aria-label="Open full size: Backlog import">Open full size</a></figcaption>
 </figure>
 </div>
 <div class="docs-scoped-section" data-doc-audience="app">
@@ -386,7 +387,7 @@ telemetry.</p>
 <source type="image/webp" srcset="../assets/stedra/run-details-640.webp 640w, ../assets/stedra/run-details-960.webp 960w, ../assets/stedra/run-details-1600.webp 1600w" sizes="auto, (max-width: 730px) 90vw, (max-width: 1280px) 67vw, 930px">
 <img src="../assets/stedra/run-details.png" alt="Work-item run with pipeline stages, execution details, changes, and current-branch assessment" width="1600" height="900" loading="lazy" decoding="async">
 </picture>
-<figcaption><strong>Run details</strong> <span class="docs-figure-label">Demo screenshot</span><br>Select a pipeline step to inspect what it did; compare that step&#x27;s evidence with the overall run result. <a href="../assets/stedra/run-details.png" aria-label="Open full size: Run details">Open full size</a></figcaption>
+<figcaption><strong>Run details</strong> <span class="docs-figure-label">Demo screenshot</span><br>Select a pipeline step to inspect what it did; compare that step&#x27;s evidence with the overall run result. <a href="../assets/stedra/run-details.png" data-image-viewer aria-label="Open full size: Run details">Open full size</a></figcaption>
 </figure>
 
 <p><em>The displayed <code>billing-engine-v2</code> run is scripted demo output. Its cost and pipeline results are
@@ -445,7 +446,7 @@ not establish CI success, deployment impact, or production safety.</li>
 sign-in and review the work item before starting one.</li>
 </ul>
 </div>
-</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/ff2aa1189157c9c35d849e75ccd29e70bee09132/docs/stedra.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/7b063e22bdbce19d9cb4592e90044e05b7f8a048/docs/stedra.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">
@@ -457,5 +458,9 @@ sign-in and review the work item before starting one.</li>
       </nav>
     </div>
   </footer>
+  <dialog class="image-viewer" id="image-viewer" aria-label="Full-size screenshot">
+    <button class="image-viewer-close" type="button">Close</button>
+    <img id="image-viewer-image" alt="">
+  </dialog>
 </body>
 </html>

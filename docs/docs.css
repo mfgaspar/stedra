@@ -172,6 +172,43 @@
   color: var(--ink);
   font-weight: 600;
 }
+.image-viewer {
+  position: fixed;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  max-width: min(96vw, 1400px);
+  max-height: 94dvh;
+  margin: 0;
+  padding: 58px 16px 16px;
+  overflow: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--ink);
+}
+.image-viewer::backdrop { background: rgb(0 0 0 / .78); }
+.image-viewer-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  min-height: 44px;
+  padding: 7px 14px;
+  border: 1px solid var(--control-edge);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+.image-viewer img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: calc(96vw - 34px);
+  max-height: calc(94dvh - 76px);
+  border: 0;
+}
 .docs-content hr { border: 0; border-top: 1px solid var(--line); }
 
 .docs-search { min-width: 0; }

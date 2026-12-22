@@ -1364,7 +1364,7 @@
   "paths": {
     "/audit": {
       "get": {
-        "description": "The audit trail, newest first. An admin sees everything; anyone else sees their own\nentries (in any repo) plus every entry of the repos where they are Superuser. `repo`\nnarrows to one repo: all of its entries for its Superusers, only the caller's own entries\nthere for anyone else. A full page sets\n`next`, the id to pass as `before` for the following page. `format=csv` downloads the\npage as `compose-audit.csv` instead, with `next` in the `X-Next-Before` header.",
+        "description": "The audit trail, newest first. An admin sees everything; anyone else sees their own\nentries (in any repo) plus every entry of the repos where they are Superuser. `repo`\nnarrows to one repo: all of its entries for its Superusers, only the caller's own entries\nthere for anyone else. A full page sets\n`next`, the id to pass as `before` for the following page. `format=csv` downloads the\npage as `stedra-audit.csv` instead, with `next` in the `X-Next-Before` header.",
         "operationId": "read_audit_audit_get",
         "parameters": [
           {
@@ -6234,7 +6234,7 @@
     },
     "/repos/{repo}/workflows": {
       "get": {
-        "description": "Every workflow the repo can run: the server's plus the repo's own\n(``.compose/workflows``, which shadow a server one with the same id); ``work_item``:\nwhether a work item can run it (it takes a spec and isn't a ``-retry`` workflow).\nA shadowed one never runs, so it isn't.",
+        "description": "Every workflow the repo can run: the server's plus the repo's own\n(``.stedra/workflows``, which shadow a server one with the same id); ``work_item``:\nwhether a work item can run it (it takes a spec and isn't a ``-retry`` workflow).\nA shadowed one never runs, so it isn't.",
         "operationId": "list_workflows_repos__repo__workflows_get",
         "parameters": [
           {
@@ -7319,7 +7319,7 @@
     },
     "/workflows": {
       "get": {
-        "description": "The server's workflows, shared by every project: built-in and installed in\n``$COMPOSE_HOME/workflows``. ``work_item``: whether a work item can run it.",
+        "description": "The server's workflows, shared by every project: built-in and installed in\n``$STEDRA_HOME/workflows``. ``work_item``: whether a work item can run it.",
         "operationId": "list_server_workflows_workflows_get",
         "parameters": [
           {

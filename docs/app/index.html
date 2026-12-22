@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="../../styles.css">
   <link rel="stylesheet" href="../../docs/docs.css">
   <script src="../../docs/docs-view.js" defer></script>
+  <script src="../../docs/image-viewer.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -236,7 +237,7 @@ A new session can be started when no turn is queued or running; it archives the 
 session. Each session runs on an
 isolated <code>intention-foundation/grill-…</code> branch and does not merge or publish documents
 automatically. Message alignment, activity grouping and what activity may show are defined once in
-<a href="https://github.com/mfgaspar/stedra/blob/ff2aa1189157c9c35d849e75ccd29e70bee09132/design/patterns/grill.md">Grill patterns</a>.
+<a href="https://github.com/mfgaspar/stedra/blob/7b063e22bdbce19d9cb4592e90044e05b7f8a048/design/patterns/grill.md">Grill patterns</a>.
 Uploaded files are read-only context for the agent. A new session starts from the default branch
 and carries forward the latest prior Grill worktree's <code>.intention/</code> documents only; unrelated
 workspace changes remain in the previous session.</p>
@@ -310,9 +311,9 @@ uv run python app/dev/demo_server.py            # from the repo root, http://127
 
 # 2. the web app in dev mode against it
 cd app
-VITE_COMPOSE_SERVER=http://127.0.0.1:8765 npm run dev   # http://localhost:5173
+VITE_STEDRA_SERVER=http://127.0.0.1:8765 npm run dev   # http://localhost:5173
 </code></pre>
-<p><code>VITE_COMPOSE_SERVER</code> only seeds the server list on first start; without it, the app opens on
+<p><code>VITE_STEDRA_SERVER</code> only seeds the server list on first start; without it, the app opens on
 Connect and you add the server's URL there. The demo server allows the origins
 <code>http://localhost:5173</code>, <code>http://127.0.0.1:5173</code> and <code>http://localhost:4173</code>.</p>
 <p>To try the app with a real project and coding engine instead of seeded data, follow the
@@ -355,9 +356,9 @@ Connect and you add the server's URL there. The demo server allows the origins
 </tr>
 </tbody>
 </table></div>
-<p>The packaged app loads its bundle over its own <code>app://compose</code> protocol. <code>COMPOSE_DEV_URL</code>
-points Electron at another dev server, <code>COMPOSE_USE_DIST=1</code> makes an unpackaged run use
-<code>app/dist/</code>, and <code>COMPOSE_USER_DATA</code> moves its data folder. The window's minimum size is
+<p>The packaged app loads its bundle over its own <code>app://stedra</code> protocol. <code>STEDRA_DEV_URL</code>
+points Electron at another dev server, <code>STEDRA_USE_DIST=1</code> makes an unpackaged run use
+<code>app/dist/</code>, and <code>STEDRA_USER_DATA</code> moves its data folder. The window's minimum size is
 1024 px wide. On macOS, development runs use the Stedra Dock icon but may still be named
 Electron by the Dock; packaged builds use the Stedra name.
 The browser favicon and desktop Dock, notification, and installer icons use the mark from
@@ -374,7 +375,7 @@ encrypted (Electron <code>safeStorage</code>); the web app keeps the list in
 <source type="image/webp" srcset="../assets/stedra/connect-640.webp 640w, ../assets/stedra/connect-960.webp 960w, ../assets/stedra/connect-1600.webp 1600w" sizes="auto, (max-width: 730px) 90vw, (max-width: 1280px) 67vw, 930px">
 <img src="../assets/stedra/connect.png" alt="Server list beside the Add server form." width="1600" height="900" loading="lazy" decoding="async">
 </picture>
-<figcaption><strong>Connect</strong> <span class="docs-figure-label">Demo screenshot</span><br>Enter the Stedra server URL in Add Server, then select the server before opening a project. <a href="../assets/stedra/connect.png" aria-label="Open full size: Connect">Open full size</a></figcaption>
+<figcaption><strong>Connect</strong> <span class="docs-figure-label">Demo screenshot</span><br>Enter the Stedra server URL in Add Server, then select the server before opening a project. <a href="../assets/stedra/connect.png" data-image-viewer aria-label="Open full size: Connect">Open full size</a></figcaption>
 </figure>
 <p>Adding a server reads <code>GET /server</code>. When the server has no <code>auth.issuer</code>, the app uses it
 without sign-in (every request acts as <code>local</code>, an Admin). Otherwise people sign in to the
@@ -384,11 +385,11 @@ server's Dex with authorization code and PKCE (scopes <code>openid profile email
 web:
   allowedOrigins: [&quot;https://stedra.example.com&quot;]    # the web app's origin (token call from the browser)
 staticClients:
-  - id: compose-desktop        # the desktop app
+  - id: stedra-desktop        # the desktop app
     name: Stedra desktop
     public: true
     redirectURIs: [http://127.0.0.1:53682/callback, http://localhost:53682/callback]   # exact match
-  - id: compose-web            # the web app
+  - id: stedra-web            # the web app
     name: Stedra web
     public: true
     redirectURIs: [https://stedra.example.com/callback]
@@ -396,8 +397,8 @@ staticClients:
 # the Stedra server's config.yml
 auth:
   issuer: https://dex.example.com
-  client_ids: [compose-desktop, compose-web]
-  public_client_id: compose-desktop
+  client_ids: [stedra-desktop, stedra-web]
+  public_client_id: stedra-desktop
 server:
   cors_origins: [https://stedra.example.com]    # the web app's origin
 </code></pre>
@@ -408,9 +409,9 @@ matches redirect URIs exactly (it has no any-port loopback rule). If the port is
 another sign-in still waiting in a second app window or by another program, sign-in stops with
 &quot;Another sign-in is in progress or port 53682 is in use&quot;; starting a new sign-in cancels the
 app's own pending one first. It signs in with the client id <code>GET /server</code> names
-(<code>public_client_id</code>, default <code>compose-desktop</code>).</li>
+(<code>public_client_id</code>, default <code>stedra-desktop</code>).</li>
 <li><strong>Web:</strong> the browser goes to Dex and comes back to <code>&lt;web origin&gt;/callback</code>, with the client id
-<code>compose-web</code> (change it at build time with <code>VITE_OIDC_CLIENT_ID</code>). Dex must list the web
+<code>stedra-web</code> (change it at build time with <code>VITE_OIDC_CLIENT_ID</code>). Dex must list the web
 origin in <code>web.allowedOrigins</code>, and each Stedra server the web app talks to must list it in
 <code>server.cors_origins</code>.</li>
 <li>Servers don't need to list the desktop app in <code>cors_origins</code>: the desktop app adds the CORS
@@ -429,8 +430,10 @@ role&quot;). If the server still refuses (403), its reason shows in a toast.</p>
 GitHub Issues or webhook connections independently in Project settings → Integrations. The
 Stedra server prefers authenticated <code>gh</code>, Atlassian <code>acli</code>, or <code>az</code> CLI sessions available on
 its own host; otherwise use <code>secret_env</code>, which names (but never contains) an environment
-variable beginning <code>COMPOSE_INTEGRATION_</code> set in the server process. A CLI login on the desktop
+variable beginning <code>STEDRA_INTEGRATION_</code> set in the server process. A CLI login on the desktop
 is not forwarded to a remote server. Jira's account email is needed only for API-token fallback.
+Existing <code>COMPOSE_INTEGRATION_</code> references are not migrated and are rejected; update each
+connection's <code>secret_env</code> name and the matching server environment variable manually.
 Jira accepts an optional JQL condition, Azure DevOps an optional
 project-scoped WIQL condition, and GitHub can fetch open (default), closed, or all issues.
 The <a href="../api/index.html#project-backlog-integrations">API guide</a> lists the exact provider fields. Only
@@ -512,10 +515,10 @@ only in the dev server (<code>npm run dev</code>), not in production builds.</li
 <source type="image/webp" srcset="../assets/stedra/review-gate-640.webp 640w, ../assets/stedra/review-gate-960.webp 960w, ../assets/stedra/review-gate-1600.webp 1600w" sizes="auto, (max-width: 730px) 90vw, (max-width: 1280px) 67vw, 930px">
 <img src="../assets/stedra/review-gate.png" alt="A paused work item showing review evidence and decision controls." width="1600" height="900" loading="lazy" decoding="async">
 </picture>
-<figcaption><strong>Review gate</strong> <span class="docs-figure-label">Demo screenshot</span><br>Read the gate evidence and decision effects before choosing whether the run should continue. <a href="../assets/stedra/review-gate.png" aria-label="Open full size: Review gate">Open full size</a></figcaption>
+<figcaption><strong>Review gate</strong> <span class="docs-figure-label">Demo screenshot</span><br>Read the gate evidence and decision effects before choosing whether the run should continue. <a href="../assets/stedra/review-gate.png" data-image-viewer aria-label="Open full size: Review gate">Open full size</a></figcaption>
 </figure>
 <p><strong>Diagrams.</strong> A <code>```mermaid</code> block in any rendered markdown (Foundation documents, the Grill chat) is drawn as a diagram in the app's colours, in light and dark. The library loads only when a diagram is present, runs in strict mode, and a diagram that does not parse shows its source with a note.</p>
-</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/ff2aa1189157c9c35d849e75ccd29e70bee09132/docs/app.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/7b063e22bdbce19d9cb4592e90044e05b7f8a048/docs/app.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">
@@ -527,5 +530,9 @@ only in the dev server (<code>npm run dev</code>), not in production builds.</li
       </nav>
     </div>
   </footer>
+  <dialog class="image-viewer" id="image-viewer" aria-label="Full-size screenshot">
+    <button class="image-viewer-close" type="button">Close</button>
+    <img id="image-viewer-image" alt="">
+  </dialog>
 </body>
 </html>

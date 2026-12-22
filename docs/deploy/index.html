@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="../../styles.css">
   <link rel="stylesheet" href="../../docs/docs.css">
   <script src="../../docs/docs-view.js" defer></script>
+  <script src="../../docs/image-viewer.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -92,8 +93,8 @@ works.</p>
 </tr>
 <tr>
 <td>Helm</td>
-<td><code>deploy/helm/compose/</code></td>
-<td><code>deploy/helm/compose/README.md</code></td>
+<td><code>deploy/helm/stedra/</code></td>
+<td><code>deploy/helm/stedra/README.md</code></td>
 </tr>
 </tbody>
 </table></div>
@@ -102,7 +103,7 @@ works.</p>
 company sign-in, and keeping coding agents in a separate, egress-restricted zone.</p>
 <h2 id="docker-compose">Docker Compose</h2>
 <pre><code class="language-sh">cd deploy/docker-compose
-cp .env.example .env     # ANTHROPIC_API_KEY, GH_TOKEN, COMPOSE_API_TOKEN, git identity
+cp .env.example .env     # ANTHROPIC_API_KEY, GH_TOKEN, STEDRA_API_TOKEN, git identity
 docker compose up -d --build
 </code></pre>
 <p>Dex and the server share one network namespace so <code>http://localhost:5556/dex</code> is the same issuer
@@ -111,14 +112,14 @@ Both ports are published on <code>127.0.0.1</code> only; to serve other machines
 in front (see <code>deploy/docker-compose/README.md</code>).</p>
 <h2 id="kubernetes">Kubernetes</h2>
 <pre><code class="language-sh">kubectl apply -f deploy/kubernetes/namespace.yaml
-kubectl apply -f compose-secret.yaml        # from compose-secret.example.yaml
+kubectl apply -f stedra-secret.yaml        # from stedra-secret.example.yaml
 kubectl apply -k deploy/kubernetes
 </code></pre>
 <p>The issuer is the public Dex URL (<code>https://dex.example.com/dex</code>, through the ingress), reached by
 browsers and the pod alike, so no network trick is needed.</p>
 <h2 id="helm">Helm</h2>
-<pre><code class="language-sh">helm dependency update deploy/helm/compose   # always first; fetches the declared Dex dependency
-helm install shop deploy/helm/compose -n compose --create-namespace -f my-values.yaml
+<pre><code class="language-sh">helm dependency update deploy/helm/stedra   # always first; fetches the declared Dex dependency
+helm install shop deploy/helm/stedra -n stedra --create-namespace -f my-values.yaml
 </code></pre>
 <p><code>helm dependency update</code> is needed before lint, template and install even when Dex is off, because Helm requires every declared dependency to be fetched (the repository URL in <code>Chart.yaml</code> is enough; no <code>helm repo add</code>). Set <code>secrets.apiToken</code> (or <code>secrets.existingSecret</code>), <code>auth.issuer</code>, <code>corsOrigins</code> and the
 ingress host. Enable the bundled Dex subchart with <code>dex.enabled=true</code>.</p>
@@ -132,7 +133,7 @@ ingress host. Enable the bundled Dex subchart with <code>dex.enabled=true</code>
 </thead>
 <tbody>
 <tr>
-<td><code>COMPOSE_API_TOKEN</code></td>
+<td><code>STEDRA_API_TOKEN</code></td>
 <td>Required. The shared service token (acts as <code>service</code>, an Admin). Generate: <code>openssl rand -hex 32</code>. No default anywhere.</td>
 </tr>
 <tr>
@@ -162,11 +163,11 @@ ingress host. Enable the bundled Dex subchart with <code>dex.enabled=true</code>
 </tbody>
 </table></div>
 <h2 id="rotating-secrets">Rotating secrets</h2>
-<p>The server reads <code>COMPOSE_API_TOKEN</code> and the engine keys from its environment when it starts, and Dex reads its config when it starts. A changed value takes effect only once
+<p>The server reads <code>STEDRA_API_TOKEN</code> and the engine keys from its environment when it starts, and Dex reads its config when it starts. A changed value takes effect only once
 the container or pod restarts; a restart stops runs in flight (they show Needs Attention,
 &quot;interrupted by a server restart&quot;, and can be retried), so rotate between runs where you can.</p>
 <ul>
-<li><strong>Shared API token</strong> (<code>COMPOSE_API_TOKEN</code>): generate a new one (<code>openssl rand -hex 32</code>),
+<li><strong>Shared API token</strong> (<code>STEDRA_API_TOKEN</code>): generate a new one (<code>openssl rand -hex 32</code>),
 restart, then update every script and CLI that sends it. There is one token, so the old one
 stops working at the restart.</li>
 <li><strong>Engine keys</strong> (<code>ANTHROPIC_API_KEY</code>, <code>GH_TOKEN</code>, <code>CURSOR_API_KEY</code>, <code>CODEX_API_KEY</code>,
@@ -175,7 +176,7 @@ restart, check a run, then revoke the old key. <code>GH_TOKEN</code> is read by 
 helper when git asks, so nothing else (no <code>.git/config</code>, no remote URL) holds the old one.</li>
 <li><strong>Dex static password</strong>: put a new bcrypt hash
 (<code>htpasswd -bnBC 10 &quot;&quot; 'new-password' | tr -d ':\n'</code>) in <code>staticPasswords</code>, then restart Dex.</li>
-<li><strong>Dex client secrets</strong>: Stedra's own clients (<code>compose-desktop</code>, <code>compose-web</code>) are public and
+<li><strong>Dex client secrets</strong>: Stedra's own clients (<code>stedra-desktop</code>, <code>stedra-web</code>) are public and
 have none. A connector's <code>clientSecret</code> (GitHub, a company OIDC IdP, LDAP's <code>bindPW</code>) is
 rotated at that provider first, then in the Dex config, then Dex restarts. People already
 signed in keep their tokens until they expire. Dex rotates its own signing keys; the server
@@ -183,35 +184,35 @@ fetches the new keys when a token names one it hasn't seen.</li>
 </ul>
 <h3 id="docker-compose-1">Docker Compose</h3>
 <pre><code class="language-sh">cd deploy/docker-compose
-$EDITOR .env                                  # new COMPOSE_API_TOKEN / ANTHROPIC_API_KEY / GH_TOKEN
-docker compose up -d --force-recreate compose # the container re-reads .env only when recreated
+$EDITOR .env                                  # new STEDRA_API_TOKEN / ANTHROPIC_API_KEY / GH_TOKEN
+docker compose up -d --force-recreate stedra # the container re-reads .env only when recreated
 $EDITOR dex.yml                               # new static password hash or connector secret
 docker compose restart dex
 </code></pre>
 <h3 id="kubernetes-1">Kubernetes</h3>
-<pre><code class="language-sh">kubectl -n compose edit secret compose-secrets  # or re-apply your compose-secret.yaml
-kubectl -n compose rollout restart deployment/compose
-kubectl -n compose edit configmap dex           # static password hash or connector secret
-kubectl -n compose rollout restart deployment/dex
+<pre><code class="language-sh">kubectl -n stedra edit secret stedra-secrets  # or re-apply your stedra-secret.yaml
+kubectl -n stedra rollout restart deployment/stedra
+kubectl -n stedra edit configmap dex           # static password hash or connector secret
+kubectl -n stedra rollout restart deployment/dex
 </code></pre>
 <p>A changed Secret or ConfigMap does not restart a pod by itself: environment variables are read
 once, when the container starts, so always follow with <code>rollout restart</code>.</p>
 <h3 id="helm-1">Helm</h3>
 <p>When the chart creates the Secret (no <code>secrets.existingSecret</code>), change the value and upgrade:</p>
-<pre><code class="language-sh">helm upgrade shop deploy/helm/compose -n compose -f my-values.yaml --set secrets.apiToken=&lt;new&gt;
+<pre><code class="language-sh">helm upgrade shop deploy/helm/stedra -n stedra -f my-values.yaml --set secrets.apiToken=&lt;new&gt;
 </code></pre>
 <p>The Deployment carries a <code>checksum/secret</code> annotation (a hash of the chart's Secret), so a
 changed secret value changes the pod template and <code>helm upgrade</code> restarts the pod. With
 <code>secrets.existingSecret</code> the chart can't see your Secret's contents: update it yourself, then
-<code>kubectl -n compose rollout restart deployment/&lt;release&gt;-compose</code>. For the Dex subchart, change
+<code>kubectl -n stedra rollout restart deployment/&lt;release&gt;-stedra</code>. For the Dex subchart, change
 <code>dex.config</code> and <code>helm upgrade</code>; if the Dex pod keeps running the old config, restart it with
-<code>kubectl -n compose rollout restart deployment/&lt;release&gt;-dex</code>.</p>
+<code>kubectl -n stedra rollout restart deployment/&lt;release&gt;-dex</code>.</p>
 <h2 id="several-servers-one-dex">Several servers, one Dex</h2>
 <p>Run one Dex and one server per team or product: a Docker Compose project, or one Helm release
 (and namespace) per server. All servers set the same <code>auth.issuer</code>. Add each server's web origin
-to the Dex client (<code>compose-web</code> redirect URI <code>https://&lt;server&gt;/callback</code>) and to that server's
-<code>corsOrigins</code>. The desktop client (<code>compose-desktop</code>) needs nothing extra. Each server has its own
-<code>COMPOSE_API_TOKEN</code>, repos, members and work items.</p>
+to the Dex client (<code>stedra-web</code> redirect URI <code>https://&lt;server&gt;/callback</code>) and to that server's
+<code>corsOrigins</code>. The desktop client (<code>stedra-desktop</code>) needs nothing extra. Each server has its own
+<code>STEDRA_API_TOKEN</code>, repos, members and work items.</p>
 <h2 id="one-server-is-one-replica">One server is one replica</h2>
 <p>A server owns a SQLite database and a scheduler, so it runs as exactly one replica
 (<code>replicas: 1</code>, <code>strategy: Recreate</code>) on one <code>ReadWriteOnce</code> volume. Scale by adding servers,
@@ -226,7 +227,7 @@ on a claim you manage, or on the one an earlier release left behind, set
 <code>persistence.existingClaim=&lt;name&gt;</code>; the chart then creates no claim of its own.</p>
 <h2 id="the-first-admin">The first Admin</h2>
 <p>Dex password users carry no groups, so nobody is an Admin by group yet. Use a connector that
-returns groups and add <code>compose-admins</code> to the person's groups, or use the shared token (an Admin)
+returns groups and add <code>stedra-admins</code> to the person's groups, or use the shared token (an Admin)
 to make the first Superuser for a repo: <code>PUT /repos/&lt;repo&gt;/members/&lt;email&gt;</code> with
 <code>{&quot;role&quot;: &quot;superuser&quot;}</code>.</p>
 <h2 id="back-up">Back up</h2>
@@ -234,7 +235,7 @@ to make the first Superuser for a repo: <code>PUT /repos/&lt;repo&gt;/members/&l
 snapshot the volume, or <code>tar</code> it from a pod or container that mounts it (for Docker Compose, see
 <code>deploy/docker-compose/README.md</code>). Dex's own state matters only for stored sessions; static
 clients and users live in its config.</p>
-</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/ff2aa1189157c9c35d849e75ccd29e70bee09132/docs/deploy.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/7b063e22bdbce19d9cb4592e90044e05b7f8a048/docs/deploy.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">
@@ -246,5 +247,9 @@ clients and users live in its config.</p>
       </nav>
     </div>
   </footer>
+  <dialog class="image-viewer" id="image-viewer" aria-label="Full-size screenshot">
+    <button class="image-viewer-close" type="button">Close</button>
+    <img id="image-viewer-image" alt="">
+  </dialog>
 </body>
 </html>

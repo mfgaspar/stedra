@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="../../styles.css">
   <link rel="stylesheet" href="../../docs/docs.css">
   <script src="../../docs/docs-view.js" defer></script>
+  <script src="../../docs/image-viewer.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -81,12 +82,12 @@ the committed project guidance when available.</li>
 API for Foundation conversations, and the CLI or API for feature workflows. See
 <a href="../intention/index.html">Intention Foundation</a>.</p>
 <ul>
-<li><strong>Skills</strong> for Claude Code: <code>/compose-specify</code>, <code>/compose-clarify</code>, <code>/compose-plan</code>,
-<code>/compose-tasks</code>, <code>/compose-analyze</code>, <code>/compose-checklist</code>, <code>/compose-implement</code>,
-<code>/compose-converge</code>, <code>/compose-bug-assess</code>, <code>/compose-bug-fix</code>, <code>/compose-bug-test</code>,
-<code>/compose-find-skills</code> (search and install other agent skills, with
+<li><strong>Skills</strong> for Claude Code: <code>/stedra-specify</code>, <code>/stedra-clarify</code>, <code>/stedra-plan</code>,
+<code>/stedra-tasks</code>, <code>/stedra-analyze</code>, <code>/stedra-checklist</code>, <code>/stedra-implement</code>,
+<code>/stedra-converge</code>, <code>/stedra-bug-assess</code>, <code>/stedra-bug-fix</code>, <code>/stedra-bug-test</code>,
+<code>/stedra-find-skills</code> (search and install other agent skills, with
 <code>npx skills</code>; adapted from vercel-labs/skills, MIT),
-<code>/compose-constitution</code>, and <code>/compose</code>, which operates Stedra itself.</li>
+<code>/stedra-constitution</code>, and <code>/stedra</code>, which operates Stedra itself.</li>
 <li><strong>Intention Foundation skill</strong>: guides the configured SDK agent to ask focused questions
 and incrementally create or update relevant project documents in <code>.intention/</code>. See
 <a href="../intention/index.html">Intention Foundation</a>.</li>
@@ -116,10 +117,10 @@ For Claude Code (the default), sign in with <code>claude auth login</code> or se
 Stedra invokes <code>claude</code> from your PATH
 (<code>claude -p --output-format stream-json</code>), or the copy bundled with the Claude Agent SDK
 when there is none. To drive Claude Code through the SDK instead, set
-<code>engines.claude.transport: sdk</code> in <code>~/.compose/config.yml</code>.</p>
+<code>engines.claude.transport: sdk</code> in <code>~/.stedra/config.yml</code>.</p>
 <p>To run on GitHub Copilot instead, install the Copilot CLI (<code>copilot</code> on your PATH), sign in
 (<code>copilot login</code>, or set <code>COPILOT_GITHUB_TOKEN</code>) and set the default engine:</p>
-<pre><code class="language-yaml"># ~/.compose/config.yml
+<pre><code class="language-yaml"># ~/.stedra/config.yml
 defaults:
   engine: copilot
 </code></pre>
@@ -160,8 +161,8 @@ uv tool install git+&lt;repository-url&gt;    # or straight from its git host
 </code></pre>
 <p>This installs skills for the configured engine: <code>.claude/skills/</code> for Claude Code or
 <code>.github/skills/</code> for Copilot. It also installs the templates into
-<code>.compose/templates/compose/</code> and <code>.compose/templates/intention/</code>, a starter constitution into
-<code>.compose/memory/constitution.md</code>, adds Stedra's local folders to <code>.gitignore</code> and registers
+<code>.stedra/templates/stedra/</code> and <code>.stedra/templates/intention/</code>, a starter constitution into
+<code>.stedra/memory/constitution.md</code>, adds Stedra's local folders to <code>.gitignore</code> and registers
 the repo. Commit those files so your team gets the skills.</p>
 <div class="docs-scoped-section" data-doc-audience="app">
 <h3 id="1-intention-foundation">1. Intention Foundation</h3>
@@ -186,7 +187,7 @@ converge):</p>
   -i allowed_tools=&quot;Bash(npm test)&quot;
 </code></pre>
 <p>Stedra creates feature <code>001-add-csv-export</code> with its own branch and worktree under
-<code>~/.compose/worktrees/</code>, then runs each step there, printing a line per step. When the run
+<code>~/.stedra/worktrees/</code>, then runs each step there, printing a line per step. When the run
 stops (completed, paused, failed or aborted) Stedra commits the worktree on the feature
 branch. When it completes, Stedra also fast-forwards your default branch to it, so the
 work is in your repo's folder:</p>
@@ -196,7 +197,7 @@ work is in your repo's folder:</p>
 files in the way), or with <code>features: {merge: false}</code> in the config, it prints where the
 work is, with the commands to review and merge it:</p>
 <pre><code class="language-text">The work is on branch 001-add-csv-export (1 commit ahead of main).
-  Files:   ~/.compose/worktrees/my-app/001-add-csv-export
+  Files:   ~/.stedra/worktrees/my-app/001-add-csv-export
   Review:  git -C . diff main...001-add-csv-export
   Merge:   git -C . merge 001-add-csv-export
 </code></pre>
@@ -223,13 +224,13 @@ sted resume &lt;run&gt; --choice approve --detach
 <h2 id="by-hand">By hand</h2>
 <p class="docs-section-audience"><span class="docs-audience">CLI</span></p>
 <p>The skills work in Claude Code exactly as they do in a workflow, without tracking:</p>
-<pre><code class="language-text">/compose-specify Add a CSV export to the reports page
-/compose-plan React frontend, existing Express API
-/compose-tasks
-/compose-implement
-/compose-converge        # appends what is still missing to tasks.md; implement again
+<pre><code class="language-text">/stedra-specify Add a CSV export to the reports page
+/stedra-plan React frontend, existing Express API
+/stedra-tasks
+/stedra-implement
+/stedra-converge        # appends what is still missing to tasks.md; implement again
 </code></pre>
-<p><code>/compose-specify</code> creates the numbered branch and <code>specs/NNN-name/</code> folder in your current
+<p><code>/stedra-specify</code> creates the numbered branch and <code>specs/NNN-name/</code> folder in your current
 checkout. Or ask Claude Code to &quot;run the quick Stedra workflow for …&quot;: the <code>sted</code>
 skill starts and follows runs for you, and leaves gate decisions to you.</p>
 </div>
@@ -270,45 +271,45 @@ screenshot walkthrough</li>
 <tbody>
 <tr>
 <td>database: which runs, steps and hooks exist, their status, timing, tokens, cost and change totals (no logs)</td>
-<td><code>~/.compose/compose.db</code></td>
+<td><code>~/.stedra/stedra.db</code></td>
 </tr>
 <tr>
 <td>per run: definition, inputs, state, event log, step records</td>
-<td><code>~/.compose/runs/&lt;run&gt;/</code></td>
+<td><code>~/.stedra/runs/&lt;run&gt;/</code></td>
 </tr>
 <tr>
 <td>everything Claude did in a step: prompt, thinking, messages, every tool call and result</td>
-<td><code>~/.compose/runs/&lt;run&gt;/steps/&lt;exec id&gt;.transcript.jsonl</code> (<code>sted trace &lt;run&gt; --full</code>)</td>
+<td><code>~/.stedra/runs/&lt;run&gt;/steps/&lt;exec id&gt;.transcript.jsonl</code> (<code>sted trace &lt;run&gt; --full</code>)</td>
 </tr>
 <tr>
 <td>what each step did (<code>steps/&lt;exec id&gt;.actions.jsonl</code>) and which files it changed (<code>steps/&lt;exec id&gt;.changes.jsonl</code>)</td>
-<td><code>~/.compose/runs/&lt;run&gt;/steps/</code> (<code>sted trace</code>, <code>sted changes</code>)</td>
+<td><code>~/.stedra/runs/&lt;run&gt;/steps/</code> (<code>sted trace</code>, <code>sted changes</code>)</td>
 </tr>
 <tr>
 <td>feature worktrees</td>
-<td><code>~/.compose/worktrees/&lt;repo&gt;/&lt;feature&gt;/</code></td>
+<td><code>~/.stedra/worktrees/&lt;repo&gt;/&lt;feature&gt;/</code></td>
 </tr>
 <tr>
 <td>Intention Foundation worktrees</td>
-<td><code>~/.compose/worktrees/&lt;repo&gt;/grill/&lt;session-id&gt;/</code></td>
+<td><code>~/.stedra/worktrees/&lt;repo&gt;/grill/&lt;session-id&gt;/</code></td>
 </tr>
 <tr>
 <td>repos cloned from URLs</td>
-<td><code>~/.compose/repos/</code></td>
+<td><code>~/.stedra/repos/</code></td>
 </tr>
 <tr>
 <td>settings</td>
-<td><code>~/.compose/config.yml</code></td>
+<td><code>~/.stedra/config.yml</code></td>
 </tr>
 </tbody>
 </table></div>
-<p>Set <code>COMPOSE_HOME</code> to use another folder. Stedra never deletes worktrees; run history
+<p>Set <code>STEDRA_HOME</code> to use another folder. Stedra never deletes worktrees; run history
 stays queryable after you remove one.</p>
 <p>The database holds only what you need to find and compare runs: ids, status, timing,
 tokens, cost and change totals. Everything detailed (actions, changed files, transcripts,
-events) is in the run folder, so a run is traced from its id: <code>~/.compose/runs/&lt;run id&gt;/</code>.
+events) is in the run folder, so a run is traced from its id: <code>~/.stedra/runs/&lt;run id&gt;/</code>.
 Detail files are read and written through one storage interface, so they can move to blob
-storage later. The database is SQLite by default; <code>COMPOSE_DATABASE_URL=&lt;scheme&gt;://…</code>
+storage later. The database is SQLite by default; <code>STEDRA_DATABASE_URL=&lt;scheme&gt;://…</code>
 selects another registered backend (only <code>sqlite</code> ships today).</p>
 <h2 id="development">Development</h2>
 <pre><code class="language-bash">uv sync
@@ -316,7 +317,7 @@ uv run pytest                 # unit tests (fake engine; no network)
 uv run pytest -m live         # live tests on Claude Code (spends a few cents)
 uv run ruff check &amp;&amp; uv run ruff format --check &amp;&amp; uv run mypy
 </code></pre>
-</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/ff2aa1189157c9c35d849e75ccd29e70bee09132/README.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/7b063e22bdbce19d9cb4592e90044e05b7f8a048/README.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">
@@ -328,5 +329,9 @@ uv run ruff check &amp;&amp; uv run ruff format --check &amp;&amp; uv run mypy
       </nav>
     </div>
   </footer>
+  <dialog class="image-viewer" id="image-viewer" aria-label="Full-size screenshot">
+    <button class="image-viewer-close" type="button">Close</button>
+    <img id="image-viewer-image" alt="">
+  </dialog>
 </body>
 </html>

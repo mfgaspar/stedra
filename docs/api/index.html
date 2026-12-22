@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="../../styles.css">
   <link rel="stylesheet" href="../../docs/docs.css">
   <script src="../../docs/docs-view.js" defer></script>
+  <script src="../../docs/image-viewer.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -67,11 +68,11 @@
 document is served at <code>/openapi.json</code> (a copy is in <a href="../openapi.json">openapi.json</a>), with
 interactive docs at <code>/docs</code>.</p>
 <p>Runs started through the API execute inside the server. The server and the CLI share one
-store (<code>~/.compose</code>), so a run started by either can be followed, answered and resumed by
+store (<code>~/.stedra</code>), so a run started by either can be followed, answered and resumed by
 the other. Stopping the server marks the runs it was executing <code>failed</code>; resume them later.</p>
 <h2 id="authentication-and-roles">Authentication and roles</h2>
 <p>Without <code>auth.issuer</code>, the server works as it always has: with <code>server.token</code> set in
-<code>~/.compose/config.yml</code> (or <code>COMPOSE_API_TOKEN</code> in the server's environment), every route
+<code>~/.stedra/config.yml</code> (or <code>STEDRA_API_TOKEN</code> in the server's environment), every route
 except <code>/health</code> and <code>/server</code> needs <code>Authorization: Bearer &lt;token&gt;</code>. Without a token, anyone
 who can reach the port can start runs, so keep the default localhost binding unless you set
 one. Every request then acts as <code>local</code>, with Admin rights.</p>
@@ -79,9 +80,9 @@ one. Every request then acts as <code>local</code>, with Admin rights.</p>
 <p>With an OpenID Connect issuer (Dex) configured, people sign in:</p>
 <pre><code class="language-yaml">auth:
   issuer: https://dex.example.com              # Dex issuer URL
-  client_ids: [compose-desktop, compose-web]   # accepted token audiences
-  public_client_id: compose-desktop            # the client id GET /server tells clients
-  admin_groups: [compose-admins]               # token groups that make an Admin
+  client_ids: [stedra-desktop, stedra-web]   # accepted token audiences
+  public_client_id: stedra-desktop            # the client id GET /server tells clients
+  admin_groups: [stedra-admins]               # token groups that make an Admin
   groups_claim: groups                         # default
 server:
   name: Stedra                                 # what GET /server calls this server
@@ -263,7 +264,7 @@ or <code>{&quot;detail&quot;: &quot;This needs the Admin role&quot;}</code>.</li
 </tr>
 <tr>
 <td><code>GET /workflows</code> · <code>GET /workflows/{id}</code></td>
-<td>the server's workflows, shared by every repo: built-in and installed in <code>$COMPOSE_HOME/workflows</code> (no repo's own) · one's normalized <code>definition</code>, <code>effective_hooks</code>, original <code>yaml</code> and SHA-256 content <code>revision</code></td>
+<td>the server's workflows, shared by every repo: built-in and installed in <code>$STEDRA_HOME/workflows</code> (no repo's own) · one's normalized <code>definition</code>, <code>effective_hooks</code>, original <code>yaml</code> and SHA-256 content <code>revision</code></td>
 </tr>
 <tr>
 <td><code>POST /workflows/validate</code></td>
@@ -283,7 +284,7 @@ or <code>{&quot;detail&quot;: &quot;This needs the Admin role&quot;}</code>.</li
 </tr>
 <tr>
 <td><code>GET /repos/{repo}/workflows</code></td>
-<td>built-in and installed workflows, the server's and the repo's own (<code>.compose/workflows</code>, which shadow a server one with the same id); <code>work_item: true</code> marks eligible workflows and <code>scope</code> is <code>feature</code>, <code>bug</code> or <code>both</code></td>
+<td>built-in and installed workflows, the server's and the repo's own (<code>.stedra/workflows</code>, which shadow a server one with the same id); <code>work_item: true</code> marks eligible workflows and <code>scope</code> is <code>feature</code>, <code>bug</code> or <code>both</code></td>
 </tr>
 <tr>
 <td><code>GET /repos/{repo}/workflows/{id}</code></td>
@@ -665,12 +666,14 @@ visible in project settings, but are unavailable for backlog reads and imports (
 </tbody>
 </table></div>
 <p><code>secret_env</code> is the name of an environment variable, not the secret value. Use a variable name
-matching <code>COMPOSE_INTEGRATION_[A-Za-z0-9_]+</code>, and set its value in the Stedra server process
+matching <code>STEDRA_INTEGRATION_[A-Za-z0-9_]+</code>, and set its value in the Stedra server process
 environment. References outside this namespace are rejected for every integration kind. Jira,
 Azure DevOps and GitHub can use their provider CLI on the same host as the Stedra server; when
 that CLI is installed, its authentication is preferred over <code>secret_env</code>. If CLI authentication
 is unavailable, the server falls back to <code>secret_env</code>. CLI credentials on a desktop are not
-forwarded to a remote server. A provider connection needs either an installed provider CLI or an
+forwarded to a remote server. Previously saved <code>COMPOSE_INTEGRATION_</code> references are not
+migrated and are rejected; update the connection's <code>secret_env</code> name and the matching server
+environment variable manually. A provider connection needs either an installed provider CLI or an
 available secret to appear as complete; test the connection to verify login and access. Jira's
 <code>account_email</code> is needed only for API-token fallback. Credential values are never returned by
 integration or source-list routes. The cloud adapters
@@ -684,7 +687,7 @@ project query. GitHub <code>state</code> accepts <code>open</code>, <code>closed
 limits and pull-request exclusion are unchanged.</p>
 <p>By default, webhook URLs must use HTTPS without credentials, fragments or custom ports; at
 request time their hostname must resolve only to public addresses. The demo server may set
-<code>COMPOSE_ALLOW_LOCAL_WEBHOOKS=1</code> to allow HTTP for literal loopback IPs (<code>127.0.0.1</code> or <code>::1</code>)
+<code>STEDRA_ALLOW_LOCAL_WEBHOOKS=1</code> to allow HTTP for literal loopback IPs (<code>127.0.0.1</code> or <code>::1</code>)
 on its local fixture; requests are pinned to that loopback destination. Do not enable this
 option in production. Requests do not follow redirects, time out after 10 seconds, and each
 response is limited to 5 MiB and 500 items. <code>items_path</code> selects the JSON array and <code>fields</code>
@@ -800,7 +803,7 @@ repo) plus every entry of the repos where they are <strong>Superuser</strong>. E
 </code></pre>
 <p><code>next</code> is the id of the last entry when a full page came back, else <code>null</code>. With
 <code>format=csv</code> the same cursor is the <code>X-Next-Before</code> response header (absent on the last page), so
-an export of any size is read page by page with <code>before</code>; the page is sent as <code>text/csv</code> with <code>Content-Disposition: attachment; filename=&quot;compose-audit.csv&quot;</code> (columns <code>id, ts, actor_id, actor_name, action, repo_id, work_item_id, run_id, result, detail</code>); cells that start with <code>=</code>, <code>+</code>, <code>-</code>, <code>@</code>, a tab or a
+an export of any size is read page by page with <code>before</code>; the page is sent as <code>text/csv</code> with <code>Content-Disposition: attachment; filename=&quot;stedra-audit.csv&quot;</code> (columns <code>id, ts, actor_id, actor_name, action, repo_id, work_item_id, run_id, result, detail</code>); cells that start with <code>=</code>, <code>+</code>, <code>-</code>, <code>@</code>, a tab or a
 carriage return get a leading <code>'</code> so spreadsheets do not read them as formulas.</p>
 <p>Audited actions: <code>sign_in</code> (first sign-in each UTC day), <code>add_repo</code>, <code>remove_repo</code>,
 <code>server_settings</code>, <code>repo_settings</code>, <code>member_set</code>, <code>member_remove</code>, <code>start_run</code>, <code>resume_run</code>,
@@ -841,7 +844,7 @@ Reads require <code>view</code>; writes require the project's work role. Grill a
 <tr>
 <td><code>POST /grill/sessions/{id}/publish</code></td>
 <td>—</td>
-<td>commits the session's <code>.intention/</code> and <code>.compose/memory/</code> changes and merges its branch into the default branch (local, nothing pushed); <code>{branch, committed, merged}</code>. 409 while a turn runs, when the project folder is not on the default branch, or on a merge conflict</td>
+<td>commits the session's <code>.intention/</code> and <code>.stedra/memory/</code> changes and merges its branch into the default branch (local, nothing pushed); <code>{branch, committed, merged}</code>. 409 while a turn runs, when the project folder is not on the default branch, or on a merge conflict</td>
 </tr>
 <tr>
 <td><code>POST /grill/sessions</code></td>
@@ -955,7 +958,7 @@ line is sent every 15 seconds when nothing happens.</li>
 </code></pre>
 <p>Steps of a called workflow (<code>type: workflow</code>) are logged in that child run's own log; its
 id is in <code>children</code> of <code>GET /runs/{run}</code>.</p>
-</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/ff2aa1189157c9c35d849e75ccd29e70bee09132/docs/api.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/7b063e22bdbce19d9cb4592e90044e05b7f8a048/docs/api.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">
@@ -967,5 +970,9 @@ id is in <code>children</code> of <code>GET /runs/{run}</code>.</p>
       </nav>
     </div>
   </footer>
+  <dialog class="image-viewer" id="image-viewer" aria-label="Full-size screenshot">
+    <button class="image-viewer-close" type="button">Close</button>
+    <img id="image-viewer-image" alt="">
+  </dialog>
 </body>
 </html>
