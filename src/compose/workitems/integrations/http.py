@@ -5,6 +5,7 @@ from __future__ import annotations
 import ipaddress
 import json
 import socket
+import zlib
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -13,6 +14,7 @@ import httpx
 from compose.workitems.integrations.config import IntegrationError, IntegrationKind
 
 MAX_RESPONSE_BYTES = 5 * 1024 * 1024
+RESPONSE_CHUNK_BYTES = 64 * 1024
 MAX_ITEMS = 500
 REQUEST_TIMEOUT_SECONDS = 10
 _ALLOWED_CLOUD_HOSTS: dict[str, tuple[str, ...]] = {
@@ -36,16 +38,14 @@ def request_json(
 ) -> tuple[Any, httpx.Headers]:
     """Make one bounded JSON request; redirects and upstream bodies never escape."""
     try:
+        request_headers = {"Accept-Encoding": "gzip, deflate"}
+        request_headers.update(headers)
         with (
             _client(url, kind) as client,
-            client.stream(method, url, headers=headers, json=json_body) as response,
+            client.stream(method, url, headers=request_headers, json=json_body) as response,
         ):
             response.raise_for_status()
-            body = bytearray()
-            for chunk in response.iter_bytes():
-                if len(body) + len(chunk) > MAX_RESPONSE_BYTES:
-                    raise UpstreamError(f"{kind} response exceeds {MAX_RESPONSE_BYTES} bytes")
-                body.extend(chunk)
+            body = _read_bounded_body(response, kind)
             if not body:
                 return None, response.headers
             try:
@@ -60,6 +60,53 @@ def request_json(
         raise UpstreamError(f"{kind} request failed ({type(exc).__name__})") from None
     except OSError as exc:
         raise UpstreamError(f"{kind} request failed ({type(exc).__name__})") from None
+
+
+def _read_bounded_body(response: httpx.Response, kind: IntegrationKind) -> bytearray:
+    encoding = response.headers.get("Content-Encoding", "identity").strip().lower()
+    if encoding in {"", "identity"}:
+        decoder = None
+    elif encoding == "gzip":
+        decoder = zlib.decompressobj(16 + zlib.MAX_WBITS)
+    elif encoding == "deflate":
+        decoder = zlib.decompressobj()
+    else:
+        raise UpstreamError(f"{kind} returned an unsupported content encoding")
+
+    body = bytearray()
+    raw_size = 0
+    try:
+        for raw_chunk in response.iter_raw(chunk_size=RESPONSE_CHUNK_BYTES):
+            raw_size += len(raw_chunk)
+            if raw_size > MAX_RESPONSE_BYTES:
+                raise UpstreamError(
+                    f"{kind} response exceeds {MAX_RESPONSE_BYTES} bytes"
+                )
+            if decoder is None:
+                _append_bounded(body, raw_chunk, kind)
+                continue
+
+            pending = raw_chunk
+            while pending:
+                decoded = decoder.decompress(
+                    pending, MAX_RESPONSE_BYTES + 1 - len(body)
+                )
+                remaining = pending
+                pending = decoder.unconsumed_tail
+                _append_bounded(body, decoded, kind)
+                if decoder.unused_data or (pending == remaining and not decoded):
+                    raise UpstreamError(f"{kind} returned an invalid compressed response")
+        if decoder is not None and not decoder.eof:
+            raise UpstreamError(f"{kind} returned an invalid compressed response")
+    except zlib.error:
+        raise UpstreamError(f"{kind} returned an invalid compressed response") from None
+    return body
+
+
+def _append_bounded(body: bytearray, chunk: bytes, kind: IntegrationKind) -> None:
+    if len(body) + len(chunk) > MAX_RESPONSE_BYTES:
+        raise UpstreamError(f"{kind} response exceeds {MAX_RESPONSE_BYTES} bytes")
+    body.extend(chunk)
 
 
 def check_item_count(kind: IntegrationKind, count: int) -> None:

@@ -61,7 +61,7 @@ def test_connection(integration: RepoIntegration) -> None:
     payload, _ = request_json(
         "GET",
         f"https://api.github.com/repos/{quote(config.owner, safe='')}/"
-        f"{quote(config.repo, safe='')}",
+        f"{quote(config.repo, safe='')}/issues?state=open&per_page=1",
         kind="github",
         headers={
             "Accept": "application/vnd.github+json",
@@ -69,7 +69,7 @@ def test_connection(integration: RepoIntegration) -> None:
             "X-GitHub-Api-Version": "2022-11-28",
         },
     )
-    if not isinstance(payload, dict) or not isinstance(payload.get("full_name"), str):
+    if not isinstance(payload, list):
         raise IntegrationError("github returned an invalid connection response")
 
 

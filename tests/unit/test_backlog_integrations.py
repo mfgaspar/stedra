@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import gzip
 import json
 import socket
 from collections.abc import Callable
@@ -43,7 +44,16 @@ def _mock_http(
 
     def respond(request: httpx.Request) -> httpx.Response:
         requests.append(request)
-        return handler(request)
+        response = handler(request)
+        if not response.is_stream_consumed:
+            return response
+        return httpx.Response(
+            response.status_code,
+            headers=response.headers,
+            stream=httpx.ByteStream(response.content),
+            extensions=response.extensions,
+            request=request,
+        )
 
     def client(_url: str, _kind: str) -> httpx.Client:
         return httpx.Client(
@@ -377,6 +387,37 @@ def test_response_and_item_caps_are_enforced(monkeypatch: pytest.MonkeyPatch) ->
         fetch_backlog(integration, "app")
 
 
+def test_compressed_response_is_bounded_before_httpx_decompression(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    integration = _integration("webhook", {"url": "https://planning.example.com/items"})
+    compressed = gzip.compress(b"x" * (8 * 1024 * 1024))
+    assert len(compressed) < integration_http.MAX_RESPONSE_BYTES
+    _mock_http(
+        monkeypatch,
+        lambda _request: httpx.Response(
+            200,
+            headers={"Content-Encoding": "gzip"},
+            stream=httpx.ByteStream(compressed),
+        ),
+    )
+    decoded_reads: list[None] = []
+    original_iter_bytes = httpx.Response.iter_bytes
+
+    def observe_iter_bytes(
+        response: httpx.Response, chunk_size: int | None = None
+    ) -> Any:
+        decoded_reads.append(None)
+        yield from original_iter_bytes(response, chunk_size)
+
+    monkeypatch.setattr(httpx.Response, "iter_bytes", observe_iter_bytes)
+
+    with pytest.raises(UpstreamError, match="response exceeds"):
+        fetch_backlog(integration, "app")
+
+    assert not decoded_reads
+
+
 def test_upstream_errors_are_sanitized(monkeypatch: pytest.MonkeyPatch) -> None:
     integration = _integration(
         "github", {"owner": "acme", "repo": "app"}, secret_env="GH_TOKEN"
@@ -519,3 +560,25 @@ def test_connection_checks_authentication_without_returning_imported_items(
     check_connection(integration)
     assert len(requests) == 1
     assert "jira-secret" not in repr(requests[0].headers)
+
+
+def test_github_connection_check_requires_issues_read_access(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    requests = _mock_http(
+        monkeypatch,
+        lambda _request: httpx.Response(403, text="Issues permission is missing"),
+    )
+    monkeypatch.setenv("GH_TOKEN", "github-secret")
+    integration = _integration(
+        "github",
+        {"owner": "acme", "repo": "app"},
+        secret_env="GH_TOKEN",
+    )
+
+    with pytest.raises(UpstreamError, match="403"):
+        check_connection(integration)
+
+    assert len(requests) == 1
+    assert requests[0].url.path == "/repos/acme/app/issues"
+    assert requests[0].url.params["per_page"] == "1"
