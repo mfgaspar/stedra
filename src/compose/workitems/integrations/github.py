@@ -6,6 +6,7 @@ from typing import Any
 from urllib.parse import quote
 
 from compose.access.models import RepoIntegration
+from compose.workitems.integrations import cli_auth
 from compose.workitems.integrations.config import GitHubConfig, IntegrationError, parse_config
 from compose.workitems.integrations.http import (
     MAX_ITEMS,
@@ -18,7 +19,22 @@ from compose.workitems.integrations.secrets import resolve_secret
 
 def fetch(integration: RepoIntegration, repo_name: str) -> dict[str, Any]:
     config = _config(integration)
-    token = resolve_secret(integration.secret_env, required=True)
+    secret = resolve_secret(integration.secret_env, required=False)
+    cli_issues = cli_auth.search_github(
+        config.owner,
+        config.repo,
+        config.state,
+        limit=MAX_ITEMS,
+    )
+    if cli_issues is not None:
+        check_item_count("github", len(cli_issues))
+        normalized_cli_items = [
+            _normalize_issue(config, issue)
+            for issue in cli_issues
+            if "pull_request" not in issue
+        ]
+        return _result(integration, repo_name, normalized_cli_items)
+    token = secret or resolve_secret(integration.secret_env, required=True)
     assert token is not None
     headers = {
         "Accept": "application/vnd.github+json",
@@ -53,7 +69,17 @@ def fetch(integration: RepoIntegration, repo_name: str) -> dict[str, Any]:
 
 def test_connection(integration: RepoIntegration) -> None:
     config = _config(integration)
-    token = resolve_secret(integration.secret_env, required=True)
+    secret = resolve_secret(integration.secret_env, required=False)
+    cli_issues = cli_auth.search_github(
+        config.owner,
+        config.repo,
+        config.state,
+        limit=1,
+    )
+    if cli_issues is not None:
+        check_item_count("github", len(cli_issues))
+        return
+    token = secret or resolve_secret(integration.secret_env, required=True)
     assert token is not None
     payload, _ = request_json(
         "GET",

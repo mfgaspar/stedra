@@ -214,6 +214,7 @@ def test_missing_secret_env_omits_backlog_option_but_remains_manageable(
     admin: dict[str, str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.setattr(repo_integrations, "provider_cli_available", lambda _kind: False)
     monkeypatch.delenv("COMPOSE_INTEGRATION_GH_TOKEN", raising=False)
     created = ok(
         client.post(
@@ -243,6 +244,7 @@ def test_participant_source_list_contains_all_complete_connections_only(
     admin: dict[str, str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.setattr(repo_integrations, "provider_cli_available", lambda _kind: False)
     member = grant(client, issuer, admin, "source-list-member", "member")
     monkeypatch.setenv("COMPOSE_INTEGRATION_GH_TOKEN", "top-secret")
     monkeypatch.delenv("COMPOSE_INTEGRATION_MISSING_TOKEN", raising=False)
@@ -293,6 +295,25 @@ def test_participant_source_list_contains_all_complete_connections_only(
     assert incomplete["id"] not in {source["id"] for source in sources}
     assert "top-secret" not in repr(sources)
     assert all(set(source) == {"id", "kind", "name", "complete"} for source in sources)
+
+
+def test_cli_only_provider_is_complete_when_its_cli_is_installed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    integration = RepoIntegration(
+        repo_id="repo-1",
+        kind="github",
+        name="Planning",
+        config=GITHUB_CONFIG,
+    )
+    monkeypatch.setattr(
+        repo_integrations, "provider_cli_available", lambda kind: kind == "github"
+    )
+
+    assert repo_integrations.is_complete(integration)
+
+    monkeypatch.setattr(repo_integrations, "provider_cli_available", lambda _kind: False)
+    assert not repo_integrations.is_complete(integration)
 
 
 def test_connection_test_returns_secret_free_success_or_failure(

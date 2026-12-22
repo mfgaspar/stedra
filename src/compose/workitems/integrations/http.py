@@ -11,7 +11,11 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from compose.workitems.integrations.config import IntegrationError, IntegrationKind
+from compose.workitems.integrations.config import (
+    IntegrationError,
+    IntegrationKind,
+    local_loopback_http_enabled,
+)
 
 MAX_RESPONSE_BYTES = 5 * 1024 * 1024
 RESPONSE_CHUNK_BYTES = 64 * 1024
@@ -118,8 +122,12 @@ def _client(url: str, kind: IntegrationKind) -> httpx.Client:
     parsed = _validate_url(url, kind)
     host = parsed.hostname
     assert host is not None
-    port = parsed.port or 443
-    addresses = _resolve_public_addresses(host, port)
+    local_loopback = kind == "webhook" and local_loopback_http_enabled(parsed)
+    port = parsed.port or (80 if local_loopback else 443)
+    if local_loopback:
+        addresses = _resolve_public_addresses(host, port, allow_loopback=True)
+    else:
+        addresses = _resolve_public_addresses(host, port)
 
     transport = httpx.HTTPTransport(trust_env=False, retries=0)
     pool: Any = transport._pool
@@ -138,14 +146,15 @@ def _validate_url(url: str, kind: IntegrationKind) -> Any:
     parsed = urlsplit(url)
     try:
         host = (parsed.hostname or "").lower().rstrip(".")
+        local_loopback = kind == "webhook" and local_loopback_http_enabled(parsed)
         valid = (
-            parsed.scheme.lower() == "https"
+            (parsed.scheme.lower() == "https" or local_loopback)
             and bool(host)
             and parsed.username is None
             and parsed.password is None
             and not parsed.fragment
             and "#" not in url
-            and parsed.port in {None, 443}
+            and (parsed.port in {None, 443} or local_loopback)
         )
     except ValueError:
         valid = False
@@ -160,8 +169,19 @@ def _validate_url(url: str, kind: IntegrationKind) -> Any:
     return parsed
 
 
-def _resolve_public_addresses(host: str, port: int) -> tuple[str, ...]:
+def _resolve_public_addresses(
+    host: str, port: int, *, allow_loopback: bool = False
+) -> tuple[str, ...]:
     """Resolve once and reject any non-public answer before connecting."""
+    expected_loopback: ipaddress.IPv4Address | ipaddress.IPv6Address | None = None
+    if allow_loopback:
+        try:
+            expected_loopback = ipaddress.ip_address(host)
+        except ValueError:
+            raise IntegrationError("Local webhook URLs must use a loopback IP address") from None
+        if not expected_loopback.is_loopback:
+            raise IntegrationError("Local webhook URLs must use a loopback IP address")
+
     try:
         records = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
     except OSError:
@@ -176,7 +196,10 @@ def _resolve_public_addresses(host: str, port: int) -> tuple[str, ...]:
             ip = ipaddress.ip_address(address)
         except ValueError:
             raise IntegrationError("Integration hostname resolved to an invalid address") from None
-        if (
+        if allow_loopback:
+            if ip != expected_loopback or not ip.is_loopback:
+                raise IntegrationError("Integration hostname resolved to an unsafe destination")
+        elif (
             not ip.is_global
             or ip.is_private
             or ip.is_loopback

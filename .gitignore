@@ -9,6 +9,10 @@ build/
 .ruff_cache/
 .mypy_cache/
 .coverage
+.coverage.*
+coverage/
+.worktrees/
+htmlcov/
 .DS_Store
 
 # Helm dependencies fetched by `helm dependency update`
@@ -19,11 +23,8 @@ deploy/helm/compose/Chart.lock
 deploy/docker-compose/.env
 /.agents
 /.claude
-skills-lock.json
-/docs/superpowers
-/docs/superpowers
-/.superpowers/brainstorm
-.superpowers/
-/.superpowers
 /.github
+skills-lock.json
+/.superpowers
+/docs/superpowers
 *.af~lock~

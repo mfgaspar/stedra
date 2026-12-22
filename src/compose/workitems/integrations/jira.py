@@ -7,6 +7,7 @@ from typing import Any
 from urllib.parse import quote
 
 from compose.access.models import RepoIntegration
+from compose.workitems.integrations import cli_auth
 from compose.workitems.integrations.config import IntegrationError, JiraConfig, parse_config
 from compose.workitems.integrations.http import MAX_ITEMS, check_item_count, request_json
 from compose.workitems.integrations.secrets import resolve_secret
@@ -14,11 +15,28 @@ from compose.workitems.integrations.secrets import resolve_secret
 
 def fetch(integration: RepoIntegration, repo_name: str) -> dict[str, Any]:
     config = _config(integration)
-    token = resolve_secret(integration.secret_env, required=True)
+    token = resolve_secret(integration.secret_env, required=False)
+    jql = _jql(config)
+    cli_issues = cli_auth.search_jira(config.base_url, jql, limit=MAX_ITEMS)
+    if cli_issues is not None:
+        check_item_count("jira", len(cli_issues))
+        return _result(
+            integration,
+            repo_name,
+            [_normalize_cli_issue(config, issue) for issue in cli_issues],
+        )
+    if token is None:
+        if config.account_email is None:
+            raise IntegrationError(
+                "Jira requires a matching authenticated acli session or "
+                "account_email and an API token"
+            )
+        token = resolve_secret(integration.secret_env, required=True)
     assert token is not None
+    if config.account_email is None:
+        raise IntegrationError("account_email is required when using a Jira API token")
     headers = _headers(config.account_email, token)
     url = f"{config.base_url}/rest/api/3/search/jql"
-    jql = _jql(config)
     items: list[dict[str, str]] = []
     token_page: str | None = None
     seen_tokens: set[str] = set()
@@ -50,9 +68,22 @@ def fetch(integration: RepoIntegration, repo_name: str) -> dict[str, Any]:
 
 def test_connection(integration: RepoIntegration) -> None:
     config = _config(integration)
-    token = resolve_secret(integration.secret_env, required=True)
-    assert token is not None
     jql = _jql(config)
+    token = resolve_secret(integration.secret_env, required=False)
+    cli_issues = cli_auth.search_jira(config.base_url, jql, limit=1)
+    if cli_issues is not None:
+        check_item_count("jira", len(cli_issues))
+        return
+    if token is None:
+        if config.account_email is None:
+            raise IntegrationError(
+                "Jira requires a matching authenticated acli session or "
+                "account_email and an API token"
+            )
+        token = resolve_secret(integration.secret_env, required=True)
+    assert token is not None
+    if config.account_email is None:
+        raise IntegrationError("account_email is required when using a Jira API token")
     payload, _ = request_json(
         "POST",
         f"{config.base_url}/rest/api/3/search/jql",
@@ -84,6 +115,19 @@ def _jql(config: JiraConfig) -> str:
     project = f'project = "{_jql_value(config.project_key)}"'
     filter_clause = f" AND ({config.jql_filter})" if config.jql_filter else ""
     return f"{project}{filter_clause} ORDER BY created DESC"
+
+
+def _normalize_cli_issue(config: JiraConfig, issue: dict[str, Any]) -> dict[str, str]:
+    fields = issue.get("fields")
+    if not isinstance(fields, dict):
+        fields = issue
+    issue_type = fields.get("issuetype", fields.get("issueType"))
+    if isinstance(issue_type, str):
+        fields = {**fields, "issuetype": {"name": issue_type}}
+    return _normalize_issue(
+        config,
+        {"key": issue.get("key"), "fields": fields},
+    )
 
 
 def _normalize_issue(config: JiraConfig, issue: Any) -> dict[str, str]:

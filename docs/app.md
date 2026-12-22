@@ -303,10 +303,12 @@ role"). If the server still refuses (403), its reason shows in a toast.
 ## Sample, placeholder and not built
 
 - **Backlog integrations.** An Admin or project Superuser configures Jira Cloud, Azure DevOps,
-  GitHub Issues or webhook connections independently in Project settings → Integrations. Use
-  the provider's project/repository fields and access token; the `secret_env` value is the name
-  of an environment variable beginning `COMPOSE_INTEGRATION_`, set in the Compose server process,
-  never the credential itself. Jira accepts an optional JQL condition, Azure DevOps an optional
+  GitHub Issues or webhook connections independently in Project settings → Integrations. The
+  Compose server prefers authenticated `gh`, Atlassian `acli`, or `az` CLI sessions available on
+  its own host; otherwise use `secret_env`, which names (but never contains) an environment
+  variable beginning `COMPOSE_INTEGRATION_` set in the server process. A CLI login on the desktop
+  is not forwarded to a remote server. Jira's account email is needed only for API-token fallback.
+  Jira accepts an optional JQL condition, Azure DevOps an optional
   project-scoped WIQL condition, and GitHub can fetch open (default), closed, or all issues.
   The [API guide](api.md#project-backlog-integrations) lists the exact provider fields. Only
   complete connections appear in backlog setup and import; incomplete ones remain in settings.

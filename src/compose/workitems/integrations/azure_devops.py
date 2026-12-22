@@ -8,6 +8,7 @@ from typing import Any
 from urllib.parse import quote
 
 from compose.access.models import RepoIntegration
+from compose.workitems.integrations import cli_auth
 from compose.workitems.integrations.config import (
     AzureDevOpsConfig,
     IntegrationError,
@@ -89,7 +90,11 @@ def _config(integration: RepoIntegration) -> AzureDevOpsConfig:
 
 
 def _headers(integration: RepoIntegration) -> dict[str, str]:
-    token = resolve_secret(integration.secret_env, required=True)
+    secret = resolve_secret(integration.secret_env, required=False)
+    token = cli_auth.resolve_azure_devops_token()
+    if token:
+        return {"Accept": "application/json", "Authorization": f"Bearer {token}"}
+    token = secret or resolve_secret(integration.secret_env, required=True)
     assert token is not None
     credential = base64.b64encode(f":{token}".encode()).decode("ascii")
     return {"Accept": "application/json", "Authorization": f"Basic {credential}"}

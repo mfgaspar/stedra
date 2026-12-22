@@ -25,7 +25,7 @@ export type IntegrationKind = 'jira' | 'azure_devops' | 'github' | 'webhook'
 export interface JiraIntegrationConfig {
   base_url: string
   project_key: string
-  account_email: string
+  account_email?: string
   jql_filter?: string
   bug_issue_types?: string[]
 }

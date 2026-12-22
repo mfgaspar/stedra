@@ -1,2 +1,0 @@
-ALTER TABLE runs
-ADD COLUMN restored_from_run_id TEXT REFERENCES runs(id) ON DELETE SET NULL;

@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import ipaddress
+import os
 import re
 from dataclasses import dataclass
 from typing import Any, Literal, TypeAlias, cast
-from urllib.parse import urlsplit
+from urllib.parse import SplitResult, urlsplit
 
 IntegrationKind: TypeAlias = Literal["jira", "azure_devops", "github", "webhook"]
+ALLOW_LOCAL_WEBHOOKS_ENV = "COMPOSE_ALLOW_LOCAL_WEBHOOKS"
 _ENV_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 _SECRET_ENV_PREFIX = "COMPOSE_INTEGRATION_"
 _MAX_FILTER_LENGTH = 2000
@@ -30,7 +32,7 @@ class InvalidConfiguration(IntegrationError):
 class JiraConfig:
     base_url: str
     project_key: str
-    account_email: str
+    account_email: str | None
     jql_filter: str | None
     bug_issue_types: tuple[str, ...]
 
@@ -86,7 +88,7 @@ def parse_config(kind: IntegrationKind, config: dict[str, Any]) -> ProviderConfi
         return JiraConfig(
             base_url=_provider_url(base_url, kind),
             project_key=_text(config.get("project_key"), "project_key"),
-            account_email=_text(email, "account_email"),
+            account_email=_optional_text(email, "account_email"),
             jql_filter=_query_filter(config.get("jql_filter"), "jql_filter"),
             bug_issue_types=_names(
                 ["Bug"] if bug_types is None else bug_types, "bug_issue_types"
@@ -225,6 +227,12 @@ def _text(value: Any, name: str) -> str:
     return value.strip()
 
 
+def _optional_text(value: Any, name: str) -> str | None:
+    if value is None or (isinstance(value, str) and not value.strip()):
+        return None
+    return _text(value, name)
+
+
 def _path_part(value: Any, name: str) -> str:
     result = _text(value, name)
     if result in {".", ".."} or "/" in result or "\\" in result or "?" in result or "#" in result:
@@ -255,7 +263,7 @@ def _provider_url(value: Any, kind: IntegrationKind) -> str:
 def _webhook_url(value: Any) -> str:
     url = _text(value, "url")
     parsed = urlsplit(url)
-    _validate_https_url(parsed, url)
+    _validate_https_url(parsed, url, allow_local_http=True)
     try:
         host = (parsed.hostname or "").rstrip(".")
         ipaddress.ip_address(host)
@@ -266,16 +274,28 @@ def _webhook_url(value: Any) -> str:
     return url
 
 
-def _validate_https_url(parsed: Any, raw_url: str) -> None:
+def local_loopback_http_enabled(parsed: SplitResult) -> bool:
+    if os.environ.get(ALLOW_LOCAL_WEBHOOKS_ENV) != "1" or parsed.scheme.lower() != "http":
+        return False
     try:
+        return ipaddress.ip_address(parsed.hostname or "").is_loopback
+    except ValueError:
+        return False
+
+
+def _validate_https_url(
+    parsed: Any, raw_url: str, *, allow_local_http: bool = False
+) -> None:
+    try:
+        local_http = allow_local_http and local_loopback_http_enabled(parsed)
         invalid = (
-            parsed.scheme.lower() != "https"
+            (parsed.scheme.lower() != "https" and not local_http)
             or not parsed.hostname
             or parsed.username is not None
             or parsed.password is not None
             or bool(parsed.fragment)
             or "#" in raw_url
-            or parsed.port not in {None, 443}
+            or (parsed.port not in {None, 443} and not local_http)
         )
     except ValueError:
         invalid = True

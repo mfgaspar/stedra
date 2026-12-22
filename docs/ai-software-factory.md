@@ -84,6 +84,7 @@ flowchart LR
     Grill --> Foundation[Project guidance documents]
     Foundation --> Repo
     Upstream[Optional backlog providers] -. import work .-> Server
+    ProviderCLI["Provider CLI sessions<br/>(server host only)"] -. local authentication .-> Server
     GitHub[Optional GitHub integration] -. configured delivery .-> Engine
 ```
 
@@ -102,8 +103,10 @@ flowchart LR
   isolated branch; they do not publish or merge their documents automatically. Compose does not
   push feature work to a remote.
 - **Optional connections:** backlog import, GitHub actions, and deployment/telemetry evidence
-  depend on real configuration. The demo's sample test data does not establish that
-  those integrations are connected.
+  depend on real configuration. A Compose server may use an authenticated provider CLI session
+  on its own host before falling back to server environment secrets; it never receives CLI
+  credentials from the browser or desktop app. The demo's sample test data does not establish
+  that those integrations are connected.
 
 ### Deployment architecture
 
@@ -117,6 +120,7 @@ flowchart TB
         Desktop["Electron desktop app"]
         Static["Vite web server"]
         API["Compose HTTP API"]
+        ProviderCLI["Local provider CLI sessions<br/>(same host only)"]
         Store[("Compose store")]
         Repo["Registered repositories"]
         Worktree["Feature and Foundation worktrees"]
@@ -128,6 +132,7 @@ flowchart TB
         API --> Store
         API --> Engine
         API --> Repo
+        API -. CLI auth when available .-> ProviderCLI
         Engine --> Worktree
         Worktree --> Repo
     end

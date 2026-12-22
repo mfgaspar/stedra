@@ -29,6 +29,7 @@ from compose.core.home import Home
 
 BUSY_TIMEOUT_MS = 10_000
 DATABASE_URL_ENV = "COMPOSE_DATABASE_URL"
+BASELINE_SCHEMA_VERSION = 0
 
 
 def utcnow() -> datetime:
@@ -118,8 +119,12 @@ class Database(ABC):
                 found.append((int(entry.name.split("_", 1)[0]), entry.name, entry.read_text()))
         found.sort()
         versions = [v for v, _, _ in found]
-        if versions != list(range(1, len(versions) + 1)):
-            raise RuntimeError(f"Migration versions must be contiguous from 1, got {versions}")
+        expected = list(range(BASELINE_SCHEMA_VERSION, BASELINE_SCHEMA_VERSION + len(versions)))
+        if not versions or versions != expected:
+            raise RuntimeError(
+                f"Migration versions must be contiguous from {BASELINE_SCHEMA_VERSION}, "
+                f"got {versions}"
+            )
         return found
 
     def schema_version(self) -> int:
@@ -132,10 +137,61 @@ class Database(ABC):
 
     def migrate(self) -> int:
         """Apply pending migrations; safe to call concurrently. Returns the new version."""
-        self.schema_version()  # ensures the bookkeeping table exists
+        migrations = self._migrations()
+        latest = migrations[-1][0]
+        location = getattr(self, "path", "database")
         with self.transaction():
-            current = self.schema_version()
-            for version, name, sql in self._migrations():
+            tables = {
+                row[0]
+                for row in self.execute(
+                    "SELECT name FROM sqlite_master WHERE type = 'table' "
+                    "AND name NOT LIKE 'sqlite_%'"
+                ).fetchall()
+            }
+            has_migration_table = "schema_migrations" in tables
+            existing_tables = tables - {"schema_migrations"}
+
+            if not has_migration_table and existing_tables:
+                raise RuntimeError(
+                    f"Cannot initialize unversioned database at {location}; "
+                    "database was not changed. Back it up first, stop the app, then "
+                    "move or remove this database file to explicitly reset it."
+                )
+            if not has_migration_table:
+                self.execute(
+                    "CREATE TABLE schema_migrations ("
+                    " version INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at TEXT NOT NULL)"
+                )
+
+            row = self.execute("SELECT MAX(version) FROM schema_migrations").fetchone()
+            current = int(row[0]) if row is not None and row[0] is not None else -1
+            if current == -1 and existing_tables:
+                raise RuntimeError(
+                    f"Cannot initialize unversioned database at {location}; "
+                    "database was not changed. Back it up first, stop the app, then "
+                    "move or remove this database file to explicitly reset it."
+                )
+            has_baseline = (
+                self.execute(
+                    "SELECT 1 FROM schema_migrations WHERE version = ? AND name = ?",
+                    (BASELINE_SCHEMA_VERSION, "0000_baseline.sql"),
+                ).fetchone()
+                is not None
+            )
+            if current >= 0 and not has_baseline:
+                raise RuntimeError(
+                    f"Legacy database schema version {current} at {location} is unsupported; "
+                    "the 0000 baseline marker is missing and the database was not changed. "
+                    "Back it up first, stop the app, then "
+                    "move or remove this database file to explicitly reset it."
+                )
+            if current > latest:
+                raise RuntimeError(
+                    f"Database schema version {current} at {location} is newer than supported "
+                    f"version {latest}; database was not changed."
+                )
+
+            for version, name, sql in migrations:
                 if version <= current:
                     continue
                 for stmt in _statements(sql):

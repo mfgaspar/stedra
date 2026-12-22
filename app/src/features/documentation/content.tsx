@@ -359,7 +359,7 @@ export const DOC_TOPICS: DocumentationTopic[] = [
         </Section>
         <Section title="Import backlog issues">
           <Steps>
-            <li>A project Superuser adds each project-owned connection in Project settings → Integrations. Configure its provider fields and, when needed, enter only the server environment-variable name (`secret_env`) for its secret. Names must start with `COMPOSE_INTEGRATION_`; set the actual value in the Compose server process environment.</li>
+            <li>A project Superuser adds each project-owned connection in Project settings → Integrations. The Compose server prefers an authenticated GitHub `gh`, Atlassian `acli`, or Azure `az` CLI session on its own host, then falls back to `secret_env`. That field contains only the server environment-variable name, beginning `COMPOSE_INTEGRATION_`, never the secret value. A desktop CLI login is not forwarded to a remote server. Jira account email is needed only for API-token fallback.</li>
             <li>Choose New / Import, then Import from upstream. Pick a complete project connection; separate connections to the same provider remain distinct.</li>
             <li>Search by source key or title and tick the issues to import; changing the selected connection clears the selection.</li>
             <li>Set Start mode to Manual to wait for a person to start each imported item, or Start automatically when capacity frees up to schedule by priority and age. Choose Import Selected to Queue.</li>
@@ -371,10 +371,12 @@ export const DOC_TOPICS: DocumentationTopic[] = [
           Superuser must add it in Project settings before the run can start.
         </Note>
         <Note title="Backlog connection status">
-          Only complete project connections are available for import. Incomplete connections
-          remain in Project settings → Integrations, where a Superuser can correct the provider
-          settings or environment-variable reference. The settings UI never displays credential
-          values. Jira supports an optional bounded JQL condition, Azure DevOps an optional
+          Only complete project connections are available for import. A provider connection is
+          complete when its CLI is installed on the server or its configured secret is available;
+          Test connection verifies login and access. Incomplete connections remain in Project
+          settings → Integrations, where a Superuser can correct provider settings or the
+          environment-variable reference. The settings UI never displays credential values. Jira
+          supports an optional bounded JQL condition, Azure DevOps an optional
           project-scoped WIQL condition, and GitHub can include open (default), closed or all
           issue states. Jira Cloud, Azure DevOps and GitHub Issues are read-only adapters limited to
           `*.atlassian.net`, `dev.azure.com` or `*.visualstudio.com`, and `api.github.com`,
@@ -385,9 +387,10 @@ export const DOC_TOPICS: DocumentationTopic[] = [
         <Note title="Reconfiguring older backlog hooks">
           The global `server.backlog_hooks` setting is retired and prevents the server from
           starting. Remove it from server configuration, then recreate each hook as a project
-          connection in Project settings → Integrations. The environment must contain the secret
-          value named by `secret_env`, which must start with `COMPOSE_INTEGRATION_`; Jira, Azure
-          DevOps and GitHub require one, while webhook authentication is optional.
+          connection in Project settings → Integrations. If `secret_env` is configured, the
+          environment must contain its value and the name must start with
+          `COMPOSE_INTEGRATION_`. Jira, Azure DevOps and GitHub can use authenticated provider
+          CLIs on the Compose server instead; webhook authentication remains optional.
         </Note>
       </>
     ),

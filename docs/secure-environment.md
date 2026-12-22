@@ -38,7 +38,7 @@ Docker Compose, Kubernetes and Helm deployments.
 | Asset | Where it lives | Why it matters |
 | --- | --- | --- |
 | Source code of registered repositories | Server zone (`/data/repos`), checked out per run in the agent zone | Confidentiality and integrity of the product |
-| Model provider keys, `GH_TOKEN`, backlog credentials | Server zone secrets | Spend, and access to the Git host and backlogs |
+| Model provider keys, `GH_TOKEN`, backlog credentials, and optional local provider CLI sessions | Server zone secrets or same-host CLI stores | Spend, and access to the Git host and backlogs |
 | `COMPOSE_API_TOKEN` (acts as an Admin) | Server zone secrets | Full control of the server |
 | The store: SQLite database, audit trail, transcripts | Server zone (`/data`) | Integrity of records and gate decisions |
 | Identities and sessions | Company IdP, Dex | Who may approve gates and administer projects |
@@ -96,12 +96,14 @@ flowchart LR
         LLM["Model gateway<br/>(injects provider keys)"]
         Pkg["Package proxy / mirror<br/>(allow-listed registries)"]
         Secrets["Secrets<br/>(provider keys, GH_TOKEN,<br/>API token)"]
+        LocalCLI["Optional provider CLI sessions<br/>(local server host only)"]
         Serve --> API
         Serve --> Dex
         API --> Store
         API --> GitSrv
         LLM --> Secrets
         API --> Secrets
+        API -. "local CLI auth only" .-> LocalCLI
     end
 
     subgraph AgentZone["Agent zone (tag:stedra-agent)"]
@@ -137,6 +139,11 @@ flowchart LR
 `stedra.<tailnet>.ts.net` and routes paths to local services: `/` and the API to the Stedra
 API, `/dex` to Dex, `/llm/` to the model gateway, `/pkg/` to the package proxy, `/git/` to the
 Git endpoint. Every service listens on `127.0.0.1` only.
+
+For local development, the Compose server may use a provider CLI login stored on that same
+host. The web or desktop client never reads or forwards those credentials. Remote servers should
+use server-side secrets instead; a CLI login on the user's device is not available across the
+network boundary.
 
 ### Physical layout
 
@@ -452,8 +459,9 @@ What the code does today, checked against this architecture:
 What is already in place and should be kept: OIDC verification with issuer, audience, key
 rotation and refetch limits; per-project roles and admin groups; the audit trail; loopback
 default bind with a warning when serving elsewhere without a token; HTTPS-only outbound URLs
-for webhooks (`secure_outbound_url`); a Git credential helper that keeps `GH_TOKEN` out of
-`.git/config`; one feature per branch and worktree.
+for webhooks by default (`secure_outbound_url`), with a demo-only opt-in for literal loopback
+HTTP; a Git credential helper that keeps `GH_TOKEN` out of `.git/config`; one feature per
+branch and worktree.
 
 ## 9. Rollout plan
 

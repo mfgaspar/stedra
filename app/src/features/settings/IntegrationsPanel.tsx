@@ -38,7 +38,7 @@ function connectionFacts(integration: RepoIntegration) {
       return [
         ['Base URL', config.base_url],
         ['Project key', config.project_key],
-        ['Account email', config.account_email],
+        ...(config.account_email ? [['Account email', config.account_email]] : []),
         ...(config.jql_filter ? [['JQL filter', config.jql_filter]] : []),
         ['Bug issue types', config.bug_issue_types?.join(', ') ?? 'Bug'],
       ]

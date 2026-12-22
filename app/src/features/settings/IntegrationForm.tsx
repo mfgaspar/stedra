@@ -40,7 +40,7 @@ function toDraft(integration?: RepoIntegration): Draft {
     secret_env: integration?.secret_env ?? '',
     base_url: config && 'base_url' in config ? config.base_url : '',
     project_key: config && 'project_key' in config ? config.project_key : '',
-    account_email: config && 'account_email' in config ? config.account_email : '',
+    account_email: config && 'account_email' in config ? config.account_email ?? '' : '',
     jql_filter: config && 'jql_filter' in config ? config.jql_filter ?? '' : '',
     bug_issue_types: config && 'bug_issue_types' in config ? config.bug_issue_types?.join(', ') ?? '' : 'Bug',
     organization: config && 'organization' in config ? config.organization : '',
@@ -73,7 +73,7 @@ function toRequest(draft: Draft): IntegrationRequest {
         config: {
           base_url: draft.base_url.trim(),
           project_key: draft.project_key.trim(),
-          account_email: draft.account_email.trim(),
+          ...(draft.account_email.trim() ? { account_email: draft.account_email.trim() } : {}),
           ...(draft.jql_filter.trim() ? { jql_filter: draft.jql_filter.trim() } : {}),
           bug_issue_types: csvList(draft.bug_issue_types),
         },
@@ -173,8 +173,8 @@ export function IntegrationForm({
             <Field label="Project key" required hint="The Jira project key, such as APP.">
               <Input value={draft.project_key} onChange={(event) => set({ project_key: event.target.value })} required />
             </Field>
-            <Field label="Account email" required hint="The email address for the Jira account used by the API token.">
-              <Input type="email" value={draft.account_email} onChange={(event) => set({ account_email: event.target.value })} required />
+            <Field label="Account email" hint="Required with a Jira API token; not needed when the server uses an authenticated Atlassian CLI session.">
+              <Input type="email" value={draft.account_email} onChange={(event) => set({ account_email: event.target.value })} />
             </Field>
             <Field label="JQL filter" hint="Optional JQL condition; results stay scoped to this project. Maximum 2,000 characters.">
               <Textarea

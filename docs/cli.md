@@ -176,8 +176,11 @@ Integrations, or through the project integration API described in
 [api.md](api.md#project-backlog-integrations). Each project-owned connection belongs to one
 project. The `secret_env` field contains only an environment-variable name; set the corresponding
 secret in the Compose server process environment. Names must start with `COMPOSE_INTEGRATION_`.
-Jira, Azure DevOps and GitHub require a secret, while a webhook secret is optional. Settings
-never return the credential value. Jira accepts an optional bounded JQL condition, Azure DevOps
+On the server host, GitHub `gh`, Atlassian `acli`, or Azure `az` CLI authentication is preferred
+when available; otherwise Jira, Azure DevOps and GitHub use `secret_env`. A desktop CLI login is
+not sent to a remote server. Jira's account email is only required when falling back to an API
+token. Webhook authentication remains optional. Settings never return credential values. Jira
+accepts an optional bounded JQL condition, Azure DevOps
 an optional bounded condition within its project-scoped WIQL query, and GitHub supports open
 (default), closed or all issue states.
 

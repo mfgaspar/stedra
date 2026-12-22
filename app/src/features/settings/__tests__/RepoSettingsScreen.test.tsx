@@ -488,6 +488,31 @@ describe('RepoSettingsScreen · integrations', () => {
     }))
   })
 
+  it('allows Jira CLI authentication without an account email', async () => {
+    const { created } = spyIntegrations()
+    const user = userEvent.setup()
+    render('?tab=integrations')
+
+    await clickEnabled(user, 'Add integration')
+    await user.type(screen.getByRole('textbox', { name: 'Connection name' }), 'Jira CLI')
+    await user.type(screen.getByRole('textbox', { name: 'Base URL' }), 'https://acme.atlassian.net')
+    await user.type(screen.getByRole('textbox', { name: 'Project key' }), 'APP')
+    await user.click(screen.getByRole('button', { name: 'Save integration' }))
+
+    await waitFor(() =>
+      expect(created[0]).toEqual({
+        kind: 'jira',
+        name: 'Jira CLI',
+        config: {
+          base_url: 'https://acme.atlassian.net',
+          project_key: 'APP',
+          bug_issue_types: ['Bug'],
+        },
+        secret_env: null,
+      }),
+    )
+  })
+
   it('edits, tests, and confirms removal as separate actions without showing credentials', async () => {
     const spies = spyIntegrations([
       { ...githubConnection, leaked_credential: 'never-display-this-token' } as RepoIntegration,

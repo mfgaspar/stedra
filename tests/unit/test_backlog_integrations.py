@@ -3,6 +3,7 @@ from __future__ import annotations
 import gzip
 import json
 import socket
+import subprocess
 from collections.abc import Callable
 from types import SimpleNamespace
 from typing import Any, cast
@@ -11,13 +12,15 @@ import httpx
 import pytest
 
 from compose.access.models import RepoIntegration
-from compose.workitems.integrations import fetch_backlog
+from compose.workitems.integrations import cli_auth, fetch_backlog
 from compose.workitems.integrations import http as integration_http
 from compose.workitems.integrations import test_connection as check_connection
 from compose.workitems.integrations.config import (
+    ALLOW_LOCAL_WEBHOOKS_ENV,
     IntegrationError,
     IntegrationKind,
     InvalidConfiguration,
+    WebhookConfig,
     parse_config,
 )
 from compose.workitems.integrations.http import UpstreamError
@@ -71,9 +74,288 @@ def _json(body: Any, status_code: int = 200) -> httpx.Response:
     return httpx.Response(status_code, json=body)
 
 
+def test_github_cli_issue_search_uses_noninteractive_bounded_commands(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    for key in ("XDG_CONFIG_HOME", "TMPDIR", "LANG", "LC_ALL"):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("PATH", "/usr/local/bin")
+    monkeypatch.setenv("HOME", "/Users/test-user")
+    monkeypatch.setenv("GH_CONFIG_DIR", "/Users/test-user/.config/gh")
+    monkeypatch.setenv("AZURE_CONFIG_DIR", "/Users/test-user/.azure")
+    for key in (
+        "GH_TOKEN",
+        "COMPOSE_API_TOKEN",
+        "COMPOSE_INTEGRATION_GH_TOKEN",
+        "AZURE_CLIENT_SECRET",
+    ):
+        monkeypatch.setenv(key, "must-not-reach-cli")
+    calls: list[tuple[list[str], dict[str, Any]]] = []
+    results = iter(
+        [
+            SimpleNamespace(returncode=0, stdout="Logged in to github.com", stderr=""),
+            SimpleNamespace(
+                returncode=0,
+                stdout=json.dumps(
+                    [
+                        {
+                            "number": 7,
+                            "title": "CLI issue",
+                            "body": "Details",
+                            "labels": [{"name": "bug"}],
+                            "url": "https://github.com/acme/app/issues/7",
+                        }
+                    ]
+                ),
+                stderr="",
+            ),
+        ]
+    )
+
+    def run(argv: list[str], **kwargs: Any) -> SimpleNamespace:
+        calls.append((argv, kwargs))
+        return next(results)
+
+    monkeypatch.setattr(cli_auth.shutil, "which", lambda _name: "/usr/bin/gh")
+    monkeypatch.setattr(cli_auth.subprocess, "run", run)
+
+    assert cli_auth.search_github("acme", "app", "open", limit=500) == [
+        {
+            "number": 7,
+            "title": "CLI issue",
+            "body": "Details",
+            "labels": [{"name": "bug"}],
+            "url": "https://github.com/acme/app/issues/7",
+        }
+    ]
+    assert calls == [
+        (
+            ["/usr/bin/gh", "auth", "status", "--hostname", "github.com"],
+            {
+                "stdin": subprocess.DEVNULL,
+                "capture_output": True,
+                "text": True,
+                "timeout": cli_auth.CLI_TIMEOUT_SECONDS,
+                "check": False,
+                "env": {
+                    "PATH": "/usr/local/bin",
+                    "HOME": "/Users/test-user",
+                    "GH_CONFIG_DIR": "/Users/test-user/.config/gh",
+                    "AZURE_CONFIG_DIR": "/Users/test-user/.azure",
+                },
+            },
+        ),
+        (
+            [
+                "/usr/bin/gh",
+                "issue",
+                "list",
+                "--repo",
+                "acme/app",
+                "--state",
+                "open",
+                "--limit",
+                "500",
+                "--json",
+                "number,title,body,labels,url",
+            ],
+            {
+                "stdin": subprocess.DEVNULL,
+                "capture_output": True,
+                "text": True,
+                "timeout": cli_auth.CLI_TIMEOUT_SECONDS,
+                "check": False,
+                "env": {
+                    "PATH": "/usr/local/bin",
+                    "HOME": "/Users/test-user",
+                    "GH_CONFIG_DIR": "/Users/test-user/.config/gh",
+                    "AZURE_CONFIG_DIR": "/Users/test-user/.azure",
+                },
+            },
+        ),
+    ]
+    assert "must-not-reach-cli" not in repr(calls)
+
+
+def test_azure_cli_token_and_jira_cli_site_authentication(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls: list[list[str]] = []
+    results = iter(
+        [
+            SimpleNamespace(returncode=0, stdout=" ado-token\n", stderr=""),
+            SimpleNamespace(
+                returncode=0,
+                stdout="Authenticated to https://acme.atlassian.net as user",
+                stderr="",
+            ),
+            SimpleNamespace(
+                returncode=0,
+                stdout=json.dumps(
+                    [
+                        {
+                            "key": "APP-1",
+                            "summary": "Crash",
+                            "description": "It fails",
+                            "issuetype": "Bug",
+                        }
+                    ]
+                ),
+                stderr="",
+            ),
+        ]
+    )
+
+    def run(argv: list[str], **_kwargs: Any) -> SimpleNamespace:
+        calls.append(argv)
+        return next(results)
+
+    monkeypatch.setattr(cli_auth.shutil, "which", lambda _name: "/usr/bin/cli")
+    monkeypatch.setattr(cli_auth.subprocess, "run", run)
+
+    assert cli_auth.resolve_azure_devops_token() == "ado-token"
+    assert cli_auth.search_jira(
+        "https://acme.atlassian.net",
+        'project = "APP" ORDER BY created DESC',
+        limit=500,
+    ) == [
+        {
+            "key": "APP-1",
+            "summary": "Crash",
+            "description": "It fails",
+            "issuetype": "Bug",
+        }
+    ]
+    assert calls == [
+        [
+            "/usr/bin/cli",
+            "account",
+            "get-access-token",
+            "--resource",
+            cli_auth.AZURE_DEVOPS_RESOURCE,
+            "--query",
+            "accessToken",
+            "-o",
+            "tsv",
+        ],
+        ["/usr/bin/cli", "jira", "auth", "status"],
+        [
+            "/usr/bin/cli",
+            "jira",
+            "workitem",
+            "search",
+            "--jql",
+            'project = "APP" ORDER BY created DESC',
+            "--fields",
+            "key,summary,description,issuetype",
+            "--limit",
+            "500",
+            "--paginate",
+            "--json",
+        ],
+    ]
+
+
+def test_cli_auth_fails_closed_for_wrong_site_nonzero_and_timeout(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(cli_auth.shutil, "which", lambda _name: "/usr/bin/acli")
+    monkeypatch.setattr(
+        cli_auth.subprocess,
+        "run",
+        lambda *_args, **_kwargs: SimpleNamespace(
+            returncode=0,
+            stdout="Authenticated to https://other.atlassian.net",
+            stderr="",
+        ),
+    )
+    assert not cli_auth.jira_cli_authenticated("https://acme.atlassian.net")
+
+    monkeypatch.setattr(
+        cli_auth.subprocess,
+        "run",
+        lambda *_args, **_kwargs: SimpleNamespace(
+            returncode=0,
+            stdout="Authenticated to https://acme.atlassian.net.evil",
+            stderr="",
+        ),
+    )
+    assert not cli_auth.jira_cli_authenticated("https://acme.atlassian.net")
+
+    monkeypatch.setattr(
+        cli_auth.subprocess,
+        "run",
+        lambda *_args, **_kwargs: SimpleNamespace(returncode=1, stdout="secret", stderr="secret"),
+    )
+    assert cli_auth.search_github("acme", "app", "open", limit=1) is None
+
+    def timeout(*_args: Any, **kwargs: Any) -> None:
+        raise subprocess.TimeoutExpired("gh", kwargs["timeout"], output="private", stderr="private")
+
+    monkeypatch.setattr(cli_auth.shutil, "which", lambda _name: "/usr/bin/gh")
+    monkeypatch.setattr(cli_auth.subprocess, "run", timeout)
+    with pytest.raises(IntegrationError) as error:
+        cli_auth.search_github("acme", "app", "open", limit=1)
+    assert "private" not in str(error.value)
+
+
+def test_jira_cli_rejects_malformed_or_failed_search_without_leaking_output(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    results = iter(
+        [
+            SimpleNamespace(
+                returncode=0,
+                stdout="Authenticated to https://acme.atlassian.net",
+                stderr="",
+            ),
+            SimpleNamespace(returncode=0, stdout="not-json", stderr="secret-output"),
+        ]
+    )
+    monkeypatch.setattr(cli_auth.shutil, "which", lambda _name: "/usr/bin/acli")
+    monkeypatch.setattr(cli_auth.subprocess, "run", lambda *_args, **_kwargs: next(results))
+
+    with pytest.raises(IntegrationError, match="invalid JSON") as error:
+        cli_auth.search_jira("https://acme.atlassian.net", 'project = "APP"', limit=1)
+    assert "secret-output" not in str(error.value)
+
+    results = iter(
+        [
+            SimpleNamespace(
+                returncode=0,
+                stdout="Authenticated to https://acme.atlassian.net",
+                stderr="",
+            ),
+            SimpleNamespace(returncode=1, stdout="secret-output", stderr="secret-output"),
+        ]
+    )
+    monkeypatch.setattr(cli_auth.subprocess, "run", lambda *_args, **_kwargs: next(results))
+    with pytest.raises(IntegrationError, match="search failed") as error:
+        cli_auth.search_jira("https://acme.atlassian.net", 'project = "APP"', limit=1)
+    assert "secret-output" not in str(error.value)
+
+
+def test_cli_auth_rejects_oversized_output(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(cli_auth.shutil, "which", lambda _name: "/usr/bin/gh")
+    monkeypatch.setattr(
+        cli_auth.subprocess,
+        "run",
+        lambda *_args, **_kwargs: SimpleNamespace(
+            returncode=0,
+            stdout="x" * (cli_auth.MAX_CLI_OUTPUT_BYTES + 1),
+            stderr="",
+        ),
+    )
+
+    with pytest.raises(IntegrationError, match="size limit"):
+        cli_auth.search_github("acme", "app", "open", limit=1)
+
+
 def test_jira_paginates_next_page_token_and_maps_bug_types(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.setattr(cli_auth, "search_jira", lambda *_args, **_kwargs: None)
+
     def handler(request: httpx.Request) -> httpx.Response:
         body = json.loads(request.content)
         if "nextPageToken" not in body:
@@ -144,9 +426,71 @@ def test_jira_paginates_next_page_token_and_maps_bug_types(
     assert "jira-secret" not in repr(result)
 
 
+def test_jira_cli_auth_imports_without_email_or_secret(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls: list[tuple[str, str, int]] = []
+
+    def search(site: str, jql: str, *, limit: int) -> list[dict[str, Any]]:
+        calls.append((site, jql, limit))
+        return [
+            {
+                "key": "OPS-1",
+                "summary": "Crash",
+                "description": "It fails",
+                "issuetype": "Defect",
+            }
+        ]
+
+    monkeypatch.setattr(cli_auth, "search_jira", search)
+    integration = _integration(
+        "jira",
+        {
+            "base_url": "https://acme.atlassian.net",
+            "project_key": "OPS",
+            "bug_issue_types": ["Defect"],
+        },
+    )
+
+    result = fetch_backlog(integration, "service")
+    check_connection(integration)
+
+    assert calls == [
+        ("https://acme.atlassian.net", 'project = "OPS" ORDER BY created DESC', 500),
+        ("https://acme.atlassian.net", 'project = "OPS" ORDER BY created DESC', 1),
+    ]
+    assert result["items"] == [
+        {
+            "source_key": "OPS-1",
+            "title": "Crash",
+            "type": "bug",
+            "spec": "It fails",
+            "source_url": "https://acme.atlassian.net/browse/OPS-1",
+            "engine": "auto",
+        }
+    ]
+
+
+def test_jira_secret_fallback_requires_email(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(cli_auth, "search_jira", lambda *_args, **_kwargs: None)
+    monkeypatch.setenv("COMPOSE_INTEGRATION_JIRA_TOKEN", "jira-secret")
+    integration = _integration(
+        "jira",
+        {"base_url": "https://acme.atlassian.net", "project_key": "OPS"},
+        secret_env="COMPOSE_INTEGRATION_JIRA_TOKEN",
+    )
+
+    with pytest.raises(IntegrationError, match="account_email"):
+        fetch_backlog(integration, "service")
+
+
 def test_azure_devops_runs_wiql_and_fetches_work_item_details(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.setattr(cli_auth, "resolve_azure_devops_token", lambda: None)
+
     def handler(request: httpx.Request) -> httpx.Response:
         if request.url.path.endswith("/_apis/wit/wiql"):
             return _json({"workItems": [{"id": 41}, {"id": 42}]})
@@ -207,6 +551,7 @@ def test_azure_devops_runs_wiql_and_fetches_work_item_details(
 def test_azure_devops_keeps_default_wiql_when_filter_is_omitted(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.setattr(cli_auth, "resolve_azure_devops_token", lambda: None)
     requests = _mock_http(
         monkeypatch, lambda _request: _json({"workItems": []})
     )
@@ -226,9 +571,28 @@ def test_azure_devops_keeps_default_wiql_when_filter_is_omitted(
     )
 
 
+def test_azure_devops_cli_token_uses_bearer_auth(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    requests = _mock_http(monkeypatch, lambda _request: _json({"workItems": []}))
+    monkeypatch.setattr(cli_auth, "resolve_azure_devops_token", lambda: "entra-access-token")
+    monkeypatch.setenv("COMPOSE_INTEGRATION_ADO_PAT", "ado-pat")
+    integration = _integration(
+        "azure_devops",
+        {"organization": "fabrikam", "project": "Commerce"},
+        secret_env="COMPOSE_INTEGRATION_ADO_PAT",
+    )
+
+    fetch_backlog(integration, "commerce")
+
+    assert requests[0].headers["Authorization"] == "Bearer entra-access-token"
+
+
 def test_github_paginates_maps_bug_labels_and_excludes_pull_requests(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.setattr(cli_auth, "search_github", lambda *_args, **_kwargs: None)
+
     def handler(request: httpx.Request) -> httpx.Response:
         if request.url.params.get("page") == "2":
             return _json(
@@ -282,6 +646,41 @@ def test_github_paginates_maps_bug_labels_and_excludes_pull_requests(
     assert [item["source_key"] for item in result["items"]] == ["#8", "#9"]
     assert [item["type"] for item in result["items"]] == ["feature", "bug"]
     assert "github-secret" not in repr(result)
+
+
+def test_github_cli_issue_search_takes_precedence_over_secret(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        integration_http,
+        "_client",
+        lambda *_args, **_kwargs: pytest.fail("HTTP fallback used"),
+    )
+    monkeypatch.setattr(
+        cli_auth,
+        "search_github",
+        lambda *_args, **_kwargs: [
+            {
+                "number": 7,
+                "title": "CLI issue",
+                "body": "Details",
+                "labels": [{"name": "bug"}],
+                "url": "https://github.com/acme/app/issues/7",
+            }
+        ],
+    )
+    monkeypatch.setenv("COMPOSE_INTEGRATION_GH_TOKEN", "configured-token")
+    integration = _integration(
+        "github",
+        {"owner": "acme", "repo": "app"},
+        secret_env="COMPOSE_INTEGRATION_GH_TOKEN",
+    )
+
+    result = fetch_backlog(integration, "app")
+    check_connection(integration)
+
+    assert result["items"][0]["source_key"] == "#7"
+    assert result["items"][0]["type"] == "bug"
 
 
 def test_webhook_maps_configured_fields_and_keeps_explicit_type(
@@ -366,6 +765,7 @@ def test_webhook_rejects_credential_bearing_source_urls(
 def test_missing_secret_and_invalid_environment_names_are_rejected(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.setattr(cli_auth, "search_github", lambda *_args, **_kwargs: None)
     monkeypatch.delenv("COMPOSE_INTEGRATION_MISSING_TOKEN", raising=False)
     with pytest.raises(SecretUnavailable, match="MISSING_TOKEN"):
         resolve_secret("COMPOSE_INTEGRATION_MISSING_TOKEN", required=True)
@@ -398,6 +798,26 @@ def test_missing_secret_and_invalid_environment_names_are_rejected(
 def test_invalid_provider_configuration_is_rejected(kind: str, config: dict[str, Any]) -> None:
     with pytest.raises(InvalidConfiguration):
         parse_config(cast(IntegrationKind, kind), config)
+
+
+def test_loopback_webhook_http_requires_opt_in(monkeypatch: pytest.MonkeyPatch) -> None:
+    config = {"url": "http://127.0.0.1:8123/issues"}
+    monkeypatch.delenv(ALLOW_LOCAL_WEBHOOKS_ENV, raising=False)
+    with pytest.raises(InvalidConfiguration):
+        parse_config("webhook", config)
+
+    monkeypatch.setenv(ALLOW_LOCAL_WEBHOOKS_ENV, "1")
+    parsed = parse_config("webhook", config)
+    assert isinstance(parsed, WebhookConfig)
+    assert parsed.url == config["url"]
+    for url in (
+        "http://localhost:8123/issues",
+        "http://192.168.1.10:8123/issues",
+        "http://planning.example.test:8123/issues",
+        "https://127.0.0.1:8123/issues",
+    ):
+        with pytest.raises(InvalidConfiguration):
+            parse_config("webhook", {"url": url})
 
 
 @pytest.mark.parametrize(
@@ -503,6 +923,7 @@ def test_compressed_response_is_bounded_before_httpx_decompression(
 
 
 def test_upstream_errors_are_sanitized(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(cli_auth, "search_github", lambda *_args, **_kwargs: None)
     integration = _integration(
         "github",
         {"owner": "acme", "repo": "app"},
@@ -628,6 +1049,7 @@ def test_webhook_pins_the_validated_address_for_the_socket_connection(
 def test_connection_checks_authentication_without_returning_imported_items(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.setattr(cli_auth, "search_jira", lambda *_args, **_kwargs: None)
     requests = _mock_http(
         monkeypatch,
         lambda _request: _json({"total": 1, "issues": [{"key": "OPS-1"}]}),
@@ -652,6 +1074,7 @@ def test_connection_checks_authentication_without_returning_imported_items(
 def test_github_connection_check_requires_issues_read_access(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.setattr(cli_auth, "search_github", lambda *_args, **_kwargs: None)
     requests = _mock_http(
         monkeypatch,
         lambda _request: httpx.Response(403, text="Issues permission is missing"),

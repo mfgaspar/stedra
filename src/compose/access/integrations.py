@@ -7,6 +7,7 @@ from typing import cast
 from compose.access.models import RepoIntegration
 from compose.core import store
 from compose.core.db import Database
+from compose.workitems.integrations.cli_auth import provider_cli_available
 from compose.workitems.integrations.config import IntegrationError, IntegrationKind, parse_config
 from compose.workitems.integrations.secrets import resolve_secret
 
@@ -45,13 +46,12 @@ def delete_for_repo(db: Database, repo_id: str, integration_id: str) -> bool:
 
 
 def is_complete(integration: RepoIntegration) -> bool:
-    """Whether an integration has valid configuration and all referenced secrets available."""
+    """Whether an integration has valid configuration and a configured credential source."""
     try:
         parse_config(cast(IntegrationKind, integration.kind), integration.config)
-        resolve_secret(
-            integration.secret_env,
-            required=integration.kind != "webhook" or integration.secret_env is not None,
-        )
+        secret = resolve_secret(integration.secret_env, required=False)
     except IntegrationError:
         return False
-    return True
+    if integration.kind == "webhook":
+        return integration.secret_env is None or secret is not None
+    return secret is not None or provider_cli_available(cast(IntegrationKind, integration.kind))
