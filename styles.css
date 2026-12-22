@@ -127,6 +127,8 @@ code, .mono { font-family: var(--mono); }
   white-space: nowrap;
 }
 
+.github-mark { width: 16px; height: 16px; flex: none; }
+
 .site-nav a, .site-footer nav a { color: var(--muted); }
 .github-link { justify-self: end; }
 
