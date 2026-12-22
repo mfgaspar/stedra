@@ -1,103 +1,45 @@
-"""Server-configured REST web hooks for importing upstream backlog items."""
+"""Webhook integration adapter and shared backlog item normalization."""
 
 from __future__ import annotations
 
-import json
-import os
-from typing import Any, cast
+from dataclasses import dataclass
+from typing import Any
 from urllib.parse import urlsplit
 
-import httpx
 from pydantic import AnyHttpUrl, TypeAdapter, ValidationError
 
 from compose.access.models import RepoIntegration
-from compose.core.config import BacklogHook
 from compose.workitems.models import ENGINE_NAMES
 
-MAX_RESPONSE_BYTES = 5 * 1024 * 1024
-MAX_ITEMS = 500
-REQUEST_TIMEOUT_SECONDS = 10
 _HTTP_URL = TypeAdapter(AnyHttpUrl)
 
 
 class BacklogHookError(Exception):
-    """A configured upstream REST web hook could not provide a valid backlog."""
+    """A webhook response could not be normalized into backlog items."""
 
 
-def fetch(hook: BacklogHook, repo_name: str) -> dict[str, Any]:
-    """Fetch and normalize a hook response without exposing credentials to the client."""
-    headers = {"Accept": "application/json"}
-    if hook.token_env:
-        token = os.environ.get(hook.token_env)
-        if not token:
-            raise BacklogHookError(
-                f"Web hook {hook.id!r} requires environment variable {hook.token_env}"
-            )
-        headers["Authorization"] = f"Bearer {token}"
-
-    body = bytearray()
-    try:
-        with httpx.stream(
-            "GET",
-            str(hook.url),
-            headers=headers,
-            follow_redirects=False,
-            timeout=REQUEST_TIMEOUT_SECONDS,
-        ) as response:
-            response.raise_for_status()
-            for chunk in response.iter_bytes():
-                if len(body) + len(chunk) > MAX_RESPONSE_BYTES:
-                    raise BacklogHookError(
-                        f"Web hook {hook.id!r} response exceeds {MAX_RESPONSE_BYTES} bytes"
-                    )
-                body.extend(chunk)
-    except httpx.HTTPStatusError as exc:
-        raise BacklogHookError(
-            f"Web hook {hook.id!r} returned HTTP {exc.response.status_code}"
-        ) from None
-    except httpx.HTTPError as exc:
-        raise BacklogHookError(
-            f"Web hook {hook.id!r} request failed ({type(exc).__name__})"
-        ) from None
-
-    try:
-        payload = json.loads(body)
-    except (UnicodeDecodeError, json.JSONDecodeError):
-        raise BacklogHookError(f"Web hook {hook.id!r} did not return valid JSON") from None
-
-    raw_items = _lookup(payload, hook.items_path)
-    if not isinstance(raw_items, list):
-        raise BacklogHookError(f"Web hook {hook.id!r} items_path must resolve to a JSON array")
-    if len(raw_items) > MAX_ITEMS:
-        raise BacklogHookError(f"Web hook {hook.id!r} returned more than {MAX_ITEMS} items")
-
-    items = [_normalize_item(hook, item, index) for index, item in enumerate(raw_items)]
-    return {
-        "provider": hook.id,
-        "connected": True,
-        "board": f"{repo_name.upper()} · {hook.name}",
-        "sample": False,
-        "items": items,
-    }
+@dataclass(frozen=True)
+class WebhookMapping:
+    id: str
+    name: str
+    url: str
+    fields: dict[str, str]
+    items_path: str = "items"
 
 
 def fetch_integration(integration: RepoIntegration, repo_name: str) -> dict[str, Any]:
     """Fetch a project-owned webhook through the safe shared HTTP adapter."""
-    from compose.workitems.integrations.config import (
-        IntegrationError,
-        WebhookConfig,
-        parse_config,
-    )
+    from compose.workitems.integrations.config import IntegrationError, WebhookConfig, parse_config
     from compose.workitems.integrations.http import check_item_count, request_json
     from compose.workitems.integrations.secrets import resolve_secret
 
     config = parse_config("webhook", integration.config)
     if not isinstance(config, WebhookConfig):
         raise IntegrationError("Invalid webhook configuration")
-    hook = BacklogHook(
+    hook = WebhookMapping(
         id="project-integration",
         name=integration.name,
-        url=cast(AnyHttpUrl, config.url),
+        url=config.url,
         items_path=config.items_path,
         fields=config.fields,
     )
@@ -140,7 +82,7 @@ def test_integration_connection(integration: RepoIntegration) -> None:
     request_json("GET", config.url, kind="webhook", headers=headers)
 
 
-def _normalize_item(hook: BacklogHook, raw: Any, index: int) -> dict[str, str]:
+def _normalize_item(hook: WebhookMapping, raw: Any, index: int) -> dict[str, str]:
     if not isinstance(raw, dict):
         raise BacklogHookError(f"Web hook {hook.id!r} item {index} must be a JSON object")
 

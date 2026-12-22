@@ -156,8 +156,8 @@ when the run is created. A run started before that was recorded shows as `unknow
 compose serve [--host 127.0.0.1] [--port 8765] [--log-level info] [--sample-data]
 ```
 
-`--sample-data` serves made-up backlogs and a placeholder test matrix (see
-[api.md](api.md#dashboard-sample-backlog-and-test-matrix)); also `server.sample_data:
+`--sample-data` serves a placeholder test matrix (see
+[api.md](api.md#dashboard-and-sample-test-matrix)); also `server.sample_data:
 true` or `COMPOSE_SAMPLE_DATA=1`. Off by default.
 
 `--log-level` is passed to Uvicorn; it accepts `critical`, `error`, `warning`, `info`, `debug`,
@@ -191,7 +191,7 @@ server:
   token: null
   cors_origins: []           # browser origins allowed to call the API
   capacity: null             # starting capacity (1-50, null: 3); PUT /server/settings wins
-  sample_data: false         # sample backlogs and test matrix (--sample-data, COMPOSE_SAMPLE_DATA)
+  sample_data: false         # sample test matrix (--sample-data, COMPOSE_SAMPLE_DATA)
 auth:                        # sign-in through Dex; see api.md (no issuer: as without it)
   issuer: null
   client_ids: []

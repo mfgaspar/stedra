@@ -9,9 +9,6 @@ import time
 from pathlib import Path
 
 import yaml
-from pydantic import AnyHttpUrl
-
-from compose.core.config import BacklogHook
 
 from .base import CORS
 
@@ -284,18 +281,3 @@ def write_config(home: Path) -> None:
         "notifications": {"enabled": False},
     }
     (home / "config.yml").write_text(yaml.safe_dump(config, sort_keys=False))
-
-
-def planning_hook(url: str) -> BacklogHook:
-    return BacklogHook(
-        id="planning",
-        name="Planning API",
-        url=AnyHttpUrl(url),
-        items_path="issues",
-        fields={
-            "source_key": "key",
-            "title": "summary",
-            "type": "kind",
-            "spec": "description",
-        },
-    )

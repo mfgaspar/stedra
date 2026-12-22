@@ -1,4 +1,4 @@
-"""The dashboard, configured REST web hooks, and sample backlog imports. (No postponed
+"""The dashboard, project integration backlog reads and imports. (No postponed
 annotations: FastAPI reads them.)"""
 
 import hashlib
@@ -13,29 +13,23 @@ from pydantic import BaseModel, Field, model_validator
 from compose.access import audit
 from compose.access import integrations as repo_integrations
 from compose.access import settings as access_settings
+from compose.access.models import RepoIntegration
 from compose.access.principal import Action, Principal, require
 from compose.api.deps import P, S
-from compose.core.config import BacklogHook
 from compose.core.db import format_ts, utcnow
 from compose.core.models import Repo
 from compose.repos import registry
-from compose.workitems import backlog_hooks, dashboard, samples, service
+from compose.workitems import dashboard, service
 from compose.workitems.draft import (
     BacklogAssessment,
     BacklogReviewItem,
     DraftError,
     assess_backlog_item,
 )
+from compose.workitems.integrations import IntegrationError, fetch_backlog
 from compose.workitems.models import EngineName, ItemType, StartMode, WorkItem
-from compose.workitems.providers import available_provider_ids
 
 router = APIRouter(tags=["dashboard"])
-NOT_CONNECTED = "No backlog integration is connected"
-SAMPLE_PROVIDER_NAMES = {
-    "jira": "Jira Cloud",
-    "azure_devops": "Azure DevOps",
-    "github": "GitHub Issues",
-}
 
 
 class ImportOverride(BaseModel):
@@ -81,7 +75,7 @@ class ImportReview(BaseModel):
 
 def _import_payload_hash(
     repo_id: str,
-    provider: str,
+    integration: RepoIntegration,
     source_key: str,
     override: dict[str, ImportOverride] | None,
     start_mode: str,
@@ -93,7 +87,8 @@ def _import_payload_hash(
 ) -> str:
     payload = {
         "repo_id": repo_id,
-        "provider": provider,
+        "integration_id": integration.id,
+        "provider": integration.kind,
         "source_key": source_key.strip(),
         "override": (
             {key: value.model_dump() for key, value in override.items()}
@@ -142,13 +137,12 @@ def _create_imported_item(
     repo: Repo,
     p: Principal,
     *,
-    provider: str,
-    source_integration_id: str | None,
+    integration: RepoIntegration,
     source_key: str,
     type: ItemType,
     title: str,
     spec: str,
-    engine: EngineName,
+    engine: str,
     workflow: str | None,
     source_url: str | None,
     start_mode: StartMode,
@@ -162,7 +156,6 @@ def _create_imported_item(
         if existing is not None:
             return existing, False
 
-        sample_provider = _sample_provider(provider)
         item = service.create(
             server.db,
             repo,
@@ -174,8 +167,8 @@ def _create_imported_item(
             workflow=workflow,
             start_mode=start_mode,
             queued=True,
-            source=provider if sample_provider is not None else "rest",
-            source_integration_id=source_integration_id,
+            source=integration.kind,
+            source_integration_id=integration.id,
             source_key=source_key,
             source_url=source_url,
         )
@@ -187,7 +180,12 @@ def _create_imported_item(
                 action="work_item_create",
                 repo_id=repo.id,
                 work_item_id=item.id,
-                detail={"source": item.source, "source_key": item.source_key, "import": True},
+                detail={
+                    "source": item.source,
+                    "source_integration_id": integration.id,
+                    "source_key": item.source_key,
+                    "import": True,
+                },
             )
         if import_event:
             audit.record(
@@ -196,7 +194,11 @@ def _create_imported_item(
                 actor_name=p.name,
                 action="work_item_import",
                 repo_id=repo.id,
-                detail={"provider": provider, "source_keys": [source_key]},
+                detail={
+                    "provider": integration.kind,
+                    "integration_id": integration.id,
+                    "source_keys": [source_key],
+                },
             )
         if request_id is not None:
             server.db.execute(
@@ -271,67 +273,41 @@ def repo_spend(
     return dashboard.spend_breakdown(server.db, found, since=start, until=end)
 
 
-def _require_project_provider(server: S, repo_id: str, provider: str) -> None:
-    if provider not in available_provider_ids(server.config):
-        if provider in samples.PROVIDERS:
-            raise HTTPException(409, NOT_CONNECTED)
-        raise HTTPException(422, f"Unknown backlog provider: {provider}")
-    kind = provider if _sample_provider(provider) is not None else "rest"
-    if not any(
-        integration.kind == kind
-        for integration in repo_integrations.list_for_repo(server.db, repo_id)
-    ):
-        raise HTTPException(409, "Backlog source is not enabled for this project")
+def _require_project_integration(
+    server: S, repo_id: str, integration_id: str
+) -> RepoIntegration:
+    integration = repo_integrations.get_for_repo(server.db, repo_id, integration_id)
+    if integration is None:
+        raise HTTPException(404, "Integration not found")
+    if not repo_integrations.is_complete(integration):
+        raise HTTPException(409, "Backlog integration is incomplete; update it in project settings")
+    return integration
 
 
-def _sample_provider(provider: str) -> samples.Provider | None:
-    return next((candidate for candidate in samples.PROVIDERS if candidate == provider), None)
-
-
-def _configured_hook(server: S, provider: str) -> BacklogHook | None:
-    return next(
-        (hook for hook in server.config.server.backlog_hooks if hook.id == provider),
-        None,
-    )
-
-
-def _backlog_data(repo_name: str, provider: str, server: S) -> dict[str, Any]:
-    hook = _configured_hook(server, provider)
-    if hook is not None:
-        try:
-            return backlog_hooks.fetch(hook, repo_name)
-        except backlog_hooks.BacklogHookError as exc:
-            raise HTTPException(502, str(exc)) from exc
-    sample_provider = _sample_provider(provider)
-    if sample_provider is not None:
-        if not server.config.server.sample_data:
-            raise HTTPException(409, NOT_CONNECTED)
-        return samples.backlog(sample_provider, repo_name)
-    raise HTTPException(422, f"Unknown backlog provider: {provider}")
+def _backlog_data(
+    repo_name: str, integration: RepoIntegration
+) -> dict[str, Any]:
+    try:
+        return fetch_backlog(integration, repo_name)
+    except IntegrationError as exc:
+        raise HTTPException(502, str(exc)) from exc
 
 
 @router.get("/repos/{repo}/backlog")
 def backlog(repo: str, provider: str, server: S, p: P) -> dict[str, Any]:
-    """Return a live REST web hook backlog or a sample backlog."""
+    """Return a live backlog for one project connection."""
     found = registry.get_repo(server.db, repo)
-    sample_provider = _sample_provider(provider)
-    hook = _configured_hook(server, provider)
-    if hook is not None:
-        require(server.db, p, Action.WORK, found)
-    elif sample_provider is None:
-        raise HTTPException(422, f"Unknown backlog provider: {provider}")
-    _require_project_provider(server, found.id, provider)
-    if sample_provider is not None and not server.config.server.sample_data:
-        return samples.not_connected(sample_provider, found.name)
-    return _backlog_data(found.name, provider, server)
+    require(server.db, p, Action.WORK, found)
+    integration = _require_project_integration(server, found.id, provider)
+    return _backlog_data(found.name, integration)
 
 
 @router.get("/repos/{repo}/backlog/imported")
 def imported_backlog_keys(repo: str, provider: str, server: S, p: P) -> list[str]:
-    """Return imported source keys recorded for this repo and backlog provider."""
+    """Return imported source keys recorded for this project connection."""
     found = registry.get_repo(server.db, repo)
     require(server.db, p, Action.WORK, found)
-    _require_project_provider(server, found.id, provider)
+    integration = _require_project_integration(server, found.id, provider)
     imported: set[str] = set()
     before: str | None = None
     page_size = 500
@@ -345,7 +321,7 @@ def imported_backlog_keys(repo: str, provider: str, server: S, p: P) -> list[str
         )
         for entry in entries:
             detail = entry.detail
-            if detail.get("provider") != provider:
+            if detail.get("integration_id") != integration.id:
                 continue
             source_keys = detail.get("source_keys")
             if isinstance(source_keys, list):
@@ -359,13 +335,13 @@ def imported_backlog_keys(repo: str, provider: str, server: S, p: P) -> list[str
 @router.post(
     "/repos/{repo}/work-items/import",
     status_code=201,
-    responses={409: {"description": f"{NOT_CONNECTED} (sample data is off)."}},
+    responses={404: {"description": "Integration not found."}},
 )
 def import_items(repo: str, body: Import, server: S, p: P) -> list[dict[str, Any]]:
-    """Create work items from a selected built-in or REST web hook backlog."""
+    """Create work items from a selected project integration backlog."""
     found = registry.get_repo(server.db, repo)
     require(server.db, p, Action.WORK, found)
-    _require_project_provider(server, found.id, body.provider)
+    integration = _require_project_integration(server, found.id, body.provider)
     repo_defaults = access_settings.repo_settings(server.db, found.id)
 
     keys = list(dict.fromkeys(body.source_keys))
@@ -401,7 +377,7 @@ def import_items(repo: str, body: Import, server: S, p: P) -> list[dict[str, Any
             project_defaults["bug_workflow"] = service.default_workflow(server.db, found.id, "bug")
         payload_hash = _import_payload_hash(
             found.id,
-            body.provider,
+            integration,
             keys[0],
             overrides,
             body.start_mode,
@@ -416,18 +392,19 @@ def import_items(repo: str, body: Import, server: S, p: P) -> list[dict[str, Any
                     server.db,
                     server.home,
                     existing,
-                    sample_data=server.config.server.sample_data
-                    and _sample_provider(body.provider) is not None,
+                    sample_data=server.config.server.sample_data,
                 )
             ]
     else:
         payload_hash = None
 
-    backlog_data = _backlog_data(found.name, body.provider, server)
+    backlog_data = _backlog_data(found.name, integration)
     available = {i["source_key"]: i for i in backlog_data["items"]}
     unknown = [k for k in keys if k not in available]
     if unknown:
-        raise HTTPException(422, f"Not in the {body.provider} backlog: {', '.join(unknown)}")
+        raise HTTPException(
+            422, f"Not in the {integration.name} backlog: {', '.join(unknown)}"
+        )
     unused_overrides = set(overrides) - set(keys)
     if unused_overrides:
         raise HTTPException(
@@ -464,8 +441,7 @@ def import_items(repo: str, body: Import, server: S, p: P) -> list[dict[str, Any
             server,
             found,
             p,
-            provider=body.provider,
-            source_integration_id=None,
+            integration=integration,
             source_key=key,
             type=source_item["type"],
             title=override.title if override is not None else source_item["title"],
@@ -498,7 +474,12 @@ def import_items(repo: str, body: Import, server: S, p: P) -> list[dict[str, Any
                 action="work_item_create",
                 repo_id=found.id,
                 work_item_id=item.id,
-                detail={"source": item.source, "source_key": item.source_key, "import": True},
+                detail={
+                    "source": item.source,
+                    "source_integration_id": integration.id,
+                    "source_key": item.source_key,
+                    "import": True,
+                },
             )
         audit.record(
             server.db,
@@ -506,7 +487,11 @@ def import_items(repo: str, body: Import, server: S, p: P) -> list[dict[str, Any
             actor_name=p.name,
             action="work_item_import",
             repo_id=found.id,
-            detail={"provider": body.provider, "source_keys": keys},
+            detail={
+                "provider": integration.kind,
+                "integration_id": integration.id,
+                "source_keys": keys,
+            },
         )
     if any(did_create):
         server.scheduler.wake()
@@ -515,8 +500,7 @@ def import_items(repo: str, body: Import, server: S, p: P) -> list[dict[str, Any
             server.db,
             server.home,
             item,
-            sample_data=server.config.server.sample_data
-            and _sample_provider(body.provider) is not None,
+            sample_data=server.config.server.sample_data,
         )
         for item in created
     ]
@@ -527,7 +511,7 @@ async def review_import_item(repo: str, body: ImportReview, server: S, p: P) -> 
     """Assess one complete upstream item and create it immediately if it is ready."""
     found = registry.get_repo(server.db, repo)
     require(server.db, p, Action.WORK, found)
-    _require_project_provider(server, found.id, body.provider)
+    integration = _require_project_integration(server, found.id, body.provider)
     repo_defaults = access_settings.repo_settings(server.db, found.id)
     workflow = (
         body.workflow
@@ -545,7 +529,7 @@ async def review_import_item(repo: str, body: ImportReview, server: S, p: P) -> 
     }
     payload_hash = _import_payload_hash(
         found.id,
-        body.provider,
+        integration,
         body.item.source_key,
         None,
         body.start_mode,
@@ -555,14 +539,13 @@ async def review_import_item(repo: str, body: ImportReview, server: S, p: P) -> 
     )
     existing = _existing_import(server, found.id, body.request_id, payload_hash)
     if existing is not None:
-        sample_provider = _sample_provider(body.provider)
         return {
             "status": "imported",
             "item": service.view(
                 server.db,
                 server.home,
                 existing,
-                sample_data=server.config.server.sample_data and sample_provider is not None,
+                sample_data=server.config.server.sample_data,
             ),
         }
 
@@ -570,12 +553,6 @@ async def review_import_item(repo: str, body: ImportReview, server: S, p: P) -> 
         service.check_workflow(found, workflow)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
-
-    sample_provider = _sample_provider(body.provider)
-    if sample_provider is None and _configured_hook(server, body.provider) is None:
-        raise HTTPException(422, f"Unknown backlog provider: {body.provider}")
-    if sample_provider is not None and not server.config.server.sample_data:
-        raise HTTPException(409, NOT_CONNECTED)
 
     try:
         assessment: BacklogAssessment = await assess_backlog_item(server, found, body.item)
@@ -588,8 +565,7 @@ async def review_import_item(repo: str, body: ImportReview, server: S, p: P) -> 
         server,
         found,
         p,
-        provider=body.provider,
-        source_integration_id=None,
+        integration=integration,
         source_key=body.item.source_key,
         type=body.item.type,
         title=body.item.title,
@@ -611,6 +587,6 @@ async def review_import_item(repo: str, body: ImportReview, server: S, p: P) -> 
             server.db,
             server.home,
             item,
-            sample_data=server.config.server.sample_data and sample_provider is not None,
+            sample_data=server.config.server.sample_data,
         ),
     }

@@ -302,12 +302,10 @@ role"). If the server still refuses (403), its reason shows in a toast.
 
 ## Sample, placeholder and not built
 
-- **Sample backlog.** Jira / Azure DevOps / GitHub are sample-only providers, not live connections.
-  The server offers them only when sample data is enabled, and each project must enable them in
-  Project settings → Backlog sources before they appear in setup or Import. The server always says
-  `connected: false` and nothing reaches those tools. Project setup discloses sample issues with a
-  "Sample data" badge; the New work item import panel omits that badge. Each imported item's Activity
-  starts with "Imported from Jira ENG-102" (its own `work_item_create` audit row).
+- **Backlog integrations.** Jira, Azure DevOps, GitHub and webhook connections belong to a project
+  and are selected by connection ID, so separate connections of the same kind remain distinct.
+  Sample mode does not provide sample backlog items; it only adds placeholder test scores to
+  completed work items.
 - **Change assessment.** For an item with a branch, the current Git commit and default
   branch are checked for fast-forward eligibility; a diverged branch gets a non-mutating
   trial merge. The panel names the assessed SHAs, conflicts and any uncommitted changes

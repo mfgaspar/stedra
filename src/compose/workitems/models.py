@@ -22,7 +22,7 @@ Priority = Literal["P0", "P1", "P2"]
 StartMode = Literal["manual", "auto"]
 EngineName = Literal["auto", "claude", "copilot", "cursor", "codex", "antigravity"]
 ENGINE_NAMES: tuple[str, ...] = get_args(EngineName)
-Source = Literal["manual", "jira", "azure_devops", "github", "rest"]
+Source = Literal["manual", "jira", "azure_devops", "github", "webhook", "rest"]
 
 # the workflow switches a work item may set; a stored item's other keys (older switches) are
 # dropped when it is read

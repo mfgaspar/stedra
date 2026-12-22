@@ -15,7 +15,6 @@ from compose.access import audit
 from compose.access.oidc import TokenVerifier
 from compose.api.app import create_app
 from compose.core import store
-from compose.core.config import BacklogHook
 from compose.core.db import Database, format_ts, utcnow
 from compose.core.home import Home
 from compose.core.models import Run
@@ -183,11 +182,6 @@ def test_admin_group_gives_admin(client: TestClient, admin: dict[str, str]) -> N
 def test_repo_settings_no_longer_exposes_backlog_provider_selection(
     client: TestClient, repo: str, admin: dict[str, str]
 ) -> None:
-    server = client.app.state.server
-    server.config.server.backlog_hooks = [
-        BacklogHook(id="planning", name="Planning API", url="https://planning.test/issues")
-    ]
-
     settings = ok(client.get(f"/repos/{repo}/settings", headers=admin))
     assert "backlog_providers" not in settings
 

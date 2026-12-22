@@ -43,9 +43,8 @@ import demo.base
 import uvicorn
 from demo.base import BILLING, PAYMENTS
 from demo.engine import registry
-from demo.repos import BILLING_FILES, PAYMENTS_FILES, make_repo, planning_hook, write_config
+from demo.repos import BILLING_FILES, PAYMENTS_FILES, make_repo, write_config
 from demo.seed import seed_safely
-from demo.webhook_fixture import DEMO_WEBHOOK_HOST, create_fixture_server
 
 from compose.api.app import create_app
 from compose.core.home import HOME_ENV, ensure_home
@@ -69,7 +68,7 @@ def main() -> None:
     parser.add_argument(
         "--sample-data",
         action="store_true",
-        help="serve the sample backlogs and scores (compose serve --sample-data)",
+        help="serve sample scores (compose serve --sample-data)",
     )
     parser.add_argument(
         "--real-engines",
@@ -110,15 +109,8 @@ def main() -> None:
     port = args.port if args.port is not None else (0 if args.seed_only else DEFAULT_API_PORT)
     refresh = args.seed_only and not fresh
     failed = False
-    fixture_server = None
-    fixture_thread = None
     api_socket = None
     try:
-        if not args.seed_only:
-            try:
-                fixture_server = create_fixture_server()
-            except OSError as exc:
-                parser.error(f"Cannot start demo webhook fixture: {exc}")
         try:
             api_socket = socket.create_server((args.host, port))
         except OSError as exc:
@@ -135,16 +127,10 @@ def main() -> None:
         api_port = api_socket.getsockname()[1]
         base = f"http://{args.host}:{api_port}"
         engines = registry(real_engines=args.real_engines, home=root)
-        hook = (
-            planning_hook(f"http://{DEMO_WEBHOOK_HOST}:{fixture_server.server_port}/api/issues")
-            if fixture_server is not None
-            else None
-        )
         app = create_app(
             home,
             engines=engines,
             sample_data=args.sample_data or None,
-            backlog_hook_override=hook,
         )
         server = uvicorn.Server(
             uvicorn.Config(
@@ -160,16 +146,6 @@ def main() -> None:
 
         print(f"compose demo server on {base}  (COMPOSE_HOME={root})", flush=True)
         print(f"Add {base} as a server in the app (npm run dev); no sign-in needed.", flush=True)
-        if fixture_server is not None:
-            print(
-                f"Planning API fixture on http://{DEMO_WEBHOOK_HOST}:{fixture_server.server_port}",
-                flush=True,
-            )
-            fixture_thread = threading.Thread(
-                target=fixture_server.serve_forever,
-                daemon=True,
-            )
-            fixture_thread.start()
         if fresh or refresh:
             what = "the repos" if args.no_seed else "the repos and work items"
             print(f"Seeding {what} in the background… (Ctrl-C stops)", flush=True)
@@ -192,12 +168,6 @@ def main() -> None:
     finally:
         if api_socket is not None:
             api_socket.close()
-        if fixture_server is not None:
-            if fixture_thread is not None and fixture_thread.is_alive():
-                fixture_server.shutdown()
-            fixture_server.server_close()
-            if fixture_thread is not None:
-                fixture_thread.join(timeout=3)
         if temp:
             shutil.rmtree(root, ignore_errors=True)
         print("stopped")

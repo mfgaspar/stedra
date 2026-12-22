@@ -49,16 +49,16 @@ def _tables(db: Database) -> set[str]:
 
 def test_migrate_creates_schema(db: Database) -> None:
     assert _tables(db) == EXPECTED_TABLES
-    assert db.schema_version() == 29
+    assert db.schema_version() == 30
 
 
 def test_migrate_is_idempotent(db: Database, home: Home) -> None:
-    assert db.migrate() == 29
+    assert db.migrate() == 30
     again = open_database(home)
-    assert again.migrate() == 29
+    assert again.migrate() == 30
     assert "work_item_import_requests" in _tables(again)
     count = again.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0]
-    assert count == 29
+    assert count == 30
     again.close()
 
 
@@ -74,7 +74,7 @@ def test_project_backlog_providers_migration_retires_existing_selections(
     db.execute("INSERT INTO repo_settings (repo_id) VALUES ('r')")
 
     db._migrations = lambda: migrations  # type: ignore[method-assign]
-    assert db.migrate() == 29
+    assert db.migrate() == 30
     saved = db.execute(
         "SELECT backlog_providers_json FROM repo_settings WHERE repo_id = 'r'"
     ).fetchone()
@@ -101,7 +101,7 @@ def test_project_integrations_migration_and_legacy_allowlist_retirement(
     )
 
     db._migrations = lambda: migrations  # type: ignore[method-assign]
-    assert db.migrate() == 29
+    assert db.migrate() == 30
 
     columns = {row["name"] for row in db.execute("PRAGMA table_info(repo_integrations)").fetchall()}
     assert {
@@ -122,6 +122,43 @@ def test_project_integrations_migration_and_legacy_allowlist_retirement(
     assert legacy_selection is not None and legacy_selection["backlog_providers_json"] == "[]"
     assert db.execute("SELECT COUNT(*) FROM repo_integrations").fetchone()[0] == 0
     assert "backlog_providers" not in RepoSettings.model_fields
+    db.close()
+
+
+def test_webhook_work_item_source_migration_preserves_existing_provenance(
+    tmp_path: Path,
+) -> None:
+    db = SqliteDatabase(tmp_path / "webhook-work-item-source.db")
+    migrations = db._migrations()
+    before_webhook_source = [migration for migration in migrations if migration[0] <= 29]
+    db._migrations = lambda: before_webhook_source  # type: ignore[method-assign]
+    assert db.migrate() == 29
+    db.execute("INSERT INTO repos (id, name, path, created_at) VALUES ('r', 'r', '/r', 'now')")
+    db.execute(
+        "INSERT INTO work_items "
+        "(id, number, repo_id, type, title, spec, source, source_url, source_integration_id, "
+        "created_by, created_at, updated_at) "
+        "VALUES ('CB-1', 1, 'r', 'feature', 'Imported', 'Build it', 'rest', "
+        "'https://planning.example.test/1', 'old-connection', 'Ana', 'now', 'now')"
+    )
+
+    db._migrations = lambda: migrations  # type: ignore[method-assign]
+    assert db.migrate() == 30
+    db.execute(
+        "INSERT INTO work_items "
+        "(id, number, repo_id, type, title, spec, source, source_integration_id, created_by, "
+        "created_at, updated_at) "
+        "VALUES ('CB-2', 2, 'r', 'feature', 'Webhook import', 'Build it', 'webhook', "
+        "'connection', 'Ana', 'now', 'now')"
+    )
+
+    rows = db.execute(
+        "SELECT source, source_url, source_integration_id FROM work_items ORDER BY number"
+    ).fetchall()
+    assert [tuple(row) for row in rows] == [
+        ("rest", "https://planning.example.test/1", "old-connection"),
+        ("webhook", None, "connection"),
+    ]
     db.close()
 
 
@@ -195,7 +232,7 @@ def test_source_url_migration_defaults_existing_work_items_to_null(tmp_path: Pat
     )
 
     db._migrations = lambda: migrations  # type: ignore[method-assign]
-    assert db.migrate() == 29
+    assert db.migrate() == 30
     row = db.execute("SELECT source_url FROM work_items WHERE id = 'CB-1'").fetchone()
     assert row is not None
     assert row["source_url"] is None
@@ -219,7 +256,7 @@ def test_grill_coverage_mode_migration_defaults_existing_sessions_to_optional(
     )
 
     db._migrations = lambda: migrations  # type: ignore[method-assign]
-    assert db.migrate() == 29
+    assert db.migrate() == 30
     row = db.execute(
         "SELECT coverage_mode FROM grill_sessions WHERE id = 'old-grill'"
     ).fetchone()
@@ -246,7 +283,7 @@ def test_grill_custom_document_paths_migration_defaults_existing_sessions_to_nul
     )
 
     db._migrations = lambda: migrations  # type: ignore[method-assign]
-    assert db.migrate() == 29
+    assert db.migrate() == 30
     row = db.execute(
         "SELECT custom_document_paths_json FROM grill_sessions WHERE id = 'old-grill'"
     ).fetchone()
@@ -273,7 +310,7 @@ def test_migration_keeps_existing_unstarted_items_queued(tmp_path: Path) -> None
         "(id, number, repo_id, type, title, spec, created_by, created_at, updated_at) "
         "VALUES ('CB-1', 1, 'r', 'feature', 'Old item', 'Build it', 'Ana', 'now', 'now')"
     )
-    assert db.migrate() == 29
+    assert db.migrate() == 30
     assert db.execute("SELECT queued FROM work_items WHERE id = 'CB-1'").fetchone()[0] == 1
     db.close()
 
@@ -381,7 +418,7 @@ def test_legacy_foundation_migration_removes_only_root_run_tree(tmp_path: Path) 
         run_id=root.id,
     )
 
-    assert db.migrate() == 29
+    assert db.migrate() == 30
 
     remaining = {row["id"] for row in db.execute("SELECT id FROM runs")}
     assert remaining == {feature_foundation.id, feature_run.id}
@@ -424,7 +461,7 @@ def test_fidelity_migration_renames_stored_workflow_and_chat(tmp_path: Path) -> 
         " 'now', 'now')"
     )
     db._migrations = lambda: packaged  # type: ignore[method-assign]
-    assert db.migrate() == 29
+    assert db.migrate() == 30
     assert db.execute("SELECT 1 FROM runs WHERE id = 'old'").fetchone() is None
     assert (
         db.execute(
