@@ -183,7 +183,9 @@ The work is on branch 001-add-csv-export (1 commit ahead of main).
   Merge:   git -C . merge 001-add-csv-export
 ```
 
-Stedra never pushes.
+Stedra can push when a workflow's `pull-request` step runs. When GitHub is configured,
+the step commits and pushes the feature branch and opens or reuses a pull request;
+without that step, the workflow follows its normal local-merge behavior.
 
 Stedra runs Claude Code in auto mode, so implement can run your project's commands
 (tests, builds) without asking, and Claude Code blocks risky actions itself.
