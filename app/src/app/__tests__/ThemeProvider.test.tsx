@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ThemeProvider, useTheme } from '../ThemeProvider'
 
-const storageKey = 'compose.theme.preference'
+const storageKey = 'stedra.theme.preference'
 
 function mockSystemTheme(initial: boolean) {
   let matches = initial

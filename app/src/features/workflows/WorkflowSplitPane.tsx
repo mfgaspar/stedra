@@ -3,8 +3,8 @@ import { cn } from '@/lib/cn'
 import { local } from '@/platform/storage'
 import { RailToggle } from '@/ui'
 
-const GRAPH_KEY = 'compose.workflows.graph-width'
-const INSPECTOR_KEY = 'compose.workflows.inspector-width'
+const GRAPH_KEY = 'stedra.workflows.graph-width'
+const INSPECTOR_KEY = 'stedra.workflows.inspector-width'
 const MIN_GRAPH = 280
 const MAX_GRAPH = 720
 const MIN_INSPECTOR = 280

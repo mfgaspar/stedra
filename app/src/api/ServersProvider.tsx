@@ -14,7 +14,7 @@ export interface ServersProviderProps {
 }
 
 function defaultServerUrl(): string | undefined {
-  const url = import.meta.env.VITE_COMPOSE_SERVER
+  const url = import.meta.env.VITE_STEDRA_SERVER
   return typeof url === 'string' && url ? url : undefined
 }
 

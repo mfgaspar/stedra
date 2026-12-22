@@ -71,7 +71,7 @@ export async function fetchServerInfo(url: string, doFetch: typeof fetch = fetch
 export interface ServerStoreOptions {
   platform: Platform
   fetch?: typeof fetch
-  /** Added on first start when the list is empty (web: VITE_COMPOSE_SERVER). */
+  /** Added on first start when the list is empty (web: VITE_STEDRA_SERVER). */
   defaultServerUrl?: string
   /** Where the browser should come back after a web sign-in. */
   currentLocation?: () => string

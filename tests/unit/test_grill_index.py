@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from compose.grill.index import refresh_index
+from stedra.grill.index import refresh_index
 
 
 def _doc(root: Path, name: str, text: str) -> None:

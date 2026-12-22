@@ -47,7 +47,7 @@ export function safeStorage(kind: 'local' | 'session') {
 export const local = safeStorage('local')
 export const session = safeStorage('session')
 
-export const ACTIVE_SERVER_KEY = 'compose.activeServer'
+export const ACTIVE_SERVER_KEY = 'stedra.activeServer'
 
 export function loadActiveServerId(): string | null {
   return local.get(ACTIVE_SERVER_KEY)

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from compose.core.ids import new_id, ulid
+from stedra.core.ids import new_id, ulid
 
 
 def test_ulid_shape() -> None:

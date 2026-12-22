@@ -1,0 +1,521 @@
+# Intention Foundation manifest: the single source of truth for its guidance.
+#
+# Intention Foundation holds the application-level why, rules and how. It never holds functional
+# requirements, feature lists, screens or feature endpoints: those are "what", defined per
+# feature by stedra (stedra-specify, then stedra-plan), which follows these documents.
+#
+# Shipped with stedra and refreshed on every install. Do not edit it in a project:
+# customise through .intention/config.yml, which is applied on top (the "effective manifest").
+# Paths under `documents` are relative to .intention/; templates are relative to this folder.
+
+version: 1
+protocol_dir: .intention
+templates_dir: .stedra/templates/intention
+config: .intention/config.yml
+config_template: config.yml
+
+# Body hash: the fingerprint of everything after a document's front matter. Every skill
+# computes hashes with exactly this command, replacing FILE with the document's path.
+hash_command: "awk 'n>=2; /^---$/ && n<2 {n++}' FILE | git hash-object --stdin"
+
+# Text that marks a document as still a template. Any occurrence means "draft".
+placeholder_markers:
+  - "[To be determined"
+  - "[TBD"
+  - "[Write this like you're telling a friend"
+  - "[Project Title]"
+  - "No failure modes have been analyzed yet"
+  - "No decisions have been recorded yet"
+
+# A document with `mandatory: false` is optional: it is in the effective manifest only when
+# .intention/config.yml names it under `mandatory.add`. Otherwise it is not created, drafted
+# or checked.
+
+# Documents that can never be marked not applicable or removed from the mandatory set.
+never_na:
+  - goal/problem.md
+  - goal/requirements.md
+
+# Order in which documents are worked on and reported. summary.md lists the ADRs and failure
+# documents, so it comes last.
+walk_order:
+  - goal/problem.md
+  - goal/stakeholders.md
+  - goal/requirements.md
+  - goal/open-questions.md
+  - goal/glossary.md
+  - solution/solution.md
+  - solution/architecture.md
+  - failures/fmea.md
+  - product/prd.md
+  - product/ux-standards.md
+  - product/ai-behaviour.md
+  - contracts/api.md
+  - contracts/integrations.md
+  - data/data-model.md
+  - ops/setup-guide.md
+  - engineering/conventions.md
+  - quality/test-strategy.md
+  - engineering/security-standards.md
+  - ops/delivery.md
+  - engineering/agent-guardrails.md
+  - summary.md
+
+# Confirmation batches used by /fidelity, in order. Each validated document is in exactly one.
+stages:
+  - name: goal
+    documents: [goal/problem.md, goal/stakeholders.md, goal/requirements.md, goal/open-questions.md, goal/glossary.md]
+  - name: solution
+    documents: [solution/solution.md]
+  - name: failures
+    documents: [failures/fmea.md]
+  - name: architecture
+    documents: [solution/architecture.md]
+  - name: product
+    documents: [product/prd.md, product/ux-standards.md, product/ai-behaviour.md]
+  - name: technical
+    documents: [contracts/api.md, contracts/integrations.md, data/data-model.md, ops/setup-guide.md]
+  - name: engineering
+    documents: [engineering/conventions.md, quality/test-strategy.md, engineering/security-standards.md, ops/delivery.md, engineering/agent-guardrails.md]
+  - name: summaries
+    documents: [summary.md]
+
+# How to route an unresolved, blocking open question by its Strategy field.
+question_strategies:
+  prototyping: fidelity-discovery-prototype
+  research: fidelity-discovery-research
+  thinking: fidelity-problem
+
+# Areas: the points each document must settle. In the unattended phases (/fidelity draft and
+# apply) every area is rated in .intention/coverage.yml as settled, inferred, needs-person or
+# not-applicable, and a gap or conflict question can only come from an area that needs a
+# person. `ask` is the rule that decides, the same on every run:
+#   person   only a person can supply it. Settled when a source, the code or an earlier
+#            answer states it; otherwise it needs a person and gets a question.
+#   default  a builder can settle it. Settled when stated; otherwise inferred from the code,
+#            the other documents or established practice, and never asked. It gets a
+#            question only when two sources contradict each other.
+# `stated` on a `person` area says what counts as stated: the area is settled only when
+# that test is met, and needs a person otherwise.
+# `multiple: true` marks an area that holds several items, each with its own question.
+# The order here is the priority order: walk_order, then the order within a document.
+# A project changes a rule in .intention/config.yml (`areas`). A document with no `areas` (a
+# custom one) gets one `default` area per required section.
+
+# The most gap and conflict questions raised in one round. Areas over the cap keep waiting
+# and are raised in the next round. Setup, review and approval questions don't count.
+question_cap: 10
+
+documents:
+  goal/problem.md:
+    template: goal/problem.md
+    mandatory: true
+    allow_na: false
+    required_sections: [Problem, Why This Matters, Scope, Success Criteria]
+    depends_on: []
+    produced_by: fidelity-problem
+    areas:
+      - {id: problem, ask: person, what: "What is wrong today, and for whom.",
+         stated: "A source says in words what is wrong today and for whom. A description of what the application does is not enough."}
+      - {id: why-it-matters, ask: default, what: "What it costs to leave the problem unsolved, and why now."}
+      - {id: scope, ask: person, what: "What the application covers and what it deliberately leaves out.",
+         stated: "A source says what the application covers. What it leaves out may be inferred."}
+      - {id: success-criteria, ask: person, what: "How anyone will know the problem is solved, each criterion checkable.",
+         stated: "A source gives at least one criterion with a measurable target or a pass/fail check."}
+    memory:
+      summary: "The problem being solved, why it matters, what is in and out of scope, and the success criteria."
+      read_at: [specify, clarify, analyze]
+      read_when: ""
+
+  goal/stakeholders.md:
+    template: goal/stakeholders.md
+    mandatory: true
+    allow_na: true
+    required_sections: [Stakeholders]
+    depends_on: [goal/problem.md]
+    produced_by: fidelity-problem
+    areas:
+      - {id: primary-users, ask: person, what: "Who uses the application and what each of them needs from it.",
+         stated: "A source names the users or roles the application is for."}
+      - {id: others-affected, ask: default, what: "Who else is affected by it or decides about it."}
+      - {id: misuse, ask: default, what: "Who might misuse it, and how."}
+    memory:
+      summary: "Who uses the application, who is affected by it and who might misuse it."
+      read_at: [specify, clarify, analyze]
+      read_when: ""
+
+  goal/requirements.md:
+    template: goal/requirements.md
+    mandatory: true
+    allow_na: false
+    required_sections: [Non-functional requirements, Constraints, Standards]
+    depends_on: [goal/problem.md, goal/stakeholders.md]
+    produced_by: fidelity-problem
+    areas:
+      - {id: stack, ask: person, what: "The languages, frameworks and services the application is built on, and what may be added.",
+         stated: "The build or dependency files name the languages and frameworks. What may be added is inferred."}
+      - {id: data-protection, ask: person, what: "What data is sensitive and the rules that keep it safe.",
+         stated: "A source names the sensitive data or a rule for handling it. Protective code with no written rule is not enough."}
+      - {id: compliance, ask: person, what: "The laws, regulations, contracts or company policies the application must meet.",
+         stated: "A source names a law, regulation, contract or policy the application must meet, or says none applies."}
+      - {id: testing, ask: person, what: "What must be tested, at which level, and what a change needs before it is merged.",
+         stated: "A test suite exists, and CI or a contributor guide says what must pass before a merge."}
+      - {id: performance, ask: default, what: "Response time, throughput and scale targets."}
+      - {id: availability, ask: default, what: "Uptime, recovery and data-loss targets."}
+      - {id: accessibility, ask: default, what: "The accessibility level the application must meet."}
+      - {id: coding-standards, ask: default, what: "Style, structure, naming and review rules for the code."}
+    memory:
+      summary: "The rules every feature must meet: non-functional requirements (NFR), constraints (CON) and standards (STD)."
+      read_at: [specify, clarify, plan, tasks, implement, analyze]
+      read_when: ""
+
+  goal/open-questions.md:
+    template: goal/open-questions.md
+    kind: questions          # unresolved questions with "Blocking: yes" make the project blocked
+    mandatory: true
+    allow_na: true
+    required_sections: [Questions]
+    depends_on: [goal/problem.md]
+    produced_by: fidelity-problem
+    areas:
+      - {id: blocking-unknowns, ask: person, multiple: true, what: "Each unknown whose answer changes the solution approach."}
+    memory:
+      summary: "Questions about the application that are still open, and whether each one blocks work."
+      read_at: [analyze]
+      read_when: "the feature touches an area an open question covers"
+
+  goal/glossary.md:
+    template: goal/glossary.md
+    mandatory: false
+    allow_na: true
+    required_sections: [Terms]
+    depends_on: [goal/problem.md]
+    produced_by: fidelity-glossary
+    areas:
+      - {id: terms, ask: default, what: "The domain terms, one name and one meaning each, and the names not to use."}
+    memory:
+      summary: "The domain terms and the one name used for each."
+      read_at: [specify, clarify, analyze]
+      read_when: ""
+
+  solution/solution.md:
+    template: solution/solution.md
+    mandatory: true
+    allow_na: true
+    required_sections: [Approach, Why this approach, Alternatives considered, Risks and assumptions]
+    depends_on: [goal/problem.md, goal/requirements.md, goal/open-questions.md]
+    produced_by: fidelity-solution
+    areas:
+      - {id: approach, ask: person, what: "The chosen approach and why it was chosen.",
+         stated: "A source describes how the application solves the problem, or the code already implements one approach."}
+      - {id: alternatives, ask: default, what: "The alternatives considered and why each was set aside."}
+      - {id: risks, ask: default, what: "The risks and assumptions the approach rests on."}
+    memory:
+      summary: "The chosen approach, why it was chosen, the alternatives set aside, and the risks and assumptions."
+      read_at: [plan, analyze]
+      read_when: ""
+
+  # Optional: not part of a project unless .intention/config.yml lists it under
+  # `mandatory.add`. A worksheet generated from the failure documents, for projects that
+  # must show an FMEA (regulated or safety-related work, audits).
+  failures/fmea.md:
+    template: failures/fmea.md
+    mandatory: false
+    allow_na: true
+    required_sections: [Scope, Scales, Worksheet, Actions]
+    depends_on: [summary.md]
+    produced_by: fidelity-fmea
+    areas:
+      - {id: scope, ask: default, what: "The functions the worksheet covers."}
+      - {id: scales, ask: default, what: "The severity scale, and the scoring scales when scores are on."}
+      - {id: worksheet, ask: default, what: "One row per failure mode, built from the failure documents."}
+      - {id: actions, ask: default, what: "The recommended action for each row that needs one."}
+    memory:
+      summary: "FMEA worksheet: each function's failure modes with effect, cause, current controls, severity and the recommended action."
+      read_at: [analyze]
+      read_when: "the feature changes a function listed in the worksheet"
+
+  solution/architecture.md:
+    template: solution/architecture.md
+    mandatory: true
+    allow_na: true
+    required_sections: [Context, Components, Data flows, Deployment, Cross-cutting concerns, Threat model]
+    depends_on: [solution/solution.md]
+    produced_by: fidelity-architecture
+    areas:
+      - {id: context, ask: default, what: "The systems and people the application talks to."}
+      - {id: components, ask: default, what: "The components, what each is responsible for and the structural rules between them."}
+      - {id: data-flows, ask: default, what: "How data moves between the components and across trust boundaries."}
+      - {id: deployment-target, ask: person, what: "Where the application runs: the cloud, platform or hardware, and who operates it.",
+         stated: "A source, or the packaging or deployment files, name where the application runs."}
+      - {id: cross-cutting, ask: default, what: "Logging, configuration, error handling and the other concerns every component shares."}
+      - {id: threat-model, ask: default, what: "The assets, the threats to them and the mitigations."}
+    memory:
+      summary: "Components, data flows, deployment, cross-cutting concerns and the threat model."
+      read_at: [plan, implement, analyze]
+      read_when: ""
+
+  product/prd.md:
+    template: product/prd.md
+    mandatory: true
+    allow_na: true
+    required_sections: [Overview, Users and personas, Goals and metrics, Scope boundaries, Product principles]
+    depends_on: [goal/problem.md, goal/stakeholders.md, goal/requirements.md, solution/solution.md]
+    produced_by: fidelity-prd
+    areas:
+      - {id: overview, ask: default, what: "What the product is, in a few sentences."}
+      - {id: personas, ask: default, what: "The personas the product is designed for."}
+      - {id: goals-and-metrics, ask: person, what: "The product goals and the metric that shows each one is met.",
+         stated: "A source gives at least one goal together with its metric."}
+      - {id: scope-boundaries, ask: person, what: "What the product will and will not do.",
+         stated: "A source says what the product will not do."}
+      - {id: principles, ask: default, what: "The product principles that settle trade-offs between features."}
+    memory:
+      summary: "Product overview, personas, goals and metrics (G), scope boundaries and product principles."
+      read_at: [specify, clarify, analyze]
+      read_when: ""
+
+  product/ux-standards.md:
+    template: product/ux-standards.md
+    mandatory: true
+    allow_na: true
+    required_sections: [Surfaces and navigation, Interaction patterns, Accessibility and localization, Design system, State conventions]
+    depends_on: [product/prd.md, goal/requirements.md]
+    produced_by: fidelity-ux-standards
+    areas:
+      - {id: surfaces, ask: default, what: "The surfaces the product has and how people move between them."}
+      - {id: interaction, ask: default, what: "The interaction patterns every screen follows."}
+      - {id: accessibility-localization, ask: default, what: "The accessibility rules, and the languages and formats supported."}
+      - {id: design-system, ask: person, what: "The design system or component library the UI is built with.",
+         stated: "A source or the UI code's dependencies name it."}
+      - {id: states, ask: default, what: "How loading, empty, error and success states are shown."}
+    memory:
+      summary: "UI rules: surfaces and navigation, interaction patterns, accessibility, design system and states."
+      read_at: [analyze]
+      read_when: "the feature has a user interface"
+
+  product/ai-behaviour.md:
+    template: product/ai-behaviour.md
+    mandatory: false
+    allow_na: true
+    required_sections: [Where models are used, Models and prompts, Evaluation, Limits and fallbacks]
+    depends_on: [product/prd.md, solution/architecture.md]
+    produced_by: fidelity-ai-behaviour
+    areas:
+      - {id: uses, ask: default, what: "Each place the application calls a model, and what the model decides there."}
+      - {id: models, ask: default, what: "Which models are used, where prompts live and how they are changed."}
+      - {id: evaluation, ask: default, what: "How model output is checked: the evaluation sets, the measures and the pass mark."}
+      - {id: limits, ask: default, what: "Cost and latency limits, what the model must never do, and what happens when it fails."}
+    memory:
+      summary: "Where the application calls a model, the models and prompts, how output is evaluated, and the limits and fallbacks."
+      read_at: [analyze]
+      read_when: "the feature adds or changes a model call"
+
+  contracts/api.md:
+    template: contracts/api.md
+    kind: contract           # optional front matter `spec:`; when set, an existing, well-formed spec file
+    mandatory: true
+    allow_na: true
+    required_sections: [Overview, Authentication, Conventions, Errors, Versioning]
+    depends_on: [solution/architecture.md, goal/requirements.md]
+    produced_by: fidelity-api-contracts
+    areas:
+      - {id: overview, ask: default, what: "What the API is for and who calls it."}
+      - {id: authentication, ask: person, what: "How callers are authenticated and authorized.",
+         stated: "A source or the code shows how callers are authenticated, or that no authentication is used."}
+      - {id: conventions, ask: default, what: "Naming, pagination, filtering and format conventions."}
+      - {id: errors, ask: default, what: "The error format and the status codes used."}
+      - {id: versioning, ask: person, what: "How the API is versioned and what counts as a breaking change.",
+         stated: "A source states the versioning scheme, or the code carries a version in the path, a header or the schema."}
+    memory:
+      summary: "API conventions: authentication, naming, errors and versioning, and any published spec to keep."
+      read_at: [analyze]
+      read_when: "the feature adds, changes or calls an API"
+
+  contracts/integrations.md:
+    template: contracts/integrations.md
+    mandatory: false
+    allow_na: true
+    required_sections: [External systems, Contracts and limits, Test environments, Failure handling]
+    depends_on: [solution/architecture.md]
+    produced_by: fidelity-integrations
+    areas:
+      - {id: systems, ask: default, what: "Each external system the application calls, what it is used for and who owns it."}
+      - {id: contracts, ask: default, what: "The contract with each system: the interface, authentication, rate limits and quotas."}
+      - {id: test-environments, ask: default, what: "How each system is stood in for in tests and development."}
+      - {id: failure-handling, ask: default, what: "What the application does when a system is slow, down or returns errors."}
+    memory:
+      summary: "The external systems the application calls, their contracts and limits, how they are stood in for in tests, and what happens when one fails."
+      read_at: [analyze]
+      read_when: "the feature calls an external system or changes such a call"
+
+  data/data-model.md:
+    template: data/data-model.md
+    mandatory: true
+    allow_na: true
+    required_sections: [Core entities, Entity relationship diagram, Data rules, Migrations, Retention]
+    depends_on: [solution/architecture.md, goal/requirements.md]
+    produced_by: fidelity-data-model
+    areas:
+      - {id: entities, ask: default, what: "The core entities and how they relate."}
+      - {id: data-rules, ask: default, what: "The integrity, ownership and validation rules for stored data."}
+      - {id: migrations, ask: default, what: "How the schema is changed and rolled back."}
+      - {id: retention, ask: person, what: "How long each kind of data is kept, and how it is deleted.",
+         stated: "A source or the code gives a retention period or a deletion rule."}
+    memory:
+      summary: "Core entities and their relationships, data rules, migrations and retention."
+      read_at: [analyze]
+      read_when: "the feature stores, changes or reads persistent data"
+
+  ops/setup-guide.md:
+    template: ops/setup-guide.md
+    mandatory: true
+    allow_na: true
+    required_sections: [Prerequisites, Environments, Local setup, Configuration, Secrets handling, Troubleshooting]
+    depends_on: [solution/architecture.md, contracts/api.md, data/data-model.md]
+    produced_by: fidelity-setup-guide
+    areas:
+      - {id: prerequisites, ask: default, what: "What must be installed before the project can run."}
+      - {id: environments, ask: default, what: "The environments that exist and what each is for."}
+      - {id: local-setup, ask: default, what: "The steps to run and test the project locally."}
+      - {id: configuration, ask: default, what: "The settings the application reads and where they come from."}
+      - {id: secrets, ask: default, what: "Where secrets are kept and how they reach the application."}
+      - {id: troubleshooting, ask: default, what: "The usual problems and their fixes."}
+    memory:
+      summary: "Environments, local setup, configuration and how secrets are handled."
+      read_at: [plan, tasks, analyze]
+      read_when: ""
+
+  engineering/conventions.md:
+    template: engineering/conventions.md
+    mandatory: true
+    allow_na: true
+    required_sections: [Repository layout, Patterns to follow, Patterns to avoid, Naming and style]
+    depends_on: [goal/requirements.md, solution/architecture.md]
+    produced_by: fidelity-conventions
+    areas:
+      - {id: layout, ask: default, what: "What each top-level folder holds and where each kind of code goes."}
+      - {id: patterns, ask: default, what: "The patterns new code copies, each with a real file as its example."}
+      - {id: anti-patterns, ask: default, what: "What new code must not do, and what to do instead."}
+      - {id: style, ask: default, what: "Naming, formatting and comment rules, and the tools that enforce them."}
+    memory:
+      summary: "Where each kind of code goes, the patterns to copy and to avoid, and the naming and style rules."
+      read_at: [plan, tasks, implement, analyze]
+      read_when: ""
+
+  quality/test-strategy.md:
+    template: quality/test-strategy.md
+    mandatory: true
+    allow_na: true
+    required_sections: [Test levels, What a change must include, Test data, Quality gates, Definition of done]
+    depends_on: [goal/requirements.md, solution/architecture.md]
+    produced_by: fidelity-test-strategy
+    areas:
+      - {id: test-levels, ask: default, what: "The kinds of test the project has, what each covers and how each is run."}
+      - {id: change-rules, ask: default, what: "The tests each kind of change must add or update."}
+      - {id: test-data, ask: default, what: "Where test data and fixtures come from, and what must never be used."}
+      - {id: quality-gates, ask: default, what: "The checks that must pass before a merge, and where they run."}
+      - {id: definition-of-done, ask: default, what: "The checklist a piece of work must meet to count as done."}
+    memory:
+      summary: "The test levels, the tests each change must include, test data, the quality gates and the definition of done."
+      read_at: [plan, tasks, implement, analyze]
+      read_when: ""
+
+  engineering/security-standards.md:
+    template: engineering/security-standards.md
+    mandatory: false
+    allow_na: true
+    required_sections: [Secure coding rules, Access rules, Dependencies and licences, Security testing]
+    depends_on: [goal/requirements.md, solution/architecture.md]
+    produced_by: fidelity-security-standards
+    areas:
+      - {id: secure-coding, ask: default, what: "The rules every change follows: input handling, output encoding, secrets, logging."}
+      - {id: access, ask: default, what: "How code checks who may do what."}
+      - {id: dependencies, ask: default, what: "What may be added as a dependency, who approves it, and the licences allowed."}
+      - {id: security-testing, ask: default, what: "The security checks that run, and when."}
+    memory:
+      summary: "Secure coding rules, how access is checked, the dependency and licence policy, and the security checks that run."
+      read_at: [plan, implement, analyze]
+      read_when: ""
+
+  ops/delivery.md:
+    template: ops/delivery.md
+    mandatory: false
+    allow_na: true
+    required_sections: [Branching and review, Build and release, Rollback, Observability, Alerts and runbook]
+    depends_on: [solution/architecture.md, ops/setup-guide.md]
+    produced_by: fidelity-delivery
+    areas:
+      - {id: branching, ask: default, what: "How branches are named and merged, and who reviews."}
+      - {id: release, ask: default, what: "How a version is built, numbered and released to each environment."}
+      - {id: rollback, ask: default, what: "How a release is undone, including data changes."}
+      - {id: observability, ask: default, what: "What is logged, measured and traced, and the conventions for each."}
+      - {id: alerts, ask: default, what: "Which conditions raise an alert, who receives it, and the first steps."}
+    memory:
+      summary: "Branching and review, build and release, rollback, observability conventions, and alerts with their first steps."
+      read_at: [analyze]
+      read_when: "the feature changes how the application is built, released, deployed or observed"
+
+  engineering/agent-guardrails.md:
+    template: engineering/agent-guardrails.md
+    mandatory: true
+    allow_na: true
+    required_sections: [What an agent may do alone, What needs a person, Protected paths, Limits, Review]
+    depends_on: [goal/requirements.md]
+    produced_by: fidelity-guardrails
+    areas:
+      - {id: autonomy, ask: default, what: "The work an agent does without asking: the kinds of change and the commands it may run."}
+      - {id: approval, ask: person, what: "The changes an agent may not make without a person's approval.",
+         stated: "A source or the project's agent configuration says what an agent may not do without a person's approval."}
+      - {id: protected-paths, ask: default, what: "The files and folders an agent must not change."}
+      - {id: limits, ask: default, what: "The limits on a run: cost, time, size of change, and external calls."}
+      - {id: review, ask: default, what: "How an agent's work is reviewed before it is merged."}
+    memory:
+      summary: "What an agent may do alone, what needs a person's approval, protected paths, run limits and how agent work is reviewed."
+      read_at: [tasks, implement, analyze]
+      read_when: ""
+
+  summary.md:
+    template: summary.md
+    mandatory: true
+    allow_na: true
+    required_sections: [Overview, The solution in brief, Decisions, Failure modes]
+    depends_on: [goal/problem.md, goal/stakeholders.md, solution/solution.md, solution/architecture.md]
+    produced_by: fidelity-message
+    areas:
+      - {id: overview, ask: default, what: "The project in a few sentences, for someone new."}
+      - {id: solution-brief, ask: default, what: "The approach and architecture on one page, with the main risks."}
+      - {id: decisions, ask: person, multiple: true, what: "Each architecture decision that is proposed or under reconsideration; list the ADRs in decisions/."}
+      - {id: failure-modes, ask: default, what: "What can go wrong, with severity and how each failure is prevented, detected or recovered from; list the failure documents in failures/, then the patterns across them."}
+    memory:
+      summary: "The project in brief: the solution, the architecture decisions (ADRs) and their status, and the failure modes with how each is managed."
+      read_at: [plan, analyze]
+      read_when: "you need the project's purpose, decisions or failure modes in brief"
+
+# Feature work reads these through `sted feature context`, from the committed default
+# branch only; nothing is copied elsewhere. Each document's `memory` block above says what
+# it holds: `read_at` lists the steps that always open the file (specify, clarify, plan,
+# tasks, implement, analyze) and `read_when` is a condition, in plain words, for the other
+# steps. The entries below are for files that aren't documents.
+memory:
+  adr:
+    read_at: [analyze]
+    read_when: "the feature touches this decision"
+  feature_ideas:
+    summary: "Feature ideas noted while the foundation was written. Suggestions, not rules."
+    read_at: [specify]
+    read_when: ""
+
+# Created with the protocol folder but never validated.
+companions:
+  notes.md: notes.md
+  observations.md: observations.md
+  goal/resolved-questions.md: goal/resolved-questions.md
+  questions.yml: questions.yml
+  coverage.yml: coverage.yml
+
+# Templates skills copy when they need them (not documents on their own).
+helpers:
+  adr: decisions/adr.md
+  failure_mode: failures/failure-mode.md
+  thinker_output: failures/brainstorming/thinker.md

@@ -64,7 +64,7 @@ describe('DocumentationScreen', () => {
   })
 
   it('allows pointer and keyboard resizing and remembers the documentation navigation width', async () => {
-    const storageKey = 'compose.documentation.navigation-width'
+    const storageKey = 'stedra.documentation.navigation-width'
     localStorage.removeItem(storageKey)
     const user = userEvent.setup()
     const firstRender = renderApp(<DocumentationScreen />, { route: '/documentation' })
@@ -92,7 +92,7 @@ describe('DocumentationScreen', () => {
   })
 
   it('clamps and recovers saved documentation navigation widths', async () => {
-    const storageKey = 'compose.documentation.navigation-width'
+    const storageKey = 'stedra.documentation.navigation-width'
     for (const [saved, expected] of [['not-a-width', '230'], ['999', '420'], ['-1', '180']]) {
       localStorage.setItem(storageKey, saved)
       const { unmount } = renderApp(<DocumentationScreen />, { route: '/documentation' })
@@ -105,7 +105,7 @@ describe('DocumentationScreen', () => {
   })
 
   it('clamps keyboard resizing to the navigation width limits', async () => {
-    localStorage.removeItem('compose.documentation.navigation-width')
+    localStorage.removeItem('stedra.documentation.navigation-width')
     const user = userEvent.setup()
     renderApp(<DocumentationScreen />, { route: '/documentation' })
     const separator = await screen.findByRole('separator', { name: 'Resize documentation navigation' })

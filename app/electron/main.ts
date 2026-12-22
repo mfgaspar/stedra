@@ -1,6 +1,6 @@
 /*
  * The Electron main process: one window, the app:// protocol (production) or the Vite dev
- * server (development), the composeDesktop bridge's IPC, loopback sign-in, macOS menu.
+ * server (development), the stedraDesktop bridge's IPC, loopback sign-in, macOS menu.
  */
 import path from 'node:path'
 import {
@@ -30,13 +30,13 @@ const PAPER_DARK = '#101820'
 const DEFAULT_BOUNDS = { width: 1440, height: 900 }
 
 /**
- * Where the renderer comes from: COMPOSE_DEV_URL, else the Vite dev server when running
- * unpackaged (`npm run desktop`), else the bundled dist/ over app://. COMPOSE_USE_DIST=1 forces
+ * Where the renderer comes from: STEDRA_DEV_URL, else the Vite dev server when running
+ * unpackaged (`npm run desktop`), else the bundled dist/ over app://. STEDRA_USE_DIST=1 forces
  * the bundle while unpackaged.
  */
 const devUrl: string | null =
-  process.env.COMPOSE_DEV_URL ||
-  (app.isPackaged || process.env.COMPOSE_USE_DIST === '1' ? null : 'http://localhost:5173')
+  process.env.STEDRA_DEV_URL ||
+  (app.isPackaged || process.env.STEDRA_USE_DIST === '1' ? null : 'http://localhost:5173')
 const isDev = devUrl !== null
 const pageOrigin = devUrl ? originOf(devUrl)! : APP_ORIGIN
 const startUrl = devUrl ?? `${APP_ORIGIN}/`
@@ -49,10 +49,10 @@ function notificationIconPath(): string {
     : path.join(app.getAppPath(), 'build', 'icon.png')
 }
 
-// Same name (and so the same userData folder) unpackaged as packaged. COMPOSE_USER_DATA points
+// Same name (and so the same userData folder) unpackaged as packaged. STEDRA_USER_DATA points
 // it elsewhere (a throwaway profile for checks).
 app.setName('Stedra')
-if (process.env.COMPOSE_USER_DATA) app.setPath('userData', path.resolve(process.env.COMPOSE_USER_DATA))
+if (process.env.STEDRA_USER_DATA) app.setPath('userData', path.resolve(process.env.STEDRA_USER_DATA))
 
 protocol.registerSchemesAsPrivileged([
   { scheme: APP_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, codeCache: true } },

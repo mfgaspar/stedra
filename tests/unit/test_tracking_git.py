@@ -3,9 +3,9 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
-from compose.core.models import FileStatus
-from compose.tracking.diff import Change, ChangeSummary, diff_trees
-from compose.tracking.snapshot import snapshot
+from stedra.core.models import FileStatus
+from stedra.tracking.diff import Change, ChangeSummary, diff_trees
+from stedra.tracking.snapshot import snapshot
 
 
 def git(repo: Path, *args: str) -> str:
@@ -54,7 +54,7 @@ def test_rename_and_names_with_spaces(git_repo: Path) -> None:
     ]
 
 
-def test_ignored_and_compose_scratch_files_are_excluded(git_repo: Path) -> None:
+def test_ignored_and_stedra_scratch_files_are_excluded(git_repo: Path) -> None:
     (git_repo / ".gitignore").write_text("build/\n")
     (git_repo / ".git" / "info" / "exclude").write_text("local.cfg\n")
     git(git_repo, "add", ".gitignore")
@@ -64,8 +64,8 @@ def test_ignored_and_compose_scratch_files_are_excluded(git_repo: Path) -> None:
         (git_repo / "build").mkdir()
         (git_repo / "build" / "out.bin").write_text("x")
         (git_repo / "local.cfg").write_text("x")
-        (git_repo / ".compose" / "runs").mkdir(parents=True)
-        (git_repo / ".compose" / "runs" / "log").write_text("x")
+        (git_repo / ".stedra" / "runs").mkdir(parents=True)
+        (git_repo / ".stedra" / "runs" / "log").write_text("x")
         (git_repo / "kept.txt").write_text("x\n")
 
     assert [c.path for c in changes(git_repo, edit)] == ["kept.txt"]

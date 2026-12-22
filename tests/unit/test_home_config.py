@@ -4,25 +4,25 @@ from pathlib import Path
 
 import pytest
 
-from compose.core.config import ConfigError, load_config
-from compose.core.home import Home, ensure_home, home_root
+from stedra.core.config import ConfigError, load_config
+from stedra.core.home import Home, ensure_home, home_root
 
 
-def test_home_from_env(compose_home: Path) -> None:
-    assert home_root() == compose_home.resolve()
+def test_home_from_env(stedra_home: Path) -> None:
+    assert home_root() == stedra_home.resolve()
 
 
 def test_home_default(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    monkeypatch.delenv("COMPOSE_HOME")
+    monkeypatch.delenv("STEDRA_HOME")
     monkeypatch.setenv("HOME", str(tmp_path))
-    assert home_root() == (tmp_path / ".compose").resolve()
+    assert home_root() == (tmp_path / ".stedra").resolve()
 
 
 def test_ensure_home_creates_dirs(tmp_path: Path) -> None:
     home = ensure_home(tmp_path / "h")
     for path in (home.root, home.runs, home.repos, home.worktrees):
         assert path.is_dir()
-    assert home.db_path == home.root / "compose.db"
+    assert home.db_path == home.root / "stedra.db"
     assert home.run_dir("run_1") == home.runs / "run_1"
 
 
@@ -49,7 +49,7 @@ def test_config_turns_notifications_off(home: Home) -> None:
 
 def test_config_token_env_override(home: Home, monkeypatch: pytest.MonkeyPatch) -> None:
     home.config_path.write_text("server:\n  token: from-file\n")
-    monkeypatch.setenv("COMPOSE_API_TOKEN", "from-env")
+    monkeypatch.setenv("STEDRA_API_TOKEN", "from-env")
     assert load_config(home).server.token == "from-env"
 
 

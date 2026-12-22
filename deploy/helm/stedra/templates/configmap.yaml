@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "stedra.fullname" . }}
+  labels:
+    {{- include "stedra.labels" . | nindent 4 }}
+data:
+  config.yml: |
+    server:
+      name: {{ .Values.server.name | quote }}
+      capacity: {{ .Values.server.capacity | int }}
+      cors_origins: {{ .Values.corsOrigins | toJson }}
+    {{- if .Values.auth.issuer }}
+    auth:
+      issuer: {{ .Values.auth.issuer | quote }}
+      client_ids: {{ .Values.auth.clientIds | toJson }}
+      public_client_id: {{ .Values.auth.publicClientId | quote }}
+      admin_groups: {{ .Values.auth.adminGroups | toJson }}
+    {{- end }}
+    {{- with .Values.engines }}
+    engines: {{ toJson . }}
+    {{- end }}

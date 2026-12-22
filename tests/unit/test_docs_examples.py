@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 import yaml
 
-from compose.workflows.schema import Workflow
+from stedra.workflows.schema import Workflow
 
 DOCS = Path(__file__).parents[2] / "docs"
 BLOCKS = [
@@ -38,7 +38,7 @@ def _wrap(snippet: Any, kind: str) -> dict[str, Any]:
     base: dict[str, Any] = {
         "workflow": {"id": "doc-example", "name": "Doc example"},
         "inputs": WRAPPER_INPUTS,
-        "steps": [{"id": "implement", "command": "compose-implement"}],
+        "steps": [{"id": "implement", "command": "stedra-implement"}],
     }
     if kind == "steps":
         base["steps"] = base["steps"] + snippet

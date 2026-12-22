@@ -11,11 +11,11 @@ from typing import Any, cast
 import httpx
 import pytest
 
-from compose.access.models import RepoIntegration
-from compose.workitems.integrations import cli_auth, fetch_backlog
-from compose.workitems.integrations import http as integration_http
-from compose.workitems.integrations import test_connection as check_connection
-from compose.workitems.integrations.config import (
+from stedra.access.models import RepoIntegration
+from stedra.workitems.integrations import cli_auth, fetch_backlog
+from stedra.workitems.integrations import http as integration_http
+from stedra.workitems.integrations import test_connection as check_connection
+from stedra.workitems.integrations.config import (
     ALLOW_LOCAL_WEBHOOKS_ENV,
     IntegrationError,
     IntegrationKind,
@@ -23,8 +23,8 @@ from compose.workitems.integrations.config import (
     WebhookConfig,
     parse_config,
 )
-from compose.workitems.integrations.http import UpstreamError
-from compose.workitems.integrations.secrets import SecretUnavailable, resolve_secret
+from stedra.workitems.integrations.http import UpstreamError
+from stedra.workitems.integrations.secrets import SecretUnavailable, resolve_secret
 
 
 def _integration(
@@ -85,8 +85,8 @@ def test_github_cli_issue_search_uses_noninteractive_bounded_commands(
     monkeypatch.setenv("AZURE_CONFIG_DIR", "/Users/test-user/.azure")
     for key in (
         "GH_TOKEN",
-        "COMPOSE_API_TOKEN",
-        "COMPOSE_INTEGRATION_GH_TOKEN",
+        "STEDRA_API_TOKEN",
+        "STEDRA_INTEGRATION_GH_TOKEN",
         "AZURE_CLIENT_SECRET",
     ):
         monkeypatch.setenv(key, "must-not-reach-cli")
@@ -391,7 +391,7 @@ def test_jira_paginates_next_page_token_and_maps_bug_types(
         )
 
     requests = _mock_http(monkeypatch, handler)
-    monkeypatch.setenv("COMPOSE_INTEGRATION_JIRA_TOKEN", "jira-secret")
+    monkeypatch.setenv("STEDRA_INTEGRATION_JIRA_TOKEN", "jira-secret")
     integration = _integration(
         "jira",
         {
@@ -401,7 +401,7 @@ def test_jira_paginates_next_page_token_and_maps_bug_types(
             "bug_issue_types": ["Defect"],
             "jql_filter": 'assignee = currentUser() AND labels = "ready"',
         },
-        secret_env="COMPOSE_INTEGRATION_JIRA_TOKEN",
+        secret_env="STEDRA_INTEGRATION_JIRA_TOKEN",
     )
 
     result = fetch_backlog(integration, "service")
@@ -475,11 +475,11 @@ def test_jira_secret_fallback_requires_email(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(cli_auth, "search_jira", lambda *_args, **_kwargs: None)
-    monkeypatch.setenv("COMPOSE_INTEGRATION_JIRA_TOKEN", "jira-secret")
+    monkeypatch.setenv("STEDRA_INTEGRATION_JIRA_TOKEN", "jira-secret")
     integration = _integration(
         "jira",
         {"base_url": "https://acme.atlassian.net", "project_key": "OPS"},
-        secret_env="COMPOSE_INTEGRATION_JIRA_TOKEN",
+        secret_env="STEDRA_INTEGRATION_JIRA_TOKEN",
     )
 
     with pytest.raises(IntegrationError, match="account_email"):
@@ -520,7 +520,7 @@ def test_azure_devops_runs_wiql_and_fetches_work_item_details(
         )
 
     requests = _mock_http(monkeypatch, handler)
-    monkeypatch.setenv("COMPOSE_INTEGRATION_ADO_PAT", "ado-secret")
+    monkeypatch.setenv("STEDRA_INTEGRATION_ADO_PAT", "ado-secret")
     integration = _integration(
         "azure_devops",
         {
@@ -529,7 +529,7 @@ def test_azure_devops_runs_wiql_and_fetches_work_item_details(
             "bug_work_item_types": ["Bug"],
             "wiql_query": "[System.State] = 'Active'",
         },
-        secret_env="COMPOSE_INTEGRATION_ADO_PAT",
+        secret_env="STEDRA_INTEGRATION_ADO_PAT",
     )
 
     result = fetch_backlog(integration, "commerce")
@@ -555,11 +555,11 @@ def test_azure_devops_keeps_default_wiql_when_filter_is_omitted(
     requests = _mock_http(
         monkeypatch, lambda _request: _json({"workItems": []})
     )
-    monkeypatch.setenv("COMPOSE_INTEGRATION_ADO_PAT", "ado-secret")
+    monkeypatch.setenv("STEDRA_INTEGRATION_ADO_PAT", "ado-secret")
     integration = _integration(
         "azure_devops",
         {"organization": "fabrikam", "project": "Commerce"},
-        secret_env="COMPOSE_INTEGRATION_ADO_PAT",
+        secret_env="STEDRA_INTEGRATION_ADO_PAT",
     )
 
     fetch_backlog(integration, "commerce")
@@ -576,11 +576,11 @@ def test_azure_devops_cli_token_uses_bearer_auth(
 ) -> None:
     requests = _mock_http(monkeypatch, lambda _request: _json({"workItems": []}))
     monkeypatch.setattr(cli_auth, "resolve_azure_devops_token", lambda: "entra-access-token")
-    monkeypatch.setenv("COMPOSE_INTEGRATION_ADO_PAT", "ado-pat")
+    monkeypatch.setenv("STEDRA_INTEGRATION_ADO_PAT", "ado-pat")
     integration = _integration(
         "azure_devops",
         {"organization": "fabrikam", "project": "Commerce"},
-        secret_env="COMPOSE_INTEGRATION_ADO_PAT",
+        secret_env="STEDRA_INTEGRATION_ADO_PAT",
     )
 
     fetch_backlog(integration, "commerce")
@@ -630,11 +630,11 @@ def test_github_paginates_maps_bug_labels_and_excludes_pull_requests(
         )
 
     requests = _mock_http(monkeypatch, handler)
-    monkeypatch.setenv("COMPOSE_INTEGRATION_GH_TOKEN", "github-secret")
+    monkeypatch.setenv("STEDRA_INTEGRATION_GH_TOKEN", "github-secret")
     integration = _integration(
         "github",
         {"owner": "acme", "repo": "app", "bug_labels": ["defect"], "state": "all"},
-        secret_env="COMPOSE_INTEGRATION_GH_TOKEN",
+        secret_env="STEDRA_INTEGRATION_GH_TOKEN",
     )
 
     result = fetch_backlog(integration, "app")
@@ -669,11 +669,11 @@ def test_github_cli_issue_search_takes_precedence_over_secret(
             }
         ],
     )
-    monkeypatch.setenv("COMPOSE_INTEGRATION_GH_TOKEN", "configured-token")
+    monkeypatch.setenv("STEDRA_INTEGRATION_GH_TOKEN", "configured-token")
     integration = _integration(
         "github",
         {"owner": "acme", "repo": "app"},
-        secret_env="COMPOSE_INTEGRATION_GH_TOKEN",
+        secret_env="STEDRA_INTEGRATION_GH_TOKEN",
     )
 
     result = fetch_backlog(integration, "app")
@@ -692,7 +692,7 @@ def test_webhook_maps_configured_fields_and_keeps_explicit_type(
             {"data": [{"id": 7, "name": "Broken", "kind": "BUG", "details": "Fix it"}]}
         ),
     )
-    monkeypatch.setenv("COMPOSE_INTEGRATION_HOOK_TOKEN", "hook-secret")
+    monkeypatch.setenv("STEDRA_INTEGRATION_HOOK_TOKEN", "hook-secret")
     integration = _integration(
         "webhook",
         {
@@ -705,7 +705,7 @@ def test_webhook_maps_configured_fields_and_keeps_explicit_type(
                 "spec": "details",
             },
         },
-        secret_env="COMPOSE_INTEGRATION_HOOK_TOKEN",
+        secret_env="STEDRA_INTEGRATION_HOOK_TOKEN",
     )
 
     result = fetch_backlog(integration, "app")
@@ -766,19 +766,21 @@ def test_missing_secret_and_invalid_environment_names_are_rejected(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(cli_auth, "search_github", lambda *_args, **_kwargs: None)
-    monkeypatch.delenv("COMPOSE_INTEGRATION_MISSING_TOKEN", raising=False)
+    monkeypatch.delenv("STEDRA_INTEGRATION_MISSING_TOKEN", raising=False)
     with pytest.raises(SecretUnavailable, match="MISSING_TOKEN"):
-        resolve_secret("COMPOSE_INTEGRATION_MISSING_TOKEN", required=True)
+        resolve_secret("STEDRA_INTEGRATION_MISSING_TOKEN", required=True)
     assert resolve_secret(None, required=False) is None
     with pytest.raises(SecretUnavailable):
         resolve_secret("TOKEN; echo unsafe", required=False)
-    with pytest.raises(SecretUnavailable, match="COMPOSE_INTEGRATION_"):
-        resolve_secret("COMPOSE_API_TOKEN", required=False)
+    with pytest.raises(SecretUnavailable, match="STEDRA_INTEGRATION_"):
+        resolve_secret("STEDRA_API_TOKEN", required=False)
+    with pytest.raises(SecretUnavailable, match="STEDRA_INTEGRATION_"):
+        resolve_secret("STEDRA_INTEGRATION_MISSING_TOKEN", required=False)
 
     integration = _integration(
         "github",
         {"owner": "acme", "repo": "app"},
-        secret_env="COMPOSE_INTEGRATION_MISSING_TOKEN",
+        secret_env="STEDRA_INTEGRATION_MISSING_TOKEN",
     )
     with pytest.raises(SecretUnavailable):
         fetch_backlog(integration, "app")
@@ -927,9 +929,9 @@ def test_upstream_errors_are_sanitized(monkeypatch: pytest.MonkeyPatch) -> None:
     integration = _integration(
         "github",
         {"owner": "acme", "repo": "app"},
-        secret_env="COMPOSE_INTEGRATION_GH_TOKEN",
+        secret_env="STEDRA_INTEGRATION_GH_TOKEN",
     )
-    monkeypatch.setenv("COMPOSE_INTEGRATION_GH_TOKEN", "top-secret")
+    monkeypatch.setenv("STEDRA_INTEGRATION_GH_TOKEN", "top-secret")
     _mock_http(
         monkeypatch,
         lambda _request: httpx.Response(503, text="provider leaked top-secret and private details"),
@@ -955,7 +957,7 @@ def test_webhook_rejects_dns_resolution_to_private_address(
         return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (address, 443))]
 
     monkeypatch.setattr(
-        "compose.workitems.integrations.http.socket.getaddrinfo", private_dns
+        "stedra.workitems.integrations.http.socket.getaddrinfo", private_dns
     )
 
     integration = _integration("webhook", {"url": "https://planning.example.com/items"})
@@ -988,7 +990,7 @@ def test_webhook_redirect_to_private_address_is_not_followed(
         lambda _host, _port: ("93.184.216.34",),
     )
     monkeypatch.setattr(
-        "compose.workitems.integrations.http.httpx.HTTPTransport",
+        "stedra.workitems.integrations.http.httpx.HTTPTransport",
         lambda **_options: transport,
     )
     integration = _integration("webhook", {"url": "https://planning.example.com/items"})
@@ -1029,7 +1031,7 @@ def test_webhook_pins_the_validated_address_for_the_socket_connection(
 
     monkeypatch.setattr(integration_http, "_resolve_public_addresses", resolve)
     monkeypatch.setattr(
-        "compose.workitems.integrations.http.httpx.HTTPTransport",
+        "stedra.workitems.integrations.http.httpx.HTTPTransport",
         lambda **_options: transport,
     )
     client = integration_http._client("https://planning.example.com/items", "webhook")
@@ -1054,7 +1056,7 @@ def test_connection_checks_authentication_without_returning_imported_items(
         monkeypatch,
         lambda _request: _json({"total": 1, "issues": [{"key": "OPS-1"}]}),
     )
-    monkeypatch.setenv("COMPOSE_INTEGRATION_JIRA_TOKEN", "jira-secret")
+    monkeypatch.setenv("STEDRA_INTEGRATION_JIRA_TOKEN", "jira-secret")
     integration = _integration(
         "jira",
         {
@@ -1062,7 +1064,7 @@ def test_connection_checks_authentication_without_returning_imported_items(
             "project_key": "OPS",
             "account_email": "bot@example.com",
         },
-        secret_env="COMPOSE_INTEGRATION_JIRA_TOKEN",
+        secret_env="STEDRA_INTEGRATION_JIRA_TOKEN",
     )
 
     check_connection(integration)
@@ -1079,11 +1081,11 @@ def test_github_connection_check_requires_issues_read_access(
         monkeypatch,
         lambda _request: httpx.Response(403, text="Issues permission is missing"),
     )
-    monkeypatch.setenv("COMPOSE_INTEGRATION_GH_TOKEN", "github-secret")
+    monkeypatch.setenv("STEDRA_INTEGRATION_GH_TOKEN", "github-secret")
     integration = _integration(
         "github",
         {"owner": "acme", "repo": "app"},
-        secret_env="COMPOSE_INTEGRATION_GH_TOKEN",
+        secret_env="STEDRA_INTEGRATION_GH_TOKEN",
     )
 
     with pytest.raises(UpstreamError, match="403"):

@@ -5,12 +5,12 @@ from pathlib import Path
 
 import pytest
 
-from compose.core import store
-from compose.core.config import Config, DefaultsConfig
-from compose.core.db import Database, utcnow
-from compose.core.home import Home
-from compose.core.models import Repo
-from compose.engines.base import (
+from stedra.core import store
+from stedra.core.config import Config, DefaultsConfig
+from stedra.core.db import Database, utcnow
+from stedra.core.home import Home
+from stedra.core.models import Repo
+from stedra.engines.base import (
     EngineOptions,
     EngineTask,
     NoticeEvent,
@@ -20,19 +20,19 @@ from compose.engines.base import (
     TaskEvent,
     TextDeltaEvent,
 )
-from compose.engines.fake import Act, FakeEngine, Script, Usage
-from compose.engines.registry import EngineRegistry
-from compose.grill import presets
-from compose.grill import store as grill_store
-from compose.grill.coordinator import GrillCoordinator
-from compose.grill.models import (
+from stedra.engines.fake import Act, FakeEngine, Script, Usage
+from stedra.engines.registry import EngineRegistry
+from stedra.grill import presets
+from stedra.grill import store as grill_store
+from stedra.grill.coordinator import GrillCoordinator
+from stedra.grill.models import (
     GrillEventKind,
     GrillSession,
     GrillSessionStatus,
     GrillTurn,
     GrillTurnStatus,
 )
-from compose.repos import git, registry
+from stedra.repos import git, registry
 
 
 def _session(
@@ -107,7 +107,7 @@ def test_mandatory_prompt_requires_only_the_selected_preset_documents(
     turn = grill_store.enqueue_turn(
         db, session, "mandatory-start", {"text": "Build an issue tracker"}
     )
-    from compose.api.app import Server
+    from stedra.api.app import Server
 
     server = Server(
         home,
@@ -147,7 +147,7 @@ def test_custom_mandatory_prompt_requires_only_custom_documents(
     turn = grill_store.enqueue_turn(
         db, session, "custom-mandatory-start", {"text": "Build an issue tracker"}
     )
-    from compose.api.app import Server
+    from stedra.api.app import Server
 
     server = Server(
         home,
@@ -171,7 +171,7 @@ def test_optional_custom_prompt_prioritizes_selected_documents_without_forbiddin
     turn = grill_store.enqueue_turn(
         db, session, "optional-custom-start", {"text": "Build an issue tracker"}
     )
-    from compose.api.app import Server
+    from stedra.api.app import Server
 
     server = Server(
         home,
@@ -218,7 +218,7 @@ def test_coordinator_runs_serialized_sdk_turns_in_a_grill_worktree(
             final_text="Drafted requirements.",
         )
     )
-    from compose.api.app import Server
+    from stedra.api.app import Server
 
     server = Server(
         home,
@@ -330,7 +330,7 @@ def test_coordinator_persists_reasoning_plan_and_subagent_activity(
             final_text="Finished",
         )
     )
-    from compose.api.app import Server
+    from stedra.api.app import Server
 
     server = Server(
         home,
@@ -404,7 +404,7 @@ def test_coordinator_persists_results_files_notices_and_tasks(
             final_text="Finished",
         )
     )
-    from compose.api.app import Server
+    from stedra.api.app import Server
 
     server = Server(
         home, db, EngineRegistry({"fake": engine}), Config(defaults=DefaultsConfig(engine="fake"))
@@ -460,7 +460,7 @@ def test_coordinator_stores_streamed_reply_text_in_pieces(
             final_text="Final reply",
         )
     )
-    from compose.api.app import Server
+    from stedra.api.app import Server
 
     server = Server(
         home, db, EngineRegistry({"fake": engine}), Config(defaults=DefaultsConfig(engine="fake"))
@@ -526,7 +526,7 @@ def test_coordinator_persists_only_safe_progress_event_payloads(
             final_text="Finished",
         )
     )
-    from compose.api.app import Server
+    from stedra.api.app import Server
 
     server = Server(
         home,
@@ -615,7 +615,7 @@ def test_new_grill_session_carries_only_intention_documents_from_latest_archived
     db: Database, home: Home, git_repo: Path
 ) -> None:
     repo = registry.add_repo(db, home, str(git_repo))
-    from compose.api.app import Server
+    from stedra.api.app import Server
 
     server = Server(
         home,
@@ -678,7 +678,7 @@ def test_new_grill_session_migrates_default_branch_documents_without_mutating_it
     legacy_file.write_text("# Existing default-branch document\n")
     git.git(git_repo, "add", ".fidelity/goal/problem.md")
     git.git(git_repo, "commit", "-m", "add legacy Foundation document")
-    from compose.api.app import Server
+    from stedra.api.app import Server
 
     server = Server(
         home,
@@ -706,7 +706,7 @@ def test_new_grill_session_fails_cleanly_when_latest_worktree_is_missing(
     db: Database, home: Home, git_repo: Path
 ) -> None:
     repo = registry.add_repo(db, home, str(git_repo))
-    from compose.api.app import Server
+    from stedra.api.app import Server
 
     server = Server(
         home,
@@ -737,7 +737,7 @@ def test_stopped_turn_resumes_the_same_sdk_session(
 ) -> None:
     repo = registry.add_repo(db, home, str(git_repo))
     engine = FakeEngine(default=Script(actions=[Act(sleep=30)]))
-    from compose.api.app import Server
+    from stedra.api.app import Server
 
     server = Server(
         home,
@@ -777,7 +777,7 @@ def test_changed_configuration_fails_instead_of_switching_engines(
 ) -> None:
     repo = registry.add_repo(db, home, str(git_repo))
     engine = FakeEngine()
-    from compose.api.app import Server
+    from stedra.api.app import Server
 
     server = Server(
         home,
@@ -820,7 +820,7 @@ def test_copilot_session_usage_is_counted_as_turn_deltas(
         )
 
     engine = FakeEngine(scripts, name="copilot")
-    from compose.api.app import Server
+    from stedra.api.app import Server
 
     server = Server(
         home,
@@ -849,7 +849,7 @@ def test_non_resumable_engine_cannot_start_a_grill_session(
 ) -> None:
     repo = registry.add_repo(db, home, str(git_repo))
     engine = FakeEngine(resumes_sessions=False)
-    from compose.api.app import Server
+    from stedra.api.app import Server
 
     server = Server(
         home,

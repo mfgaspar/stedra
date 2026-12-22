@@ -7,18 +7,18 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from compose.core import store
-from compose.core.config import Config, DefaultsConfig
-from compose.core.db import Database
-from compose.core.home import Home
-from compose.core.models import Run, StepExec
-from compose.engines.fake import FakeEngine
-from compose.engines.registry import EngineRegistry
-from compose.runner.runner import Interaction, Runner
-from compose.runner.state import RunFiles
-from compose.tracking import journal
-from compose.tracking.journal import Action
-from compose.workflows import loader
+from stedra.core import store
+from stedra.core.config import Config, DefaultsConfig
+from stedra.core.db import Database
+from stedra.core.home import Home
+from stedra.core.models import Run, StepExec
+from stedra.engines.fake import FakeEngine
+from stedra.engines.registry import EngineRegistry
+from stedra.runner.runner import Interaction, Runner
+from stedra.runner.state import RunFiles
+from stedra.tracking import journal
+from stedra.tracking.journal import Action
+from stedra.workflows import loader
 
 
 @dataclass

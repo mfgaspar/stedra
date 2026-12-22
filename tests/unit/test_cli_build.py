@@ -10,10 +10,10 @@ from typing import Any
 import pytest
 from typer.testing import Result
 
-from compose.cli import runs
-from compose.engines.fake import FakeEngine
-from compose.engines.registry import EngineRegistry
-from compose.repos import git
+from stedra.cli import runs
+from stedra.engines.fake import FakeEngine
+from stedra.engines.registry import EngineRegistry
+from stedra.repos import git
 
 FEATURE = """
 workflow: {id: feat, name: Feat, version: 1.0.0}
@@ -33,13 +33,13 @@ steps:
 
 
 @pytest.fixture
-def fake(monkeypatch: pytest.MonkeyPatch, compose_home: Path, tmp_path: Path) -> Path:
+def fake(monkeypatch: pytest.MonkeyPatch, stedra_home: Path, tmp_path: Path) -> Path:
     """A fake engine, and the FEATURE workflow as the configured default; returns its path."""
     engine = FakeEngine()
     monkeypatch.setattr(runs, "engine_registry", lambda: EngineRegistry({"fake": engine}))
     path = tmp_path / "feat.yml"
     path.write_text(FEATURE)
-    (compose_home / "config.yml").write_text(
+    (stedra_home / "config.yml").write_text(
         f"defaults: {{engine: fake, workflow: {json.dumps(str(path))}}}\n"
     )
     return path

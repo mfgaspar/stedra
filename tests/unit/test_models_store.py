@@ -2,10 +2,10 @@ from __future__ import annotations
 
 import pytest
 
-from compose.core import store
-from compose.core.db import Database, IntegrityError
-from compose.core.ids import new_id
-from compose.core.models import (
+from stedra.core import store
+from stedra.core.db import Database, IntegrityError
+from stedra.core.ids import new_id
+from stedra.core.models import (
     ExecStatus,
     Feature,
     HookExec,

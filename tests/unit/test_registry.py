@@ -4,11 +4,11 @@ from pathlib import Path
 
 import pytest
 
-from compose.core import store
-from compose.core.db import Database
-from compose.core.home import Home
-from compose.core.models import Run
-from compose.repos import git, registry
+from stedra.core import store
+from stedra.core.db import Database
+from stedra.core.home import Home
+from stedra.core.models import Run
+from stedra.repos import git, registry
 
 
 def test_add_local_path_uses_repo_root(db: Database, home: Home, git_repo: Path) -> None:
@@ -93,7 +93,7 @@ def test_find_and_resolve(db: Database, home: Home, git_repo: Path, tmp_path: Pa
 
 def test_remove_guards(db: Database, home: Home, git_repo: Path, bare_remote: str) -> None:
     local = registry.add_repo(db, home, str(git_repo))
-    with pytest.raises(registry.RepoError, match="not cloned by compose"):
+    with pytest.raises(registry.RepoError, match="not cloned by stedra"):
         registry.remove_repo(db, home, local.name, delete_clone=True)
     store.insert(db, Run(id="run_1", repo_id=local.id, workflow_id="w", workflow_version="1"))
     with pytest.raises(registry.RepoError, match="--force"):

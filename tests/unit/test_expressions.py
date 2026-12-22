@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 
-from compose.workflows.expressions import (
+from stedra.workflows.expressions import (
     ExpressionError,
     Undefined,
     compile_template,

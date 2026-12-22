@@ -6,7 +6,7 @@
  * built by the same helpers the web flow uses (src/api/oidc.ts).
  *
  * The port is fixed: Dex matches redirect URIs exactly (it has no any-port loopback rule), and
- * the compose-desktop client registers http://127.0.0.1:53682/callback (and the localhost
+ * the stedra-desktop client registers http://127.0.0.1:53682/callback (and the localhost
  * spelling) in deploy/docker-compose/dex.yml and the Kubernetes and Helm Dex configs.
  *
  * No Electron imports: the browser opener is passed in, so this is unit-testable.
@@ -18,7 +18,7 @@ import { createPkce } from '../src/api/pkce'
 
 export const SIGN_IN_TIMEOUT_MS = 5 * 60_000
 export const CALLBACK_PATH = '/callback'
-/** The callback port every Dex config registers for compose-desktop. */
+/** The callback port every Dex config registers for stedra-desktop. */
 export const CALLBACK_PORT = 53682
 export const REDIRECT_URI = `http://127.0.0.1:${CALLBACK_PORT}${CALLBACK_PATH}`
 export const PORT_BUSY_MESSAGE = `Another sign-in is in progress or port ${CALLBACK_PORT} is in use. Finish or close it, then sign in again.`

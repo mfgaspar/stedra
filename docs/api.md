@@ -5,13 +5,13 @@ document is served at `/openapi.json` (a copy is in [openapi.json](openapi.json)
 interactive docs at `/docs`.
 
 Runs started through the API execute inside the server. The server and the CLI share one
-store (`~/.compose`), so a run started by either can be followed, answered and resumed by
+store (`~/.stedra`), so a run started by either can be followed, answered and resumed by
 the other. Stopping the server marks the runs it was executing `failed`; resume them later.
 
 ## Authentication and roles
 
 Without `auth.issuer`, the server works as it always has: with `server.token` set in
-`~/.compose/config.yml` (or `COMPOSE_API_TOKEN` in the server's environment), every route
+`~/.stedra/config.yml` (or `STEDRA_API_TOKEN` in the server's environment), every route
 except `/health` and `/server` needs `Authorization: Bearer <token>`. Without a token, anyone
 who can reach the port can start runs, so keep the default localhost binding unless you set
 one. Every request then acts as `local`, with Admin rights.
@@ -23,9 +23,9 @@ With an OpenID Connect issuer (Dex) configured, people sign in:
 ```yaml
 auth:
   issuer: https://dex.example.com              # Dex issuer URL
-  client_ids: [compose-desktop, compose-web]   # accepted token audiences
-  public_client_id: compose-desktop            # the client id GET /server tells clients
-  admin_groups: [compose-admins]               # token groups that make an Admin
+  client_ids: [stedra-desktop, stedra-web]   # accepted token audiences
+  public_client_id: stedra-desktop            # the client id GET /server tells clients
+  admin_groups: [stedra-admins]               # token groups that make an Admin
   groups_claim: groups                         # default
 server:
   name: Stedra                                 # what GET /server calls this server
@@ -109,12 +109,12 @@ A run that starts returns 202 with the run brief plus `run_id` and any applicabl
 | `GET /repos` | registered repos |
 | `POST /repos` | `{path}` or `{url}`, optional `name`: register or clone (201) |
 | `GET /repos/{repo}` · `DELETE /repos/{repo}?force=&delete_clone=` | show · unregister |
-| `GET /workflows` · `GET /workflows/{id}` | the server's workflows, shared by every repo: built-in and installed in `$COMPOSE_HOME/workflows` (no repo's own) · one's normalized `definition`, `effective_hooks`, original `yaml` and SHA-256 content `revision` |
+| `GET /workflows` · `GET /workflows/{id}` | the server's workflows, shared by every repo: built-in and installed in `$STEDRA_HOME/workflows` (no repo's own) · one's normalized `definition`, `effective_hooks`, original `yaml` and SHA-256 content `revision` |
 | `POST /workflows/validate` | Admin: `{yaml}`; validate without writing, returning normalized `definition` and `effective_hooks` or 422 with YAML/schema diagnostics |
 | `POST /workflows` | Admin: `{yaml, based_on}` where `based_on` is a built-in ID; create a server-wide copy with a different `workflow.id` and `workflow.name` (201); an existing ID is a 409 conflict |
 | `PUT /workflows/{id}` | Admin: `{yaml, revision}`; update a server-installed workflow with unchanged ID; a stale revision is a 409 conflict, and a built-in cannot be updated |
 | `DELETE /workflows/{id}?revision=<sha256>` | Admin: remove a server-installed workflow only when its revision still matches. Built-ins cannot be deleted; a server default or a project Feature/Bug default must be changed first (409). Audited as `delete_workflow` |
-| `GET /repos/{repo}/workflows` | built-in and installed workflows, the server's and the repo's own (`.compose/workflows`, which shadow a server one with the same id); `work_item: true` marks eligible workflows and `scope` is `feature`, `bug` or `both` |
+| `GET /repos/{repo}/workflows` | built-in and installed workflows, the server's and the repo's own (`.stedra/workflows`, which shadow a server one with the same id); `work_item: true` marks eligible workflows and `scope` is `feature`, `bug` or `both` |
 | `GET /repos/{repo}/workflows/{id}` | definition (with `stages`, null when the workflow declares none, see [Stages](workflow-reference.md#stages)) and effective hooks |
 | `GET /repos/{repo}/features` | features with run counts |
 | `GET /repos/{repo}/features/{feature}` | paths, which spec files exist, worktree, runs, totals |
@@ -317,12 +317,14 @@ Create requests use `{kind, name, config, secret_env?}`. Example provider config
 | `webhook` | `{"url":"https://issues.example.com/api/issues","items_path":"issues","fields":{"source_key":"key","title":"summary","type":"kind","spec":"description"}}` | `secret_env` is optional (Bearer token) |
 
 `secret_env` is the name of an environment variable, not the secret value. Use a variable name
-matching `COMPOSE_INTEGRATION_[A-Za-z0-9_]+`, and set its value in the Stedra server process
+matching `STEDRA_INTEGRATION_[A-Za-z0-9_]+`, and set its value in the Stedra server process
 environment. References outside this namespace are rejected for every integration kind. Jira,
 Azure DevOps and GitHub can use their provider CLI on the same host as the Stedra server; when
 that CLI is installed, its authentication is preferred over `secret_env`. If CLI authentication
 is unavailable, the server falls back to `secret_env`. CLI credentials on a desktop are not
-forwarded to a remote server. A provider connection needs either an installed provider CLI or an
+forwarded to a remote server. Previously saved `STEDRA_INTEGRATION_` references are not
+migrated and are rejected; update the connection's `secret_env` name and the matching server
+environment variable manually. A provider connection needs either an installed provider CLI or an
 available secret to appear as complete; test the connection to verify login and access. Jira's
 `account_email` is needed only for API-token fallback. Credential values are never returned by
 integration or source-list routes. The cloud adapters
@@ -338,7 +340,7 @@ limits and pull-request exclusion are unchanged.
 
 By default, webhook URLs must use HTTPS without credentials, fragments or custom ports; at
 request time their hostname must resolve only to public addresses. The demo server may set
-`COMPOSE_ALLOW_LOCAL_WEBHOOKS=1` to allow HTTP for literal loopback IPs (`127.0.0.1` or `::1`)
+`STEDRA_ALLOW_LOCAL_WEBHOOKS=1` to allow HTTP for literal loopback IPs (`127.0.0.1` or `::1`)
 on its local fixture; requests are pinned to that loopback destination. Do not enable this
 option in production. Requests do not follow redirects, time out after 10 seconds, and each
 response is limited to 5 MiB and 500 items. `items_path` selects the JSON array and `fields`
@@ -437,7 +439,7 @@ repo) plus every entry of the repos where they are **Superuser**. Entries with n
 `next` is the id of the last entry when a full page came back, else `null`. With
 `format=csv` the same cursor is the `X-Next-Before` response header (absent on the last page), so
 an export of any size is read page by page with `before`; the page is sent as `text/csv` with `Content-Disposition: attachment;
-filename="compose-audit.csv"` (columns `id, ts, actor_id, actor_name, action, repo_id,
+filename="stedra-audit.csv"` (columns `id, ts, actor_id, actor_name, action, repo_id,
 work_item_id, run_id, result, detail`); cells that start with `=`, `+`, `-`, `@`, a tab or a
 carriage return get a leading `'` so spreadsheets do not read them as formulas.
 
@@ -461,7 +463,7 @@ Reads require `view`; writes require the project's work role. Grill actions are 
 | `GET /grill/presets` | — | presets with `id`, `label`, `included_documents`, and `omitted_documents` |
 | `GET /grill` | — | active `{session, turns, events, attachments, spend_usd}`, or `{session: null, spend_usd: 0}` |
 | `GET /grill/sessions` | — | session history and per-session spend |
-| `POST /grill/sessions/{id}/publish` | — | commits the session's `.intention/` and `.compose/memory/` changes and merges its branch into the default branch (local, nothing pushed); `{branch, committed, merged}`. 409 while a turn runs, when the project folder is not on the default branch, or on a merge conflict |
+| `POST /grill/sessions/{id}/publish` | — | commits the session's `.intention/` and `.stedra/memory/` changes and merges its branch into the default branch (local, nothing pushed); `{branch, committed, merged}`. 409 while a turn runs, when the project folder is not on the default branch, or on a merge conflict |
 | `POST /grill/sessions` | `{intention, preset?, coverage_mode?, custom_document_paths?}` | 201 session view; creates an isolated session worktree. `preset` defaults to `shipped-defaults`; `coverage_mode` is `optional` or `mandatory`, defaults to `optional`, and is fixed for the session |
 | `GET /grill/sessions/{session_id}` | — | one session view, including turns, events, attachments, and spend |
 | `PATCH /grill/sessions/{session_id}` | `{preset, custom_document_paths?}` | updated session metadata; changing guidance does not delete documents |

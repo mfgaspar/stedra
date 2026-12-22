@@ -4,7 +4,7 @@ FROM python:3.12-slim
 
 ENV PYTHONUNBUFFERED=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
-    COMPOSE_HOME=/data
+    STEDRA_HOME=/data
 
 # git for repos, Node 22 (from NodeSource) for `npx skills` and the engine CLIs:
 # Claude Code, GitHub Copilot and OpenAI Codex from npm; Cursor and Antigravity from their
@@ -26,17 +26,17 @@ RUN apt-get update \
 
 COPY --from=ghcr.io/astral-sh/uv:0.5.11 /uv /usr/local/bin/uv
 
-# compose, installed from this source tree
+# stedra, installed from this source tree
 WORKDIR /src
 COPY pyproject.toml uv.lock README.md ./
 COPY src ./src
 RUN uv pip install --system --no-cache .
 
-RUN useradd --uid 10001 --create-home --shell /usr/sbin/nologin compose \
+RUN useradd --uid 10001 --create-home --shell /usr/sbin/nologin stedra \
  && mkdir -p /data \
- && chown compose:compose /data
+ && chown stedra:stedra /data
 
-USER compose
+USER stedra
 WORKDIR /data
 VOLUME /data
 EXPOSE 8765
@@ -44,4 +44,4 @@ EXPOSE 8765
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
   CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8765/health', timeout=4).status == 200 else 1)"
 
-CMD ["compose", "serve", "--host", "0.0.0.0", "--port", "8765"]
+CMD ["stedra", "serve", "--host", "0.0.0.0", "--port", "8765"]

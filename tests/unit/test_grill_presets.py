@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from compose.grill.presets import Preset, parse_preset, paths
+from stedra.grill.presets import Preset, parse_preset, paths
 
 
 @pytest.mark.parametrize("preset", list(Preset))

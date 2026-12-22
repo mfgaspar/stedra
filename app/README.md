@@ -6,7 +6,7 @@ the screens, sign-in, several servers and what's sample or not built yet.
 ```sh
 npm install
 uv run python dev/demo_server.py                         # a seeded server, http://127.0.0.1:8765 (see dev/README.md)
-VITE_COMPOSE_SERVER=http://127.0.0.1:8765 npm run dev    # web app, http://localhost:5173
+VITE_STEDRA_SERVER=http://127.0.0.1:8765 npm run dev    # web app, http://localhost:5173
 npm run desktop:dev                                      # the desktop app over the dev server
 npm run build                                            # web app -> dist/
 npm run desktop:build                                    # desktop app, unpacked -> release/ (desktop:dist for installers)

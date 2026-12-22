@@ -9,7 +9,7 @@ import sys
 
 import pytest
 
-from compose.core import procs
+from stedra.core import procs
 
 pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="POSIX branch")
 

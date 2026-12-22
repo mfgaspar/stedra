@@ -359,7 +359,7 @@ export const DOC_TOPICS: DocumentationTopic[] = [
         </Section>
         <Section title="Import backlog issues">
           <Steps>
-            <li>A project Superuser adds each project-owned connection in Project settings → Integrations. The Stedra server prefers an authenticated GitHub `gh`, Atlassian `acli`, or Azure `az` CLI session on its own host, then falls back to `secret_env`. That field contains only the server environment-variable name, beginning `COMPOSE_INTEGRATION_`, never the secret value. A desktop CLI login is not forwarded to a remote server. Jira account email is needed only for API-token fallback.</li>
+            <li>A project Superuser adds each project-owned connection in Project settings → Integrations. The Stedra server prefers an authenticated GitHub `gh`, Atlassian `acli`, or Azure `az` CLI session on its own host, then falls back to `secret_env`. That field contains only the server environment-variable name, beginning `STEDRA_INTEGRATION_`, never the secret value. A desktop CLI login is not forwarded to a remote server. Jira account email is needed only for API-token fallback.</li>
             <li>Choose New / Import, then Import from upstream. Pick a complete project connection; separate connections to the same provider remain distinct.</li>
             <li>Search by source key or title and tick the issues to import; changing the selected connection clears the selection.</li>
             <li>Set Start mode to Manual to wait for a person to start each imported item, or Start automatically when capacity frees up to schedule by priority and age. Choose Import Selected to Queue.</li>
@@ -375,7 +375,9 @@ export const DOC_TOPICS: DocumentationTopic[] = [
           complete when its CLI is installed on the server or its configured secret is available;
           Test connection verifies login and access. Incomplete connections remain in Project
           settings → Integrations, where a Superuser can correct provider settings or the
-          environment-variable reference. The settings UI never displays credential values. Jira
+          environment-variable reference. Existing `STEDRA_INTEGRATION_` references are not
+          migrated and are rejected; update the connection's `secret_env` name and the matching
+          server environment variable manually. The settings UI never displays credential values. Jira
           supports an optional bounded JQL condition, Azure DevOps an optional
           project-scoped WIQL condition, and GitHub can include open (default), closed or all
           issue states. Jira Cloud, Azure DevOps and GitHub Issues are read-only adapters limited to
@@ -389,7 +391,7 @@ export const DOC_TOPICS: DocumentationTopic[] = [
           starting. Remove it from server configuration, then recreate each hook as a project
           connection in Project settings → Integrations. If `secret_env` is configured, the
           environment must contain its value and the name must start with
-          `COMPOSE_INTEGRATION_`. Jira, Azure DevOps and GitHub can use authenticated provider
+          `STEDRA_INTEGRATION_`. Jira, Azure DevOps and GitHub can use authenticated provider
           CLIs on the Stedra server instead; webhook authentication remains optional.
         </Note>
       </>

@@ -4,11 +4,11 @@ from pathlib import Path
 
 import pytest
 
-from compose.core.db import Database
-from compose.core.home import Home
-from compose.core.models import Repo
-from compose.grill import store
-from compose.grill.attachments import (
+from stedra.core.db import Database
+from stedra.core.home import Home
+from stedra.core.models import Repo
+from stedra.grill import store
+from stedra.grill.attachments import (
     MAX_ATTACHMENT_FILES,
     MAX_ATTACHMENT_SIZE,
     MAX_REQUEST_SIZE,
@@ -18,8 +18,8 @@ from compose.grill.attachments import (
     list_attachments,
     validate_uploads,
 )
-from compose.grill.models import GrillSession
-from compose.repos import git, registry
+from stedra.grill.models import GrillSession
+from stedra.repos import git, registry
 
 
 def _session(db: Database, home: Home, git_repo: Path) -> tuple[Repo, GrillSession]:

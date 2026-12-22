@@ -8,8 +8,8 @@ from typing import Any
 import pytest
 from rich.console import Console
 
-from compose.cli import runs
-from compose.runner.questionnaire import Question
+from stedra.cli import runs
+from stedra.runner.questionnaire import Question
 
 
 def _ask(monkeypatch: pytest.MonkeyPatch, q: Question, *replies: str) -> tuple[str, str, list[str]]:

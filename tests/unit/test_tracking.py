@@ -6,13 +6,13 @@ from pathlib import Path
 
 import pytest
 
-from compose.core import store
-from compose.core.models import FileStatus, HookExec, HookKind, Run, RunStatus, StepExec
-from compose.engines.base import EngineOptions, EngineTask, Usage
-from compose.engines.fake import Act, Script, edit
-from compose.runner.state import RunFiles
-from compose.tracking import aggregate, journal
-from compose.tracking.journal import FileChange
+from stedra.core import store
+from stedra.core.models import FileStatus, HookExec, HookKind, Run, RunStatus, StepExec
+from stedra.engines.base import EngineOptions, EngineTask, Usage
+from stedra.engines.fake import Act, Script, edit
+from stedra.runner.state import RunFiles
+from stedra.tracking import aggregate, journal
+from stedra.tracking.journal import FileChange
 from tests.unit.runner_helpers import Env
 
 
@@ -202,8 +202,8 @@ async def _two_runs(env: Env) -> tuple[Run, Run]:
         """,
         name="child",
     )
-    env.repo_path.joinpath(".compose", "workflows", "child").mkdir(parents=True)
-    env.repo_path.joinpath(".compose", "workflows", "child", "workflow.yml").write_text(
+    env.repo_path.joinpath(".stedra", "workflows", "child").mkdir(parents=True)
+    env.repo_path.joinpath(".stedra", "workflows", "child", "workflow.yml").write_text(
         child.path.read_text()
     )
     wf = env.workflow(

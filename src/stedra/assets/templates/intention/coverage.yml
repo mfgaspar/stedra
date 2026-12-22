@@ -1,0 +1,26 @@
+# Intention Foundation coverage: how each area of the foundation stands. Written by /fidelity in its
+# unattended phases (draft and apply); stedra only reads it (`stedra fidelity check`).
+# See docs/intention.md ("Areas and the coverage record") for every field and rule.
+#
+# One entry per area of every document, in manifest order:
+#   - area: "goal/requirements.md#stack"
+#     status: settled        # settled | inferred | needs-person | not-applicable
+#     basis: "pyproject.toml: Python 3.12, FastAPI"
+#     questions: []          # the Q-### ids raised for it while it needs a person
+#     round: 1               # the round that last changed this entry
+# settled: a source, the code or an answer states it. inferred: worked out, not stated.
+# `documents` holds each document's body hash when the last run ended; a different hash
+# means a person edited the document, and its areas are rated again.
+areas: []
+documents: {}
+# When .intention/design-summary.md is approved, `design` accounts for every item in it
+# (withdrawn ones excepted); fidelity can't pass while one is unaccounted for:
+# design:
+#   revision: 1              # the summary revision this accounts for
+#   items:
+#     - id: G-1
+#       covered_by: ["goal/requirements.md#performance"]   # areas or documents
+#     - id: O-1
+#       questions: ["Q-014"]   # raised, not yet settled (not enough on its own)
+#     - id: N-2
+#       not_applicable: "a non-goal; recorded in goal/problem.md#scope"  # reason required

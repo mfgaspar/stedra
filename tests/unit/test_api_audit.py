@@ -8,14 +8,14 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from compose.access import audit
-from compose.access.models import AuditEntry
-from compose.access.oidc import TokenVerifier
-from compose.api.app import create_app
-from compose.core import store
-from compose.core.home import Home
-from compose.engines.fake import FakeEngine
-from compose.engines.registry import EngineRegistry
+from stedra.access import audit
+from stedra.access.models import AuditEntry
+from stedra.access.oidc import TokenVerifier
+from stedra.api.app import create_app
+from stedra.core import store
+from stedra.core.home import Home
+from stedra.engines.fake import FakeEngine
+from stedra.engines.registry import EngineRegistry
 from tests.unit.oidc_helpers import FakeIssuer
 from tests.unit.test_api_access import CONFIG, as_, db_of, grant, ok, uid
 
@@ -27,13 +27,13 @@ def issuer() -> FakeIssuer:
 
 @pytest.fixture
 def admin(issuer: FakeIssuer) -> dict[str, str]:
-    return as_(issuer, "root", groups=("compose-admins",))
+    return as_(issuer, "root", groups=("stedra-admins",))
 
 
 @pytest.fixture
-def client(home: Home, compose_home: Path, issuer: FakeIssuer) -> Iterator[TestClient]:
-    (compose_home / "config.yml").write_text(CONFIG)
-    verifier = TokenVerifier(issuer.issuer, ["compose-desktop"], jwks=issuer.jwks)
+def client(home: Home, stedra_home: Path, issuer: FakeIssuer) -> Iterator[TestClient]:
+    (stedra_home / "config.yml").write_text(CONFIG)
+    verifier = TokenVerifier(issuer.issuer, ["stedra-desktop"], jwks=issuer.jwks)
     app = create_app(home, engines=EngineRegistry({"fake": FakeEngine({})}), verifier=verifier)
     with TestClient(app) as c:
         yield c
@@ -182,7 +182,7 @@ def test_paging_with_or_actor(
 
 
 def db_repo(db: object) -> str:
-    from compose.core.models import Repo
+    from stedra.core.models import Repo
 
     return store.select(db, Repo, "1 = 1", ())[0].id  # type: ignore[arg-type]
 
@@ -191,7 +191,7 @@ def test_csv_export(client: TestClient, repo: str, admin: dict[str, str]) -> Non
     response = client.get("/audit", params={"format": "csv"}, headers=admin)
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/csv")
-    assert response.headers["content-disposition"] == 'attachment; filename="compose-audit.csv"'
+    assert response.headers["content-disposition"] == 'attachment; filename="stedra-audit.csv"'
     lines = response.text.splitlines()
     assert lines[0].startswith("id,ts,actor_id,actor_name,action")
     assert any("add_repo" in line for line in lines[1:])

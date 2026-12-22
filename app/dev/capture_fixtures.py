@@ -19,7 +19,7 @@ import httpx
 REPO = "billing-engine-v2"
 STATUSES = ("pending", "started", "stopped", "needs_attention", "completed", "buggy")
 SSE_LINES = 30
-PLACEHOLDER = "/home/demo/.compose"
+PLACEHOLDER = "/home/demo/.stedra"
 
 
 def main() -> None:
@@ -36,7 +36,7 @@ def main() -> None:
         r.raise_for_status()
         return r.json()
 
-    # the demo's temp COMPOSE_HOME shows up in paths; fixtures get a stable placeholder
+    # the demo's temp STEDRA_HOME shows up in paths; fixtures get a stable placeholder
     demo_root = str(Path(get("/repos")[0]["path"]).parents[1])
     roots = sorted({demo_root, demo_root.removeprefix("/private")}, key=len, reverse=True)
 

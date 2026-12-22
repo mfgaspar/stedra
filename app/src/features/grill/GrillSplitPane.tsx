@@ -48,8 +48,8 @@ export function GrillSplitPane({
   onMobileDocumentsOpenChange: (open: boolean) => void
 }) {
   const mobile = useIsMobile()
-  const storageKey = `compose.grill.documents-width.${repo}`
-  const questionsStorageKey = `compose.grill.questions-width.${repo}`
+  const storageKey = `stedra.grill.documents-width.${repo}`
+  const questionsStorageKey = `stedra.grill.questions-width.${repo}`
   const [documentsWidth, setDocumentsWidth] = useState(() => readDocumentsWidth(storageKey))
   const [questionsWidth, setQuestionsWidth] = useState(() => readQuestionsWidth(questionsStorageKey))
   const documentsDrag = useRef<{ startX: number; startWidth: number } | null>(null)

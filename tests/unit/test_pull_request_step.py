@@ -5,11 +5,11 @@ from typing import Literal
 
 import pytest
 
-from compose.core.models import RunStatus
-from compose.engines.fake import Script
-from compose.repos import git, pull_requests
-from compose.runner.steps import pull_request
-from compose.workitems import service
+from stedra.core.models import RunStatus
+from stedra.engines.fake import Script
+from stedra.repos import git, pull_requests
+from stedra.runner.steps import pull_request
+from stedra.workitems import service
 from tests.unit.runner_helpers import Env
 
 WORKFLOW = """
@@ -20,7 +20,7 @@ steps:
   - id: change
     run: "printf 'change\\n' > changed.txt"
   - id: pr-description
-    command: compose-pr
+    command: stedra-pr
   - id: pull-request
     type: pull-request
     title: "{{ context.feature.name }}"

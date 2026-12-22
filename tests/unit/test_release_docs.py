@@ -7,14 +7,14 @@ import re
 import subprocess
 from pathlib import Path
 
-from compose import __version__
-from compose.api.app import create_app
+from stedra import __version__
+from stedra.api.app import create_app
 
 ROOT = Path(__file__).parents[2]
 
 
 def test_openapi_copy_is_current() -> None:
-    """Regenerate with: python -c "import json; from compose.api.app import create_app;
+    """Regenerate with: python -c "import json; from stedra.api.app import create_app;
     print(json.dumps(create_app().openapi(), indent=2, sort_keys=True))" > docs/openapi.json"""
     committed = json.loads((ROOT / "docs" / "openapi.json").read_text())
     assert committed == json.loads(json.dumps(create_app().openapi(), sort_keys=True))
@@ -32,7 +32,7 @@ def test_relative_links_resolve() -> None:
     for page in _repo_files():
         if page.suffix.lower() != ".md":
             continue
-        if page.is_relative_to(ROOT / "src" / "compose" / "assets" / "templates"):
+        if page.is_relative_to(ROOT / "src" / "stedra" / "assets" / "templates"):
             continue
         for target in re.findall(r"\]\(([^)#\s]+)(?:#[^)]*)?\)", page.read_text()):
             if "://" in target:
@@ -58,7 +58,7 @@ def test_intention_foundation_guide_explains_grill_presets_and_working_documents
 def test_cli_reference_covers_every_command() -> None:
     import typer
 
-    from compose.cli.app import app
+    from stedra.cli.app import app
 
     text = (ROOT / "docs" / "cli.md").read_text()
     root = typer.main.get_command(app)
@@ -100,7 +100,7 @@ def test_backlog_integration_guidance_is_current() -> None:
         text = " ".join(page.read_text().split()).lower()
         assert "project-owned" in text, page
         assert "secret_env" in text, page
-        assert "compose_integration_" in text, page
+        assert "stedra_integration_" in text, page
         assert "only complete" in text, page
         assert "read-only" in text, page
         assert "500" in text, page
@@ -150,6 +150,6 @@ def test_install_scripts() -> None:
     for script in (sh, ps1):
         text = script.read_text()
         assert "uv tool install --force --reinstall --python" in text and "sted check" in text
-        assert "compose check" not in text
+        assert "stedra check" not in text
     readme = (ROOT / "README.md").read_text()
     assert "./install.sh" in readme and "install.ps1" in readme

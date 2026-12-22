@@ -1,0 +1,11 @@
+# All state (repos, runs, the database) lives here, mounted at /data.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: stedra-data
+  namespace: stedra
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 20Gi

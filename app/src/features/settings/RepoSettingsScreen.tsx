@@ -40,7 +40,13 @@ export function RepoSettingsScreen() {
           <ArrowLeftIcon aria-hidden /> Back to the project
         </Link>
       </header>
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div
+        className={
+          tab === 'members'
+            ? 'grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]'
+            : 'grid grid-cols-1 items-start gap-4'
+        }
+      >
         <Tabs
           value={tab}
           onValueChange={(v) =>
@@ -70,7 +76,7 @@ export function RepoSettingsScreen() {
             <IntegrationsPanel repo={repo} />
           </TabsContent>
         </Tabs>
-        <RolesPanel className="lg:mt-14" />
+        {tab === 'members' && <RolesPanel className="lg:mt-14" />}
       </div>
     </Page>
   )

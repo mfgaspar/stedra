@@ -22,12 +22,12 @@ Each workflow step's actions, cost, tokens and changed files are recorded. Use t
 API for Foundation conversations, and the CLI or API for feature workflows. See
 [Intention Foundation](docs/intention.md).
 
-- **Skills** for Claude Code: `/compose-specify`, `/compose-clarify`, `/compose-plan`,
-  `/compose-tasks`, `/compose-analyze`, `/compose-checklist`, `/compose-implement`,
-  `/compose-converge`, `/compose-bug-assess`, `/compose-bug-fix`, `/compose-bug-test`,
-  `/compose-find-skills` (search and install other agent skills, with
+- **Skills** for Claude Code: `/stedra-specify`, `/stedra-clarify`, `/stedra-plan`,
+  `/stedra-tasks`, `/stedra-analyze`, `/stedra-checklist`, `/stedra-implement`,
+  `/stedra-converge`, `/stedra-bug-assess`, `/stedra-bug-fix`, `/stedra-bug-test`,
+  `/stedra-find-skills` (search and install other agent skills, with
   `npx skills`; adapted from vercel-labs/skills, MIT),
-  `/compose-constitution`, and `/compose`, which operates Stedra itself.
+  `/stedra-constitution`, and `/stedra`, which operates Stedra itself.
 - **Intention Foundation skill**: guides the configured SDK agent to ask focused questions
   and incrementally create or update relevant project documents in `.intention/`. See
   [Intention Foundation](docs/intention.md).
@@ -57,13 +57,13 @@ For Claude Code (the default), sign in with `claude auth login` or set `ANTHROPI
 Stedra invokes `claude` from your PATH
 (`claude -p --output-format stream-json`), or the copy bundled with the Claude Agent SDK
 when there is none. To drive Claude Code through the SDK instead, set
-`engines.claude.transport: sdk` in `~/.compose/config.yml`.
+`engines.claude.transport: sdk` in `~/.stedra/config.yml`.
 
 To run on GitHub Copilot instead, install the Copilot CLI (`copilot` on your PATH), sign in
 (`copilot login`, or set `COPILOT_GITHUB_TOKEN`) and set the default engine:
 
 ```yaml
-# ~/.compose/config.yml
+# ~/.stedra/config.yml
 defaults:
   engine: copilot
 ```
@@ -123,8 +123,8 @@ sted init
 
 This installs skills for the configured engine: `.claude/skills/` for Claude Code or
 `.github/skills/` for Copilot. It also installs the templates into
-`.compose/templates/compose/` and `.compose/templates/intention/`, a starter constitution into
-`.compose/memory/constitution.md`, adds Stedra's local folders to `.gitignore` and registers
+`.stedra/templates/stedra/` and `.stedra/templates/intention/`, a starter constitution into
+`.stedra/memory/constitution.md`, adds Stedra's local folders to `.gitignore` and registers
 the repo. Commit those files so your team gets the skills.
 
 ### 1. Intention Foundation
@@ -155,7 +155,7 @@ sted run quick -i spec="Add a CSV export to the reports page" \
 ```
 
 Stedra creates feature `001-add-csv-export` with its own branch and worktree under
-`~/.compose/worktrees/`, then runs each step there, printing a line per step. When the run
+`~/.stedra/worktrees/`, then runs each step there, printing a line per step. When the run
 stops (completed, paused, failed or aborted) Stedra commits the worktree on the feature
 branch. When it completes, Stedra also fast-forwards your default branch to it, so the
 work is in your repo's folder:
@@ -170,7 +170,7 @@ work is, with the commands to review and merge it:
 
 ```text
 The work is on branch 001-add-csv-export (1 commit ahead of main).
-  Files:   ~/.compose/worktrees/my-app/001-add-csv-export
+  Files:   ~/.stedra/worktrees/my-app/001-add-csv-export
   Review:  git -C . diff main...001-add-csv-export
   Merge:   git -C . merge 001-add-csv-export
 ```
@@ -207,14 +207,14 @@ On a terminal without `--detach`, Stedra asks at the gate instead.
 The skills work in Claude Code exactly as they do in a workflow, without tracking:
 
 ```text
-/compose-specify Add a CSV export to the reports page
-/compose-plan React frontend, existing Express API
-/compose-tasks
-/compose-implement
-/compose-converge        # appends what is still missing to tasks.md; implement again
+/stedra-specify Add a CSV export to the reports page
+/stedra-plan React frontend, existing Express API
+/stedra-tasks
+/stedra-implement
+/stedra-converge        # appends what is still missing to tasks.md; implement again
 ```
 
-`/compose-specify` creates the numbered branch and `specs/NNN-name/` folder in your current
+`/stedra-specify` creates the numbered branch and `specs/NNN-name/` folder in your current
 checkout. Or ask Claude Code to "run the quick Stedra workflow for …": the `sted`
 skill starts and follows runs for you, and leaves gate decisions to you.
 
@@ -251,23 +251,23 @@ Feature workflows started through the API and CLI share one store. Grill session
 
 | what | where |
 |---|---|
-| database: which runs, steps and hooks exist, their status, timing, tokens, cost and change totals (no logs) | `~/.compose/compose.db` |
-| per run: definition, inputs, state, event log, step records | `~/.compose/runs/<run>/` |
-| everything Claude did in a step: prompt, thinking, messages, every tool call and result | `~/.compose/runs/<run>/steps/<exec id>.transcript.jsonl` (`sted trace <run> --full`) |
-| what each step did (`steps/<exec id>.actions.jsonl`) and which files it changed (`steps/<exec id>.changes.jsonl`) | `~/.compose/runs/<run>/steps/` (`sted trace`, `sted changes`) |
-| feature worktrees | `~/.compose/worktrees/<repo>/<feature>/` |
-| Intention Foundation worktrees | `~/.compose/worktrees/<repo>/grill/<session-id>/` |
-| repos cloned from URLs | `~/.compose/repos/` |
-| settings | `~/.compose/config.yml` |
+| database: which runs, steps and hooks exist, their status, timing, tokens, cost and change totals (no logs) | `~/.stedra/stedra.db` |
+| per run: definition, inputs, state, event log, step records | `~/.stedra/runs/<run>/` |
+| everything Claude did in a step: prompt, thinking, messages, every tool call and result | `~/.stedra/runs/<run>/steps/<exec id>.transcript.jsonl` (`sted trace <run> --full`) |
+| what each step did (`steps/<exec id>.actions.jsonl`) and which files it changed (`steps/<exec id>.changes.jsonl`) | `~/.stedra/runs/<run>/steps/` (`sted trace`, `sted changes`) |
+| feature worktrees | `~/.stedra/worktrees/<repo>/<feature>/` |
+| Intention Foundation worktrees | `~/.stedra/worktrees/<repo>/grill/<session-id>/` |
+| repos cloned from URLs | `~/.stedra/repos/` |
+| settings | `~/.stedra/config.yml` |
 
-Set `COMPOSE_HOME` to use another folder. Stedra never deletes worktrees; run history
+Set `STEDRA_HOME` to use another folder. Stedra never deletes worktrees; run history
 stays queryable after you remove one.
 
 The database holds only what you need to find and compare runs: ids, status, timing,
 tokens, cost and change totals. Everything detailed (actions, changed files, transcripts,
-events) is in the run folder, so a run is traced from its id: `~/.compose/runs/<run id>/`.
+events) is in the run folder, so a run is traced from its id: `~/.stedra/runs/<run id>/`.
 Detail files are read and written through one storage interface, so they can move to blob
-storage later. The database is SQLite by default; `COMPOSE_DATABASE_URL=<scheme>://…`
+storage later. The database is SQLite by default; `STEDRA_DATABASE_URL=<scheme>://…`
 selects another registered backend (only `sqlite` ships today).
 
 ## Development

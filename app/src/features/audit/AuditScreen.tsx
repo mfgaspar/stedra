@@ -10,7 +10,7 @@ import { AuditFiltersBar } from './AuditFiltersBar'
 import { AuditCards, AuditTable } from './AuditEntries'
 import { useAuditFilters } from './useAuditFilters'
 
-export const CSV_FILENAME = 'compose-audit.csv'
+export const CSV_FILENAME = 'stedra-audit.csv'
 /** Entries per page (Load older fetches the next one). */
 export const PAGE_SIZE = 50
 

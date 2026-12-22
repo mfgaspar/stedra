@@ -7,12 +7,12 @@ from __future__ import annotations
 
 import pytest
 
-from compose.core.config import Config, DefaultsConfig
-from compose.core.models import RunStatus
-from compose.engines.claude.install import check
-from compose.engines.registry import default_registry
-from compose.runner.runner import Runner
-from compose.tracking import journal
+from stedra.core.config import Config, DefaultsConfig
+from stedra.core.models import RunStatus
+from stedra.engines.claude.install import check
+from stedra.engines.registry import default_registry
+from stedra.runner.runner import Runner
+from stedra.tracking import journal
 from tests.unit.runner_helpers import Env
 
 pytestmark = pytest.mark.live

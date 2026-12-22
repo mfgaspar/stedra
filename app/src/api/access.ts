@@ -3,7 +3,7 @@ import { useMe } from './queries'
 import type { Me, Role } from './types'
 
 /**
- * The server's actions (compose.access.principal.Action) that can be refused. The server's
+ * The server's actions (stedra.access.principal.Action) that can be refused. The server's
  * `read_repo_audit` is left out: it is never refused, it only decides how much of a repo's
  * audit someone sees (seesWholeRepoAudit).
  */
@@ -37,7 +37,7 @@ const LABEL: Record<AccessAction, string> = {
   admin: 'This',
 }
 
-/** The refusal message the server would give (compose.access.principal.refusal). */
+/** The refusal message the server would give (stedra.access.principal.refusal). */
 export function refusal(action: AccessAction, repo?: string | null): string {
   const needed = NEEDS[action]
   if (needed === null || needed === 'admin') return `${LABEL[action]} needs the Admin role`

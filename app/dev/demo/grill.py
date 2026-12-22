@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import re
 
-from compose.engines.fake import Act, Script
+from stedra.engines.fake import Act, Script
 from demo.base import Ctx
 
 ROUNDS = [

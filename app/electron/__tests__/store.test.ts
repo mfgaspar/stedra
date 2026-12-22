@@ -12,7 +12,7 @@ const fakeCipher = (available = true): Cipher => ({
   decryptString: (b) => Buffer.from(b.toString().slice(4), 'hex').toString(),
 })
 
-const tmp = () => mkdtempSync(path.join(os.tmpdir(), 'compose-store-'))
+const tmp = () => mkdtempSync(path.join(os.tmpdir(), 'stedra-store-'))
 const tokens = { idToken: 'id.token.x', refreshToken: 'r', expiresAt: 123 }
 
 describe('DesktopStore', () => {

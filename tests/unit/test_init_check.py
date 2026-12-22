@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from typer.testing import Result
 
-from compose.engines.claude import install as installer
+from stedra.engines.claude import install as installer
 
 
 @pytest.fixture(autouse=True)
@@ -31,11 +31,11 @@ def test_init_fresh_repo(
     assert result.exit_code == 0, result.output
     data = json.loads(result.output)
     assert data["registered"] is True
-    assert ".claude/skills/compose-specify/SKILL.md" in data["written"]
-    assert ".claude/skills/compose/SKILL.md" in data["written"]
-    assert ".compose/templates/compose/spec.md" in data["written"]
+    assert ".claude/skills/stedra-specify/SKILL.md" in data["written"]
+    assert ".claude/skills/stedra/SKILL.md" in data["written"]
+    assert ".stedra/templates/stedra/spec.md" in data["written"]
     assert ".gitignore" in data["written"]
-    assert "/.compose/runs/" in (git_repo / ".gitignore").read_text()
+    assert "/.stedra/runs/" in (git_repo / ".gitignore").read_text()
     # nothing is committed: the files are new and untracked
     assert "?? .claude/" in status(git_repo)
 
@@ -54,16 +54,16 @@ def test_init_fresh_repo(
 def test_init_keeps_existing_constitution_and_gitignore(
     cli: Callable[..., Result], git_repo: Path
 ) -> None:
-    (git_repo / ".compose" / "memory").mkdir(parents=True)
-    (git_repo / ".compose" / "memory" / "constitution.md").write_text("# Ours\n")
-    (git_repo / ".gitignore").write_text("node_modules/\n/.compose/runs/\n")
+    (git_repo / ".stedra" / "memory").mkdir(parents=True)
+    (git_repo / ".stedra" / "memory" / "constitution.md").write_text("# Ours\n")
+    (git_repo / ".gitignore").write_text("node_modules/\n/.stedra/runs/\n")
     result = cli("init", "--path", str(git_repo), "--json")
     assert result.exit_code == 0, result.output
-    assert ".compose/memory/constitution.md" not in json.loads(result.output)["written"]
-    assert (git_repo / ".compose/memory/constitution.md").read_text() == "# Ours\n"
+    assert ".stedra/memory/constitution.md" not in json.loads(result.output)["written"]
+    assert (git_repo / ".stedra/memory/constitution.md").read_text() == "# Ours\n"
     lines = (git_repo / ".gitignore").read_text().splitlines()
-    assert lines[:2] == ["node_modules/", "/.compose/runs/"]
-    assert lines.count("/.compose/runs/") == 1 and "/.compose/tmp/" in lines
+    assert lines[:2] == ["node_modules/", "/.stedra/runs/"]
+    assert lines.count("/.stedra/runs/") == 1 and "/.stedra/tmp/" in lines
 
 
 def test_init_errors(cli: Callable[..., Result], git_repo: Path, tmp_path: Path) -> None:

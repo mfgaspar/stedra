@@ -7,21 +7,21 @@ import sys
 import time
 from pathlib import Path
 
-from compose.core import store
-from compose.core.models import ExecStatus, Run, RunStatus
-from compose.runner.recovery import DIED, recover_stale_runs
+from stedra.core import store
+from stedra.core.models import ExecStatus, Run, RunStatus
+from stedra.runner.recovery import DIED, recover_stale_runs
 from tests.unit.runner_helpers import Env
 
 DRIVER = """
 import asyncio, sys
 from pathlib import Path
-from compose.core.config import Config, DefaultsConfig
-from compose.core.db import open_database
-from compose.core.home import ensure_home
-from compose.engines.registry import EngineRegistry
-from compose.repos import registry
-from compose.runner.runner import Runner
-from compose.workflows import loader
+from stedra.core.config import Config, DefaultsConfig
+from stedra.core.db import open_database
+from stedra.core.home import ensure_home
+from stedra.engines.registry import EngineRegistry
+from stedra.repos import registry
+from stedra.runner.runner import Runner
+from stedra.workflows import loader
 
 home = ensure_home()
 db = open_database(home)
@@ -80,7 +80,7 @@ def test_recovery_after_killed_process(env: Env, tmp_path: Path) -> None:
 
 
 def test_recovery_leaves_live_runs_alone(env: Env) -> None:
-    from compose.core import locks
+    from stedra.core import locks
 
     wf = env.workflow("workflow: {id: live, name: L}\nsteps: [{id: a, run: 'true'}]\n")
     run = env.runner().create_run(env.repo, wf)

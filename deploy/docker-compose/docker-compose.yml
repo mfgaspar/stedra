@@ -1,7 +1,7 @@
 # Stedra server with Dex for sign-in. Start with:  docker compose up -d --build
 #
 # One issuer URL, http://localhost:5556/dex, serves browsers and the server alike: the
-# compose service shares Dex's network namespace, so "localhost:5556" is Dex for both, and
+# stedra service shares Dex's network namespace, so "localhost:5556" is Dex for both, and
 # the token's `iss` matches `auth.issuer`. The Stedra API port is therefore published on
 # the dex service.
 services:
@@ -15,33 +15,33 @@ services:
     # To serve other machines, put a TLS reverse proxy in front (see README.md).
     ports:
       - "127.0.0.1:5556:5556"   # Dex, for sign-in
-      - "127.0.0.1:8765:8765"   # the Stedra API (served by the compose service)
+      - "127.0.0.1:8765:8765"   # the Stedra API (served by the stedra service)
     restart: unless-stopped
 
-  compose:
+  stedra:
     build: ../..
-    image: compose-server:dev
+    image: stedra-server:dev
     network_mode: "service:dex"
     depends_on:
       - dex
     env_file: .env
     environment:
-      COMPOSE_API_TOKEN: ${COMPOSE_API_TOKEN:?set COMPOSE_API_TOKEN to a long random value}
+      STEDRA_API_TOKEN: ${STEDRA_API_TOKEN:?set STEDRA_API_TOKEN to a long random value}
       # GitHub HTTPS clones authenticate through a credential helper that reads $GH_TOKEN
       # from the environment when git asks, so the token is never written to .git/config,
-      # a remote URL or a log ($$ keeps compose from expanding it here)
+      # a remote URL or a log ($$ keeps stedra from expanding it here)
       GIT_CONFIG_COUNT: "1"
       GIT_CONFIG_KEY_0: credential.https://github.com.helper
       GIT_CONFIG_VALUE_0: '!f() { echo username=x-access-token; echo "password=$$GH_TOKEN"; }; f'
-      GIT_AUTHOR_NAME: ${GIT_USER_NAME:-compose}
-      GIT_COMMITTER_NAME: ${GIT_USER_NAME:-compose}
-      GIT_AUTHOR_EMAIL: ${GIT_USER_EMAIL:-compose@example.com}
-      GIT_COMMITTER_EMAIL: ${GIT_USER_EMAIL:-compose@example.com}
+      GIT_AUTHOR_NAME: ${GIT_USER_NAME:-stedra}
+      GIT_COMMITTER_NAME: ${GIT_USER_NAME:-stedra}
+      GIT_AUTHOR_EMAIL: ${GIT_USER_EMAIL:-stedra@example.com}
+      GIT_COMMITTER_EMAIL: ${GIT_USER_EMAIL:-stedra@example.com}
     volumes:
-      - compose-data:/data
-      - ./compose-config.yml:/data/config.yml:ro
+      - stedra-data:/data
+      - ./stedra-config.yml:/data/config.yml:ro
     restart: unless-stopped
 
 volumes:
-  compose-data:
+  stedra-data:
   dex-data:

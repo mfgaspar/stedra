@@ -1,10 +1,10 @@
 id: 1
 event: run_created
-data: {"seq": 1, "ts": "2026-12-03T09:07:16.159287+00:00", "type": "run_created", "run_id": "run_01M8XJGWHX089XHVWEXS1VT2X8", "feature": "005-charge-refunded-webhook-retried", "warnings": ["No Intention Foundation: building on a guessed constitution. Run `compose fidelity` for a confirmed foundation."]}
+data: {"seq": 1, "ts": "2026-12-03T09:07:16.159287+00:00", "type": "run_created", "run_id": "run_01M8XJGWHX089XHVWEXS1VT2X8", "feature": "005-charge-refunded-webhook-retried", "warnings": ["No Intention Foundation: building on a guessed constitution. Run `stedra fidelity` for a confirmed foundation."]}
 
 id: 2
 event: run_started
-data: {"seq": 2, "ts": "2026-12-03T09:07:16.276588+00:00", "type": "run_started", "run_id": "run_01M8XJGWHX089XHVWEXS1VT2X8", "workflow": "Bug fix", "feature": "005-charge-refunded-webhook-retried", "worktree": "/home/demo/.compose/worktrees/billing-engine-v2/005-charge-refunded-webhook-retried"}
+data: {"seq": 2, "ts": "2026-12-03T09:07:16.276588+00:00", "type": "run_started", "run_id": "run_01M8XJGWHX089XHVWEXS1VT2X8", "workflow": "Bug fix", "feature": "005-charge-refunded-webhook-retried", "worktree": "/home/demo/.stedra/worktrees/billing-engine-v2/005-charge-refunded-webhook-retried"}
 
 id: 3
 event: step_started
@@ -12,15 +12,15 @@ data: {"seq": 3, "ts": "2026-12-03T09:07:16.277187+00:00", "type": "step_started
 
 id: 4
 event: hook_started
-data: {"seq": 4, "ts": "2026-12-03T09:07:16.277393+00:00", "type": "hook_started", "run_id": "run_01M8XJGWHX089XHVWEXS1VT2X8", "hook_exec_id": "hook_01M8XJGWNNS7M721DASV9ZHTSJ", "exec_id": "exec_01M8XJGWNMPNVBKN7J3G7CCQ4T", "event": "before_step", "name": "compose.track.begin", "kind": "builtin"}
+data: {"seq": 4, "ts": "2026-12-03T09:07:16.277393+00:00", "type": "hook_started", "run_id": "run_01M8XJGWHX089XHVWEXS1VT2X8", "hook_exec_id": "hook_01M8XJGWNNS7M721DASV9ZHTSJ", "exec_id": "exec_01M8XJGWNMPNVBKN7J3G7CCQ4T", "event": "before_step", "name": "stedra.track.begin", "kind": "builtin"}
 
 id: 5
 event: hook_finished
-data: {"seq": 5, "ts": "2026-12-03T09:07:16.556447+00:00", "type": "hook_finished", "run_id": "run_01M8XJGWHX089XHVWEXS1VT2X8", "hook_exec_id": "hook_01M8XJGWNNS7M721DASV9ZHTSJ", "exec_id": "exec_01M8XJGWNMPNVBKN7J3G7CCQ4T", "event": "before_step", "name": "compose.track.begin", "status": "completed", "optional": false, "error": null, "cost_usd": 0.0}
+data: {"seq": 5, "ts": "2026-12-03T09:07:16.556447+00:00", "type": "hook_finished", "run_id": "run_01M8XJGWHX089XHVWEXS1VT2X8", "hook_exec_id": "hook_01M8XJGWNNS7M721DASV9ZHTSJ", "exec_id": "exec_01M8XJGWNMPNVBKN7J3G7CCQ4T", "event": "before_step", "name": "stedra.track.begin", "status": "completed", "optional": false, "error": null, "cost_usd": 0.0}
 
 id: 6
 event: engine_started
-data: {"seq": 6, "ts": "2026-12-03T09:07:16.557184+00:00", "type": "engine_started", "run_id": "run_01M8XJGWHX089XHVWEXS1VT2X8", "exec_id": "exec_01M8XJGWNMPNVBKN7J3G7CCQ4T", "hook_exec_id": null, "task": "/compose-bug-assess A charge.refunded webhook retried by Stripe creates a second credit note. Refunds must be idempotent by event id. [demo:slow]", "engine": "copilot", "model": null}
+data: {"seq": 6, "ts": "2026-12-03T09:07:16.557184+00:00", "type": "engine_started", "run_id": "run_01M8XJGWHX089XHVWEXS1VT2X8", "exec_id": "exec_01M8XJGWNMPNVBKN7J3G7CCQ4T", "hook_exec_id": null, "task": "/stedra-bug-assess A charge.refunded webhook retried by Stripe creates a second credit note. Refunds must be idempotent by event id. [demo:slow]", "engine": "copilot", "model": null}
 
 id: 7
 event: engine_event

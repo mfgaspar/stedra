@@ -224,7 +224,7 @@ BILLING_FILES: list[tuple[str, dict[str, str]]] = [
                     _seen.add(event["id"])
                     return True
                 '''),
-            ".compose/memory/constitution.md": CONSTITUTION,
+            ".stedra/memory/constitution.md": CONSTITUTION,
         },
     ),
 ]
@@ -260,7 +260,7 @@ PAYMENTS_FILES: list[tuple[str, dict[str, str]]] = [
     ),
     (
         "SEPA direct debit method",
-        {".compose/memory/constitution.md": CONSTITUTION.replace("Billing Engine", "Payments")},
+        {".stedra/memory/constitution.md": CONSTITUTION.replace("Billing Engine", "Payments")},
     ),
 ]
 

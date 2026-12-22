@@ -13,16 +13,16 @@ from typing import Any
 
 import pytest
 
-from compose.core.home import home_root
-from compose.engines import cli_agent
-from compose.engines.antigravity.adapter import (
+from stedra.core.home import home_root
+from stedra.engines import cli_agent
+from stedra.engines.antigravity.adapter import (
     AntigravityEngine,
     tool_rule,
     user_line,
 )
-from compose.engines.antigravity.adapter import build_command as agy_command
-from compose.engines.antigravity.mapping import AntigravityMapper
-from compose.engines.base import (
+from stedra.engines.antigravity.adapter import build_command as agy_command
+from stedra.engines.antigravity.mapping import AntigravityMapper
+from stedra.engines.base import (
     EngineOptions,
     EngineTask,
     MessageEvent,
@@ -34,14 +34,14 @@ from compose.engines.base import (
     ToolCallEvent,
     ToolResultEvent,
 )
-from compose.engines.codex.adapter import CodexEngine
-from compose.engines.codex.adapter import build_command as codex_command
-from compose.engines.codex.mapping import CodexMapper
-from compose.engines.cursor.adapter import CursorEngine, model_for
-from compose.engines.cursor.adapter import build_command as cursor_command
-from compose.engines.cursor.mapping import CursorMapper
-from compose.engines.registry import EngineError, default_registry
-from compose.tracking import transcripts
+from stedra.engines.codex.adapter import CodexEngine
+from stedra.engines.codex.adapter import build_command as codex_command
+from stedra.engines.codex.mapping import CodexMapper
+from stedra.engines.cursor.adapter import CursorEngine, model_for
+from stedra.engines.cursor.adapter import build_command as cursor_command
+from stedra.engines.cursor.mapping import CursorMapper
+from stedra.engines.registry import EngineError, default_registry
+from stedra.tracking import transcripts
 
 FIXTURE = Path(__file__).parent / "fixtures" / "cursor-stream.jsonl"
 CURSOR = [json.loads(line) for line in FIXTURE.read_text().splitlines() if line.strip()]
@@ -69,15 +69,15 @@ def test_all_five_engines_are_registered() -> None:
 @pytest.mark.parametrize("engine", [CursorEngine(), CodexEngine(), AntigravityEngine()])
 def test_skills_go_to_agents_skills(engine: Any, tmp_path: Path) -> None:
     written = engine.install(tmp_path)
-    assert (tmp_path / ".agents/skills/compose/SKILL.md").is_file()
+    assert (tmp_path / ".agents/skills/stedra/SKILL.md").is_file()
     assert all(".github" not in str(p) and ".claude" not in str(p) for p in written)
 
 
 def test_a_skill_task_is_sent_as_its_instructions(tmp_path: Path) -> None:
-    skill = tmp_path / ".agents/skills/compose-plan"
+    skill = tmp_path / ".agents/skills/stedra-plan"
     skill.mkdir(parents=True)
-    (skill / "SKILL.md").write_text("---\nname: compose-plan\n---\nPlan $ARGUMENTS now.\n")
-    prompt = cli_agent.prompt_for(EngineTask.skill("compose-plan", "feature-x"), tmp_path)
+    (skill / "SKILL.md").write_text("---\nname: stedra-plan\n---\nPlan $ARGUMENTS now.\n")
+    prompt = cli_agent.prompt_for(EngineTask.skill("stedra-plan", "feature-x"), tmp_path)
     assert "Plan feature-x now." in prompt
     assert "$ARGUMENTS" not in prompt.split("\n\n", 1)[1]
 
@@ -556,10 +556,10 @@ def test_antigravity_model_provider_goes_into_the_run_settings(tmp_path: Path) -
         agy_command("hi", tmp_path, _opts(cli_path="a", model_provider=3))
 
 
-def test_antigravity_rules_mode_keeps_the_compose_cli(tmp_path: Path) -> None:
+def test_antigravity_rules_mode_keeps_the_stedra_cli(tmp_path: Path) -> None:
     argv = agy_command("hi", tmp_path, _opts(cli_path="a", permission_mode="rules")).argv
     assert "--dangerously-skip-permissions" not in argv
-    assert '"allow":["command(compose)"]' in next(a for a in argv if a.startswith("--settings="))
+    assert '"allow":["command(stedra)"]' in next(a for a in argv if a.startswith("--settings="))
 
 
 def test_antigravity_tool_rules() -> None:
@@ -621,7 +621,7 @@ async def test_cursor_runs_as_a_process(fake: dict[str, Path]) -> None:
     assert run.result.status == "completed" and run.result.final_text == "done"
     assert _of(events, NoticeEvent)[0].label == "Budget not enforced"
     lines = fake["transcript"].read_text().splitlines()
-    assert json.loads(lines[0])["type"] == "compose_task"
+    assert json.loads(lines[0])["type"] == "stedra_task"
     assert json.loads(lines[0])["prompt"] == "Do the thing."
     assert len(lines) == len(CURSOR) + 3  # task, every line, stderr, result
     assert json.loads(lines[-1])["status"] == "completed"
@@ -694,8 +694,8 @@ def test_trace_reads_an_antigravity_transcript(tmp_path: Path) -> None:
 async def test_drafting_refuses_agents_that_cannot_stay_read_only(engine: Any) -> None:
     from types import SimpleNamespace
 
-    from compose.engines.registry import EngineRegistry
-    from compose.workitems.draft import DraftError, draft_turn
+    from stedra.engines.registry import EngineRegistry
+    from stedra.workitems.draft import DraftError, draft_turn
 
     server = SimpleNamespace(
         config=SimpleNamespace(defaults=SimpleNamespace(engine=engine.name)),
@@ -706,7 +706,7 @@ async def test_drafting_refuses_agents_that_cannot_stay_read_only(engine: Any) -
 
 
 def test_work_items_accept_the_new_engines(tmp_path: Path) -> None:
-    from compose.core.db import SqliteDatabase
+    from stedra.core.db import SqliteDatabase
 
     db = SqliteDatabase(tmp_path / "c.db")
     db.migrate()

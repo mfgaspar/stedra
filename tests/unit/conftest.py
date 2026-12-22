@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pytest
 
-from compose.engines.claude import install as installer
+from stedra.engines.claude import install as installer
 
 
 @pytest.fixture(autouse=True)

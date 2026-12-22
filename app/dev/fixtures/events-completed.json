@@ -8,7 +8,7 @@
       "run_id": "run_01M8XJGVG9PSR2F67MJFHTFGTQ",
       "feature": "001-when-customer-upgrades-plan",
       "warnings": [
-        "No Intention Foundation: building on a guessed constitution. Run `compose fidelity` for a confirmed foundation."
+        "No Intention Foundation: building on a guessed constitution. Run `stedra fidelity` for a confirmed foundation."
       ]
     },
     {
@@ -18,7 +18,7 @@
       "run_id": "run_01M8XJGVG9PSR2F67MJFHTFGTQ",
       "workflow": "Automated Flow",
       "feature": "001-when-customer-upgrades-plan",
-      "worktree": "/home/demo/.compose/worktrees/billing-engine-v2/001-when-customer-upgrades-plan"
+      "worktree": "/home/demo/.stedra/worktrees/billing-engine-v2/001-when-customer-upgrades-plan"
     },
     {
       "seq": 3,
@@ -65,7 +65,7 @@
       "hook_exec_id": "hook_01M8XJGVN0PYZJWHRSW8RA383T",
       "exec_id": "exec_01M8XJGVMZ8NQT0YQE5B3HB9XN",
       "event": "before_step",
-      "name": "compose.track.begin",
+      "name": "stedra.track.begin",
       "kind": "builtin"
     },
     {
@@ -76,7 +76,7 @@
       "hook_exec_id": "hook_01M8XJGVN0PYZJWHRSW8RA383T",
       "exec_id": "exec_01M8XJGVMZ8NQT0YQE5B3HB9XN",
       "event": "before_step",
-      "name": "compose.track.begin",
+      "name": "stedra.track.begin",
       "status": "completed",
       "optional": false,
       "error": null,
@@ -89,7 +89,7 @@
       "run_id": "run_01M8XJGVG9PSR2F67MJFHTFGTQ",
       "exec_id": "exec_01M8XJGVMZ8NQT0YQE5B3HB9XN",
       "hook_exec_id": null,
-      "task": "/compose-specify When a customer upgrades their plan mid-cycle, charge the prorated difference on the next invoice and credit the unused part of the old plan.",
+      "task": "/stedra-specify When a customer upgrades their plan mid-cycle, charge the prorated difference on the next invoice and credit the unused part of the old plan.",
       "engine": "claude",
       "model": null
     },
@@ -253,7 +253,7 @@
       "hook_exec_id": "hook_01M8XJH0N51DTD8KH7F3069ZCX",
       "exec_id": "exec_01M8XJGVMZ8NQT0YQE5B3HB9XN",
       "event": "after_step",
-      "name": "compose.track.end",
+      "name": "stedra.track.end",
       "kind": "builtin"
     },
     {
@@ -274,7 +274,7 @@
       "hook_exec_id": "hook_01M8XJH0N51DTD8KH7F3069ZCX",
       "exec_id": "exec_01M8XJGVMZ8NQT0YQE5B3HB9XN",
       "event": "after_step",
-      "name": "compose.track.end",
+      "name": "stedra.track.end",
       "status": "completed",
       "optional": false,
       "error": null,
@@ -325,7 +325,7 @@
       "hook_exec_id": "hook_01M8XJH0VE73AFKK75X8KP6YVV",
       "exec_id": "exec_01M8XJH0VDY2PGVW0BGYA01FK0",
       "event": "before_step",
-      "name": "compose.track.begin",
+      "name": "stedra.track.begin",
       "kind": "builtin"
     },
     {
@@ -336,7 +336,7 @@
       "hook_exec_id": "hook_01M8XJH0VE73AFKK75X8KP6YVV",
       "exec_id": "exec_01M8XJH0VDY2PGVW0BGYA01FK0",
       "event": "before_step",
-      "name": "compose.track.begin",
+      "name": "stedra.track.begin",
       "status": "completed",
       "optional": false,
       "error": null,
@@ -349,7 +349,7 @@
       "run_id": "run_01M8XJGVG9PSR2F67MJFHTFGTQ",
       "exec_id": "exec_01M8XJH0VDY2PGVW0BGYA01FK0",
       "hook_exec_id": null,
-      "task": "/compose-clarify",
+      "task": "/stedra-clarify",
       "engine": "claude",
       "model": null
     },
@@ -469,7 +469,7 @@
       "hook_exec_id": "hook_01M8XJH3MCY7ZRT1V1RXRCG9T6",
       "exec_id": "exec_01M8XJH0VDY2PGVW0BGYA01FK0",
       "event": "after_step",
-      "name": "compose.track.end",
+      "name": "stedra.track.end",
       "kind": "builtin"
     },
     {
@@ -490,7 +490,7 @@
       "hook_exec_id": "hook_01M8XJH3MCY7ZRT1V1RXRCG9T6",
       "exec_id": "exec_01M8XJH0VDY2PGVW0BGYA01FK0",
       "event": "after_step",
-      "name": "compose.track.end",
+      "name": "stedra.track.end",
       "status": "completed",
       "optional": false,
       "error": null,
@@ -528,7 +528,7 @@
       "hook_exec_id": "hook_01M8XJH3RKNNM20P3BCKK99KN3",
       "exec_id": "exec_01M8XJH3RKNNM20P3BCKK99KN2",
       "event": "before_step",
-      "name": "compose.track.begin",
+      "name": "stedra.track.begin",
       "kind": "builtin"
     },
     {
@@ -539,7 +539,7 @@
       "hook_exec_id": "hook_01M8XJH3RKNNM20P3BCKK99KN3",
       "exec_id": "exec_01M8XJH3RKNNM20P3BCKK99KN2",
       "event": "before_step",
-      "name": "compose.track.begin",
+      "name": "stedra.track.begin",
       "status": "completed",
       "optional": false,
       "error": null,
@@ -603,7 +603,7 @@
       "run_id": "run_01M8XJGVG9PSR2F67MJFHTFGTQ",
       "workflow": "Automated Flow",
       "feature": "001-when-customer-upgrades-plan",
-      "worktree": "/home/demo/.compose/worktrees/billing-engine-v2/001-when-customer-upgrades-plan"
+      "worktree": "/home/demo/.stedra/worktrees/billing-engine-v2/001-when-customer-upgrades-plan"
     },
     {
       "seq": 48,
@@ -648,7 +648,7 @@
       "hook_exec_id": "hook_01M8XJH44MQ8VTDCZ6F85MH7FQ",
       "exec_id": "exec_01M8XJH3RKNNM20P3BCKK99KN2",
       "event": "after_step",
-      "name": "compose.track.end",
+      "name": "stedra.track.end",
       "kind": "builtin"
     },
     {
@@ -669,7 +669,7 @@
       "hook_exec_id": "hook_01M8XJH44MQ8VTDCZ6F85MH7FQ",
       "exec_id": "exec_01M8XJH3RKNNM20P3BCKK99KN2",
       "event": "after_step",
-      "name": "compose.track.end",
+      "name": "stedra.track.end",
       "status": "completed",
       "optional": false,
       "error": null,
@@ -718,7 +718,7 @@
       "hook_exec_id": "hook_01M8XJH483NNHWBNTGDAGJJSCH",
       "exec_id": "exec_01M8XJH481V1ACW4HATBSXKG22",
       "event": "before_step",
-      "name": "compose.track.begin",
+      "name": "stedra.track.begin",
       "kind": "builtin"
     },
     {
@@ -729,7 +729,7 @@
       "hook_exec_id": "hook_01M8XJH483NNHWBNTGDAGJJSCH",
       "exec_id": "exec_01M8XJH481V1ACW4HATBSXKG22",
       "event": "before_step",
-      "name": "compose.track.begin",
+      "name": "stedra.track.begin",
       "status": "completed",
       "optional": false,
       "error": null,
@@ -742,7 +742,7 @@
       "run_id": "run_01M8XJGVG9PSR2F67MJFHTFGTQ",
       "exec_id": "exec_01M8XJH481V1ACW4HATBSXKG22",
       "hook_exec_id": null,
-      "task": "/compose-plan",
+      "task": "/stedra-plan",
       "engine": "claude",
       "model": null
     },
@@ -924,7 +924,7 @@
       "hook_exec_id": "hook_01M8XJH84VD86JSR7FG41MAATW",
       "exec_id": "exec_01M8XJH481V1ACW4HATBSXKG22",
       "event": "after_step",
-      "name": "compose.track.end",
+      "name": "stedra.track.end",
       "kind": "builtin"
     },
     {
@@ -945,7 +945,7 @@
       "hook_exec_id": "hook_01M8XJH84VD86JSR7FG41MAATW",
       "exec_id": "exec_01M8XJH481V1ACW4HATBSXKG22",
       "event": "after_step",
-      "name": "compose.track.end",
+      "name": "stedra.track.end",
       "status": "completed",
       "optional": false,
       "error": null,
@@ -996,7 +996,7 @@
       "hook_exec_id": "hook_01M8XJH89251D2YV6EGF2K0HBW",
       "exec_id": "exec_01M8XJH891Z9KA6707V9G1S0D0",
       "event": "before_step",
-      "name": "compose.track.begin",
+      "name": "stedra.track.begin",
       "kind": "builtin"
     },
     {
@@ -1007,7 +1007,7 @@
       "hook_exec_id": "hook_01M8XJH89251D2YV6EGF2K0HBW",
       "exec_id": "exec_01M8XJH891Z9KA6707V9G1S0D0",
       "event": "before_step",
-      "name": "compose.track.begin",
+      "name": "stedra.track.begin",
       "status": "completed",
       "optional": false,
       "error": null,
@@ -1020,7 +1020,7 @@
       "run_id": "run_01M8XJGVG9PSR2F67MJFHTFGTQ",
       "exec_id": "exec_01M8XJH891Z9KA6707V9G1S0D0",
       "hook_exec_id": null,
-      "task": "/compose-find-skills skills that would help build what specs/001-when-customer-upgrades-plan/plan.md describes (its stack, libraries, test and build tools). Suggest only skills about that stack. Leave out any skill that sets how the work is done (test-driven or behaviour-driven development, test-first, planning, specification, brainstorming, review or git workflows): this project is spec-driven and Stedra's own steps decide that. Do not install anything. Write your verified suggestions to specs/001-when-customer-upgrades-plan/skills.md: for each, what it does, its install count and source; then a section \"## Install\" with one line per skill worth installing, exactly `npx skills add owner/repo@skill # what it is for, in a few words` and nothing else on the line. Leave that section empty if none qualify.",
+      "task": "/stedra-find-skills skills that would help build what specs/001-when-customer-upgrades-plan/plan.md describes (its stack, libraries, test and build tools). Suggest only skills about that stack. Leave out any skill that sets how the work is done (test-driven or behaviour-driven development, test-first, planning, specification, brainstorming, review or git workflows): this project is spec-driven and Stedra's own steps decide that. Do not install anything. Write your verified suggestions to specs/001-when-customer-upgrades-plan/skills.md: for each, what it does, its install count and source; then a section \"## Install\" with one line per skill worth installing, exactly `npx skills add owner/repo@skill # what it is for, in a few words` and nothing else on the line. Leave that section empty if none qualify.",
       "engine": "claude",
       "model": null
     },
@@ -1128,7 +1128,7 @@
       "hook_exec_id": "hook_01M8XJHA3AKHNKGXNA6J25HFQ2",
       "exec_id": "exec_01M8XJH891Z9KA6707V9G1S0D0",
       "event": "after_step",
-      "name": "compose.track.end",
+      "name": "stedra.track.end",
       "kind": "builtin"
     },
     {
@@ -1149,7 +1149,7 @@
       "hook_exec_id": "hook_01M8XJHA3AKHNKGXNA6J25HFQ2",
       "exec_id": "exec_01M8XJH891Z9KA6707V9G1S0D0",
       "event": "after_step",
-      "name": "compose.track.end",
+      "name": "stedra.track.end",
       "status": "completed",
       "optional": false,
       "error": null,
@@ -1187,7 +1187,7 @@
       "hook_exec_id": "hook_01M8XJHA75NVAF6095Z47ZFSN6",
       "exec_id": "exec_01M8XJHA75NVAF6095Z47ZFSN5",
       "event": "before_step",
-      "name": "compose.track.begin",
+      "name": "stedra.track.begin",
       "kind": "builtin"
     },
     {
@@ -1198,7 +1198,7 @@
       "hook_exec_id": "hook_01M8XJHA75NVAF6095Z47ZFSN6",
       "exec_id": "exec_01M8XJHA75NVAF6095Z47ZFSN5",
       "event": "before_step",
-      "name": "compose.track.begin",
+      "name": "stedra.track.begin",
       "status": "completed",
       "optional": false,
       "error": null,
@@ -1212,7 +1212,7 @@
       "hook_exec_id": "hook_01M8XJHAB5WKJ1QA7VSVA5GMYX",
       "exec_id": "exec_01M8XJHA75NVAF6095Z47ZFSN5",
       "event": "after_step",
-      "name": "compose.track.end",
+      "name": "stedra.track.end",
       "kind": "builtin"
     },
     {
@@ -1233,7 +1233,7 @@
       "hook_exec_id": "hook_01M8XJHAB5WKJ1QA7VSVA5GMYX",
       "exec_id": "exec_01M8XJHA75NVAF6095Z47ZFSN5",
       "event": "after_step",
-      "name": "compose.track.end",
+      "name": "stedra.track.end",
       "status": "completed",
       "optional": false,
       "error": null,
@@ -1330,7 +1330,7 @@
       "hook_exec_id": "hook_01M8XJHADPXF4QYX82DXZDNPQB",
       "exec_id": "exec_01M8XJHADPXF4QYX82DXZDNPQA",
       "event": "before_step",
-      "name": "compose.track.begin",
+      "name": "stedra.track.begin",
       "kind": "builtin"
     },
     {
@@ -1341,7 +1341,7 @@
       "hook_exec_id": "hook_01M8XJHADPXF4QYX82DXZDNPQB",
       "exec_id": "exec_01M8XJHADPXF4QYX82DXZDNPQA",
       "event": "before_step",
-      "name": "compose.track.begin",
+      "name": "stedra.track.begin",
       "status": "completed",
       "optional": false,
       "error": null,
@@ -1354,7 +1354,7 @@
       "run_id": "run_01M8XJGVG9PSR2F67MJFHTFGTQ",
       "exec_id": "exec_01M8XJHADPXF4QYX82DXZDNPQA",
       "hook_exec_id": null,
-      "task": "/compose-tasks",
+      "task": "/stedra-tasks",
       "engine": "claude",
       "model": null
     },
@@ -1461,7 +1461,7 @@
       "hook_exec_id": "hook_01M8XJHCCYNZANR5SDC4DGATVC",
       "exec_id": "exec_01M8XJHADPXF4QYX82DXZDNPQA",
       "event": "after_step",
-      "name": "compose.track.end",
+      "name": "stedra.track.end",
       "kind": "builtin"
     },
     {
@@ -1482,7 +1482,7 @@
       "hook_exec_id": "hook_01M8XJHCCYNZANR5SDC4DGATVC",
       "exec_id": "exec_01M8XJHADPXF4QYX82DXZDNPQA",
       "event": "after_step",
-      "name": "compose.track.end",
+      "name": "stedra.track.end",
       "status": "completed",
       "optional": false,
       "error": null,
@@ -1520,7 +1520,7 @@
       "hook_exec_id": "hook_01M8XJHCJB0S5WPZKXB75PZ3C0",
       "exec_id": "exec_01M8XJHCJA5YP4Q6JMDDR3RX9R",
       "event": "before_step",
-      "name": "compose.track.begin",
+      "name": "stedra.track.begin",
       "kind": "builtin"
     },
     {
@@ -1531,7 +1531,7 @@
       "hook_exec_id": "hook_01M8XJHCJB0S5WPZKXB75PZ3C0",
       "exec_id": "exec_01M8XJHCJA5YP4Q6JMDDR3RX9R",
       "event": "before_step",
-      "name": "compose.track.begin",
+      "name": "stedra.track.begin",
       "status": "completed",
       "optional": false,
       "error": null,
@@ -1544,7 +1544,7 @@
       "run_id": "run_01M8XJGVG9PSR2F67MJFHTFGTQ",
       "exec_id": "exec_01M8XJHCJA5YP4Q6JMDDR3RX9R",
       "hook_exec_id": null,
-      "task": "/compose-analyze",
+      "task": "/stedra-analyze",
       "engine": "claude",
       "model": null
     },
@@ -1681,7 +1681,7 @@
       "hook_exec_id": "hook_01M8XJHEPHWYFYV0RDRXVDR1MV",
       "exec_id": "exec_01M8XJHCJA5YP4Q6JMDDR3RX9R",
       "event": "after_step",
-      "name": "compose.track.end",
+      "name": "stedra.track.end",
       "kind": "builtin"
     },
     {
@@ -1702,7 +1702,7 @@
       "hook_exec_id": "hook_01M8XJHEPHWYFYV0RDRXVDR1MV",
       "exec_id": "exec_01M8XJHCJA5YP4Q6JMDDR3RX9R",
       "event": "after_step",
-      "name": "compose.track.end",
+      "name": "stedra.track.end",
       "status": "completed",
       "optional": false,
       "error": null,
@@ -1740,7 +1740,7 @@
       "hook_exec_id": "hook_01M8XJHESBXZSQTM9YPA85TF65",
       "exec_id": "exec_01M8XJHESA62BMC27RXQKXF0XN",
       "event": "before_step",
-      "name": "compose.track.begin",
+      "name": "stedra.track.begin",
       "kind": "builtin"
     },
     {
@@ -1751,7 +1751,7 @@
       "hook_exec_id": "hook_01M8XJHESBXZSQTM9YPA85TF65",
       "exec_id": "exec_01M8XJHESA62BMC27RXQKXF0XN",
       "event": "before_step",
-      "name": "compose.track.begin",
+      "name": "stedra.track.begin",
       "status": "completed",
       "optional": false,
       "error": null,
@@ -1764,7 +1764,7 @@
       "run_id": "run_01M8XJGVG9PSR2F67MJFHTFGTQ",
       "exec_id": "exec_01M8XJHESA62BMC27RXQKXF0XN",
       "hook_exec_id": null,
-      "task": "/compose-implement",
+      "task": "/stedra-implement",
       "engine": "claude",
       "model": null
     },
@@ -2056,7 +2056,7 @@
       "hook_exec_id": "hook_01M8XJHNQ1YMR447GPVJWACJK5",
       "exec_id": "exec_01M8XJHESA62BMC27RXQKXF0XN",
       "event": "after_step",
-      "name": "compose.track.end",
+      "name": "stedra.track.end",
       "kind": "builtin"
     },
     {
@@ -2077,7 +2077,7 @@
       "hook_exec_id": "hook_01M8XJHNQ1YMR447GPVJWACJK5",
       "exec_id": "exec_01M8XJHESA62BMC27RXQKXF0XN",
       "event": "after_step",
-      "name": "compose.track.end",
+      "name": "stedra.track.end",
       "status": "completed",
       "optional": false,
       "error": null,
@@ -2128,7 +2128,7 @@
       "hook_exec_id": "hook_01M8XJHNV6Y85BKHMMHRDRXBRE",
       "exec_id": "exec_01M8XJHNV5WE4J8XYMV5YX4E8Y",
       "event": "before_step",
-      "name": "compose.track.begin",
+      "name": "stedra.track.begin",
       "kind": "builtin"
     },
     {
@@ -2139,7 +2139,7 @@
       "hook_exec_id": "hook_01M8XJHNV6Y85BKHMMHRDRXBRE",
       "exec_id": "exec_01M8XJHNV5WE4J8XYMV5YX4E8Y",
       "event": "before_step",
-      "name": "compose.track.begin",
+      "name": "stedra.track.begin",
       "status": "completed",
       "optional": false,
       "error": null,
@@ -2152,7 +2152,7 @@
       "run_id": "run_01M8XJGVG9PSR2F67MJFHTFGTQ",
       "exec_id": "exec_01M8XJHNV5WE4J8XYMV5YX4E8Y",
       "hook_exec_id": null,
-      "task": "/compose-converge",
+      "task": "/stedra-converge",
       "engine": "claude",
       "model": null
     },
@@ -2291,7 +2291,7 @@
       "hook_exec_id": "hook_01M8XJHRQWABTQA8FX36W7V5DC",
       "exec_id": "exec_01M8XJHNV5WE4J8XYMV5YX4E8Y",
       "event": "after_step",
-      "name": "compose.track.end",
+      "name": "stedra.track.end",
       "kind": "builtin"
     },
     {
@@ -2312,7 +2312,7 @@
       "hook_exec_id": "hook_01M8XJHRQWABTQA8FX36W7V5DC",
       "exec_id": "exec_01M8XJHNV5WE4J8XYMV5YX4E8Y",
       "event": "after_step",
-      "name": "compose.track.end",
+      "name": "stedra.track.end",
       "status": "completed",
       "optional": false,
       "error": null,
@@ -2350,7 +2350,7 @@
       "hook_exec_id": "hook_01M8XJHRV0RV4FTY1ZKMQD6EXC",
       "exec_id": "exec_01M8XJHRTZB38JREXED056HE22",
       "event": "before_step",
-      "name": "compose.track.begin",
+      "name": "stedra.track.begin",
       "kind": "builtin"
     },
     {
@@ -2361,7 +2361,7 @@
       "hook_exec_id": "hook_01M8XJHRV0RV4FTY1ZKMQD6EXC",
       "exec_id": "exec_01M8XJHRTZB38JREXED056HE22",
       "event": "before_step",
-      "name": "compose.track.begin",
+      "name": "stedra.track.begin",
       "status": "completed",
       "optional": false,
       "error": null,
@@ -2375,7 +2375,7 @@
       "hook_exec_id": "hook_01M8XJHS29PFF2B4WXBAHXTRKW",
       "exec_id": "exec_01M8XJHRTZB38JREXED056HE22",
       "event": "after_step",
-      "name": "compose.track.end",
+      "name": "stedra.track.end",
       "kind": "builtin"
     },
     {
@@ -2396,7 +2396,7 @@
       "hook_exec_id": "hook_01M8XJHS29PFF2B4WXBAHXTRKW",
       "exec_id": "exec_01M8XJHRTZB38JREXED056HE22",
       "event": "after_step",
-      "name": "compose.track.end",
+      "name": "stedra.track.end",
       "status": "completed",
       "optional": false,
       "error": null,
@@ -2469,7 +2469,7 @@
       "hook_exec_id": "hook_01M8XJHS4J1XTV68ZDFGSXV1AN",
       "exec_id": "exec_01M8XJHS4HZ858XW925R8EQ601",
       "event": "before_step",
-      "name": "compose.track.begin",
+      "name": "stedra.track.begin",
       "kind": "builtin"
     },
     {
@@ -2480,7 +2480,7 @@
       "hook_exec_id": "hook_01M8XJHS4J1XTV68ZDFGSXV1AN",
       "exec_id": "exec_01M8XJHS4HZ858XW925R8EQ601",
       "event": "before_step",
-      "name": "compose.track.begin",
+      "name": "stedra.track.begin",
       "status": "completed",
       "optional": false,
       "error": null,
@@ -2494,7 +2494,7 @@
       "hook_exec_id": "hook_01M8XJHS72B5MMN13WXTK3BW3Z",
       "exec_id": "exec_01M8XJHS4HZ858XW925R8EQ601",
       "event": "after_step",
-      "name": "compose.track.end",
+      "name": "stedra.track.end",
       "kind": "builtin"
     },
     {
@@ -2515,7 +2515,7 @@
       "hook_exec_id": "hook_01M8XJHS72B5MMN13WXTK3BW3Z",
       "exec_id": "exec_01M8XJHS4HZ858XW925R8EQ601",
       "event": "after_step",
-      "name": "compose.track.end",
+      "name": "stedra.track.end",
       "status": "completed",
       "optional": false,
       "error": null,
@@ -2556,7 +2556,7 @@
       "status": "completed",
       "outputs": {
         "verification": {
-          "kind": "compose-checklist",
+          "kind": "stedra-checklist",
           "outcome": "verified",
           "code": "verified",
           "reason": "",

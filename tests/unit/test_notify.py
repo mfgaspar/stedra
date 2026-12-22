@@ -7,14 +7,14 @@ from typing import Any
 
 import pytest
 
-from compose import notify
-from compose.core.models import RunStatus
+from stedra import notify
+from stedra.core.models import RunStatus
 from tests.unit.runner_helpers import Env
 
 
 @pytest.fixture
 def sent(monkeypatch: pytest.MonkeyPatch) -> list[list[str]]:
-    monkeypatch.delenv("COMPOSE_NOTIFY", raising=False)
+    monkeypatch.delenv("STEDRA_NOTIFY", raising=False)
     calls: list[list[str]] = []
 
     def run(argv: list[str], **_: Any) -> subprocess.CompletedProcess[str]:
@@ -30,10 +30,10 @@ def test_macos_sends_notifications_through_the_desktop_app() -> None:
     assert argv == [
         "open",
         "-b",
-        "com.hitachi.compose",
+        "com.hitachi.stedra",
         "-g",
         "--args",
-        "--compose-notify",
+        "--stedra-notify",
         'a \\ "b"',
     ]
 
@@ -42,7 +42,7 @@ def test_linux_uses_notify_send_when_there(monkeypatch: pytest.MonkeyPatch) -> N
     monkeypatch.setattr(notify.shutil, "which", lambda name: "/usr/bin/notify-send")
     assert notify.command("done", platform="linux") == [
         "notify-send",
-        "--app-name=compose",
+        "--app-name=stedra",
         "done",
     ]
     monkeypatch.setattr(notify.shutil, "which", lambda name: None)
@@ -71,7 +71,7 @@ def test_sends_when_on(sent: list[list[str]], monkeypatch: pytest.MonkeyPatch) -
 def test_env_switch_turns_it_off(
     sent: list[list[str]], monkeypatch: pytest.MonkeyPatch, value: str
 ) -> None:
-    monkeypatch.setenv("COMPOSE_NOTIFY", value)
+    monkeypatch.setenv("STEDRA_NOTIFY", value)
     notify.notify("x")
     assert sent == []
 
@@ -85,7 +85,7 @@ def test_config_switch_turns_it_off(sent: list[list[str]]) -> None:
     "error", [subprocess.TimeoutExpired("open", 5), OSError("no such file"), RuntimeError()]
 )
 def test_failures_never_raise(monkeypatch: pytest.MonkeyPatch, error: Exception) -> None:
-    monkeypatch.delenv("COMPOSE_NOTIFY", raising=False)
+    monkeypatch.delenv("STEDRA_NOTIFY", raising=False)
     monkeypatch.setattr(notify, "command", lambda message: ["osascript"])
 
     def boom(*_: Any, **__: Any) -> None:
@@ -98,7 +98,7 @@ def test_failures_never_raise(monkeypatch: pytest.MonkeyPatch, error: Exception)
 def test_nonzero_command_exit_is_logged(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
-    monkeypatch.delenv("COMPOSE_NOTIFY", raising=False)
+    monkeypatch.delenv("STEDRA_NOTIFY", raising=False)
     monkeypatch.setattr(notify, "command", lambda message: ["open"])
     monkeypatch.setattr(
         notify.subprocess,
@@ -106,7 +106,7 @@ def test_nonzero_command_exit_is_logged(
         lambda argv, **_: subprocess.CompletedProcess(argv, 1),
     )
 
-    with caplog.at_level("DEBUG", logger="compose.notify"):
+    with caplog.at_level("DEBUG", logger="stedra.notify"):
         notify.notify("x")
 
     assert "notification command exited with status 1" in caplog.text
@@ -145,7 +145,7 @@ async def test_a_failure_names_the_step(env: Env, notices: list[str]) -> None:
 
 
 async def test_a_called_workflow_does_not_notify(env: Env, notices: list[str]) -> None:
-    child_dir = env.repo_path / ".compose" / "workflows" / "child"
+    child_dir = env.repo_path / ".stedra" / "workflows" / "child"
     child_dir.mkdir(parents=True)
     (child_dir / "workflow.yml").write_text(
         "workflow: {id: child, name: Child}\nsteps: [{id: ok, type: gate, message: 'child gate'}]\n"

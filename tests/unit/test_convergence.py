@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from compose.engines.fake import Script, edit
-from compose.workflows import loader
-from compose.workflows.verification import build_verification_report, verification_retry
+from stedra.engines.fake import Script, edit
+from stedra.workflows import loader
+from stedra.workflows.verification import build_verification_report, verification_retry
 from tests.unit.runner_helpers import Env
 
 
@@ -102,8 +102,8 @@ def test_invalid_or_conflicting_retry_notes_do_not_authorize_another_attempt() -
         '{"task_id":"T001","disposition":"retryable","reason":"Timeout",'
         '"next_action":"Run the check again"}'
     )
-    assert not verification_retry("COMPOSE_VERIFICATION: malformed", open_task, open_task)
-    duplicates = f"COMPOSE_VERIFICATION: [{note},{note}]"
+    assert not verification_retry("STEDRA_VERIFICATION: malformed", open_task, open_task)
+    duplicates = f"STEDRA_VERIFICATION: [{note},{note}]"
     assert not verification_retry(duplicates, open_task, open_task)
 
 
@@ -140,7 +140,7 @@ async def test_verification_retry_policy(
 
     def script(task, cwd, options):  # type: ignore[no-untyped-def]
         nonlocal attempts
-        if "COMPOSE_VERIFICATION:" not in (task.args or ""):
+        if "STEDRA_VERIFICATION:" not in (task.args or ""):
             return Script([])
         attempts += 1
         if mode == "retryable" and attempts == 2:
@@ -150,7 +150,7 @@ async def test_verification_retry_policy(
         return Script(
             [],
             final_text=(
-                f'COMPOSE_VERIFICATION: [{{"task_id":"{task_id}","disposition":"{disposition}",'
+                f'STEDRA_VERIFICATION: [{{"task_id":"{task_id}","disposition":"{disposition}",'
                 '"reason":"Safari check unavailable","next_action":"Run the Safari quickstart"}]'
             ),
         )
@@ -181,7 +181,7 @@ async def test_verification_retry_policy(
 def test_mixed_or_missing_verification_notes_are_not_blocked() -> None:
     tasks = "1:- [ ] T001 Verify Safari\n2:- [ ] T002 Check Firefox\n"
     blocked = (
-        'COMPOSE_VERIFICATION: [{"task_id":"T001","disposition":"blocked",'
+        'STEDRA_VERIFICATION: [{"task_id":"T001","disposition":"blocked",'
         '"reason":"Safari unavailable","next_action":"Enable remote automation"}]'
     )
     assert build_verification_report("open_tasks\n" + tasks, blocked)["blocked"] is False

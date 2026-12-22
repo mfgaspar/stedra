@@ -7,10 +7,10 @@ from pathlib import Path
 import pytest
 from typer.testing import Result
 
-from compose.core import store
-from compose.core.db import open_database
-from compose.core.home import ensure_home
-from compose.core.models import Feature
+from stedra.core import store
+from stedra.core.db import open_database
+from stedra.core.home import ensure_home
+from stedra.core.models import Feature
 
 
 def _json(result: Result) -> object:
@@ -66,7 +66,7 @@ def test_feature_new_inside_run(
     cli: Callable[..., Result], git_repo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.chdir(git_repo)
-    monkeypatch.setenv("COMPOSE_FEATURE", "005-from-run")
+    monkeypatch.setenv("STEDRA_FEATURE", "005-from-run")
     created = _json(cli("feature", "new", "whatever", "--json"))
     assert isinstance(created, dict)
     assert created["name"] == "005-from-run" and created["created"] is False

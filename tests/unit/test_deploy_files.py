@@ -11,7 +11,7 @@ from typing import Any
 import pytest
 import yaml
 
-from compose.core.config import Config
+from stedra.core.config import Config
 
 ROOT = Path(__file__).resolve().parents[2]
 DEPLOY = ROOT / "deploy" / "docker-compose"
@@ -23,21 +23,21 @@ def _yaml(name: str) -> dict[str, Any]:
     return data
 
 
-def test_compose_file_parses_and_names_services() -> None:
+def test_stedra_file_parses_and_names_services() -> None:
     services = _yaml("docker-compose.yml")["services"]
-    assert set(services) == {"compose", "dex"}
+    assert set(services) == {"stedra", "dex"}
 
 
-def test_compose_ports_bound_to_loopback() -> None:
+def test_stedra_ports_bound_to_loopback() -> None:
     """Dex's placeholder password and the shared token stay off the network."""
     dex = _yaml("docker-compose.yml")["services"]["dex"]
     assert dex["ports"] == ["127.0.0.1:5556:5556", "127.0.0.1:8765:8765"]
-    assert "ports" not in _yaml("docker-compose.yml")["services"]["compose"]
+    assert "ports" not in _yaml("docker-compose.yml")["services"]["stedra"]
     readme = (DEPLOY / "README.md").read_text()
     assert "127.0.0.1" in readme and "reverse proxy" in readme
 
 
-def test_compose_readme_adds_the_repo_before_using_it() -> None:
+def test_stedra_readme_adds_the_repo_before_using_it() -> None:
     readme = (DEPLOY / "README.md").read_text()
     added = readme.index('"name": "shop"')
     assert added < readme.index("/repos/shop/")
@@ -46,9 +46,9 @@ def test_compose_readme_adds_the_repo_before_using_it() -> None:
 
 def test_dex_config_has_both_clients() -> None:
     clients = {c["id"]: c for c in _yaml("dex.yml")["staticClients"]}
-    assert set(clients) == {"compose-desktop", "compose-web"}
-    assert clients["compose-desktop"]["public"] is True
-    assert "http://localhost:5173/callback" in clients["compose-web"]["redirectURIs"]
+    assert set(clients) == {"stedra-desktop", "stedra-web"}
+    assert clients["stedra-desktop"]["public"] is True
+    assert "http://localhost:5173/callback" in clients["stedra-web"]["redirectURIs"]
 
 
 DESKTOP_CALLBACK = "http://127.0.0.1:53682/callback"
@@ -57,30 +57,30 @@ DESKTOP_CALLBACK = "http://127.0.0.1:53682/callback"
 def test_desktop_client_registers_the_fixed_callback() -> None:
     """Dex matches redirect URIs exactly (checked against a live Dex v2.41.1): a bare
     http://127.0.0.1 does not admit other ports, so the desktop app's callback is fixed."""
-    compose_clients = {c["id"]: c for c in _yaml("dex.yml")["staticClients"]}
+    stedra_clients = {c["id"]: c for c in _yaml("dex.yml")["staticClients"]}
     configmap = yaml.safe_load((ROOT / "deploy" / "kubernetes" / "dex-configmap.yaml").read_text())
     k8s_dex = yaml.safe_load(configmap["data"]["config.yml"])
     k8s_clients = {c["id"]: c for c in k8s_dex["staticClients"]}
-    for clients in (compose_clients, k8s_clients):
-        assert DESKTOP_CALLBACK in clients["compose-desktop"]["redirectURIs"]
-    assert DESKTOP_CALLBACK in (ROOT / "deploy" / "helm" / "compose" / "values.yaml").read_text()
+    for clients in (stedra_clients, k8s_clients):
+        assert DESKTOP_CALLBACK in clients["stedra-desktop"]["redirectURIs"]
+    assert DESKTOP_CALLBACK in (ROOT / "deploy" / "helm" / "stedra" / "values.yaml").read_text()
 
 
-def test_compose_env_file_is_git_ignored() -> None:
+def test_stedra_env_file_is_git_ignored() -> None:
     assert "deploy/docker-compose/.env" in (ROOT / ".gitignore").read_text().splitlines()
 
 
-def test_compose_config_loads() -> None:
-    config = Config.model_validate(_yaml("compose-config.yml"))
+def test_stedra_config_loads() -> None:
+    config = Config.model_validate(_yaml("stedra-config.yml"))
     assert config.auth.issuer == _yaml("dex.yml")["issuer"]
-    assert set(config.auth.client_ids) == {"compose-desktop", "compose-web"}
-    assert config.auth.admin_groups == ["compose-admins"]
+    assert set(config.auth.client_ids) == {"stedra-desktop", "stedra-web"}
+    assert config.auth.admin_groups == ["stedra-admins"]
     assert config.server.cors_origins
 
 
 def test_dockerfile_runs_as_non_root() -> None:
     text = (ROOT / "Dockerfile").read_text()
-    assert re.search(r"^USER compose$", text, re.MULTILINE)
+    assert re.search(r"^USER stedra$", text, re.MULTILINE)
     assert "10001" in text
 
 
@@ -94,12 +94,12 @@ def test_env_example_has_no_real_secrets() -> None:
     assert values
     assert all(value in ("", "change-me") for _, value in values)
     # any non-empty token would be a publicly known Admin bearer token
-    assert dict(values)["COMPOSE_API_TOKEN"] == ""
+    assert dict(values)["STEDRA_API_TOKEN"] == ""
 
 
-def test_compose_service_requires_token_and_configures_git_credentials() -> None:
-    env = _yaml("docker-compose.yml")["services"]["compose"]["environment"]
-    assert env["COMPOSE_API_TOKEN"].startswith("${COMPOSE_API_TOKEN:?")
+def test_stedra_service_requires_token_and_configures_git_credentials() -> None:
+    env = _yaml("docker-compose.yml")["services"]["stedra"]["environment"]
+    assert env["STEDRA_API_TOKEN"].startswith("${STEDRA_API_TOKEN:?")
     assert env["GIT_CONFIG_COUNT"] == "1"
     assert env["GIT_CONFIG_KEY_0"] == "credential.https://github.com.helper"
     helper = env["GIT_CONFIG_VALUE_0"]
@@ -114,15 +114,15 @@ def test_dockerfile_uses_node_22() -> None:
 # --- Kubernetes manifests and the Helm chart -------------------------------------------
 
 K8S = ROOT / "deploy" / "kubernetes"
-HELM = ROOT / "deploy" / "helm" / "compose"
+HELM = ROOT / "deploy" / "helm" / "stedra"
 
 K8S_FILES = [
     "namespace.yaml",
-    "compose-configmap.yaml",
-    "compose-secret.example.yaml",
-    "compose-pvc.yaml",
-    "compose-deployment.yaml",
-    "compose-service.yaml",
+    "stedra-configmap.yaml",
+    "stedra-secret.example.yaml",
+    "stedra-pvc.yaml",
+    "stedra-deployment.yaml",
+    "stedra-service.yaml",
     "ingress.yaml",
     "dex-configmap.yaml",
     "dex-deployment.yaml",
@@ -158,13 +158,13 @@ def test_k8s_manifests_parse() -> None:
         "Service",
         "Ingress",
     }
-    spec = _deployment("compose")["spec"]
+    spec = _deployment("stedra")["spec"]
     assert spec["replicas"] == 1
     assert spec["strategy"] == {"type": "Recreate"}
 
 
-def test_k8s_compose_deployment_is_hardened_and_probed() -> None:
-    pod = _deployment("compose")["spec"]["template"]["spec"]
+def test_k8s_stedra_deployment_is_hardened_and_probed() -> None:
+    pod = _deployment("stedra")["spec"]["template"]["spec"]
     assert pod["securityContext"]["runAsNonRoot"] is True
     assert pod["securityContext"]["fsGroup"] == 10001
     container = pod["containers"][0]
@@ -176,12 +176,12 @@ def test_k8s_compose_deployment_is_hardened_and_probed() -> None:
     assert mounts["/data/config.yml"]["subPath"] == "config.yml"
 
 
-def test_k8s_compose_deployment_env_matches_docker_compose() -> None:
-    container = _deployment("compose")["spec"]["template"]["spec"]["containers"][0]
+def test_k8s_stedra_deployment_env_matches_docker_compose() -> None:
+    container = _deployment("stedra")["spec"]["template"]["spec"]["containers"][0]
     env = {e["name"]: e for e in container["env"]}
-    token = env["COMPOSE_API_TOKEN"]["valueFrom"]["secretKeyRef"]
+    token = env["STEDRA_API_TOKEN"]["valueFrom"]["secretKeyRef"]
     assert not token.get("optional")
-    assert "value" not in env["COMPOSE_API_TOKEN"]
+    assert "value" not in env["STEDRA_API_TOKEN"]
     assert env["GIT_CONFIG_KEY_0"]["value"] == "credential.https://github.com.helper"
     helper = env["GIT_CONFIG_VALUE_0"]["value"]
     # Kubernetes expands only $(VAR); a bare $GH_TOKEN reaches git untouched
@@ -192,7 +192,7 @@ def test_k8s_compose_deployment_env_matches_docker_compose() -> None:
 def test_k8s_secret_example_has_no_real_secrets() -> None:
     secret = next(d for d in _k8s_docs() if d["kind"] == "Secret")
     data = secret["stringData"]
-    assert data["COMPOSE_API_TOKEN"] == "REPLACE_ME"
+    assert data["STEDRA_API_TOKEN"] == "REPLACE_ME"
     assert data["ANTHROPIC_API_KEY"] in ("", "REPLACE_ME")
     assert data["GH_TOKEN"] in ("", "REPLACE_ME")
 
@@ -202,16 +202,16 @@ def test_k8s_dex_uses_pinned_image_and_matching_issuer() -> None:
     assert dex["image"] == "ghcr.io/dexidp/dex:v2.41.1"
     configs = {d["metadata"]["name"]: d for d in _k8s_docs() if d["kind"] == "ConfigMap"}
     dex_config = yaml.safe_load(configs["dex"]["data"]["config.yml"])
-    compose_config = Config.model_validate(
-        yaml.safe_load(configs["compose-config"]["data"]["config.yml"])
+    stedra_config = Config.model_validate(
+        yaml.safe_load(configs["stedra-config"]["data"]["config.yml"])
     )
-    assert compose_config.auth.issuer == dex_config["issuer"]
+    assert stedra_config.auth.issuer == dex_config["issuer"]
     assert dex_config["issuer"].startswith("https://")
 
 
 def test_k8s_kustomization_lists_every_manifest_but_the_secret_example() -> None:
     kustomization = yaml.safe_load((K8S / "kustomization.yaml").read_text())
-    expected = set(K8S_FILES) - {"kustomization.yaml", "compose-secret.example.yaml"}
+    expected = set(K8S_FILES) - {"kustomization.yaml", "stedra-secret.example.yaml"}
     assert set(kustomization["resources"]) == expected
 
 
@@ -224,7 +224,7 @@ def _chart() -> dict[str, Any]:
 def test_helm_chart_metadata() -> None:
     chart = _chart()
     assert chart["apiVersion"] == "v2"
-    assert chart["name"] == "compose"
+    assert chart["name"] == "stedra"
     (dex,) = chart["dependencies"]
     assert dex["name"] == "dex"
     assert dex["repository"] == "https://charts.dexidp.io"
@@ -310,9 +310,9 @@ def test_capacity_is_configured_everywhere() -> None:
     configmap = (HELM / "templates" / "configmap.yaml").read_text()
     assert "capacity: {{ .Values.server.capacity | int }}" in configmap
     configs = {d["metadata"]["name"]: d for d in _k8s_docs() if d["kind"] == "ConfigMap"}
-    k8s = Config.model_validate(yaml.safe_load(configs["compose-config"]["data"]["config.yml"]))
+    k8s = Config.model_validate(yaml.safe_load(configs["stedra-config"]["data"]["config.yml"]))
     assert k8s.server.capacity == 3
-    assert Config.model_validate(_yaml("compose-config.yml")).server.capacity == 3
+    assert Config.model_validate(_yaml("stedra-config.yml")).server.capacity == 3
     assert "not by the chart" not in (ROOT / "docs" / "deploy.md").read_text()
 
 
@@ -321,7 +321,7 @@ def test_deploy_doc_covers_rotating_secrets() -> None:
     section = text[text.index("## Rotating secrets") :]
     section = section[: section.index("\n## ", 1)]
     for needed in (
-        "COMPOSE_API_TOKEN",
+        "STEDRA_API_TOKEN",
         "ANTHROPIC_API_KEY",
         "GH_TOKEN",
         "staticPasswords",

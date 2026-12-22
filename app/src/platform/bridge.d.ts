@@ -1,5 +1,5 @@
 /*
- * The desktop bridge (`window.composeDesktop`), exposed by app/electron/preload.ts (Task 9).
+ * The desktop bridge (`window.stedraDesktop`), exposed by app/electron/preload.ts (Task 9).
  * The renderer only ever reaches it through src/platform.
  */
 
@@ -68,6 +68,6 @@ export interface StedraDesktopBridge {
 
 declare global {
   interface Window {
-    composeDesktop?: StedraDesktopBridge
+    stedraDesktop?: StedraDesktopBridge
   }
 }

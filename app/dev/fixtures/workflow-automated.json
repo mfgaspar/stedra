@@ -23,7 +23,7 @@
       "execution_scope": "feature"
     },
     "requires": {
-      "compose_version": null,
+      "stedra_version": null,
       "engines": []
     },
     "inputs": {
@@ -157,7 +157,7 @@
             "continue_on_error": false,
             "timeout": null,
             "type": "command",
-            "command": "compose-constitution",
+            "command": "stedra-constitution",
             "input": {
               "args": null
             },
@@ -181,7 +181,7 @@
         "continue_on_error": false,
         "timeout": null,
         "type": "command",
-        "command": "compose-specify",
+        "command": "stedra-specify",
         "input": {
           "args": "{{ inputs.spec }}"
         },
@@ -212,7 +212,7 @@
             "continue_on_error": false,
             "timeout": null,
             "type": "command",
-            "command": "compose-clarify",
+            "command": "stedra-clarify",
             "input": {
               "args": null
             },
@@ -252,7 +252,7 @@
         "continue_on_error": false,
         "timeout": null,
         "type": "command",
-        "command": "compose-plan",
+        "command": "stedra-plan",
         "input": {
           "args": null
         },
@@ -283,7 +283,7 @@
             "continue_on_error": true,
             "timeout": null,
             "type": "command",
-            "command": "compose-find-skills",
+            "command": "stedra-find-skills",
             "input": {
               "args": "skills that would help build what {{ context.feature.dir }}/plan.md describes (its stack, libraries, test and build tools). Suggest only skills about that stack. Leave out any skill that sets how the work is done (test-driven or behaviour-driven development, test-first, planning, specification, brainstorming, review or git workflows): this project is spec-driven and Stedra's own steps decide that. Do not install anything. Write your verified suggestions to {{ context.feature.dir }}/skills.md: for each, what it does, its install count and source; then a section \"## Install\" with one line per skill worth installing, exactly `npx skills add owner/repo@skill # what it is for, in a few words` and nothing else on the line. Leave that section empty if none qualify.\n"
             },
@@ -396,7 +396,7 @@
             "continue_on_error": false,
             "timeout": null,
             "type": "command",
-            "command": "compose-checklist",
+            "command": "stedra-checklist",
             "input": {
               "args": "{{ inputs.checklist_topic }}"
             },
@@ -420,7 +420,7 @@
         "continue_on_error": false,
         "timeout": null,
         "type": "command",
-        "command": "compose-tasks",
+        "command": "stedra-tasks",
         "input": {
           "args": null
         },
@@ -441,7 +441,7 @@
         "continue_on_error": true,
         "timeout": null,
         "type": "command",
-        "command": "compose-analyze",
+        "command": "stedra-analyze",
         "input": {
           "args": null
         },
@@ -466,7 +466,7 @@
         "continue_on_error": false,
         "timeout": null,
         "type": "command",
-        "command": "compose-implement",
+        "command": "stedra-implement",
         "input": {
           "args": null
         },
@@ -497,7 +497,7 @@
             "continue_on_error": true,
             "timeout": null,
             "type": "command",
-            "command": "compose-converge",
+            "command": "stedra-converge",
             "input": {
               "args": null
             },
@@ -547,9 +547,9 @@
                 "continue_on_error": false,
                 "timeout": null,
                 "type": "command",
-                "command": "compose-implement",
+                "command": "stedra-implement",
                 "input": {
-                  "args": "the open tasks, starting with the latest Convergence phase. End with one COMPOSE_VERIFICATION: line followed by a JSON array of objects with task_id, disposition, reason, and next_action for tasks still open. Use disposition retryable only if a concrete next attempt is possible with available tools; otherwise use blocked."
+                  "args": "the open tasks, starting with the latest Convergence phase. End with one STEDRA_VERIFICATION: line followed by a JSON array of objects with task_id, disposition, reason, and next_action for tasks still open. Use disposition retryable only if a concrete next attempt is possible with available tools; otherwise use blocked."
                 },
                 "limits": {
                   "max_cost_usd": null,
@@ -637,14 +637,14 @@
   "effective_hooks": [
     {
       "event": "before_step",
-      "name": "compose.track.begin",
+      "name": "stedra.track.begin",
       "builtin": true,
       "position": "first",
       "description": "Snapshot the worktree and open the step's trace."
     },
     {
       "event": "after_step",
-      "name": "compose.track.end",
+      "name": "stedra.track.end",
       "builtin": true,
       "position": "last",
       "description": "Record files and lines changed, engine actions, tokens and cost."

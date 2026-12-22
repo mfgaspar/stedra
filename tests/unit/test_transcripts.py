@@ -16,8 +16,8 @@ from claude_agent_sdk import (
     UserMessage,
 )
 
-from compose.engines.claude.mapping import as_stream_json
-from compose.tracking import transcripts
+from stedra.engines.claude.mapping import as_stream_json
+from stedra.tracking import transcripts
 
 
 def test_sdk_messages_take_the_stream_json_shape(tmp_path: Path) -> None:

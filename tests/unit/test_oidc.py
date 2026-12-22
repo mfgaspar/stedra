@@ -6,12 +6,12 @@ from typing import Any
 
 import pytest
 
-from compose.access.oidc import OidcError, TokenVerifier
+from stedra.access.oidc import OidcError, TokenVerifier
 from tests.unit.oidc_helpers import FakeIssuer
 
 
 def _verifier(issuer: FakeIssuer, **kw: Any) -> TokenVerifier:
-    return TokenVerifier(issuer.issuer, ["compose-desktop"], jwks=issuer.jwks, **kw)
+    return TokenVerifier(issuer.issuer, ["stedra-desktop"], jwks=issuer.jwks, **kw)
 
 
 def test_valid_token_gives_claims() -> None:
@@ -71,7 +71,7 @@ def test_unknown_kid_refetches_once() -> None:
         calls.append(1)
         return fake.jwks()
 
-    v = TokenVerifier(fake.issuer, ["compose-desktop"], jwks=jwks)
+    v = TokenVerifier(fake.issuer, ["stedra-desktop"], jwks=jwks)
     with pytest.raises(OidcError):
         v.verify(fake.token(kid="rotated"))
     assert len(calls) == 2
@@ -91,7 +91,7 @@ class _Keys:
 
     def verifier(self) -> TokenVerifier:
         return TokenVerifier(
-            self.fake.issuer, ["compose-desktop"], jwks=self.jwks, clock=lambda: self.now
+            self.fake.issuer, ["stedra-desktop"], jwks=self.jwks, clock=lambda: self.now
         )
 
 
@@ -164,7 +164,7 @@ def test_none_algorithm_refused() -> None:
             {
                 "iss": fake.issuer,
                 "sub": "alice",
-                "aud": "compose-desktop",
+                "aud": "stedra-desktop",
                 "iat": 1,
                 "exp": 9999999999,
             }

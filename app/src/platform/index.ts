@@ -41,7 +41,7 @@ export interface Platform {
 }
 
 export function detectPlatform(): Platform {
-  const bridge = typeof window !== 'undefined' ? window.composeDesktop : undefined
+  const bridge = typeof window !== 'undefined' ? window.stedraDesktop : undefined
   return bridge ? desktopPlatform(bridge) : webPlatform
 }
 

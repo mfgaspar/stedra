@@ -5,8 +5,8 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from compose.workflows.loader import format_validation_error
-from compose.workflows.schema import (
+from stedra.workflows.loader import format_validation_error
+from stedra.workflows.schema import (
     CommandStep,
     DoWhileStep,
     GateStep,
@@ -31,7 +31,7 @@ def errors(data: dict[str, Any]) -> str:
 
 
 def test_minimal() -> None:
-    w = Workflow.model_validate(wf([{"id": "a", "command": "compose-plan"}]))
+    w = Workflow.model_validate(wf([{"id": "a", "command": "stedra-plan"}]))
     assert w.id == "demo"
     assert w.workflow.version == "0.0.0"
     assert w.workflow.tracking is True
@@ -239,7 +239,7 @@ def test_hooks_normalized_to_lists() -> None:
             [{"id": "impl", "command": "x"}],
             hooks={
                 "after_impl": {"run": "npm test"},
-                "before_step": [{"command": "compose-checklist", "args": "a"}, {"prompt": "p"}],
+                "before_step": [{"command": "stedra-checklist", "args": "a"}, {"prompt": "p"}],
                 "after_run": {"run": "echo done"},
             },
         )

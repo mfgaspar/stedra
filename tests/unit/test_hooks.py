@@ -5,12 +5,12 @@ from pathlib import Path
 
 import pytest
 
-from compose.core import store
-from compose.core.models import ExecStatus, HookExec, HookKind, Run, RunStatus
-from compose.engines.base import EngineOptions, EngineTask, Usage
-from compose.engines.fake import Act, Script
-from compose.runner import hooks
-from compose.workflows import loader
+from stedra.core import store
+from stedra.core.models import ExecStatus, HookExec, HookKind, Run, RunStatus
+from stedra.engines.base import EngineOptions, EngineTask, Usage
+from stedra.engines.fake import Act, Script
+from stedra.runner import hooks
+from stedra.workflows import loader
 from tests.unit.runner_helpers import Env, interaction
 
 
@@ -59,7 +59,7 @@ steps:
 def test_step_hooks_order_and_tracking() -> None:
     plan = hooks.step_hooks(parse(ORDERED), "build")
     assert [h.name for h in plan.before] == [
-        "compose.track.begin",
+        "stedra.track.begin",
         "any-before",
         "early",
         "first-declared",
@@ -67,9 +67,9 @@ def test_step_hooks_order_and_tracking() -> None:
         "late",
     ]
     assert [h.name for h in plan.after] == ["build-after", "any-after"]
-    assert [h.name for h in plan.final] == ["compose.track.end"]
+    assert [h.name for h in plan.final] == ["stedra.track.end"]
     other = hooks.step_hooks(parse(ORDERED), "other")
-    assert [h.name for h in other.before] == ["compose.track.begin", "any-before"]
+    assert [h.name for h in other.before] == ["stedra.track.begin", "any-before"]
     assert [h.name for h in other.after] == ["any-after"]
 
 
@@ -79,7 +79,7 @@ def test_tracking_off_and_builtins_only() -> None:
     assert [h.name for h in plan.before] == ["any-before"]
     assert plan.final == []
     only = hooks.step_hooks(parse(ORDERED), "build", workflow_hooks=False)
-    assert [h.name for h in only.before] == ["compose.track.begin"]
+    assert [h.name for h in only.before] == ["stedra.track.begin"]
     assert only.after == []
     assert not hooks.step_hooks(untracked, "build", workflow_hooks=False)
 
@@ -143,12 +143,12 @@ async def test_hooks_run_in_order(env: Env) -> None:
     build = env.exec_of(run, "build")[0]
     names = [(r.event, r.name) for r in rows if r.step_exec_id == build.id]
     assert names == [
-        ("before_step", "compose.track.begin"),
+        ("before_step", "stedra.track.begin"),
         ("before_step", log("before_step")),
         ("before_build", log("before_build")),
         ("after_build", log("after_build")),
         ("after_step", log("after_step")),
-        ("after_step", "compose.track.end"),
+        ("after_step", "stedra.track.end"),
     ]
     run_level = [r.event for r in rows if r.step_exec_id is None]
     assert run_level == ["before_run", "after_run"]
@@ -182,7 +182,7 @@ async def test_required_before_hook_failure_skips_the_step(env: Env) -> None:
     assert log_lines(env, run) == []  # later hooks in the group don't run either
     statuses = {r.name: r.status for r in hook_rows(env, run)}
     assert statuses["broken"] is ExecStatus.FAILED
-    assert statuses["compose.track.end"] is ExecStatus.COMPLETED  # tracking still closes
+    assert statuses["stedra.track.end"] is ExecStatus.COMPLETED  # tracking still closes
 
 
 async def test_optional_before_hook_failure_is_recorded_only(env: Env) -> None:
@@ -226,7 +226,7 @@ steps:
     assert log_lines(env, run) == ["good", "after_step"]
     bad = env.exec_of(run, "bad")[0]
     names = [r.name for r in hook_rows(env, run) if r.step_exec_id == bad.id]
-    assert names == ["compose.track.begin", "compose.track.end"]
+    assert names == ["stedra.track.begin", "stedra.track.end"]
 
 
 async def test_conditions_and_rendering(env: Env) -> None:
@@ -312,7 +312,7 @@ async def test_engine_hooks_roll_into_the_step(env: Env) -> None:
 workflow: {id: engine, name: Engine, model: wf-model}
 hooks:
   before_work:
-    command: compose-checklist
+    command: stedra-checklist
     args: "for {{ context.feature.name }}"
     model: hook-model
     env: {EXTRA: "yes"}
@@ -336,9 +336,9 @@ steps:
     assert (before.kind, before.model, before.cost_usd) == (HookKind.COMMAND, "hook-model", 0.5)
     assert (after.kind, after.model, after.cost_usd) == (HookKind.PROMPT, "wf-model", 0.25)
     labels = [call[0].label for call in env.fake.calls]
-    assert labels == ["/compose-checklist for 001-eng", "build it", "review it"]
+    assert labels == ["/stedra-checklist for 001-eng", "build it", "review it"]
     assert env.fake.calls[0][2].env["EXTRA"] == "yes"
-    assert env.fake.calls[0][2].env["COMPOSE_FEATURE"] == "001-eng"
+    assert env.fake.calls[0][2].env["STEDRA_FEATURE"] == "001-eng"
 
     messages = [a for a in env.actions(run) if a.kind == "message"]
     assert [(m.step_exec_id, m.hook_exec_id) for m in messages] == [
@@ -421,8 +421,8 @@ steps:
     assert run.status is RunStatus.COMPLETED, run.error
     assert log_lines(env, run) == ["before_review", "after_review"]
     names = [r.name for r in hook_rows(env, run)]
-    assert names.count("compose.track.begin") == 1
-    assert names.count("compose.track.end") == 1
+    assert names.count("stedra.track.begin") == 1
+    assert names.count("stedra.track.end") == 1
 
 
 async def test_fan_out_hooks_run_per_item(env: Env) -> None:
@@ -442,7 +442,7 @@ steps:
     assert log_lines(env, run) == ["item-a", "ran", "item-b", "ran"]
     spread = env.exec_of(run, "spread")[0]
     names = [r.name for r in hook_rows(env, run) if r.step_exec_id == spread.id]
-    assert names == ["compose.track.begin", "compose.track.end"]
+    assert names == ["stedra.track.begin", "stedra.track.end"]
 
 
 async def test_hook_timeout_fails_the_hook(env: Env) -> None:
@@ -467,8 +467,8 @@ async def test_builtin_hooks_receive_the_step(env: Env) -> None:
 
     original = dict(hooks.BUILTIN_IMPLS)
     try:
-        hooks.register_builtin("compose.track.begin", spy)
-        hooks.register_builtin("compose.track.end", spy)
+        hooks.register_builtin("stedra.track.begin", spy)
+        hooks.register_builtin("stedra.track.end", spy)
         run = await env.runner().start(
             env.repo,
             env.workflow(
@@ -484,6 +484,6 @@ async def test_builtin_hooks_receive_the_step(env: Env) -> None:
         hooks.BUILTIN_IMPLS.update(original)
     assert run.status is RunStatus.COMPLETED
     assert seen == [
-        ("compose.track.begin", "one", "before_step"),
-        ("compose.track.end", "one", "after_step"),
+        ("stedra.track.begin", "one", "before_step"),
+        ("stedra.track.end", "one", "after_step"),
     ]

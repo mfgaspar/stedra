@@ -404,7 +404,7 @@ wheels = [
 ]
 
 [[package]]
-name = "compose-sdd"
+name = "stedra"
 source = { editable = "." }
 dependencies = [
     { name = "claude-agent-sdk" },

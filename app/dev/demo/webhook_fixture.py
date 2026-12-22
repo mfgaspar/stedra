@@ -9,7 +9,7 @@ from typing import Any
 
 import httpx
 
-from compose.workitems.integrations.config import IntegrationError, IntegrationKind
+from stedra.workitems.integrations.config import IntegrationError, IntegrationKind
 
 DEMO_WEBHOOK_HOST = "127.0.0.1"
 DEMO_PLANNING_API_URL = "https://planning.example.test/api/issues"

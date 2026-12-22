@@ -96,7 +96,7 @@ Include all 21 document templates in the reference.
   other documents it needs with `--document <path>`. A project without an index falls back to
   the manifest's documents for each stage, and `--all` forces that.
 
-- Templates are shipped in `.compose/templates/intention/`. The agent should read the
+- Templates are shipped in `.stedra/templates/intention/`. The agent should read the
   relevant template before creating a document and preserve its structure and front matter.
 - Existing `.intention/` content is context to preserve, not a reason to rewrite everything.
   Surface conflicts with settled decisions instead of silently replacing them.
@@ -110,7 +110,7 @@ Include all 21 document templates in the reference.
 - While the session has documents main does not (`unpublished` in the session view), the
   documents panel keeps a warning that they are not on main yet, until they are published.
 - Each document in the panel shows its lines added and removed against the default branch; a document main does not have yet also carries a **New** tag, which goes away once the agent edits it again. Unchanged documents show nothing.
-- **Publish to main** (in the documents panel) commits the session's `.intention/` and `.compose/memory/` (constitution) changes and
+- **Publish to main** (in the documents panel) commits the session's `.intention/` and `.stedra/memory/` (constitution) changes and
   merges the session branch into the default branch, locally. Nothing is pushed. It needs the
   project folder to have the default branch checked out and no turn running; on a conflict the
   merge is aborted and the default branch is left untouched.

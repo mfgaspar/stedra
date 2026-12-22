@@ -9,8 +9,8 @@ import re
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from compose.engines.base import EngineTask, Usage
-from compose.engines.fake import Act
+from stedra.engines.base import EngineTask, Usage
+from stedra.engines.fake import Act
 
 if TYPE_CHECKING:
     from demo.engine import Steps

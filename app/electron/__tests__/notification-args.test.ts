@@ -6,7 +6,7 @@ describe('notificationRequestFromArgs', () => {
     expect(
       notificationRequestFromArgs([
         '/Applications/Stedra.app/Contents/MacOS/Stedra',
-        '--compose-notify',
+        '--stedra-notify',
         'automated on billing-engine-v2 failed at implement',
       ]),
     ).toEqual({

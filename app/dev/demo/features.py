@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import textwrap
 
-from compose.engines.fake import Act, Script
+from stedra.engines.fake import Act, Script
 from demo import base
 from demo.base import TEST_COMMAND, Ctx
 from demo.repos import CONSTITUTION
@@ -14,7 +14,7 @@ from demo.repos import CONSTITUTION
 def constitution(c: Ctx) -> Script:
     body = CONSTITUTION
     return Script(
-        [c.read_file("README.md"), c.write(".compose/memory/constitution.md", body), c.cost()],
+        [c.read_file("README.md"), c.write(".stedra/memory/constitution.md", body), c.cost()],
         final_text="Constitution written.",
     )
 
@@ -403,7 +403,7 @@ def implement_remaining(c: Ctx) -> Script:
                 c.cost(0.05, 0.2),
             ],
             final_text=(
-                'COMPOSE_VERIFICATION: [{"task_id":"T005","disposition":"blocked",'
+                'STEDRA_VERIFICATION: [{"task_id":"T005","disposition":"blocked",'
                 '"reason":"Payment processor sandbox credentials are unavailable.",'
                 '"next_action":"Configure sandbox credentials, then retry this feature."}]'
             ),

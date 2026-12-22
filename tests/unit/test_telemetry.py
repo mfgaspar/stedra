@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from compose import telemetry
-from compose.core.config import Config
-from compose.core.models import RunStatus
-from compose.engines.fake import Script, edit
-from compose.telemetry import Telemetry
+from stedra import telemetry
+from stedra.core.config import Config
+from stedra.core.models import RunStatus
+from stedra.engines.fake import Script, edit
+from stedra.telemetry import Telemetry
 from tests.unit.runner_helpers import Env
 
 WF = """
@@ -77,14 +77,14 @@ async def test_run_exports_run_and_step_spans_and_counters(env: Env) -> None:
     step, root = spans["prompt build"], spans["run tel"]
     assert parent_span_id(step) == telemetry.run_span_id(run.id)
     assert root.context is None
-    assert step.attrs["compose.step_id"] == "build"
+    assert step.attrs["stedra.step_id"] == "build"
     assert step.attrs["gen_ai.system"] == "fake"
-    assert step.attrs["compose.cost_usd"] == 0.5
+    assert step.attrs["stedra.cost_usd"] == 0.5
     assert step.start is not None and step.end_time is not None
     assert step.end_time >= step.start
-    assert root.attrs["compose.status"] == "completed"
-    assert [v for v, _ in meter.counters["compose.cost"].added] == [0.5]
-    assert [v for v, _ in meter.counters["compose.runs"].added] == [1]
+    assert root.attrs["stedra.status"] == "completed"
+    assert [v for v, _ in meter.counters["stedra.cost"].added] == [0.5]
+    assert [v for v, _ in meter.counters["stedra.runs"].added] == [1]
 
 
 async def test_failed_step_marks_the_span_as_an_error(env: Env) -> None:
@@ -123,7 +123,7 @@ async def test_real_sdk_keeps_derived_ids_and_parents(env: Env) -> None:
     exporter, reader = InMemorySpanExporter(), InMemoryMetricReader()
     env.fake.scripts = {"build it": Script(edit("a.txt", "x\n", cost=0.5))}
     runner = env.runner()
-    runner.telemetry = telemetry.build(env.db, "compose", SimpleSpanProcessor(exporter), reader)
+    runner.telemetry = telemetry.build(env.db, "stedra", SimpleSpanProcessor(exporter), reader)
     run = await runner.start(env.repo, env.workflow(WF))
     assert run.status is RunStatus.COMPLETED, run.error
 
@@ -136,7 +136,7 @@ async def test_real_sdk_keeps_derived_ids_and_parents(env: Env) -> None:
     assert step.start_time is not None and step.end_time is not None
     assert step.end_time >= step.start_time
     assert step.attributes["gen_ai.system"] == "fake"
-    assert root.resource.attributes["service.name"] == "compose"
+    assert root.resource.attributes["service.name"] == "stedra"
 
     names = {
         m.name
@@ -144,4 +144,4 @@ async def test_real_sdk_keeps_derived_ids_and_parents(env: Env) -> None:
         for sm in rm.scope_metrics
         for m in sm.metrics
     }
-    assert {"compose.cost", "compose.steps", "compose.runs"} <= names
+    assert {"stedra.cost", "stedra.steps", "stedra.runs"} <= names

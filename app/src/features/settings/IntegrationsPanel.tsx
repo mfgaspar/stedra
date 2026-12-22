@@ -23,6 +23,7 @@ import {
 } from '@/ui'
 import { Notice } from './MembersPanel'
 import { IntegrationForm } from './IntegrationForm'
+import { IntegrationProviderMark } from './IntegrationProviderMark'
 
 const KIND_LABEL: Record<IntegrationKind, string> = {
   jira: 'Jira',
@@ -115,7 +116,12 @@ function IntegrationCard({
   return (
     <>
       <Panel
-        title={integration.name}
+        title={
+          <span className="flex min-w-0 items-center gap-2">
+            <IntegrationProviderMark kind={integration.kind} />
+            <span className="truncate">{integration.name}</span>
+          </span>
+        }
         actions={
           editing ? (
             <Badge variant="outline">{KIND_LABEL[integration.kind]}</Badge>
@@ -247,9 +253,8 @@ export function IntegrationsPanel({ repo }: { repo: string }) {
   return (
     <div className="flex flex-col gap-4">
       {disabled && access.reason && <Notice>{access.reason}</Notice>}
-      <Panel
-        title="Project integrations"
-        actions={
+      {!adding && (
+        <div className="flex justify-end">
           <Tip content={disabled ? (access.reason ?? undefined) : undefined}>
             <Button
               variant="primary"
@@ -262,22 +267,23 @@ export function IntegrationsPanel({ repo }: { repo: string }) {
               Add integration
             </Button>
           </Tip>
-        }
-      >
+        </div>
+      )}
+      {adding && (
+        <Panel title="Add integration">
+          <IntegrationForm
+            disabled={disabled}
+            pending={create.isPending}
+            error={create.error}
+            onSave={saveNew}
+            onCancel={() => setAdding(false)}
+          />
+        </Panel>
+      )}
+      <Panel title="Project integrations">
         <p className="mb-4 max-w-2xl text-sm text-muted">
           Configure project-owned connections for importing work. Each connection is managed separately.
         </p>
-        {adding && (
-          <div className="mb-4 border-b border-line pb-4">
-            <IntegrationForm
-              disabled={disabled}
-              pending={create.isPending}
-              error={create.error}
-              onSave={saveNew}
-              onCancel={() => setAdding(false)}
-            />
-          </div>
-        )}
         {integrations.isPending ? (
           <div role="status" className="flex items-center gap-3 text-sm text-muted">
             <Skeleton className="h-5 w-32" />

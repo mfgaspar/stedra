@@ -85,6 +85,12 @@ async function clickEnabled(user: ReturnType<typeof userEvent.setup>, name: stri
 }
 
 describe('RepoSettingsScreen · members', () => {
+  it('shows the Roles reference on Members only', async () => {
+    spyMembers()
+    render()
+    expect(await screen.findByText('Roles')).toBeInTheDocument()
+  })
+
   it('lists members with their role and pending state', async () => {
     spyMembers()
     render()
@@ -185,6 +191,12 @@ describe('RepoSettingsScreen · repo settings', () => {
     return puts
   }
 
+  it('gives Repo settings the full layout without the Roles reference', async () => {
+    render('?tab=settings')
+    await screen.findByLabelText('Test command')
+    expect(screen.queryByText('Roles')).not.toBeInTheDocument()
+  })
+
   it('saves only the changed fields, test_command null when cleared', async () => {
     const puts = spySettings()
     const user = userEvent.setup()
@@ -281,7 +293,7 @@ const githubConnection: RepoIntegration = {
   kind: 'github',
   name: 'Product repository',
   config: { owner: 'acme', repo: 'product', bug_labels: ['bug', 'defect'], state: 'all' },
-  secret_env: 'COMPOSE_INTEGRATION_GITHUB_TOKEN',
+  secret_env: 'STEDRA_INTEGRATION_GITHUB_TOKEN',
   complete: true,
 }
 
@@ -329,6 +341,41 @@ function spyIntegrations(initial: RepoIntegration[] = [], testResult: Integratio
 }
 
 describe('RepoSettingsScreen · integrations', () => {
+  it('shows the provider logo beside an established integration name', async () => {
+    spyIntegrations([githubConnection])
+    render('?tab=integrations')
+
+    const heading = await screen.findByRole('heading', { name: 'Product repository' })
+    expect(heading.querySelector('svg')).toBeInTheDocument()
+    expect(screen.getByText('GitHub')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Test Product repository' })).toBeInTheDocument()
+  })
+
+  it('shows Add integration as a separate section above Project integrations', async () => {
+    spyIntegrations()
+    const user = userEvent.setup()
+    render('?tab=integrations')
+
+    expect(screen.queryByRole('heading', { name: 'Add integration' })).not.toBeInTheDocument()
+    await clickEnabled(user, 'Add integration')
+
+    const addHeading = screen.getByRole('heading', { name: 'Add integration' })
+    const listHeading = screen.getByRole('heading', { name: 'Project integrations' })
+    expect(addHeading).toBeInTheDocument()
+    expect(listHeading).toBeInTheDocument()
+    expect(addHeading.compareDocumentPosition(listHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('heading', { name: 'Add integration' })).not.toBeInTheDocument()
+  })
+
+  it('gives Integrations the full layout without the Roles reference', async () => {
+    spyIntegrations()
+    render('?tab=integrations')
+    await screen.findByText('No project integrations configured.')
+    expect(screen.queryByText('Roles')).not.toBeInTheDocument()
+  })
+
   it('navigates to the Integrations tab and preserves it in the URL', async () => {
     spyIntegrations()
     const user = userEvent.setup()
@@ -368,8 +415,10 @@ describe('RepoSettingsScreen · integrations', () => {
     await clickEnabled(user, 'Add integration')
 
     expect(screen.getByRole('group', { name: 'Connection details' })).toBeInTheDocument()
-    expect(screen.getByRole('textbox', { name: 'Connection name' })).toBeInTheDocument()
+    const connectionName = screen.getByRole('textbox', { name: 'Connection name' })
+    await user.type(connectionName, 'Project integration')
     const provider = screen.getByRole('radiogroup', { name: 'Provider' })
+    expect(provider).toHaveAttribute('aria-orientation', 'vertical')
     expect(within(provider).getByRole('radio', { name: 'Jira' })).toHaveAttribute('aria-checked', 'true')
     const providerFields: Record<string, string[]> = {
       Jira: ['Base URL', 'Project key', 'Account email', 'JQL filter', 'Bug issue types'],
@@ -384,16 +433,20 @@ describe('RepoSettingsScreen · integrations', () => {
       await user.click(option)
       expect(option).toHaveAttribute('aria-checked', 'true')
       expect(within(provider).getAllByRole('radio').filter((radio) => radio.getAttribute('aria-checked') === 'true')).toHaveLength(1)
+      const selectedProviderHeading = screen.getByRole('heading', { name: kind })
+      expect(selectedProviderHeading.parentElement?.parentElement?.querySelector('svg')).toBeInTheDocument()
+      expect(connectionName).toHaveValue('Project integration')
       for (const label of labels) expect(screen.getByRole('textbox', { name: label })).toBeInTheDocument()
       if (kind === 'GitHub') {
         expect(screen.getByRole('combobox', { name: 'Issue state' })).toBeInTheDocument()
       }
     }
+    expect(screen.getByText('Custom HTTPS endpoint', { selector: 'p' })).toBeInTheDocument()
     expect(screen.getByLabelText('Secret environment variable')).toBeInTheDocument()
-    expect(screen.getByText(/start with COMPOSE_INTEGRATION_ and enter the variable name, not its secret value/i)).toBeInTheDocument()
+    expect(screen.getByText(/start with STEDRA_INTEGRATION_ and enter the variable name, not its secret value/i)).toBeInTheDocument()
   })
 
-  it('supports keyboard selection between provider cards', async () => {
+  it('supports keyboard selection between providers in the vertical list', async () => {
     spyIntegrations()
     const user = userEvent.setup()
     render('?tab=integrations')
@@ -401,10 +454,10 @@ describe('RepoSettingsScreen · integrations', () => {
 
     const jira = screen.getByRole('radio', { name: 'Jira' })
     await user.click(jira)
-    fireEvent.keyDown(jira, { key: 'ArrowRight' })
+    fireEvent.keyDown(jira, { key: 'ArrowDown' })
 
     await waitFor(() => expect(screen.getByRole('radio', { name: 'Azure DevOps' })).toHaveAttribute('aria-checked', 'true'))
-    fireEvent.keyUp(jira, { key: 'ArrowRight' })
+    fireEvent.keyUp(jira, { key: 'ArrowDown' })
     expect(screen.getByRole('textbox', { name: 'Organization' })).toBeInTheDocument()
   })
 
@@ -426,7 +479,7 @@ describe('RepoSettingsScreen · integrations', () => {
     await user.type(screen.getByRole('textbox', { name: 'Connection name' }), 'Product GitHub')
     await user.type(screen.getByRole('textbox', { name: 'Owner' }), 'acme')
     await user.type(screen.getByRole('textbox', { name: 'Repository' }), 'product')
-    await user.type(screen.getByLabelText('Secret environment variable'), 'COMPOSE_INTEGRATION_GITHUB_TOKEN')
+    await user.type(screen.getByLabelText('Secret environment variable'), 'STEDRA_INTEGRATION_GITHUB_TOKEN')
     await user.click(screen.getByRole('button', { name: 'Save integration' }))
 
     await waitFor(() =>
@@ -435,7 +488,7 @@ describe('RepoSettingsScreen · integrations', () => {
           kind: 'github',
           name: 'Product GitHub',
           config: { owner: 'acme', repo: 'product', bug_labels: ['bug'], state: 'open' },
-          secret_env: 'COMPOSE_INTEGRATION_GITHUB_TOKEN',
+          secret_env: 'STEDRA_INTEGRATION_GITHUB_TOKEN',
         },
       ]),
     )
@@ -546,7 +599,7 @@ describe('RepoSettingsScreen · integrations', () => {
     await waitFor(() => expect(providerRequests).toBe(1))
 
     expect(await screen.findByRole('heading', { name: 'Product repository' })).toBeInTheDocument()
-    expect(screen.getByText('COMPOSE_INTEGRATION_GITHUB_TOKEN')).toBeInTheDocument()
+    expect(screen.getByText('STEDRA_INTEGRATION_GITHUB_TOKEN')).toBeInTheDocument()
     expect(screen.queryByText('never-display-this-token')).not.toBeInTheDocument()
     expect(screen.queryByText(/^\s*\{/)).not.toBeInTheDocument()
 
@@ -564,7 +617,7 @@ describe('RepoSettingsScreen · integrations', () => {
             kind: 'github',
             name: 'Product repository',
             config: { owner: 'acme', repo: 'product-v2', bug_labels: ['bug', 'defect'], state: 'all' },
-            secret_env: 'COMPOSE_INTEGRATION_GITHUB_TOKEN',
+            secret_env: 'STEDRA_INTEGRATION_GITHUB_TOKEN',
           },
         },
       ]),
@@ -599,11 +652,11 @@ describe('RepoSettingsScreen · integrations', () => {
   })
 
   it('shows a connection test failure with the server explanation', async () => {
-    spyIntegrations([githubConnection], { ok: false, error: 'Missing COMPOSE_INTEGRATION_GITHUB_TOKEN' })
+    spyIntegrations([githubConnection], { ok: false, error: 'Missing STEDRA_INTEGRATION_GITHUB_TOKEN' })
     const user = userEvent.setup()
     render('?tab=integrations')
     await clickEnabled(user, 'Test Product repository')
-    expect(await screen.findByRole('alert')).toHaveTextContent('Connection test failed: Missing COMPOSE_INTEGRATION_GITHUB_TOKEN')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Connection test failed: Missing STEDRA_INTEGRATION_GITHUB_TOKEN')
   })
 
   it('shows an inline error when creating a connection fails', async () => {

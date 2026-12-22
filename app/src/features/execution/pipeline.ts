@@ -15,7 +15,7 @@ export interface StepCard {
   name: string
   description: string | null
   type: string
-  /** `compose-specify` for command steps; null otherwise. */
+  /** `stedra-specify` for command steps; null otherwise. */
   command: string | null
   status: CardStatus
   /** Every execution of this step, oldest first (loop iterations, attempts). */

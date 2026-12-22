@@ -27,7 +27,7 @@ from copilot.session_events import (
     SkillInvokedData,
 )
 
-from compose.engines.base import (
+from stedra.engines.base import (
     EngineOptions,
     EngineTask,
     MessageEvent,
@@ -39,17 +39,17 @@ from compose.engines.base import (
     ToolResultEvent,
     UsageEvent,
 )
-from compose.engines.copilot import install as installer
-from compose.engines.copilot import sdk as copilot_sdk
-from compose.engines.copilot.adapter import CopilotEngine, build_options, prompt_for, tool_rule
-from compose.engines.copilot.cli import CopilotOptions, CopilotRun, build_command
-from compose.engines.copilot.mapping import CopilotMapper, credits_for
-from compose.engines.registry import EngineError, default_registry
-from compose.tracking import transcripts
+from stedra.engines.copilot import install as installer
+from stedra.engines.copilot import sdk as copilot_sdk
+from stedra.engines.copilot.adapter import CopilotEngine, build_options, prompt_for, tool_rule
+from stedra.engines.copilot.cli import CopilotOptions, CopilotRun, build_command
+from stedra.engines.copilot.mapping import CopilotMapper, credits_for
+from stedra.engines.registry import EngineError, default_registry
+from stedra.tracking import transcripts
 
 DENIED = "Permission denied because no interactive user response was available."
 
-# The shape the Copilot CLI prints (trimmed), including lines compose ignores.
+# The shape the Copilot CLI prints (trimmed), including lines stedra ignores.
 STREAM: list[dict[str, Any]] = [
     {"type": "session.start", "data": {"sessionId": "s-1", "copilotVersion": "1.0.114"}},
     {"type": "session.model_change", "data": {"newModel": "claude-sonnet-5.5"}},
@@ -333,7 +333,7 @@ async def test_sdk_streams_and_resumes_without_a_cli_process(
 
 
 def test_sdk_draft_permission_handler_allows_only_attachment_reads(tmp_path: Path) -> None:
-    from compose.engines.copilot.sdk import draft_permission_handler
+    from stedra.engines.copilot.sdk import draft_permission_handler
 
     attachments = tmp_path / "attachments"
     attachments.mkdir()
@@ -410,9 +410,9 @@ def _skill(root: Path, name: str, body: str) -> None:
 
 
 def test_a_skill_is_sent_with_its_arguments_filled_in(tmp_path: Path) -> None:
-    _skill(tmp_path, "compose-plan", "# Plan\n\nThe request:\n\n$ARGUMENTS\n")
-    prompt = prompt_for(EngineTask.skill("compose-plan", "use -- flags"), tmp_path)
-    assert prompt.startswith("Carry out the `compose-plan` skill")
+    _skill(tmp_path, "stedra-plan", "# Plan\n\nThe request:\n\n$ARGUMENTS\n")
+    prompt = prompt_for(EngineTask.skill("stedra-plan", "use -- flags"), tmp_path)
+    assert prompt.startswith("Carry out the `stedra-plan` skill")
     assert prompt.endswith("# Plan\n\nThe request:\n\nuse -- flags")
     assert "description: A test skill" not in prompt  # the front matter stays out
 
@@ -440,7 +440,7 @@ def test_an_unknown_skill_is_asked_for_by_name(
 FAKE = """\
 import json, os, sys, time
 record = {"argv": sys.argv[1:], "stdin": sys.stdin.read(), "cwd": os.getcwd(),
-          "env": {k: os.environ.get(k) for k in ("COMPOSE_RUN_ID",)}}
+          "env": {k: os.environ.get(k) for k in ("STEDRA_RUN_ID",)}}
 with open(os.environ["FAKE_RECORD"], "w") as f:
     json.dump(record, f)
 mode = os.environ.get("FAKE_MODE", "ok")
@@ -466,7 +466,7 @@ def fake_cli(tmp_path: Path) -> dict[str, Any]:
     record = tmp_path / "record.json"
     work = tmp_path / "work"
     work.mkdir()
-    env = {"FAKE_LINES": str(lines), "FAKE_RECORD": str(record), "COMPOSE_RUN_ID": "r1"}
+    env = {"FAKE_LINES": str(lines), "FAKE_RECORD": str(record), "STEDRA_RUN_ID": "r1"}
     return {"script": str(script), "record": record, "work": work, "env": env, "lines": lines}
 
 
@@ -493,7 +493,7 @@ async def test_runs_the_command(fake_cli: dict[str, Any]) -> None:
     assert record["stdin"] == "Do it."  # the prompt never touches argv
     assert record["argv"][0] == "--output-format=json" and "Do it." not in record["argv"]
     assert Path(record["cwd"]).resolve() == fake_cli["work"].resolve()
-    assert record["env"] == {"COMPOSE_RUN_ID": "r1"}
+    assert record["env"] == {"STEDRA_RUN_ID": "r1"}
 
 
 async def test_a_failed_session_fails_the_run(fake_cli: dict[str, Any]) -> None:
@@ -543,9 +543,9 @@ async def test_transcript_reads_back(fake_cli: dict[str, Any], tmp_path: Path) -
     run = _start(fake_cli, transcript=transcript)
     _ = [e async for e in run.events()]
     lines = [json.loads(line) for line in transcript.read_text().splitlines()]
-    assert lines[0]["type"] == "compose_task" and lines[0]["prompt"] == "Do it."
+    assert lines[0]["type"] == "stedra_task" and lines[0]["prompt"] == "Do it."
     assert lines[1:-1] == STREAM  # exactly as printed
-    assert lines[-1]["type"] == "compose_result" and lines[-1]["status"] == "completed"
+    assert lines[-1]["type"] == "stedra_result" and lines[-1]["status"] == "completed"
     found = [e for e in transcripts.entries(transcript) if e["kind"] != "system"]
     assert [e["kind"] for e in found] == [
         "task",
@@ -658,7 +658,7 @@ def test_copilot_installs_skills_in_github_skills(tmp_path: Path) -> None:
 
 
 def test_copilot_passes_resume(tmp_path: Path) -> None:
-    from compose.engines.copilot.cli import CopilotOptions
+    from stedra.engines.copilot.cli import CopilotOptions
 
     argv = build_command(CopilotOptions(cwd=tmp_path, cli_path="copilot", resume_session="s-9"))
     assert "--resume=s-9" in argv

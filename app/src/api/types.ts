@@ -861,7 +861,7 @@ export interface WorkflowDefinition {
     /** Legacy workflow-definition field; prefer `scope` when present. */
     work_item_types?: WorkItemType[]
   }
-  requires: { compose_version: string | null; engines: string[] }
+  requires: { stedra_version: string | null; engines: string[] }
   inputs: Record<string, WorkflowInput>
   /** Optional grouping of top-level steps for the pipeline view (workflow.yml `stages:`). */
   stages?: WorkflowStage[] | null

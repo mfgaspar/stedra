@@ -1,7 +1,7 @@
 /*
  * What a person may do to a work item now, in ONE place: the dashboard rows and the execution
  * screen both read it. It mirrors the server's preconditions
- * (src/compose/workitems/service.py, statuses from status.py), so the app only offers what
+ * (src/stedra/workitems/service.py, statuses from status.py), so the app only offers what
  * the server accepts:
  *
  *   start   no run yet (pending, or a refused auto start: needs_attention without a run)

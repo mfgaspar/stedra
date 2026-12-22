@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from compose.repos import git
+from stedra.repos import git
 
 
 def test_is_work_tree(git_repo: Path, tmp_path: Path) -> None:

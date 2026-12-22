@@ -5,13 +5,13 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from compose.access import audit
-from compose.access import integrations as repo_integrations
-from compose.access.models import RepoIntegration
-from compose.api import routes_integrations
-from compose.core import store
-from compose.core.models import Repo
-from compose.workitems.integrations.config import IntegrationError
+from stedra.access import audit
+from stedra.access import integrations as repo_integrations
+from stedra.access.models import RepoIntegration
+from stedra.api import routes_integrations
+from stedra.core import store
+from stedra.core.models import Repo
+from stedra.workitems.integrations.config import IntegrationError
 from tests.unit.oidc_helpers import FakeIssuer
 from tests.unit.test_api_access import db_of, grant, ok
 from tests.unit.test_api_work_items import (  # noqa: F401  (fixtures)
@@ -34,12 +34,12 @@ def test_integration_crud_is_superuser_only_and_never_returns_secret_values(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     member = grant(client, issuer, admin, "integration-member", "member")
-    monkeypatch.setenv("COMPOSE_INTEGRATION_GH_TOKEN", "very-secret-token")
+    monkeypatch.setenv("STEDRA_INTEGRATION_GH_TOKEN", "very-secret-token")
     body = {
         "kind": "github",
         "name": "Planning",
         "config": GITHUB_CONFIG,
-        "secret_env": "COMPOSE_INTEGRATION_GH_TOKEN",
+        "secret_env": "STEDRA_INTEGRATION_GH_TOKEN",
     }
 
     assert client.get(f"/repos/{repo}/integrations", headers=member).status_code == 403
@@ -60,7 +60,7 @@ def test_integration_crud_is_superuser_only_and_never_returns_secret_values(
             "kind": "github",
             "name": "Planning",
             "config": GITHUB_CONFIG,
-            "secret_env": "COMPOSE_INTEGRATION_GH_TOKEN",
+            "secret_env": "STEDRA_INTEGRATION_GH_TOKEN",
             "complete": True,
         }
     ]
@@ -71,7 +71,7 @@ def test_integration_crud_is_superuser_only_and_never_returns_secret_values(
         "kind": "github",
         "name": "Planning v2",
         "config": {"owner": "acme", "repo": "next"},
-        "secret_env": "COMPOSE_INTEGRATION_GH_TOKEN",
+        "secret_env": "STEDRA_INTEGRATION_GH_TOKEN",
     }
     assert client.put(
         f"/repos/{repo}/integrations/{integration_id}", json=changed, headers=member
@@ -152,18 +152,19 @@ def test_secret_env_prefix_is_enforced_on_create_and_update(
     config: dict[str, str],
 ) -> None:
     unrelated_secret = "server-secret-that-must-not-be-returned"
-    monkeypatch.setenv("COMPOSE_API_TOKEN", unrelated_secret)
+    monkeypatch.setenv("STEDRA_API_TOKEN", unrelated_secret)
     safe_body = {
         "kind": kind,
         "name": "Planning",
         "config": config,
-        "secret_env": "COMPOSE_INTEGRATION_MISSING",
+        "secret_env": "STEDRA_INTEGRATION_MISSING",
     }
     created = ok(
         client.post(f"/repos/{repo}/integrations", json=safe_body, headers=admin),
         201,
     )
-    unsafe_body = {**safe_body, "secret_env": "COMPOSE_API_TOKEN"}
+    unsafe_body = {**safe_body, "secret_env": "STEDRA_API_TOKEN"}
+    legacy_body = {**safe_body, "secret_env": "STEDRA_INTEGRATION_MISSING"}
 
     rejected_create = client.post(f"/repos/{repo}/integrations", json=unsafe_body, headers=admin)
     rejected_update = client.put(
@@ -171,11 +172,26 @@ def test_secret_env_prefix_is_enforced_on_create_and_update(
         json=unsafe_body,
         headers=admin,
     )
+    rejected_legacy_create = client.post(
+        f"/repos/{repo}/integrations",
+        json=legacy_body,
+        headers=admin,
+    )
+    rejected_legacy_update = client.put(
+        f"/repos/{repo}/integrations/{created['id']}",
+        json=legacy_body,
+        headers=admin,
+    )
 
-    for response in (rejected_create, rejected_update):
+    for response in (
+        rejected_create,
+        rejected_update,
+        rejected_legacy_create,
+        rejected_legacy_update,
+    ):
         assert response.status_code == 422
-        assert "COMPOSE_INTEGRATION_" in response.text
-        assert "COMPOSE_API_TOKEN" not in response.text
+        assert "STEDRA_INTEGRATION_" in response.text
+        assert "STEDRA_API_TOKEN" not in response.text
         assert unrelated_secret not in response.text
 
 
@@ -215,7 +231,7 @@ def test_missing_secret_env_omits_backlog_option_but_remains_manageable(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(repo_integrations, "provider_cli_available", lambda _kind: False)
-    monkeypatch.delenv("COMPOSE_INTEGRATION_GH_TOKEN", raising=False)
+    monkeypatch.delenv("STEDRA_INTEGRATION_GH_TOKEN", raising=False)
     created = ok(
         client.post(
             f"/repos/{repo}/integrations",
@@ -223,7 +239,7 @@ def test_missing_secret_env_omits_backlog_option_but_remains_manageable(
                 "kind": "github",
                 "name": "Planning",
                 "config": GITHUB_CONFIG,
-                "secret_env": "COMPOSE_INTEGRATION_GH_TOKEN",
+                "secret_env": "STEDRA_INTEGRATION_GH_TOKEN",
             },
             headers=admin,
         ),
@@ -233,7 +249,7 @@ def test_missing_secret_env_omits_backlog_option_but_remains_manageable(
     managed = ok(client.get(f"/repos/{repo}/integrations", headers=admin))
     assert managed[0]["id"] == created["id"]
     assert managed[0]["complete"] is False
-    assert managed[0]["secret_env"] == "COMPOSE_INTEGRATION_GH_TOKEN"
+    assert managed[0]["secret_env"] == "STEDRA_INTEGRATION_GH_TOKEN"
     assert ok(client.get(f"/repos/{repo}/backlog/providers", headers=admin)) == []
 
 
@@ -246,8 +262,8 @@ def test_participant_source_list_contains_all_complete_connections_only(
 ) -> None:
     monkeypatch.setattr(repo_integrations, "provider_cli_available", lambda _kind: False)
     member = grant(client, issuer, admin, "source-list-member", "member")
-    monkeypatch.setenv("COMPOSE_INTEGRATION_GH_TOKEN", "top-secret")
-    monkeypatch.delenv("COMPOSE_INTEGRATION_MISSING_TOKEN", raising=False)
+    monkeypatch.setenv("STEDRA_INTEGRATION_GH_TOKEN", "top-secret")
+    monkeypatch.delenv("STEDRA_INTEGRATION_MISSING_TOKEN", raising=False)
     github = ok(
         client.post(
             f"/repos/{repo}/integrations",
@@ -255,7 +271,7 @@ def test_participant_source_list_contains_all_complete_connections_only(
                 "kind": "github",
                 "name": "GitHub",
                 "config": GITHUB_CONFIG,
-                "secret_env": "COMPOSE_INTEGRATION_GH_TOKEN",
+                "secret_env": "STEDRA_INTEGRATION_GH_TOKEN",
             },
             headers=admin,
         ),
@@ -280,7 +296,7 @@ def test_participant_source_list_contains_all_complete_connections_only(
                 "kind": "github",
                 "name": "Missing token",
                 "config": GITHUB_CONFIG,
-                "secret_env": "COMPOSE_INTEGRATION_MISSING_TOKEN",
+                "secret_env": "STEDRA_INTEGRATION_MISSING_TOKEN",
             },
             headers=admin,
         ),
@@ -322,7 +338,7 @@ def test_connection_test_returns_secret_free_success_or_failure(
     admin: dict[str, str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("COMPOSE_INTEGRATION_GH_TOKEN", "connection-secret")
+    monkeypatch.setenv("STEDRA_INTEGRATION_GH_TOKEN", "connection-secret")
     created = ok(
         client.post(
             f"/repos/{repo}/integrations",
@@ -330,7 +346,7 @@ def test_connection_test_returns_secret_free_success_or_failure(
                 "kind": "github",
                 "name": "Planning",
                 "config": GITHUB_CONFIG,
-                "secret_env": "COMPOSE_INTEGRATION_GH_TOKEN",
+                "secret_env": "STEDRA_INTEGRATION_GH_TOKEN",
             },
             headers=admin,
         ),

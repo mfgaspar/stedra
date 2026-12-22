@@ -77,7 +77,7 @@ describe('WorkflowsScreen', () => {
     const { router } = render()
     await user.click(await screen.findByRole('button', { name: 'command step implement' }))
     const dl = screen.getByLabelText('Step implement')
-    expect(within(dl).getByText('compose-implement')).toBeInTheDocument()
+    expect(within(dl).getByText('stedra-implement')).toBeInTheDocument()
     expect(within(dl).getByText('{{ inputs.code }}')).toBeInTheDocument()
     expect(within(dl).getByText('allowed_tools')).toBeInTheDocument()
     expect(router.state.location.search).toContain('step=implement')

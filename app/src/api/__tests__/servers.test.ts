@@ -76,7 +76,7 @@ describe('ServerStore', () => {
   it('renames and removes; removing the active one picks another', async () => {
     server.use(
       http.get('http://other.test/server', () =>
-        HttpResponse.json({ name: 'other', version: '1', auth: { enabled: true, issuer: 'https://dex.test', client_id: 'compose-desktop' } }),
+        HttpResponse.json({ name: 'other', version: '1', auth: { enabled: true, issuer: 'https://dex.test', client_id: 'stedra-desktop' } }),
       ),
     )
     const platform = memoryPlatform()
@@ -98,7 +98,7 @@ describe('ServerStore', () => {
       url: 'http://auth.test',
       name: 'auth',
       version: '1',
-      auth: { enabled: true, issuer: 'https://dex.test', client_id: 'compose-desktop' },
+      auth: { enabled: true, issuer: 'https://dex.test', client_id: 'stedra-desktop' },
     }
     server.use(http.get('http://auth.test/server', () => HttpResponse.json({ name: 'auth', version: '1', auth: conn.auth })))
     const platform = memoryPlatform({
@@ -121,7 +121,7 @@ describe('ServerStore', () => {
       url: 'http://auth.test',
       name: 'auth',
       version: '1',
-      auth: { enabled: true, issuer: 'https://dex.test', client_id: 'compose-desktop' },
+      auth: { enabled: true, issuer: 'https://dex.test', client_id: 'stedra-desktop' },
     }
     const jwt = (sub: string, tag = '') =>
       `h.${btoa(JSON.stringify({ sub, exp: Math.floor(Date.now() / 1000) + 3600, tag })).replace(/=+$/, '')}.s`

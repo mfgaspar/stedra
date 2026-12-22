@@ -4,7 +4,7 @@ import { Field, Select, SelectContent, SelectItem, SelectTrigger } from '@/ui'
 
 export const DEFAULT_WORKFLOW = { feature: 'automated', bug: 'bugfix' } as const
 
-/** The workflows a work item can run: the server's and this project's own (`.compose/workflows`). */
+/** The workflows a work item can run: the server's and this project's own (`.stedra/workflows`). */
 export function WorkflowField({
   label,
   hint,

@@ -27,7 +27,7 @@ const question = { kind: 'question', step_id: 'clarify', role: 'member' as const
 type Verbs = 'start' | 'pause' | 'resume' | 'retry' | 'abort' | 'edit' | 'delete'
 type Row = [name: string, item: Partial<ActionItem>, run: ActionRun | null, primary: [string, string], verbs: Verbs[]]
 
-// Each row mirrors a precondition of src/compose/workitems/service.py.
+// Each row mirrors a precondition of src/stedra/workitems/service.py.
 const TABLE: Row[] = [
   ['pending', { status: 'pending' }, null, ['start', 'Start'], ['start', 'edit', 'delete']],
   ['queued', { status: 'queued' }, null, ['start', 'Start'], ['start', 'edit', 'delete']],

@@ -7,16 +7,16 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from compose.api.app import create_app
-from compose.core.home import Home
-from compose.engines.base import Engine, EngineOptions, EngineTask
-from compose.engines.claude.adapter import ClaudeEngine
-from compose.engines.copilot.adapter import CopilotEngine
-from compose.engines.fake import Act, FakeEngine, Script
-from compose.engines.registry import EngineError, EngineRegistry
-from compose.grill.attachments import MAX_ATTACHMENT_SIZE
-from compose.repos import git, registry
-from compose.workitems.draft import (
+from stedra.api.app import create_app
+from stedra.core.home import Home
+from stedra.engines.base import Engine, EngineOptions, EngineTask
+from stedra.engines.claude.adapter import ClaudeEngine
+from stedra.engines.copilot.adapter import CopilotEngine
+from stedra.engines.fake import Act, FakeEngine, Script
+from stedra.engines.registry import EngineError, EngineRegistry
+from stedra.grill.attachments import MAX_ATTACHMENT_SIZE
+from stedra.repos import git, registry
+from stedra.workitems.draft import (
     BacklogReviewItem,
     DraftError,
     assess_backlog_item,
@@ -39,9 +39,9 @@ BUG_SPEC = (
 
 @pytest.fixture
 def draft_client(
-    home: Home, compose_home: Path, git_repo: Path
+    home: Home, stedra_home: Path, git_repo: Path
 ) -> Iterator[tuple[TestClient, FakeEngine, Path]]:
-    (compose_home / "config.yml").write_text("defaults: {engine: fake, model: test-model}\n")
+    (stedra_home / "config.yml").write_text("defaults: {engine: fake, model: test-model}\n")
     engine = FakeEngine(default=Script(final_text="What is the customer's main problem?"))
     with TestClient(create_app(home, engines=EngineRegistry({"fake": engine}))) as client:
         added = client.post("/repos", json={"path": str(git_repo), "name": "sample"})

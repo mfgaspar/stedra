@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: dex
-  namespace: compose
+  namespace: stedra
 spec:
   replicas: 1
   strategy:

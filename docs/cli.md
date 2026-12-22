@@ -15,7 +15,7 @@ current directory. `sted <command> --help` shows the same options.
 
 | command | what it does |
 |---|---|
-| `sted repo add <path\|url> [--name n]` | register a local clone, or clone a git URL into `~/.compose/repos/` |
+| `sted repo add <path\|url> [--name n]` | register a local clone, or clone a git URL into `~/.stedra/repos/` |
 | `sted repo list` | registered repos |
 | `sted repo remove <repo> [--force] [--delete-clone]` | unregister (`--force` if it has runs; `--delete-clone` only for repos Stedra cloned) |
 
@@ -27,7 +27,7 @@ branch plus `specs/NNN-name/` in your current checkout.
 | command | what it does |
 |---|---|
 | `sted feature new <description> [--name short] [--no-switch]` | create the next numbered branch and specs folder (inside a run: returns the run's feature) |
-| `sted feature paths` | paths of the current feature (from `COMPOSE_FEATURE` or the branch) |
+| `sted feature paths` | paths of the current feature (from `STEDRA_FEATURE` or the branch) |
 | `sted feature list` | features found in branches and specs folders |
 | `sted feature show <feature>` | a feature's paths and which spec files exist |
 
@@ -35,10 +35,10 @@ branch plus `specs/NNN-name/` in your current checkout.
 
 | command | what it does |
 |---|---|
-| `sted workflow list` | built-in workflows, yours in `$COMPOSE_HOME/workflows/`, and the repo's in `.compose/workflows/` (repo shadows user, user shadows built-in) |
+| `sted workflow list` | built-in workflows, yours in `$STEDRA_HOME/workflows/`, and the repo's in `.stedra/workflows/` (repo shadows user, user shadows built-in) |
 | `sted workflow info <id\|path>` | inputs, steps and the hooks that will run, tracking included |
 | `sted workflow validate <path>` | check a workflow without running it |
-| `sted workflow add <folder\|file\|url> [--force] [--user]` | install into `.compose/workflows/<id>/`, or `$COMPOSE_HOME/workflows/<id>/` with `--user` (works outside a repo) |
+| `sted workflow add <folder\|file\|url> [--force] [--user]` | install into `.stedra/workflows/<id>/`, or `$STEDRA_HOME/workflows/<id>/` with `--user` (works outside a repo) |
 | `sted workflow remove <id> [--user]` | remove an installed workflow |
 
 ## Runs
@@ -88,9 +88,9 @@ sted abort <run>
   notifications are sent by the Stedra desktop app; install and launch it once, then allow Stedra
   under System Settings > Notifications. Linux uses `notify-send`, and Windows a PowerShell
   toast. `sted init` prints the system settings guidance the first time. Turn it off
-  with `notifications: {enabled: false}` in the config, or `COMPOSE_NOTIFY=0`.
+  with `notifications: {enabled: false}` in the config, or `STEDRA_NOTIFY=0`.
 - `--detach` runs in a background process and returns the run id at once. Its output goes
-  to `~/.compose/runs/<run>/process.log`.
+  to `~/.stedra/runs/<run>/process.log`.
 - `resume` continues a paused or failed run. Completed steps are not run again; the failed
   or paused step starts over. `--choice` answers the gate it waits at.
 - `abort` stops a running run at its next engine event, or ends a paused or failed one.
@@ -135,15 +135,15 @@ when the run is created. A run started before that was recorded shows as `unknow
   `--json`, `--full` adds each transcript's entries under `transcript_entries`. The built-in
   tracking hooks show only in `--json`.
 - **Transcripts**: every engine execution (step or hook) keeps its whole session in
-  `~/.compose/runs/<run>/steps/<exec id>.transcript.jsonl`. The first line (`compose_task`)
+  `~/.stedra/runs/<run>/steps/<exec id>.transcript.jsonl`. The first line (`stedra_task`)
   is what Stedra asked: prompt, folder, permission mode, allowed tools and, for the `cli`
   transport, the command line. Every line after it is Claude Code's `stream-json` output,
   exactly as printed (the `sdk` transport writes its messages in the same shape), and a
-  last `compose_stderr` line holds what Claude Code wrote to stderr. Lines are written as
+  last `stedra_stderr` line holds what Claude Code wrote to stderr. Lines are written as
   they arrive, so an aborted or killed step keeps what it did. Stedra never deletes them.
 - `changes`: files and lines per step, counting everything in the step's window (its hooks
   too); `--json` also breaks out what each hook changed. Read from
-  `~/.compose/runs/<run>/steps/<exec id>.changes.jsonl`.
+  `~/.stedra/runs/<run>/steps/<exec id>.changes.jsonl`.
 - `cost`: cost, tokens (input, output, cache read, cache write), files and lines, grouped.
   Defaults to the current repo and `--by run` (or `--by step` with `--run`). Files and lines
   are summed from each step's own totals, so a file changed by two steps counts in both.
@@ -159,14 +159,14 @@ sted serve [--host 127.0.0.1] [--port 8765] [--log-level info] [--sample-data]
 `--sample-data` serves a placeholder test matrix for completed items (see
 [api.md](api.md#dashboard-and-sample-test-matrix)); it does not provide sample backlog issues.
 Also `server.sample_data:
-true` or `COMPOSE_SAMPLE_DATA=1`. Off by default.
+true` or `STEDRA_SAMPLE_DATA=1`. Off by default.
 
 `--log-level` is passed to Uvicorn; it accepts `critical`, `error`, `warning`, `info`, `debug`,
 or `trace` and defaults to `info`. Use `sted serve --log-level debug` to include debug-level
 server logs.
 
-See [api.md](api.md). Set `server.token` in `~/.compose/config.yml` (or
-`COMPOSE_API_TOKEN`) before binding to anything but localhost.
+See [api.md](api.md). Set `server.token` in `~/.stedra/config.yml` (or
+`STEDRA_API_TOKEN`) before binding to anything but localhost.
 
 ### Project backlog connections
 
@@ -175,7 +175,9 @@ maintains Jira, Azure DevOps, GitHub Issues or webhook connections in Project se
 Integrations, or through the project integration API described in
 [api.md](api.md#project-backlog-integrations). Each project-owned connection belongs to one
 project. The `secret_env` field contains only an environment-variable name; set the corresponding
-secret in the Stedra server process environment. Names must start with `COMPOSE_INTEGRATION_`.
+secret in the Stedra server process environment. Names must start with `STEDRA_INTEGRATION_`.
+Previously saved `STEDRA_INTEGRATION_` references are not migrated and are rejected; update
+each connection's `secret_env` name and the matching server environment variable manually.
 On the server host, GitHub `gh`, Atlassian `acli`, or Azure `az` CLI authentication is preferred
 when available; otherwise Jira, Azure DevOps and GitHub use `secret_env`. A desktop CLI login is
 not sent to a remote server. Jira's account email is only required when falling back to an API
@@ -196,7 +198,7 @@ configuration fields and legacy-hook migration details.
 
 ## Configuration
 
-`~/.compose/config.yml` (or `$COMPOSE_HOME/config.yml`), all optional:
+`~/.stedra/config.yml` (or `$STEDRA_HOME/config.yml`), all optional:
 
 ```yaml
 defaults:
@@ -207,7 +209,7 @@ defaults:
 features:
   merge: true                # a completed feature run fast-forwards the default branch to it
 notifications:
-  enabled: true              # desktop notifications (COMPOSE_NOTIFY=0 also turns them off)
+  enabled: true              # desktop notifications (STEDRA_NOTIFY=0 also turns them off)
 telemetry:
   enabled: false             # export runs as OpenTelemetry traces and metrics (see below)
   service_name: stedra
@@ -218,11 +220,11 @@ server:
   token: null
   cors_origins: []           # browser origins allowed to call the API
   capacity: null             # starting capacity (1-50, null: 3); PUT /server/settings wins
-  sample_data: false         # placeholder test matrix only (--sample-data, COMPOSE_SAMPLE_DATA)
+  sample_data: false         # placeholder test matrix only (--sample-data, STEDRA_SAMPLE_DATA)
 auth:                        # sign-in through Dex; see api.md (no issuer: as without it)
   issuer: null
   client_ids: []
-  public_client_id: compose-desktop
+  public_client_id: stedra-desktop
   admin_groups: []
   groups_claim: groups
 engines:                     # default engine_options per engine
@@ -232,13 +234,13 @@ engines:                     # default engine_options per engine
     permission_mode: allow-all  # allow-all (default), assisted or rules
 ```
 
-Inside a run, steps and hooks see `COMPOSE_RUN_ID`, `COMPOSE_REPO`, `COMPOSE_SCOPE`
-(`feature` or `repo`), `COMPOSE_FEATURE` (feature runs only) and
-`COMPOSE_WORKFLOW_DIR`.
+Inside a run, steps and hooks see `STEDRA_RUN_ID`, `STEDRA_REPO`, `STEDRA_SCOPE`
+(`feature` or `repo`), `STEDRA_FEATURE` (feature runs only) and
+`STEDRA_WORKFLOW_DIR`.
 
 ### OpenTelemetry
 
-Set `telemetry: {enabled: true}` and install the extra (`pip install 'compose-sdd[otel]'`) to
+Set `telemetry: {enabled: true}` and install the extra (`pip install 'stedra[otel]'`) to
 export runs over OTLP/HTTP. Where they go is set by the standard environment variables
 (`OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS`…). With the SDK missing,
 Stedra logs a warning and exports nothing.
@@ -247,10 +249,10 @@ Stedra logs a warning and exports nothing.
   are `run <workflow>` and `<type> <step id>`, written when they end with their recorded start
   and end, so a run that paused at a gate and resumed later (even in another process) is one
   trace, and a step that waited at a gate is one span covering the wait. Attributes:
-  `compose.run_id`, `compose.workflow`, `compose.step_id`, `compose.step_type`,
-  `compose.status`, `compose.cost_usd`, `gen_ai.system` (the engine), `gen_ai.request.model`,
+  `stedra.run_id`, `stedra.workflow`, `stedra.step_id`, `stedra.step_type`,
+  `stedra.status`, `stedra.cost_usd`, `gen_ai.system` (the engine), `gen_ai.request.model`,
   `gen_ai.usage.*_tokens` and `enduser.id` (who started the run). Failed and aborted steps
   and runs have error status. Hooks are not exported yet.
-- **Metrics**: counters `compose.cost` (USD), `compose.tokens` (by `gen_ai.token.type`),
-  `compose.steps` and `compose.runs`, by workflow, repo, engine, model and user.
+- **Metrics**: counters `stedra.cost` (USD), `stedra.tokens` (by `gen_ai.token.type`),
+  `stedra.steps` and `stedra.runs`, by workflow, repo, engine, model and user.
 - Prompts, tool calls and file contents are never exported.

@@ -9,8 +9,8 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from compose.core.config import SAMPLE_DATA_ENV, load_config
-from compose.core.home import Home
+from stedra.core.config import SAMPLE_DATA_ENV, load_config
+from stedra.core.home import Home
 from tests.unit.test_api_access import ok
 from tests.unit.test_api_work_items import (  # noqa: F401  (fixtures)
     BASE,
@@ -72,12 +72,12 @@ def test_on_from_the_environment(
 
 
 def test_create_app_flag_overrides_the_config(
-    home: Home, compose_home: Path, monkeypatch: pytest.MonkeyPatch
+    home: Home, stedra_home: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from compose.api.app import create_app
+    from stedra.api.app import create_app
 
     monkeypatch.delenv(SAMPLE_DATA_ENV, raising=False)
-    (compose_home / "config.yml").write_text("server: {sample_data: false}\n")
+    (stedra_home / "config.yml").write_text("server: {sample_data: false}\n")
     with TestClient(create_app(home, sample_data=True)) as c:
         assert ok(c.get("/server"))["sample_data"] is True
     with TestClient(create_app(home)) as c:
@@ -96,13 +96,13 @@ def test_create_app_flag_overrides_the_config(
 )
 def test_config_and_environment(
     home: Home,
-    compose_home: Path,
+    stedra_home: Path,
     monkeypatch: pytest.MonkeyPatch,
     config: str,
     env: str | None,
     want: bool,
 ) -> None:
-    (compose_home / "config.yml").write_text(config)
+    (stedra_home / "config.yml").write_text(config)
     if env is None:
         monkeypatch.delenv(SAMPLE_DATA_ENV, raising=False)
     else:

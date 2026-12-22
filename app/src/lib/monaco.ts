@@ -45,8 +45,8 @@ export function tokenHex(name: string): string | undefined {
 const withoutUnset = <T,>(entries: [string, T | undefined][]) =>
   Object.fromEntries(entries.filter((e): e is [string, T] => e[1] !== undefined))
 
-export const JSON_THEME = 'compose-canvas'
-export const YAML_THEME = 'compose-yaml'
+export const JSON_THEME = 'stedra-canvas'
+export const YAML_THEME = 'stedra-yaml'
 
 let defined = false
 

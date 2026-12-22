@@ -5,14 +5,14 @@ import { authorizeUrl, discover, exchangeCode, OIDC_SCOPES, refreshTokens } from
 import { createPkce } from './pkce'
 
 /** The web app's Dex client (a public client with web.allowedOrigins for the token call). */
-export const WEB_CLIENT_ID: string = import.meta.env.VITE_OIDC_CLIENT_ID ?? 'compose-web'
+export const WEB_CLIENT_ID: string = import.meta.env.VITE_OIDC_CLIENT_ID ?? 'stedra-web'
 
 /** Renew this long before the id token expires. */
 export const REFRESH_LEEWAY_MS = 60_000
 
-/** Desktop signs in with the client id the server names; the web build with compose-web. */
+/** Desktop signs in with the client id the server names; the web build with stedra-web. */
 export function clientIdFor(server: ServerConn, platform: Platform): string {
-  if (platform.kind === 'desktop') return server.auth.client_id ?? 'compose-desktop'
+  if (platform.kind === 'desktop') return server.auth.client_id ?? 'stedra-desktop'
   return WEB_CLIENT_ID
 }
 
@@ -30,7 +30,7 @@ interface PendingSignIn {
   returnTo: string
 }
 
-const pendingKey = (state: string) => `compose.oidc.${state}`
+const pendingKey = (state: string) => `stedra.oidc.${state}`
 
 /**
  * Web: remember the PKCE verifier and where the person was, then go to Dex. The browser

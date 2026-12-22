@@ -7,7 +7,7 @@ const server = {
   url: 'http://127.0.0.1:8765',
   name: 'Stedra demo',
   version: '0.1.0',
-  auth: { enabled: true, issuer: 'http://127.0.0.1:5556/dex', client_id: 'compose-desktop' },
+  auth: { enabled: true, issuer: 'http://127.0.0.1:5556/dex', client_id: 'stedra-desktop' },
 }
 
 describe('IPC argument checks', () => {
@@ -37,7 +37,7 @@ describe('IPC argument checks', () => {
   })
 
   it('checks sign-in and refresh options', () => {
-    const opts = { issuer: 'https://dex.example/dex', clientId: 'compose-desktop', scopes: ['openid', 'email'] }
+    const opts = { issuer: 'https://dex.example/dex', clientId: 'stedra-desktop', scopes: ['openid', 'email'] }
     expect(v.signInOptions(opts)).toEqual(opts)
     expect(() => v.signInOptions({ ...opts, issuer: 'javascript:alert(1)' })).toThrow(v.InvalidArgument)
     expect(() => v.signInOptions({ ...opts, scopes: ['openid email'] })).toThrow(v.InvalidArgument)
@@ -49,7 +49,7 @@ describe('IPC argument checks', () => {
   it('only lets http and https links out', () => {
     expect(v.externalUrl('https://example.com/a?b=1')).toBe('https://example.com/a?b=1')
     expect(v.externalUrl('http://localhost:3000')).toBe('http://localhost:3000/')
-    for (const bad of ['file:///etc/passwd', 'javascript:alert(1)', 'smb://host/share', 'app://compose/', '', 42, null]) {
+    for (const bad of ['file:///etc/passwd', 'javascript:alert(1)', 'smb://host/share', 'app://stedra/', '', 42, null]) {
       expect(() => v.externalUrl(bad), String(bad)).toThrow(v.InvalidArgument)
     }
   })

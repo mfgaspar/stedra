@@ -169,7 +169,7 @@ describe('AppShell (desktop)', () => {
 
   it('changes and persists the appearance from the desktop account menu', async () => {
     mockViewport(false)
-    localStorage.removeItem('compose.theme.preference')
+    localStorage.removeItem('stedra.theme.preference')
     const user = userEvent.setup()
     renderApp(null, { route: '/p/billing-engine-v2' })
 
@@ -179,11 +179,11 @@ describe('AppShell (desktop)', () => {
     await user.click(within(menu).getByRole('menuitemradio', { name: 'Dark' }))
 
     expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
-    expect(localStorage.getItem('compose.theme.preference')).toBe('dark')
+    expect(localStorage.getItem('stedra.theme.preference')).toBe('dark')
   })
 
   it('forgets the old person on sign-out and on a sign-in as someone else', async () => {
-    const auth = { enabled: true, issuer: 'https://dex.test', client_id: 'compose-desktop' }
+    const auth = { enabled: true, issuer: 'https://dex.test', client_id: 'stedra-desktop' }
     const jwt = (sub: string) =>
       `h.${btoa(JSON.stringify({ sub, exp: Math.floor(Date.now() / 1000) + 3600 })).replace(/=+$/, '')}.s`
     let me = fixtures.me
@@ -335,7 +335,7 @@ describe('AppShell (mobile)', () => {
 
   it('changes and persists the appearance from the mobile menu', async () => {
     mockViewport(true)
-    localStorage.removeItem('compose.theme.preference')
+    localStorage.removeItem('stedra.theme.preference')
     const user = userEvent.setup()
     renderApp(null, { route: '/p/billing-engine-v2' })
 
@@ -345,7 +345,7 @@ describe('AppShell (mobile)', () => {
     await user.click(within(menu).getByRole('menuitemradio', { name: 'Dark' }))
 
     expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
-    expect(localStorage.getItem('compose.theme.preference')).toBe('dark')
+    expect(localStorage.getItem('stedra.theme.preference')).toBe('dark')
   })
 })
 

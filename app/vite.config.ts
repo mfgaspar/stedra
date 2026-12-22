@@ -5,7 +5,7 @@ import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
 
 export default defineConfig({
-  // Relative asset paths so the same build loads from app://compose/ in Electron.
+  // Relative asset paths so the same build loads from app://stedra/ in Electron.
   base: '/',
   plugins: [react(), tailwindcss()],
   resolve: {

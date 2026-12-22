@@ -1,0 +1,172 @@
+schema_version: "1.0"
+workflow:
+  id: full-cycle
+  name: Full spec cycle
+  version: 1.5.0
+  scope: feature
+  description: >
+    Constitution (if missing), specify, optional clarify, human review of the spec,
+    plan, human review of the plan, tasks, consistency analysis, implementation and convergence with the spec.
+    Finish with a code quality and risk review, then open a GitHub pull request when configured.
+inputs:
+  spec:
+    type: string
+    required: true
+    prompt: Describe the feature
+  feature_name:
+    type: string
+    description: Short name for a new feature (default derived from the spec).
+  clarify:
+    type: boolean
+    default: false
+    description: Run the clarify step after specify.
+  review_spec_verdict:
+    type: string
+    default: ""
+    description: Pre-answer the spec review gate (approve or reject).
+  review_plan_verdict:
+    type: string
+    default: ""
+    description: Pre-answer the plan review gate (approve or reject).
+  allowed_tools:
+    type: string
+    default: ""
+    description: >
+      Extra tools implement may use without asking, comma-separated
+      (e.g. "Bash(npm test),Bash(npm run lint)"). Needed for it to run your tests.
+  converge:
+    type: boolean
+    default: true
+    description: >
+      After implement, check the code against the spec, plan and tasks and implement
+      what is still missing (up to 3 rounds).
+steps:
+  - id: constitution-check
+    type: if
+    condition: "{{ not context.constitution_exists }}"
+    then:
+      - id: constitution
+        command: stedra-constitution
+  - id: specify
+    command: stedra-specify
+    input:
+      args: "{{ inputs.spec }}"
+  - id: clarify-check
+    type: if
+    condition: "{{ inputs.clarify }}"
+    then:
+      - id: clarify
+        command: stedra-clarify
+  - id: review-spec
+    type: gate
+    message: "Review {{ context.feature.dir }}/spec.md before planning."
+    verdict_input: review_spec_verdict
+    options: [approve, reject]
+    on_reject: abort
+  - id: plan
+    command: stedra-plan
+  - id: review-plan
+    type: gate
+    message: "Review {{ context.feature.dir }}/plan.md before tasks and implementation."
+    verdict_input: review_plan_verdict
+    options: [approve, reject]
+    on_reject: abort
+  - id: tasks
+    command: stedra-tasks
+  - id: analyze
+    command: stedra-analyze
+  - id: implement
+    command: stedra-implement
+    engine_options:
+      allowed_tools: ["{{ inputs.allowed_tools | split(',') }}"]
+  - id: converge-check
+    type: if
+    condition: "{{ inputs.converge }}"
+    then:
+      - id: converge-loop
+        type: do-while
+        max_iterations: 3
+        # repeat while tasks.md still has open tasks after converge (and implement),
+        # unless implement changed no files: another round would find the same gaps
+        condition: >-
+          {{ steps.open-tasks.output.exit_code == 0
+             and steps.implement-gaps.changes.files > 0 }}
+        steps:
+          - id: converge
+            command: stedra-converge
+          - id: open-tasks
+            type: shell
+            run: grep -nE '^[[:space:]]*- \[ \]' "{{ context.feature.dir }}/tasks.md"
+            capture: true
+            continue_on_error: true
+          - id: gaps-check
+            type: if
+            condition: "{{ steps.open-tasks.output.exit_code == 0 }}"
+            then:
+              - id: implement-gaps
+                command: stedra-implement
+                input:
+                  args: "the open tasks, starting with the latest Convergence phase"
+                engine_options:
+                  allowed_tools: ["{{ inputs.allowed_tools | split(',') }}"]
+  - id: code-review
+    command: stedra-review
+  - id: review-result
+    type: shell
+    strict: true
+    env:
+      REVIEW_OUTPUT: "{{ steps.code-review.output.text | default('') }}"
+      REVIEW_FILE: "{{ context.feature.dir }}/review.md"
+    run: |
+      if [ ! -s "$REVIEW_FILE" ]; then
+        echo "code review did not create review.md" >&2
+        exit 1
+      fi
+      if ! status=$(printf '%s\n' "$REVIEW_OUTPUT" | awk '
+        /^REVIEW_GATE: (CLEAR|BLOCKED)$/ { count++; marker=$2 }
+        NF { last=$0 }
+        END {
+          if (count != 1 || last != "REVIEW_GATE: " marker) exit 1
+          print marker
+        }
+      '); then
+        echo "code review returned a missing, malformed, or conflicting status marker" >&2
+        exit 1
+      fi
+      printf '%s\n' "$status"
+    capture: true
+  - id: review-gate-check
+    type: if
+    condition: "{{ 'BLOCKED' in steps.review-result.output.stdout }}"
+    then:
+      - id: review-approval
+        type: gate
+        message: |
+          Review {{ context.feature.dir }}/review.md. Critical or high findings remain.
+          Approve to continue despite them, or reject to stop.
+        options: [approve, reject]
+        on_reject: abort
+  - id: pr-description
+    command: stedra-pr
+    input:
+      args: Prepare a concise Markdown PR body from this feature's changes and actual run evidence. Return the body only.
+  - id: pull-request
+    type: pull-request
+    title: "{{ context.feature.name }}"
+    body: "{{ steps.pr-description.output.text }}"
+# how the app groups the steps into stages (each a top-level step id)
+stages:
+  - name: specify & clarify
+    steps: [constitution-check, specify, clarify-check, review-spec]
+  - name: plan & tasks
+    steps: [plan, review-plan, tasks]
+  - name: analyze
+    steps: [analyze]
+  - name: implement
+    steps: [implement]
+  - name: converge
+    steps: [converge-check]
+  - name: code review
+    steps: [code-review, review-result, review-gate-check]
+  - name: Pull Request
+    steps: [pr-description, pull-request]

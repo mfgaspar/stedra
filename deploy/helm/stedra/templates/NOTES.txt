@@ -1,0 +1,19 @@
+The Stedra server {{ include "stedra.fullname" . }} is installed (one replica).
+{{- if .Values.ingress.enabled }}
+
+  curl https://{{ .Values.ingress.host }}/health
+{{- else }}
+
+  kubectl port-forward svc/{{ include "stedra.fullname" . }} 8765:8765
+  curl http://localhost:8765/health
+{{- end }}
+{{- if not .Values.auth.issuer }}
+
+No auth.issuer is set: only the shared token (STEDRA_API_TOKEN) signs requests in. Set
+auth.issuer to your Dex URL to let people sign in.
+{{- end }}
+{{- if .Values.secrets.existingSecret }}
+
+Using your Secret "{{ .Values.secrets.existingSecret }}": it must hold STEDRA_API_TOKEN,
+GIT_USER_NAME and GIT_USER_EMAIL, and may hold ANTHROPIC_API_KEY and GH_TOKEN.
+{{- end }}

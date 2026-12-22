@@ -9,20 +9,20 @@ from datetime import timedelta
 import pytest
 from fastapi.testclient import TestClient
 
-from compose.access import audit, integrations
-from compose.access import settings as access_settings
-from compose.access.models import RepoIntegration, RepoSettings
-from compose.api import routes_dashboard
-from compose.core import store
-from compose.core.config import SAMPLE_DATA_ENV
-from compose.core.db import utcnow
-from compose.core.models import Repo, Run, StepExec
-from compose.engines.fake import Script
-from compose.grill import store as grill_store
-from compose.repos import registry
-from compose.workitems import samples
-from compose.workitems.backlog_hooks import BacklogHookError, WebhookMapping, _normalize_item
-from compose.workitems.models import WorkItem
+from stedra.access import audit, integrations
+from stedra.access import settings as access_settings
+from stedra.access.models import RepoIntegration, RepoSettings
+from stedra.api import routes_dashboard
+from stedra.core import store
+from stedra.core.config import SAMPLE_DATA_ENV
+from stedra.core.db import utcnow
+from stedra.core.models import Repo, Run, StepExec
+from stedra.engines.fake import Script
+from stedra.grill import store as grill_store
+from stedra.repos import registry
+from stedra.workitems import samples
+from stedra.workitems.backlog_hooks import BacklogHookError, WebhookMapping, _normalize_item
+from stedra.workitems.models import WorkItem
 from tests.unit.oidc_helpers import FakeIssuer
 from tests.unit.test_api_access import db_of, grant, ok, uid
 from tests.unit.test_api_work_items import (  # noqa: F401  (fixtures)
@@ -130,7 +130,7 @@ def set_import_defaults(
                 "github": {"owner": "example", "repo": "app"},
                 "webhook": {"url": "https://planning.example.test/issues"},
             }[kind]
-            secret_env = None if kind == "webhook" else "COMPOSE_INTEGRATION_TEST_BACKLOG_TOKEN"
+            secret_env = None if kind == "webhook" else "STEDRA_INTEGRATION_TEST_BACKLOG_TOKEN"
             integrations.save(
                 db,
                 RepoIntegration(
@@ -175,7 +175,7 @@ def test_backlog_hook_preserves_optional_source_url_and_rejects_invalid_values()
 def sample_data(monkeypatch: pytest.MonkeyPatch) -> None:
     """Enable non-backlog sample fixtures and a test integration credential."""
     monkeypatch.setenv(SAMPLE_DATA_ENV, "1")
-    monkeypatch.setenv("COMPOSE_INTEGRATION_TEST_BACKLOG_TOKEN", "token")
+    monkeypatch.setenv("STEDRA_INTEGRATION_TEST_BACKLOG_TOKEN", "token")
 
 
 @pytest.fixture(autouse=True)
@@ -530,16 +530,16 @@ def test_same_provider_connections_keep_import_provenance_and_keys_separate(
         kind="github",
         name="First GitHub",
         config={"owner": "example", "repo": "first"},
-        secret_env="COMPOSE_INTEGRATION_TEST_GITHUB_TOKEN",
+        secret_env="STEDRA_INTEGRATION_TEST_GITHUB_TOKEN",
     )
     second = RepoIntegration(
         repo_id=repo_id,
         kind="github",
         name="Second GitHub",
         config={"owner": "example", "repo": "second"},
-        secret_env="COMPOSE_INTEGRATION_TEST_GITHUB_TOKEN",
+        secret_env="STEDRA_INTEGRATION_TEST_GITHUB_TOKEN",
     )
-    monkeypatch.setenv("COMPOSE_INTEGRATION_TEST_GITHUB_TOKEN", "token")
+    monkeypatch.setenv("STEDRA_INTEGRATION_TEST_GITHUB_TOKEN", "token")
     integrations.save(db, first)
     integrations.save(db, second)
 
@@ -638,18 +638,18 @@ def test_import_idempotency_includes_connection_id(
         kind="github",
         name="First GitHub",
         config={"owner": "example", "repo": "first"},
-        secret_env="COMPOSE_INTEGRATION_TEST_GITHUB_TOKEN",
+        secret_env="STEDRA_INTEGRATION_TEST_GITHUB_TOKEN",
     )
     second = RepoIntegration(
         repo_id=repo_id,
         kind="github",
         name="Second GitHub",
         config={"owner": "example", "repo": "second"},
-        secret_env="COMPOSE_INTEGRATION_TEST_GITHUB_TOKEN",
+        secret_env="STEDRA_INTEGRATION_TEST_GITHUB_TOKEN",
     )
     integrations.save(db, first)
     integrations.save(db, second)
-    monkeypatch.setenv("COMPOSE_INTEGRATION_TEST_GITHUB_TOKEN", "token")
+    monkeypatch.setenv("STEDRA_INTEGRATION_TEST_GITHUB_TOKEN", "token")
     monkeypatch.setattr(
         routes_dashboard,
         "fetch_backlog",
@@ -1029,7 +1029,7 @@ def test_import_review_creates_ready_item_immediately(
             "project_key": "ENG",
             "account_email": "user@example.test",
         },
-        secret_env="COMPOSE_INTEGRATION_TEST_BACKLOG_TOKEN",
+        secret_env="STEDRA_INTEGRATION_TEST_BACKLOG_TOKEN",
     )
     integrations.save(db, selected_connection)
     server = client.app.state.server

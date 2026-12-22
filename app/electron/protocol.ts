@@ -1,12 +1,12 @@
 /*
- * The `app://compose/` protocol: serves the Vite build (dist/) with an SPA fallback, MIME types
+ * The `app://stedra/` protocol: serves the Vite build (dist/) with an SPA fallback, MIME types
  * and the CSP. Pure Node (no Electron imports) so it can be unit-tested.
  */
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 
 export const APP_SCHEME = 'app'
-export const APP_HOST = 'compose'
+export const APP_HOST = 'stedra'
 export const APP_ORIGIN = `${APP_SCHEME}://${APP_HOST}`
 
 /**
@@ -108,7 +108,7 @@ async function isFile(file: string): Promise<boolean> {
   }
 }
 
-/** Answer one `app://compose/...` request from `root`. */
+/** Answer one `app://stedra/...` request from `root`. */
 export async function serveApp(root: string, requestUrl: string): Promise<Response> {
   const url = new URL(requestUrl)
   if (url.host !== APP_HOST) return new Response('Not found', { status: 404 })

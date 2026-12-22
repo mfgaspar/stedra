@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from compose.core import foundation_run_cleanup as cleanup
-from compose.core.db import Database
-from compose.core.home import Home
+from stedra.core import foundation_run_cleanup as cleanup
+from stedra.core.db import Database
+from stedra.core.home import Home
 
 
 def _manifest(db: Database, *run_ids: str) -> None:

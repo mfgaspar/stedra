@@ -11,8 +11,8 @@ from typing import Any
 import pytest
 from claude_agent_sdk import ClaudeAgentOptions
 
-from compose.core.config import Config
-from compose.engines.base import (
+from stedra.core.config import Config
+from stedra.engines.base import (
     EngineOptions,
     EngineTask,
     TaskEvent,
@@ -20,10 +20,10 @@ from compose.engines.base import (
     ToolCallEvent,
     ToolResultEvent,
 )
-from compose.engines.claude.adapter import ClaudeEngine, ClaudeRun, build_options
-from compose.engines.claude.cli import ClaudeCliRun, build_command, build_env
-from compose.engines.claude.mapping import EventMapper
-from compose.engines.registry import EngineError
+from stedra.engines.claude.adapter import ClaudeEngine, ClaudeRun, build_options
+from stedra.engines.claude.cli import ClaudeCliRun, build_command, build_env
+from stedra.engines.claude.mapping import EventMapper
+from stedra.engines.registry import EngineError
 
 USAGE = {
     "input_tokens": 4,
@@ -32,7 +32,7 @@ USAGE = {
     "cache_creation_input_tokens": 20,
 }
 
-# The shape Claude Code prints (trimmed), including lines compose ignores.
+# The shape Claude Code prints (trimmed), including lines stedra ignores.
 STREAM: list[dict[str, Any]] = [
     {"type": "system", "subtype": "init", "session_id": "s-1", "model": "claude-haiku-5-5"},
     {
@@ -210,8 +210,8 @@ def test_command_needs_an_executable(tmp_path: Path) -> None:
 
 def test_env_drops_nesting_marker(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("CLAUDECODE", "1")
-    env = build_env(build_options(tmp_path, EngineOptions(env={"COMPOSE_RUN_ID": "r1"})))
-    assert "CLAUDECODE" not in env and env["COMPOSE_RUN_ID"] == "r1"
+    env = build_env(build_options(tmp_path, EngineOptions(env={"STEDRA_RUN_ID": "r1"})))
+    assert "CLAUDECODE" not in env and env["STEDRA_RUN_ID"] == "r1"
 
 
 # ---------------------------------------------------------------- transport
@@ -245,7 +245,7 @@ def test_config_sets_engine_defaults() -> None:
 FAKE = """\
 import json, os, sys, time
 record = {"argv": sys.argv[1:], "stdin": sys.stdin.read(), "cwd": os.getcwd(),
-          "env": {k: os.environ.get(k) for k in ("COMPOSE_RUN_ID", "CLAUDECODE")}}
+          "env": {k: os.environ.get(k) for k in ("STEDRA_RUN_ID", "CLAUDECODE")}}
 with open(os.environ["FAKE_RECORD"], "w") as f:
     json.dump(record, f)
 mode = os.environ.get("FAKE_MODE", "ok")
@@ -271,13 +271,13 @@ def fake_cli(tmp_path: Path) -> dict[str, Any]:
     record = tmp_path / "record.json"
     work = tmp_path / "work"
     work.mkdir()
-    env = {"FAKE_LINES": str(lines), "FAKE_RECORD": str(record), "COMPOSE_RUN_ID": "r1"}
+    env = {"FAKE_LINES": str(lines), "FAKE_RECORD": str(record), "STEDRA_RUN_ID": "r1"}
     return {"script": str(script), "record": record, "work": work, "env": env}
 
 
 def _start(fake: dict[str, Any], mode: str = "ok", transcript: Path | None = None) -> ClaudeCliRun:
     run = ClaudeEngine().start(
-        EngineTask.skill("compose-plan", "use -- flags"),
+        EngineTask.skill("stedra-plan", "use -- flags"),
         fake["work"],
         EngineOptions(
             env={**fake["env"], "FAKE_MODE": mode},
@@ -296,10 +296,10 @@ async def test_runs_the_command(fake_cli: dict[str, Any], monkeypatch: pytest.Mo
     assert kinds.count("tool_call") == 1 and kinds[-1] == "usage_update"
     assert run.result.status == "completed" and run.result.usage.cost_usd == 0.0024
     record = json.loads(fake_cli["record"].read_text())
-    assert record["stdin"] == "/compose-plan use -- flags"  # the prompt never touches argv
+    assert record["stdin"] == "/stedra-plan use -- flags"  # the prompt never touches argv
     assert record["argv"][:3] == ["-p", "--output-format=stream-json", "--verbose"]
     assert Path(record["cwd"]).resolve() == fake_cli["work"].resolve()
-    assert record["env"] == {"COMPOSE_RUN_ID": "r1", "CLAUDECODE": None}
+    assert record["env"] == {"STEDRA_RUN_ID": "r1", "CLAUDECODE": None}
 
 
 async def test_exit_without_result_fails_with_stderr(fake_cli: dict[str, Any]) -> None:
@@ -341,7 +341,7 @@ async def test_keeps_every_line_as_printed(fake_cli: dict[str, Any], tmp_path: P
     _ = [e async for e in run.events()]
     lines = [json.loads(line) for line in transcript.read_text().splitlines()]
     task, rest = lines[0], lines[1:]
-    assert task["type"] == "compose_task" and task["prompt"] == "/compose-plan use -- flags"
+    assert task["type"] == "stedra_task" and task["prompt"] == "/stedra-plan use -- flags"
     assert task["permission_mode"] == "auto" and task["argv"][0] == fake_cli["script"]
     assert rest == STREAM  # Claude Code's own output, unchanged
 
@@ -355,7 +355,7 @@ async def test_a_crash_keeps_what_was_printed_and_stderr(
     text = transcript.read_text().splitlines()
     assert text[1] == "not json"  # kept even though it isn't JSON
     assert json.loads(text[-1]) == {
-        "type": "compose_stderr",
+        "type": "stedra_stderr",
         "lines": ["not json", "Error: invalid API key"],
     }
 
@@ -416,7 +416,7 @@ def test_maps_system_tasks_mcp_denials_and_limits() -> None:
 def test_streams_text_deltas_and_keeps_them_in_the_transcript() -> None:
     from claude_agent_sdk import StreamEvent
 
-    from compose.engines.claude.mapping import as_stream_json
+    from stedra.engines.claude.mapping import as_stream_json
 
     mapper = EventMapper()
     start = StreamEvent("u1", "s", {"type": "message_start", "message": {"id": "msg_1"}})

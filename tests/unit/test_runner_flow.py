@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import asyncio
 
-from compose.core.models import ExecStatus, RunStatus
-from compose.engines.base import Usage
-from compose.engines.fake import Act, Script, edit
+from stedra.core.models import ExecStatus, RunStatus
+from stedra.engines.base import Usage
+from stedra.engines.fake import Act, Script, edit
 from tests.unit.runner_helpers import Env, interaction
 
 
@@ -167,7 +167,7 @@ async def test_gate_interactive(env: Env) -> None:
 
 
 async def test_nested_workflow_outputs_and_pause(env: Env) -> None:
-    child_dir = env.repo_path / ".compose" / "workflows" / "child"
+    child_dir = env.repo_path / ".stedra" / "workflows" / "child"
     child_dir.mkdir(parents=True)
     (child_dir / "workflow.yml").write_text(
         """
@@ -206,14 +206,14 @@ steps:
 
 
 async def test_workflow_call_cycle(env: Env) -> None:
-    folder = env.repo_path / ".compose" / "workflows"
+    folder = env.repo_path / ".stedra" / "workflows"
     for name, target in (("ping", "pong"), ("pong", "ping")):
         (folder / name).mkdir(parents=True, exist_ok=True)
         (folder / name / "workflow.yml").write_text(
             f"workflow: {{id: {name}, name: {name}}}\n"
             f"steps: [{{id: call, type: workflow, workflow: {target}}}]\n"
         )
-    from compose.workflows import loader
+    from stedra.workflows import loader
 
     run = await env.runner().start(env.repo, loader.resolve("ping", env.repo_path))
     assert run.status is RunStatus.FAILED

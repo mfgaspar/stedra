@@ -3,8 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 import { ExecutionSplitPane } from '../ExecutionSplitPane'
 
-const pipelineKey = 'compose.execution.pipeline-width.billing-engine-v2'
-const contextKey = 'compose.execution.context-width.billing-engine-v2'
+const pipelineKey = 'stedra.execution.pipeline-width.billing-engine-v2'
+const contextKey = 'stedra.execution.context-width.billing-engine-v2'
 
 function renderPane(repo = 'billing-engine-v2') {
   return render(

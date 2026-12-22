@@ -18,10 +18,10 @@ import yaml
 from fastapi.testclient import TestClient
 from typer.testing import Result
 
-from compose.api.app import create_app
-from compose.core.home import Home
-from compose.engines.claude.install import check
-from compose.workflows import loader
+from stedra.api.app import create_app
+from stedra.core.home import Home
+from stedra.engines.claude.install import check
+from stedra.workflows import loader
 
 pytestmark = pytest.mark.live
 

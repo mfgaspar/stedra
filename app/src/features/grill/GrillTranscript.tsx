@@ -513,7 +513,7 @@ export function filesChanged(event: GrillEvent): ChangedFile[] {
   })
 }
 
-const DOCUMENT_PATH = /^\.(intention|compose\/memory)\//
+const DOCUMENT_PATH = /^\.(intention|stedra\/memory)\//
 
 /** The newest "files changed" event that touched Foundation documents, or null. */
 export function latestDocumentChange(events: GrillEvent[]): GrillEvent | null {

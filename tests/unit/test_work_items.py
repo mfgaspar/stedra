@@ -12,17 +12,17 @@ from pathlib import Path
 
 import pytest
 
-from compose.access import settings
-from compose.access.models import RepoSettings
-from compose.api.app import Server
-from compose.core import store
-from compose.core.config import Config, DefaultsConfig
-from compose.core.models import Run, RunStatus
-from compose.engines.fake import Script, edit
-from compose.engines.registry import EngineRegistry
-from compose.workitems import service, status
-from compose.workitems.models import WorkItem
-from compose.workitems.service import WorkItemError
+from stedra.access import settings
+from stedra.access.models import RepoSettings
+from stedra.api.app import Server
+from stedra.core import store
+from stedra.core.config import Config, DefaultsConfig
+from stedra.core.models import Run, RunStatus
+from stedra.engines.fake import Script, edit
+from stedra.engines.registry import EngineRegistry
+from stedra.workitems import service, status
+from stedra.workitems.models import WorkItem
+from stedra.workitems.service import WorkItemError
 from tests.unit.runner_helpers import Env
 
 QUICK = """
@@ -137,7 +137,7 @@ GAP = {"id": "Q-001", "kind": "gap", "question": "Which roles?", "recommended": 
 
 
 def _install(env: Env, body: str, wf_id: str = "automated") -> None:
-    folder = env.repo_path / ".compose" / "workflows" / wf_id
+    folder = env.repo_path / ".stedra" / "workflows" / wf_id
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "workflow.yml").write_text(textwrap.dedent(body))
 
@@ -369,7 +369,7 @@ steps:
     env.fake.scripts = lambda *args: Script(
         [],
         final_text=(
-            'COMPOSE_VERIFICATION: [{"task_id":"T027","disposition":"blocked",'
+            'STEDRA_VERIFICATION: [{"task_id":"T027","disposition":"blocked",'
             '"reason":"Safari automation is disabled","next_action":"Enable Safari automation"}]'
         ),
     )
@@ -412,7 +412,7 @@ steps:
     env.fake.scripts = lambda *args: Script(
         [],
         final_text=(
-            'COMPOSE_VERIFICATION: [{"task_id":"T027","disposition":"blocked",'
+            'STEDRA_VERIFICATION: [{"task_id":"T027","disposition":"blocked",'
             '"reason":"Safari automation is disabled","next_action":"Enable Safari automation"}]'
         ),
     )
@@ -450,7 +450,7 @@ steps:
     env.fake.scripts = lambda *args: Script(
         [],
         final_text=(
-            'COMPOSE_VERIFICATION: [{"task_id":"T027","disposition":"blocked",'
+            'STEDRA_VERIFICATION: [{"task_id":"T027","disposition":"blocked",'
             '"reason":"Safari automation is disabled","next_action":"Enable Safari automation"}]'
         ),
     )
@@ -647,7 +647,7 @@ async def test_retry_buggy_right_after_failure(env: Env, server: Server) -> None
 def _during_create_run(monkeypatch: pytest.MonkeyPatch, act: object) -> list[str]:
     """Call ``act()`` right after the runner creates a run (before the item records it);
     the ids of the runs created."""
-    from compose.runner.runner import Runner
+    from stedra.runner.runner import Runner
 
     created: list[str] = []
     original = Runner.create_run
@@ -857,7 +857,7 @@ async def test_start_refuses_an_incompatible_legacy_item(env: Env, server: Serve
 
 
 def test_is_work_item_workflow_on_the_built_ins() -> None:
-    from compose.workflows import loader
+    from stedra.workflows import loader
 
     eligible = {
         listing.id: listing.workflow.definition.workflow.scope

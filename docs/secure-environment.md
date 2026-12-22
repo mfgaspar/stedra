@@ -39,7 +39,7 @@ Docker Compose, Kubernetes and Helm deployments.
 | --- | --- | --- |
 | Source code of registered repositories | Server zone (`/data/repos`), checked out per run in the agent zone | Confidentiality and integrity of the product |
 | Model provider keys, `GH_TOKEN`, backlog credentials, and optional local provider CLI sessions | Server zone secrets or same-host CLI stores | Spend, and access to the Git host and backlogs |
-| `COMPOSE_API_TOKEN` (acts as an Admin) | Server zone secrets | Full control of the server |
+| `STEDRA_API_TOKEN` (acts as an Admin) | Server zone secrets | Full control of the server |
 | The store: SQLite database, audit trail, transcripts | Server zone (`/data`) | Integrity of records and gate decisions |
 | Identities and sessions | Company IdP, Dex | Who may approve gates and administer projects |
 
@@ -287,7 +287,7 @@ OS package mirror.
   (Verdaccio, devpi, Artifactory, Nexus or a forward proxy with a host allow-list). Agents set
   `npm_config_registry`, `PIP_INDEX_URL`, `UV_INDEX_URL`, and so on, to `/pkg/...`.
 - **Secrets**: provider keys, `GH_TOKEN`, backlog tokens, Dex connector secret and
-  `COMPOSE_API_TOKEN` in a secret manager (Azure Key Vault, or Kubernetes Secrets with
+  `STEDRA_API_TOKEN` in a secret manager (Azure Key Vault, or Kubernetes Secrets with
   encryption at rest), loaded into the server zone processes only.
 
 ### Hardening
@@ -302,7 +302,7 @@ OS package mirror.
   installs each CLI's latest version at build time). Rebuild on a schedule, scan the image,
   and roll forward deliberately.
 - Encrypt `/data` at rest (managed disk encryption) and its backups; test restores.
-- `COMPOSE_API_TOKEN` is for break-glass and automation only: keep it in the secret manager,
+- `STEDRA_API_TOKEN` is for break-glass and automation only: keep it in the secret manager,
   never in a shell history or a client, and rotate it on any suspicion (see
   [Rotating secrets](deploy.md#rotating-secrets)).
 - `server.cors_origins` lists only the tailnet origin of the web app. Remove the `localhost`
@@ -365,8 +365,8 @@ stay on the server and act only on records the server verified.
 - **Contents**: the engine CLIs, Git, language toolchains and the run's worktree. Not the
   store, not `config.yml`, not other projects' repositories or worktrees, not the Stedra
   server code's data.
-- **Environment**: an explicit allow-list: `COMPOSE_RUN_ID`, `COMPOSE_REPO`,
-  `COMPOSE_FEATURE`, the job token, the gateway and package proxy URLs, the Git identity. No
+- **Environment**: an explicit allow-list: `STEDRA_RUN_ID`, `STEDRA_REPO`,
+  `STEDRA_FEATURE`, the job token, the gateway and package proxy URLs, the Git identity. No
   inherited server environment.
 - **Process**: non-root user, read-only root filesystem except the worktree and a temp
   directory, `no-new-privileges`, seccomp default profile, all capabilities dropped.
@@ -424,11 +424,11 @@ ranges only, if the provider supports it) gives a second, independent layer.
 | --- | --- | --- | --- |
 | Network | People | Tailscale via company SSO + MFA, device approval, key expiry | Users outside `group:stedra-users` cannot reach the server at all |
 | Network | Agents | Tagged, ephemeral, pre-authorized auth keys | Generated per agent host by an admin or the host's provisioning; short expiry |
-| Application | People | Dex OIDC (PKCE) in front of the company IdP; `auth.issuer` set; password DB off | ID tokens are verified against the issuer's keys (`src/compose/access/oidc.py`) |
+| Application | People | Dex OIDC (PKCE) in front of the company IdP; `auth.issuer` set; password DB off | ID tokens are verified against the issuer's keys (`src/stedra/access/oidc.py`) |
 | Application | People: roles | `admin_groups` from IdP groups; per-project roles (Superuser, ...) | Gates and administration follow the roles in [the app guide](app.md) |
 | Application | Runners | Runner credential from a one-time registration token; bound to the node identity | Revocable per runner |
 | Application | Jobs | Short-lived job token: one run, one branch, one budget | Used by Git, model gateway and package proxy |
-| Application | Automation | `COMPOSE_API_TOKEN` | Break-glass only; never given to agents or clients |
+| Application | Automation | `STEDRA_API_TOKEN` | Break-glass only; never given to agents or clients |
 
 Optionally, the server can also check the `Tailscale-User-Login` header that `tailscale serve`
 adds, and refuse requests whose tailnet user does not match the OIDC identity. This binds a
@@ -438,8 +438,8 @@ headers are only trustworthy for connections that really arrive through `tailsca
 Sign-in URLs on the tailnet:
 
 - Issuer: `https://stedra.<tailnet>.ts.net/dex` (set in `dex.yml` and `auth.issuer`).
-- Web client `compose-web`: redirect `https://stedra.<tailnet>.ts.net/callback`.
-- Desktop client `compose-desktop`: the fixed loopback callback, unchanged.
+- Web client `stedra-web`: redirect `https://stedra.<tailnet>.ts.net/callback`.
+- Desktop client `stedra-desktop`: the fixed loopback callback, unchanged.
 
 ## 8. Gap analysis against the current implementation
 
@@ -447,9 +447,9 @@ What the code does today, checked against this architecture:
 
 | # | Today | Risk | Needed |
 | --- | --- | --- | --- |
-| 1 | Engines and shell steps run as **child processes of the server**, in the same container, on the same `/data` volume (`src/compose/engines/cli_agent.py`, `src/compose/runner/steps/shell.py`). | A compromised run can read or change the SQLite store, audit trail, `config.yml` and other projects' repositories and worktrees. | The runner split in [section 6](#6-agent-zone): a runner protocol (register, claim, events, result), job tokens, and a Git endpoint. |
-| 2 | Child processes inherit the **whole server environment** (`env={**os.environ, ...}`), which includes `COMPOSE_API_TOKEN`, every provider key and `GH_TOKEN`. | Any prompt-injected tool call can read the Admin token and every key. | Build the child environment from an allow-list. Small, and valuable even before the runner split. |
-| 3 | Skills call the **local `sted` CLI**, which opens the store under `COMPOSE_HOME` directly (`RunContext.env` in `src/compose/runner/runner.py`). | Agents need write access to the store. | In the agent zone, the CLI talks to the server API with the job token instead of opening the store. |
+| 1 | Engines and shell steps run as **child processes of the server**, in the same container, on the same `/data` volume (`src/stedra/engines/cli_agent.py`, `src/stedra/runner/steps/shell.py`). | A compromised run can read or change the SQLite store, audit trail, `config.yml` and other projects' repositories and worktrees. | The runner split in [section 6](#6-agent-zone): a runner protocol (register, claim, events, result), job tokens, and a Git endpoint. |
+| 2 | Child processes inherit the **whole server environment** (`env={**os.environ, ...}`), which includes `STEDRA_API_TOKEN`, every provider key and `GH_TOKEN`. | Any prompt-injected tool call can read the Admin token and every key. | Build the child environment from an allow-list. Small, and valuable even before the runner split. |
+| 3 | Skills call the **local `sted` CLI**, which opens the store under `STEDRA_HOME` directly (`RunContext.env` in `src/stedra/runner/runner.py`). | Agents need write access to the store. | In the agent zone, the CLI talks to the server API with the job token instead of opening the store. |
 | 4 | Engines reach model providers **directly** with keys in their environment. | Keys are exposed to agents; egress cannot be limited to the server. | Model gateway and package proxy; engine base-URL / proxy settings per engine. |
 | 5 | The Docker Compose example ships a **placeholder Dex password** and enables the password DB. | Weak sign-in if exposed. | Configuration only: company IdP connector, `enablePasswordDB: false`. |
 | 6 | One shared **Admin token** with no scopes or expiry. | High-value credential. | Configuration: keep it out of every client and agent. Code: scoped, expiring service tokens. |
@@ -539,7 +539,7 @@ In order of preference:
 - [ ] Server services bound to `127.0.0.1`; `tailscale serve` is the only listener.
 - [ ] Dex: company IdP connector, password DB disabled, issuer and redirect URIs on the tailnet name.
 - [ ] `cors_origins` contains only the tailnet web origin.
-- [ ] `COMPOSE_API_TOKEN` in the secret manager only; rotation date recorded.
+- [ ] `STEDRA_API_TOKEN` in the secret manager only; rotation date recorded.
 - [ ] Engine CLI versions and image digests pinned; image scanned.
 - [ ] Agent hosts: default-deny egress at the host firewall, metadata endpoint blocked, no exit node.
 - [ ] One ephemeral sandbox per job; environment allow-list; no store or other repositories mounted.

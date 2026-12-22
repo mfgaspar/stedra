@@ -6,7 +6,7 @@ every field.
 
 ## 1. Start from the skills
 
-Save this as `.compose/workflows/ship-it/workflow.yml` in your repo:
+Save this as `.stedra/workflows/ship-it/workflow.yml` in your repo:
 
 ```yaml
 schema_version: "1.0"
@@ -22,32 +22,32 @@ inputs:
     prompt: Describe the change
 steps:
   - id: specify
-    command: compose-specify
+    command: stedra-specify
     input:
       args: "{{ inputs.spec }}"
   - id: plan
-    command: compose-plan
+    command: stedra-plan
   - id: tasks
-    command: compose-tasks
+    command: stedra-tasks
   - id: implement
-    command: compose-implement
+    command: stedra-implement
 ```
 
 Check it and run it:
 
 ```bash
-sted workflow validate .compose/workflows/ship-it
+sted workflow validate .stedra/workflows/ship-it
 sted run ship-it -i spec="Show the build number in the footer"
 ```
 
-A workflow in `.compose/workflows/` is found by id from anywhere in the repo, and a repo's
+A workflow in `.stedra/workflows/` is found by id from anywhere in the repo, and a repo's
 `quick`, `full-cycle` or `bugfix` replaces the built-in one. To use a workflow in every
-repo, put it in `~/.compose/workflows/<id>/` (`$COMPOSE_HOME/workflows/`) or install it
+repo, put it in `~/.stedra/workflows/<id>/` (`$STEDRA_HOME/workflows/`) or install it
 with `sted workflow add --user <folder|file|url>`; a repo's copy still wins. You can also run a file
 directly (`sted run ./ship-it.yml`) or install one from elsewhere
 (`sted workflow add <folder|file|url>`).
 
-`command` steps run a skill on the engine, exactly as typing `/compose-plan` in Claude
+`command` steps run a skill on the engine, exactly as typing `/stedra-plan` in Claude
 Code. `input.args` is what follows the slash command. On Copilot (`engine: copilot`) the
 same skill runs with the same arguments.
 
@@ -67,10 +67,10 @@ inputs:
   plan_verdict: {type: string, default: ""}
 steps:
   - id: specify
-    command: compose-specify
+    command: stedra-specify
     input: {args: "{{ inputs.spec }}"}
   - id: plan
-    command: compose-plan
+    command: stedra-plan
   - id: review-plan
     type: gate
     message: "Read {{ context.feature.dir }}/plan.md: go ahead?"
@@ -78,9 +78,9 @@ steps:
     on_reject: abort
     verdict_input: plan_verdict
   - id: tasks
-    command: compose-tasks
+    command: stedra-tasks
   - id: implement
-    command: compose-implement
+    command: stedra-implement
     model: claude-opus-5-5
     limits: {max_cost_usd: 10}
 ```
@@ -115,10 +115,10 @@ inputs:
     default: "Bash(npm test),Bash(npm run lint)"
 steps:
   - id: specify
-    command: compose-specify
+    command: stedra-specify
     input: {args: "{{ inputs.spec }}"}
   - id: implement
-    command: compose-implement
+    command: stedra-implement
     engine_options:
       allowed_tools: ["{{ inputs.allowed_tools | split(',') }}"]
 ```
@@ -150,25 +150,25 @@ hooks:
   after_implement:
     - run: npm test
       description: Tests must pass
-    - command: compose-checklist
+    - command: stedra-checklist
       args: release readiness
       optional: true
       condition: "{{ inputs.release }}"
       prompt_text: Write a release checklist?
   after_step:
-    run: ./scripts/notify.sh "$COMPOSE_RUN_ID" done
+    run: ./scripts/notify.sh "$STEDRA_RUN_ID" done
     optional: true
     priority: 50
 steps:
   - id: specify
-    command: compose-specify
+    command: stedra-specify
     input: {args: "{{ inputs.spec }}"}
   - id: plan
-    command: compose-plan
+    command: stedra-plan
   - id: tasks
-    command: compose-tasks
+    command: stedra-tasks
   - id: implement
-    command: compose-implement
+    command: stedra-implement
 ```
 
 - A hook that fails fails its step, unless it is `optional`. A failing `before_` hook stops

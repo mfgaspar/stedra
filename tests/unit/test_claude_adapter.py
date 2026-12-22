@@ -19,7 +19,7 @@ from claude_agent_sdk import (
     UserMessage,
 )
 
-from compose.engines.base import (
+from stedra.engines.base import (
     EngineOptions,
     EngineTask,
     MessageEvent,
@@ -31,10 +31,10 @@ from compose.engines.base import (
     Usage,
     UsageEvent,
 )
-from compose.engines.claude import adapter
-from compose.engines.claude.adapter import ClaudeEngine, build_options, prompt_for
-from compose.engines.claude.mapping import EventMapper
-from compose.engines.registry import EngineError, default_registry
+from stedra.engines.claude import adapter
+from stedra.engines.claude.adapter import ClaudeEngine, build_options, prompt_for
+from stedra.engines.claude.mapping import EventMapper
+from stedra.engines.registry import EngineError, default_registry
 
 
 def usage(inp: int, out: int, read: int = 0, write: int = 0) -> dict[str, int]:
@@ -198,10 +198,10 @@ def test_mapping_errors_and_odd_content() -> None:
 
 
 def test_prompt_for_tasks() -> None:
-    assert prompt_for(EngineTask.skill("compose-plan", "use postgres")) == (
-        "/compose-plan use postgres"
+    assert prompt_for(EngineTask.skill("stedra-plan", "use postgres")) == (
+        "/stedra-plan use postgres"
     )
-    assert prompt_for(EngineTask.skill("compose-tasks")) == "/compose-tasks"
+    assert prompt_for(EngineTask.skill("stedra-tasks")) == "/stedra-tasks"
     assert prompt_for(EngineTask.prompt("Summarize")) == "Summarize"
 
 
@@ -213,7 +213,7 @@ def test_build_options(tmp_path: Path) -> None:
             reasoning_effort="high",
             max_turns=7,
             max_cost_usd=2.5,
-            env={"COMPOSE_RUN_ID": "run_1"},
+            env={"STEDRA_RUN_ID": "run_1"},
         ),
     )
     assert opts.cwd == str(tmp_path)
@@ -225,7 +225,7 @@ def test_build_options(tmp_path: Path) -> None:
     )
     assert opts.permission_mode == "auto"
     assert opts.setting_sources == ["project"]
-    assert opts.env == {"COMPOSE_RUN_ID": "run_1"}
+    assert opts.env == {"STEDRA_RUN_ID": "run_1"}
 
     custom = build_options(
         tmp_path,
@@ -355,12 +355,12 @@ def fake_client(monkeypatch: pytest.MonkeyPatch) -> type[FakeClient]:
 
 async def test_run_streams_and_disconnects(tmp_path: Path, fake_client: type[FakeClient]) -> None:
     run = ClaudeEngine("sdk").start(
-        EngineTask.skill("compose-plan", "x"), tmp_path, EngineOptions()
+        EngineTask.skill("stedra-plan", "x"), tmp_path, EngineOptions()
     )
     kinds = [e.kind async for e in run.events()]
     assert kinds.count("tool_call") == 1 and kinds[-1] == "usage_update"
     assert run.result.status == "completed" and run.result.usage.cost_usd == 0.0123
-    assert fake_client.instances[0].calls == ["connect", "query:/compose-plan x", "disconnect"]
+    assert fake_client.instances[0].calls == ["connect", "query:/stedra-plan x", "disconnect"]
 
 
 async def test_run_reports_sdk_errors(tmp_path: Path, fake_client: type[FakeClient]) -> None:

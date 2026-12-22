@@ -19,7 +19,7 @@ uv run python app/dev/demo_server.py --log-level debug  # verbose server logging
 |---|---|---|
 | `--port N` | `8765` when serving; available port with `--seed-only` | preferred API port; if 8765 is occupied, the demo selects an available port. `0` explicitly requests an available port |
 | `--host H` | `127.0.0.1` | address to bind |
-| `--home DIR` | a temp dir | the `COMPOSE_HOME` to use. A temp home is deleted on exit; a `--home` is kept, and when it already holds a `config.yml` it is served as it is (no new repos, no seeding) |
+| `--home DIR` | a temp dir | the `STEDRA_HOME` to use. A temp home is deleted on exit; a `--home` is kept, and when it already holds a `config.yml` it is served as it is (no new repos, no seeding) |
 | `--no-seed` | off | register the repos (with settings and members) but create no work items |
 | `--idle` | off | `[demo:slow]` items wait forever, so `started` items stay started |
 | `--sample-data` | off | serve a placeholder test matrix on completed items, as `sted serve --sample-data`. It does not provide sample backlog issues. Current-branch Git assessments are available independently of this flag. On a kept `--home` it applies on every start (`server.sample_data` in its `config.yml` works too) |
@@ -133,7 +133,7 @@ curl -s "$B/repos/billing-engine-v2/grill" | jq '.session, .events'
 ## Fixtures
 
 `fixtures/` holds real responses from a seeded demo server with sample data on (paths under
-the temp home are replaced with `/home/demo/.compose`). To regenerate them:
+the temp home are replaced with `/home/demo/.stedra`). To regenerate them:
 
 ```sh
 uv run python app/dev/demo_server.py --idle --sample-data   # wait for "Ready"

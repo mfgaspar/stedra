@@ -6,8 +6,8 @@ import time
 
 import pytest
 
-from compose.core import locks
-from compose.core.db import Database
+from stedra.core import locks
+from stedra.core.db import Database
 
 
 def test_acquire_and_release(db: Database) -> None:

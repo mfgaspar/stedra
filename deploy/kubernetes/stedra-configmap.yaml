@@ -1,0 +1,19 @@
+# Mounted at /data/config.yml. `auth.issuer` must equal `issuer` in dex-configmap.yaml, and
+# both are the public Dex URL (served by ingress.yaml). Edit the host names to yours.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: stedra-config
+  namespace: stedra
+data:
+  config.yml: |
+    server:
+      name: stedra
+      capacity: 3          # starting capacity; PUT /server/settings overrides it
+      cors_origins:
+        - https://stedra.example.com
+    auth:
+      issuer: https://dex.example.com/dex
+      client_ids: [stedra-desktop, stedra-web]
+      public_client_id: stedra-desktop
+      admin_groups: [stedra-admins]

@@ -179,7 +179,7 @@ describe('AuditScreen', () => {
       created.length = 0
     })
 
-    it('downloads every page of the filtered CSV as compose-audit.csv', async () => {
+    it('downloads every page of the filtered CSV as stedra-audit.csv', async () => {
       const seen = spyAudit((url) => {
         if (url.searchParams.get('format') !== 'csv') return undefined
         const before = url.searchParams.get('before')
@@ -188,7 +188,7 @@ describe('AuditScreen', () => {
           : new HttpResponse('id,ts\naud_1,t1\n', { headers: { 'Content-Type': 'text/csv', 'X-Next-Before': 'aud_1' } })
       })
       const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
-        expect(this.download).toBe('compose-audit.csv')
+        expect(this.download).toBe('stedra-audit.csv')
       })
       const user = userEvent.setup()
       render('?action=work_item_gate')

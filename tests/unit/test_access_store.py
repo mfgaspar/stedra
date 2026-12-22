@@ -4,12 +4,12 @@ from pathlib import Path
 
 import pytest
 
-from compose.access import audit, members, settings
-from compose.access.models import RepoSettings, Role
-from compose.core.config import Config, ServerConfig
-from compose.core.db import Database
-from compose.core.home import Home
-from compose.repos import registry
+from stedra.access import audit, members, settings
+from stedra.access.models import RepoSettings, Role
+from stedra.core.config import Config, ServerConfig
+from stedra.core.db import Database
+from stedra.core.home import Home
+from stedra.repos import registry
 
 
 def _repo(db: Database, home: Home, path: Path, name: str) -> str:
@@ -156,8 +156,8 @@ def test_pending_superuser_does_not_count_for_the_guard(
 
 
 def test_repo_member_has_its_own_primary_key(db: Database, home: Home, git_repo: Path) -> None:
-    from compose.access.models import RepoMember
-    from compose.core import store
+    from stedra.access.models import RepoMember
+    from stedra.core import store
 
     repo = _repo(db, home, git_repo, "app")
     a = members.set_role(db, repo, email="a@x.io", role=Role.MEMBER, added_by="x")

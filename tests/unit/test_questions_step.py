@@ -6,13 +6,13 @@ from datetime import UTC, datetime
 
 import yaml
 
-from compose.core.models import Run, RunStatus
-from compose.engines.fake import Script, edit
-from compose.repos import git
-from compose.runner import questionnaire as questions
-from compose.runner.questionnaire import Question
-from compose.tracking import views
-from compose.workflows import loader
+from stedra.core.models import Run, RunStatus
+from stedra.engines.fake import Script, edit
+from stedra.repos import git
+from stedra.runner import questionnaire as questions
+from stedra.runner.questionnaire import Question
+from stedra.tracking import views
+from stedra.workflows import loader
 from tests.unit.runner_helpers import Env, interaction
 
 QFILE = ".intention/questions.yml"
@@ -126,7 +126,7 @@ async def test_interactive_answers(env: Env) -> None:
     assert asked == ["Q-001", "Q-002"]  # the approval belongs to someone else
     assert _output(env, run) == {"answered": 2, "pending": 1, "holding": 0}
     by_id = {q.id: q for q in questions.load(env.worktree(run) / QFILE)}
-    assert (by_id["Q-001"].answer, by_id["Q-001"].answered_by) == ("3", "compose-test")
+    assert (by_id["Q-001"].answer, by_id["Q-001"].answered_by) == ("3", "stedra-test")
     assert by_id["Q-002"].answer == "the PRD"
     assert by_id["Q-003"].answer is None
 

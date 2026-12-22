@@ -9,11 +9,11 @@ from unittest.mock import Mock
 
 import pytest
 
-from compose.core.models import RunStatus
-from compose.engines.base import EngineOptions, EngineTask
-from compose.engines.fake import Act, Script, edit
-from compose.tracking import views
-from compose.workflows import loader
+from stedra.core.models import RunStatus
+from stedra.engines.base import EngineOptions, EngineTask
+from stedra.engines.fake import Act, Script, edit
+from stedra.tracking import views
+from stedra.workflows import loader
 from tests.unit.runner_helpers import Env
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "app" / "dev"))
@@ -59,7 +59,7 @@ def test_skill_seed_suggests_two_real_skills_in_each_repo(tmp_path: Path) -> Non
     }
     for repo, packages in expected.items():
         script = features.find_skills(
-            _ctx(tmp_path, "skills", EngineTask.skill("compose-find-skills"), repo=repo)
+            _ctx(tmp_path, "skills", EngineTask.skill("stedra-find-skills"), repo=repo)
         )
         skills_file = next(
             contents
@@ -97,14 +97,14 @@ async def test_demo_candidates_reach_gate_and_only_selected_skill_is_installed(
     monkeypatch.setenv("PATH", f"{bin_dir}:{os.environ['PATH']}")
 
     def script(task: EngineTask, cwd: Path, options: EngineOptions) -> Script:
-        feature = options.env["COMPOSE_FEATURE"]
-        if task.text == "compose-specify":
+        feature = options.env["STEDRA_FEATURE"]
+        if task.text == "stedra-specify":
             return Script(edit(f"specs/{feature}/spec.md", "[demo:skills]\n"))
-        if task.text == "compose-find-skills":
+        if task.text == "stedra-find-skills":
             (cwd / repo).mkdir(exist_ok=True)
-            ctx = Ctx(task, cwd, feature, options.env["COMPOSE_RUN_ID"], retry=False, steps=Steps())
+            ctx = Ctx(task, cwd, feature, options.env["STEDRA_RUN_ID"], retry=False, steps=Steps())
             return features.find_skills(ctx)
-        if task.text == "compose-tasks":
+        if task.text == "stedra-tasks":
             return Script(edit(f"specs/{feature}/tasks.md", "- [x] T001 Done\n"))
         return Script([Act(say="Done.")])
 
@@ -132,7 +132,7 @@ def test_blocked_seed_keeps_a_task_open_and_reports_the_blocker(tmp_path: Path) 
     tasks_file.write_text("- [ ] T005 Configure payment processor sandbox credentials\n")
 
     implementation = features.implement(
-        _ctx(tmp_path, "blocked", EngineTask.skill("compose-implement"))
+        _ctx(tmp_path, "blocked", EngineTask.skill("stedra-implement"))
     )
     updated_tasks = next(
         contents
@@ -143,9 +143,9 @@ def test_blocked_seed_keeps_a_task_open_and_reports_the_blocker(tmp_path: Path) 
     assert "- [ ] T005 Configure payment processor sandbox credentials" in updated_tasks
 
     remaining = features.implement_remaining(
-        _ctx(tmp_path, "blocked", EngineTask.skill("compose-implement", "open tasks"))
+        _ctx(tmp_path, "blocked", EngineTask.skill("stedra-implement", "open tasks"))
     )
-    report = json.loads(remaining.final_text.split("COMPOSE_VERIFICATION:", 1)[1])
+    report = json.loads(remaining.final_text.split("STEDRA_VERIFICATION:", 1)[1])
     assert report[0]["disposition"] == "blocked"
     assert report[0]["next_action"] == "Configure sandbox credentials, then retry this feature."
 

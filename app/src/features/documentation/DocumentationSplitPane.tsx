@@ -1,7 +1,7 @@
 import { useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { local } from '@/platform/storage'
 
-const STORAGE_KEY = 'compose.documentation.navigation-width'
+const STORAGE_KEY = 'stedra.documentation.navigation-width'
 const DEFAULT_NAVIGATION_WIDTH = 230
 const MIN_NAVIGATION_WIDTH = 180
 const MAX_NAVIGATION_WIDTH = 420

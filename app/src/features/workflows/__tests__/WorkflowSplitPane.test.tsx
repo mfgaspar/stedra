@@ -77,8 +77,8 @@ describe('WorkflowSplitPane', () => {
 
   it('keeps the editor usable when the available width shrinks', async () => {
     const user = userEvent.setup()
-    localStorage.setItem('compose.workflows.graph-width', '720')
-    localStorage.setItem('compose.workflows.inspector-width', '720')
+    localStorage.setItem('stedra.workflows.graph-width', '720')
+    localStorage.setItem('stedra.workflows.inspector-width', '720')
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(976)
     renderPane()
     const graph = screen.getByRole('separator', { name: 'Resize Graph preview panel' })

@@ -1,6 +1,6 @@
 import asyncio
 
-from compose.engines.base import MessageEvent, NoticeEvent, with_stall_notices
+from stedra.engines.base import MessageEvent, NoticeEvent, with_stall_notices
 
 
 async def _slow():

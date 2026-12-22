@@ -22,8 +22,8 @@ repo. This page is the authoritative description of the format and its behavior.
 | Source | Location | Notes |
 |---|---|---|
 | built-in | shipped with Stedra | `automated` (the default), `full-cycle`, `quick`, `bugfix`, `automated-retry`, `bugfix-retry` |
-| repo | `.compose/workflows/<id>/workflow.yml` | installed with `sted workflow add`; shadows a user or built-in workflow with the same id |
-| user | `$COMPOSE_HOME/workflows/<id>/workflow.yml` (default `~/.compose/workflows/`) | installed with `sted workflow add --user`; available in every repo; shadows a built-in with the same id |
+| repo | `.stedra/workflows/<id>/workflow.yml` | installed with `sted workflow add`; shadows a user or built-in workflow with the same id |
+| user | `$STEDRA_HOME/workflows/<id>/workflow.yml` (default `~/.stedra/workflows/`) | installed with `sted workflow add --user`; available in every repo; shadows a built-in with the same id |
 | file | any path passed to `sted run` | e.g. `sted run ./my-flow.yml` |
 
 An id is looked up in the repo, then your user folder, then the built-ins. Workflows
@@ -38,7 +38,7 @@ sted workflow list
 sted workflow info full-cycle
 sted workflow validate ./my-flow.yml
 sted workflow add ./my-flow/          # or a file, or an https:// URL of a YAML file
-sted workflow add --user ./my-flow/   # into ~/.compose/workflows/, for every repo
+sted workflow add --user ./my-flow/   # into ~/.stedra/workflows/, for every repo
 sted workflow remove my-flow          # --user to remove your own copy
 ```
 
@@ -60,7 +60,7 @@ inputs:
     required: true
 steps:
   - id: plan
-    command: compose-plan
+    command: stedra-plan
     input:
       args: "{{ inputs.spec }}"
   - id: test
@@ -104,7 +104,7 @@ or publish them.
 - A **built-in** workflow cannot be overwritten. Change both `workflow.id` and
   `workflow.name` in its YAML, then choose **Save as new workflow**. The new ID must
   not already exist. The copy is installed server-wide in
-  `$COMPOSE_HOME/workflows/<new-id>/workflow.yml` and can subsequently be updated.
+  `$STEDRA_HOME/workflows/<new-id>/workflow.yml` and can subsequently be updated.
 - An **installed server workflow** uses **Save & Publish** to update in place. Keep
   `workflow.id` unchanged. The server preserves an existing `workflow.yml` or
   `workflow.yaml` filename and the submitted text exactly.
@@ -113,7 +113,7 @@ or publish them.
   publishing. Switching workflows with unpublished edits asks for confirmation.
 
 These are server-wide workflows shared by all projects. This screen does not edit
-repo-local `.compose/workflows/` definitions. A running job retains the workflow
+repo-local `.stedra/workflows/` definitions. A running job retains the workflow
 snapshot from its start; a newly published version affects only future runs.
 
 ## File layout
@@ -135,7 +135,7 @@ workflow:
   scope: feature               # feature, bug, or both; defaults to both
   execution_scope: feature     # feature (default) or repo, see below
 requires:
-  compose_version: ">=0.1"     # informational
+  stedra_version: ">=0.1"     # informational
   engines: [claude]
 inputs:
   spec:
@@ -154,13 +154,13 @@ outputs:
     value: "{{ context.feature.dir }}/plan.md"
 steps:
   - id: specify
-    command: compose-specify
+    command: stedra-specify
     input:
       args: "{{ inputs.spec }}"
   - id: plan
-    command: compose-plan
+    command: stedra-plan
   - id: implement
-    command: compose-implement
+    command: stedra-implement
     limits:
       max_cost_usd: 10
       max_turns: 200
@@ -194,8 +194,8 @@ alias for `scope: feature`, `bug`, or `both`. If both fields are present, they m
 - **`feature`** (the default): each run works on a feature, with its own numbered branch and
   worktree.
 - **`repo`**: the run works in the registered repository checkout. It has no feature
-  (`--feature` is refused, `context.feature` is null, `COMPOSE_FEATURE` is unset and
-  `COMPOSE_SCOPE=repo`). Only one repo-scoped run per repo can be running or paused at a time.
+  (`--feature` is refused, `context.feature` is null, `STEDRA_FEATURE` is unset and
+  `STEDRA_SCOPE=repo`). Only one repo-scoped run per repo can be running or paused at a time.
 
 For compatibility, legacy `scope: repo` is read as `execution_scope: repo`; new workflow YAML
 should use `execution_scope: repo`. Legacy `scope: feature` now explicitly limits selection to
@@ -229,7 +229,7 @@ stages:
 
 The primary built-in feature workflows (`automated`, `quick`, and `full-cycle`) and bug
 workflow (`bugfix`) finish with a **code review** stage after convergence. The
-`compose-review` skill writes `review.md` in the feature folder, checking the changed
+`stedra-review` skill writes `review.md` in the feature folder, checking the changed
 implementation against its spec, plan, and every task, then reporting code-quality,
 overall-risk, blast-radius, and production-disruption-risk scores on 0–100 scales. Higher
 quality scores are better; higher risk scores are worse. Blast-radius and
@@ -288,7 +288,7 @@ step, with `run:` a `shell` step.
 
 ```yaml
 - id: plan
-  command: compose-plan          # skill name
+  command: stedra-plan          # skill name
   input:
     args: "focus on the API first"
   engine: claude                 # optional overrides, see Engines and models
@@ -365,7 +365,7 @@ A non-zero exit code fails the step (use `continue_on_error: true` to branch on 
     details:
       - name: "{{ inputs.spec }}"
         attempts: 1
-  token_env: COMPOSE_WEBHOOK_TOKEN   # optional; reads a Bearer token from the server environment
+  token_env: STEDRA_WEBHOOK_TOKEN   # optional; reads a Bearer token from the server environment
   timeout: 10                       # optional; seconds
 ```
 
@@ -453,7 +453,7 @@ A malformed file fails the step with the parse error; fix it and resume.
   condition: "{{ inputs.clarify }}"
   then:
     - id: clarify
-      command: compose-clarify
+      command: stedra-clarify
   else:
     - id: note
       run: echo "skipping clarify"
@@ -468,14 +468,14 @@ A malformed file fails the step with the parse error; fix it and resume.
   cases:
     small:
       - id: quick-plan
-        command: compose-plan
+        command: stedra-plan
     large:
       - id: deep-plan
-        command: compose-plan
+        command: stedra-plan
         model: claude-opus-5-5
   default:
     - id: default-plan
-      command: compose-plan
+      command: stedra-plan
 ```
 
 The expression's value is converted to text and compared with the case keys.
@@ -574,18 +574,18 @@ Every step also exposes its tracking values (see [Tracking](#tracking)):
 | `context.worktree` | the worktree the run works in (the feature worktree, or the registered repo checkout for repo-scoped runs) |
 | `context.repo.id`, `context.repo.name`, `context.repo.dir` | the repo; `dir` is the run's working directory |
 | `context.feature.id`, `.name`, `.branch`, `.dir` | the feature; `dir` is `specs/<name>` relative to the worktree root. Null in a repo-scoped run |
-| `context.constitution_exists` | whether `.compose/memory/constitution.md` exists |
+| `context.constitution_exists` | whether `.stedra/memory/constitution.md` exists |
 | `context.engine` | the workflow's engine (`claude`, `copilot`, `cursor`, `codex` or `antigravity`): its `engine`, else the configured default |
 
 Shell steps, hooks and engine steps also get these environment variables:
 
 | Variable | Value |
 |---|---|
-| `COMPOSE_RUN_ID` | this run's id |
-| `COMPOSE_REPO` | the repo's name |
-| `COMPOSE_SCOPE` | `feature` or `repo` (the workflow's `scope`) |
-| `COMPOSE_FEATURE` | the feature's name; unset in a repo-scoped run |
-| `COMPOSE_WORKFLOW_DIR` | folder of the workflow definition |
+| `STEDRA_RUN_ID` | this run's id |
+| `STEDRA_REPO` | the repo's name |
+| `STEDRA_SCOPE` | `feature` or `repo` (the workflow's `scope`) |
+| `STEDRA_FEATURE` | the feature's name; unset in a repo-scoped run |
+| `STEDRA_WORKFLOW_DIR` | folder of the workflow definition |
 
 ## Hooks
 
@@ -605,7 +605,7 @@ hooks:
       description: Install dependencies
   after_implement:
     - run: npm test
-    - command: compose-checklist
+    - command: stedra-checklist
       optional: true
       prompt_text: Generate a release checklist?
       condition: "{{ inputs.release }}"
@@ -657,8 +657,8 @@ Semantics:
 
 Every workflow implicitly includes two built-in hooks (shown by `sted workflow info`):
 
-- `compose.track.begin` on `before_step`, always first: snapshots the worktree.
-- `compose.track.end` on `after_step`, always last: records the files changed, lines
+- `stedra.track.begin` on `before_step`, always first: snapshots the worktree.
+- `stedra.track.end` on `after_step`, always last: records the files changed, lines
   added and removed, engine actions, tokens and cost of the step and its hooks.
 
 Tracking wraps every step that does work (`command`, `prompt`, `shell`, `webhook`, `gate`) and, as
@@ -681,7 +681,7 @@ workflow:
   limits: { max_cost_usd: 30 }         # whole run
 steps:
   - id: implement
-    command: compose-implement
+    command: stedra-implement
     limits: { max_cost_usd: 10, max_turns: 150 }
 ```
 
@@ -692,7 +692,7 @@ When a limit is reached Stedra stops the engine and the step fails with reason
 
 `engine`, `model`, `reasoning_effort` and `engine_options` can be set on the workflow, on
 an engine step, or on a hook. The most specific setting wins; unset values come from the
-workflow, then from `defaults` in `~/.compose/config.yml`. To switch between `claude`,
+workflow, then from `defaults` in `~/.stedra/config.yml`. To switch between `claude`,
 `copilot`, `cursor`, `codex` and `antigravity`, set `engine` at one of those levels (a
 workflow can mix them: name the engine on the steps that differ); the CLI prints `⚙ Engine: <engine> (<model>)` when a step first uses
 one and whenever it changes. `engine_options` are passed to
@@ -702,7 +702,7 @@ expression giving a list is spliced in, so tools can come from an input:
 ```yaml
 steps:
   - id: implement
-    command: compose-implement
+    command: stedra-implement
     engine_options:
       allowed_tools: ["{{ inputs.allowed_tools | split(',') }}"]
 ```
@@ -719,7 +719,7 @@ For Claude Code (`engine: claude`):
 | `add_dirs` | none | extra directories Claude Code may access |
 | `cli_path` | `claude` on PATH, else the SDK's bundled one | a specific `claude` executable |
 
-Defaults for every run can go in `~/.compose/config.yml`, under the options of the
+Defaults for every run can go in `~/.stedra/config.yml`, under the options of the
 workflow and the step:
 
 ```yaml
@@ -917,13 +917,13 @@ In a background run, implement (and bugfix's fix step) can only run the commands
 pass them as `-i allowed_tools="Bash(npm test),Bash(npm run lint)"`. Rejecting a review
 gate in `full-cycle` or `automated` aborts the run.
 
-`sted run` without a workflow starts `defaults.workflow` from `~/.compose/config.yml`
+`sted run` without a workflow starts `defaults.workflow` from `~/.stedra/config.yml`
 (`automated` unless you change it). In `automated`, `reasoning`, `plan` and `code` pick the
 model for the thinking steps, plan and implement; left empty they use the configured
 default model. `model` and `reasoning_effort` on any step or hook may use `{{ }}`
 expressions; one that renders empty falls back to the workflow's, then the config's.
 
-By default, `automated` runs `/compose-find-skills` right after plan, when
+By default, `automated` runs `/stedra-find-skills` right after plan, when
 the stack is known and before tasks and implement, which can then use what gets
 installed. It writes its suggestions to `specs/<feature>/skills.md` and installs nothing
 itself. It is told to suggest skills about the stack only: the project is spec-driven, so a
@@ -946,7 +946,7 @@ nothing is suggested there is no question and the run carries on.
 Installed files show in that step's changes; committing them is up to you. Needs
 Node.js and network access; a failed install is recorded and the run carries on.
 
-**Converge** (on by default; `-i converge=false` turns it off) runs `/compose-converge`,
+**Converge** (on by default; `-i converge=false` turns it off) runs `/stedra-converge`,
 which checks the code against the spec, plan, tasks and constitution and appends what is
 still missing to `tasks.md` as a new `Phase N: Convergence`. While `tasks.md` has open
 tasks, `implement-gaps` runs implement on them and converge checks again, up to 3 rounds.
@@ -990,12 +990,12 @@ and convergence check on the same feature.
 Each round's steps (`converge`, `open-tasks`, `implement-gaps`) show separately in
 `sted status`, with their own cost.
 
-In `bugfix` each bug is a feature of its own: `/compose-bug-assess` writes
+In `bugfix` each bug is a feature of its own: `/stedra-bug-assess` writes
 `specs/<feature>/assessment.md` (verdict, severity, suspected code, proposed fix) without
 changing code, and the run stops at `review-assessment` until you approve it (or pass
-`-i review_assessment_verdict=approve`). `/compose-bug-fix` then applies the fix and
+`-i review_assessment_verdict=approve`). `/stedra-bug-fix` then applies the fix and
 records it in `fix.md`; the tests always run in their own shell step, and their output is
-passed to the next fix attempt. `/compose-bug-test` finally reruns the reproduction and
+passed to the next fix attempt. `/stedra-bug-test` finally reruns the reproduction and
 checks and writes `test.md`, ending with `RESULT: verified`, `partial` or `failed`. The
 three skills also work by hand in Claude Code, in that order.
 
@@ -1035,7 +1035,7 @@ resumable through it, and the other way round.
 | --- | --- |
 | `GET /health` | liveness, version, runs executing in this server |
 | `GET/POST /repos`, `GET/DELETE /repos/{repo}` | list, add (`path` or `url`), show, remove |
-| `GET /workflows[/{id}]` | the server's workflows (built-in and `$COMPOSE_HOME/workflows`), or one with its effective hooks |
+| `GET /workflows[/{id}]` | the server's workflows (built-in and `$STEDRA_HOME/workflows`), or one with its effective hooks |
 | `GET /repos/{repo}/workflows[/{id}]` | the same plus the repo's own, or one with its effective hooks |
 | `GET /repos/{repo}/features[/{feature}]` | features, or one with its files, runs and totals |
 | `POST /repos/{repo}/runs` | `{workflow, feature?, inputs}`: start a run (202 with `warnings`; 409 if the feature or repo is busy, or the request is invalid) |
@@ -1052,7 +1052,7 @@ resumable through it, and the other way round.
 | `POST /runs/{run}/abort` | abort |
 | `GET /costs?repo=&feature=&run=&group_by=&from=&to=` | as `sted cost` |
 
-Set `server.token` in `config.yml` (or `COMPOSE_API_TOKEN`) to require
+Set `server.token` in `config.yml` (or `STEDRA_API_TOKEN`) to require
 `Authorization: Bearer <token>` on every route except `/health`. Errors are JSON
 `{"detail": ...}`: 404 for an unknown repo, run or feature, 409 for a busy feature or a run
 in the wrong state, 422 for bad inputs or workflows. Stopping the server marks the runs it

@@ -201,7 +201,7 @@ function serveRetryHistory() {
 
 afterEach(() => {
   vi.restoreAllMocks()
-  localStorage.removeItem(`compose.execution.context-width.${REPO}`)
+  localStorage.removeItem(`stedra.execution.context-width.${REPO}`)
 })
 
 describe('ExecutionScreen: completed', () => {
@@ -831,7 +831,7 @@ describe('ExecutionScreen: completed', () => {
     await user.click(await screen.findByRole('button', { name: /1\. specify & clarify/ }))
     const specify = await screen.findByRole('button', { name: 'specify, completed' })
     expect(specify).toHaveTextContent('specify')
-    expect(specify).toHaveTextContent('compose-specify')
+    expect(specify).toHaveTextContent('stedra-specify')
     await user.click(specify)
     expect(specify).toHaveAttribute('aria-current', 'step')
     const panel = screen.getByRole('region', { name: 'Step log: specify' })

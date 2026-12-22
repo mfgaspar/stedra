@@ -1,5 +1,5 @@
 /*
- * The sandboxed preload: exposes `window.composeDesktop` (src/platform/bridge.d.ts) and nothing
+ * The sandboxed preload: exposes `window.stedraDesktop` (src/platform/bridge.d.ts) and nothing
  * else. Every call is an ipcRenderer.invoke that main validates.
  */
 import { contextBridge, ipcRenderer } from 'electron'
@@ -28,4 +28,4 @@ const bridge: StedraDesktopBridge = {
   openExternal: (url) => ipcRenderer.invoke(IPC.openExternal, url),
 }
 
-contextBridge.exposeInMainWorld('composeDesktop', bridge)
+contextBridge.exposeInMainWorld('stedraDesktop', bridge)

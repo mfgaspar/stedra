@@ -7,9 +7,9 @@ from __future__ import annotations
 import threading
 from pathlib import Path
 
-from compose.engines.base import Engine, EngineOptions, EngineRun, EngineTask
-from compose.engines.fake import FakeEngine, Script
-from compose.engines.registry import EngineRegistry, default_registry
+from stedra.engines.base import Engine, EngineOptions, EngineRun, EngineTask
+from stedra.engines.fake import FakeEngine, Script
+from stedra.engines.registry import EngineRegistry, default_registry
 from demo.base import BILLING, PAYMENTS, Ctx
 from demo.features import (
     analyze,
@@ -42,8 +42,8 @@ class Steps:
     # ------------------------------------------------------------------ helpers
 
     def __call__(self, task: EngineTask, cwd: Path, options: EngineOptions) -> Script:
-        feature = options.env.get("COMPOSE_FEATURE", "000-demo")
-        run_id = options.env.get("COMPOSE_RUN_ID", "run")
+        feature = options.env.get("STEDRA_FEATURE", "000-demo")
+        run_id = options.env.get("STEDRA_RUN_ID", "run")
         with self.lock:
             first = self.first_run.setdefault(feature, run_id)
         ctx = Ctx(task, cwd, feature, run_id, retry=first != run_id, steps=self)
@@ -62,19 +62,19 @@ class Steps:
 
 
 HANDLERS = {
-    "compose-constitution": constitution,
-    "compose-specify": specify,
-    "compose-clarify": clarify,
-    "compose-plan": plan,
-    "compose-find-skills": find_skills,
-    "compose-checklist": checklist,
-    "compose-tasks": tasks,
-    "compose-analyze": analyze,
-    "compose-implement": implement,
-    "compose-converge": converge,
-    "compose-bug-assess": assess,
-    "compose-bug-fix": bug_fix,
-    "compose-bug-test": bug_test,
+    "stedra-constitution": constitution,
+    "stedra-specify": specify,
+    "stedra-clarify": clarify,
+    "stedra-plan": plan,
+    "stedra-find-skills": find_skills,
+    "stedra-checklist": checklist,
+    "stedra-tasks": tasks,
+    "stedra-analyze": analyze,
+    "stedra-implement": implement,
+    "stedra-converge": converge,
+    "stedra-bug-assess": assess,
+    "stedra-bug-fix": bug_fix,
+    "stedra-bug-test": bug_test,
 }
 
 
@@ -83,7 +83,7 @@ SCRIPTED = (BILLING, PAYMENTS)
 
 class Routed:
     """One engine name, two engines: the demo repos' runs get the scripted ``fake``, every
-    other repo's the ``real`` one. Runs say their repo (COMPOSE_REPO); installs are told by
+    other repo's the ``real`` one. Runs say their repo (STEDRA_REPO); installs are told by
     path (the repo or one of its worktrees, `<home>/worktrees/<repo>/...`)."""
 
     def __init__(self, fake: FakeEngine, real: Engine, scripted_paths: list[Path]) -> None:
@@ -92,11 +92,11 @@ class Routed:
         self.fake, self.real, self.scripted_paths = fake, real, scripted_paths
 
     def start(self, task: EngineTask, cwd: Path, options: EngineOptions) -> EngineRun:
-        scripted = options.env.get("COMPOSE_REPO") in SCRIPTED
+        scripted = options.env.get("STEDRA_REPO") in SCRIPTED
         return (self.fake if scripted else self.real).start(task, cwd, options)
 
     def install(self, path: Path, *, worktree: bool = False) -> list[Path]:
-        # A Grill turn on a demo repo runs the real engine (it sets no COMPOSE_REPO), so it
+        # A Grill turn on a demo repo runs the real engine (it sets no STEDRA_REPO), so it
         # needs its skill and templates like any other; only scripted workflow runs skip them.
         grill = "grill" in path.resolve().parts
         if not grill and any(path.resolve().is_relative_to(p) for p in self.scripted_paths):

@@ -1,4 +1,4 @@
-"""Shared fixtures. Tests never touch the real ~/.compose or the user's git config."""
+"""Shared fixtures. Tests never touch the real ~/.stedra or the user's git config."""
 
 from __future__ import annotations
 
@@ -9,23 +9,23 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner, Result
 
-from compose.cli.app import app
-from compose.core.db import Database, open_database
-from compose.core.home import Home, ensure_home
+from stedra.cli.app import app
+from stedra.core.db import Database, open_database
+from stedra.core.home import Home, ensure_home
 
 
 @pytest.fixture(autouse=True)
-def compose_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """Isolated COMPOSE_HOME for every test."""
-    home = tmp_path / "compose-home"
+def stedra_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Isolated STEDRA_HOME for every test."""
+    home = tmp_path / "stedra-home"
     home.mkdir()
-    monkeypatch.setenv("COMPOSE_HOME", str(home))
+    monkeypatch.setenv("STEDRA_HOME", str(home))
     # Keep git hermetic: ignore the user's global/system config.
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(tmp_path / "gitconfig"))
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
-    monkeypatch.delenv("COMPOSE_FEATURE", raising=False)
-    monkeypatch.delenv("COMPOSE_RUN_ID", raising=False)
-    monkeypatch.setenv("COMPOSE_NOTIFY", "0")  # no desktop notifications from tests
+    monkeypatch.delenv("STEDRA_FEATURE", raising=False)
+    monkeypatch.delenv("STEDRA_RUN_ID", raising=False)
+    monkeypatch.setenv("STEDRA_NOTIFY", "0")  # no desktop notifications from tests
     return home
 
 
@@ -47,8 +47,8 @@ def git_repo(tmp_path: Path) -> Path:
     repo = tmp_path / "repo"
     repo.mkdir()
     _git(repo, "init", "-q", "-b", "main")
-    _git(repo, "config", "user.name", "compose-test")
-    _git(repo, "config", "user.email", "compose-test@example.invalid")
+    _git(repo, "config", "user.name", "stedra-test")
+    _git(repo, "config", "user.email", "stedra-test@example.invalid")
     _git(repo, "config", "commit.gpgsign", "false")
     (repo / "README.md").write_text("# test repo\n")
     _git(repo, "add", "README.md")
@@ -68,7 +68,7 @@ def cli() -> Callable[..., Result]:
 
 
 @pytest.fixture
-def home(compose_home: Path) -> Home:
+def home(stedra_home: Path) -> Home:
     return ensure_home()
 
 
@@ -89,8 +89,8 @@ def bare_remote(git_repo: Path, tmp_path: Path) -> str:
 
 @pytest.fixture
 def env(db: Database, home: Home, git_repo: Path, tmp_path: Path) -> object:
-    from compose.engines.fake import FakeEngine
-    from compose.repos import registry
+    from stedra.engines.fake import FakeEngine
+    from stedra.repos import registry
     from tests.unit.runner_helpers import Env
 
     repo = registry.add_repo(db, home, str(git_repo))

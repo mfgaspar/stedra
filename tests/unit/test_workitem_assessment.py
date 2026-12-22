@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from compose.core.models import Feature, Repo
-from compose.repos import git
-from compose.workitems import assessment
+from stedra.core.models import Feature, Repo
+from stedra.repos import git
+from stedra.workitems import assessment
 
 
 def _models(path: Path, worktree: Path | None = None) -> tuple[Repo, Feature]:

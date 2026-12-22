@@ -13,7 +13,7 @@ works.
 | --- | --- | --- |
 | Docker Compose | `deploy/docker-compose/` | `deploy/docker-compose/README.md` |
 | Kubernetes | `deploy/kubernetes/` | `deploy/kubernetes/README.md` |
-| Helm | `deploy/helm/compose/` | `deploy/helm/compose/README.md` |
+| Helm | `deploy/helm/stedra/` | `deploy/helm/stedra/README.md` |
 
 Before making a server reachable by other machines, read the
 [secure environment architecture](secure-environment.md): private access over Tailscale,
@@ -23,7 +23,7 @@ company sign-in, and keeping coding agents in a separate, egress-restricted zone
 
 ```sh
 cd deploy/docker-compose
-cp .env.example .env     # ANTHROPIC_API_KEY, GH_TOKEN, COMPOSE_API_TOKEN, git identity
+cp .env.example .env     # ANTHROPIC_API_KEY, GH_TOKEN, STEDRA_API_TOKEN, git identity
 docker compose up -d --build
 ```
 
@@ -36,7 +36,7 @@ in front (see `deploy/docker-compose/README.md`).
 
 ```sh
 kubectl apply -f deploy/kubernetes/namespace.yaml
-kubectl apply -f compose-secret.yaml        # from compose-secret.example.yaml
+kubectl apply -f stedra-secret.yaml        # from stedra-secret.example.yaml
 kubectl apply -k deploy/kubernetes
 ```
 
@@ -46,8 +46,8 @@ browsers and the pod alike, so no network trick is needed.
 ## Helm
 
 ```sh
-helm dependency update deploy/helm/compose   # always first; fetches the declared Dex dependency
-helm install shop deploy/helm/compose -n compose --create-namespace -f my-values.yaml
+helm dependency update deploy/helm/stedra   # always first; fetches the declared Dex dependency
+helm install shop deploy/helm/stedra -n stedra --create-namespace -f my-values.yaml
 ```
 
 `helm dependency update` is needed before lint, template and install even when Dex is off, because Helm requires every declared dependency to be fetched (the repository URL in `Chart.yaml` is enough; no `helm repo add`). Set `secrets.apiToken` (or `secrets.existingSecret`), `auth.issuer`, `corsOrigins` and the
@@ -57,7 +57,7 @@ ingress host. Enable the bundled Dex subchart with `dex.enabled=true`.
 
 | Variable | Purpose |
 | --- | --- |
-| `COMPOSE_API_TOKEN` | Required. The shared service token (acts as `service`, an Admin). Generate: `openssl rand -hex 32`. No default anywhere. |
+| `STEDRA_API_TOKEN` | Required. The shared service token (acts as `service`, an Admin). Generate: `openssl rand -hex 32`. No default anywhere. |
 | `ANTHROPIC_API_KEY` | The Claude Code engine. |
 | `GH_TOKEN` | The Copilot CLI engine; also authenticates GitHub HTTPS clones through a git credential helper that reads it when git asks, so it never reaches `.git/config` or a URL. |
 | `CURSOR_API_KEY` | The Cursor engine (a Cursor API key). |
@@ -67,11 +67,11 @@ ingress host. Enable the bundled Dex subchart with `dex.enabled=true`.
 
 ## Rotating secrets
 
-The server reads `COMPOSE_API_TOKEN` and the engine keys from its environment when it starts, and Dex reads its config when it starts. A changed value takes effect only once
+The server reads `STEDRA_API_TOKEN` and the engine keys from its environment when it starts, and Dex reads its config when it starts. A changed value takes effect only once
 the container or pod restarts; a restart stops runs in flight (they show Needs Attention,
 "interrupted by a server restart", and can be retried), so rotate between runs where you can.
 
-- **Shared API token** (`COMPOSE_API_TOKEN`): generate a new one (`openssl rand -hex 32`),
+- **Shared API token** (`STEDRA_API_TOKEN`): generate a new one (`openssl rand -hex 32`),
   restart, then update every script and CLI that sends it. There is one token, so the old one
   stops working at the restart.
 - **Engine keys** (`ANTHROPIC_API_KEY`, `GH_TOKEN`, `CURSOR_API_KEY`, `CODEX_API_KEY`,
@@ -80,7 +80,7 @@ the container or pod restarts; a restart stops runs in flight (they show Needs A
   helper when git asks, so nothing else (no `.git/config`, no remote URL) holds the old one.
 - **Dex static password**: put a new bcrypt hash
   (`htpasswd -bnBC 10 "" 'new-password' | tr -d ':\n'`) in `staticPasswords`, then restart Dex.
-- **Dex client secrets**: Stedra's own clients (`compose-desktop`, `compose-web`) are public and
+- **Dex client secrets**: Stedra's own clients (`stedra-desktop`, `stedra-web`) are public and
   have none. A connector's `clientSecret` (GitHub, a company OIDC IdP, LDAP's `bindPW`) is
   rotated at that provider first, then in the Dex config, then Dex restarts. People already
   signed in keep their tokens until they expire. Dex rotates its own signing keys; the server
@@ -90,8 +90,8 @@ the container or pod restarts; a restart stops runs in flight (they show Needs A
 
 ```sh
 cd deploy/docker-compose
-$EDITOR .env                                  # new COMPOSE_API_TOKEN / ANTHROPIC_API_KEY / GH_TOKEN
-docker compose up -d --force-recreate compose # the container re-reads .env only when recreated
+$EDITOR .env                                  # new STEDRA_API_TOKEN / ANTHROPIC_API_KEY / GH_TOKEN
+docker compose up -d --force-recreate stedra # the container re-reads .env only when recreated
 $EDITOR dex.yml                               # new static password hash or connector secret
 docker compose restart dex
 ```
@@ -99,10 +99,10 @@ docker compose restart dex
 ### Kubernetes
 
 ```sh
-kubectl -n compose edit secret compose-secrets  # or re-apply your compose-secret.yaml
-kubectl -n compose rollout restart deployment/compose
-kubectl -n compose edit configmap dex           # static password hash or connector secret
-kubectl -n compose rollout restart deployment/dex
+kubectl -n stedra edit secret stedra-secrets  # or re-apply your stedra-secret.yaml
+kubectl -n stedra rollout restart deployment/stedra
+kubectl -n stedra edit configmap dex           # static password hash or connector secret
+kubectl -n stedra rollout restart deployment/dex
 ```
 
 A changed Secret or ConfigMap does not restart a pod by itself: environment variables are read
@@ -113,23 +113,23 @@ once, when the container starts, so always follow with `rollout restart`.
 When the chart creates the Secret (no `secrets.existingSecret`), change the value and upgrade:
 
 ```sh
-helm upgrade shop deploy/helm/compose -n compose -f my-values.yaml --set secrets.apiToken=<new>
+helm upgrade shop deploy/helm/stedra -n stedra -f my-values.yaml --set secrets.apiToken=<new>
 ```
 
 The Deployment carries a `checksum/secret` annotation (a hash of the chart's Secret), so a
 changed secret value changes the pod template and `helm upgrade` restarts the pod. With
 `secrets.existingSecret` the chart can't see your Secret's contents: update it yourself, then
-`kubectl -n compose rollout restart deployment/<release>-compose`. For the Dex subchart, change
+`kubectl -n stedra rollout restart deployment/<release>-stedra`. For the Dex subchart, change
 `dex.config` and `helm upgrade`; if the Dex pod keeps running the old config, restart it with
-`kubectl -n compose rollout restart deployment/<release>-dex`.
+`kubectl -n stedra rollout restart deployment/<release>-dex`.
 
 ## Several servers, one Dex
 
 Run one Dex and one server per team or product: a Docker Compose project, or one Helm release
 (and namespace) per server. All servers set the same `auth.issuer`. Add each server's web origin
-to the Dex client (`compose-web` redirect URI `https://<server>/callback`) and to that server's
-`corsOrigins`. The desktop client (`compose-desktop`) needs nothing extra. Each server has its own
-`COMPOSE_API_TOKEN`, repos, members and work items.
+to the Dex client (`stedra-web` redirect URI `https://<server>/callback`) and to that server's
+`corsOrigins`. The desktop client (`stedra-desktop`) needs nothing extra. Each server has its own
+`STEDRA_API_TOKEN`, repos, members and work items.
 
 ## One server is one replica
 
@@ -150,7 +150,7 @@ on a claim you manage, or on the one an earlier release left behind, set
 ## The first Admin
 
 Dex password users carry no groups, so nobody is an Admin by group yet. Use a connector that
-returns groups and add `compose-admins` to the person's groups, or use the shared token (an Admin)
+returns groups and add `stedra-admins` to the person's groups, or use the shared token (an Admin)
 to make the first Superuser for a repo: `PUT /repos/<repo>/members/<email>` with
 `{"role": "superuser"}`.
 

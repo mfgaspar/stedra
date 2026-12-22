@@ -7,7 +7,7 @@ import { CSP, corsPatch, mimeFor, originOf, resolveAppPath, serveApp } from '../
 
 let root: string
 beforeAll(() => {
-  root = mkdtempSync(path.join(os.tmpdir(), 'compose-dist-'))
+  root = mkdtempSync(path.join(os.tmpdir(), 'stedra-dist-'))
   mkdirSync(path.join(root, 'assets'))
   writeFileSync(path.join(root, 'index.html'), '<!doctype html><div id="root"></div>')
   writeFileSync(path.join(root, 'assets', 'app-1.js'), 'console.log(1)')
@@ -51,7 +51,7 @@ describe('resolveAppPath', () => {
 
 describe('serveApp', () => {
   it('answers with the MIME type and CSP', async () => {
-    const res = await serveApp(root, 'app://compose/assets/app-1.js')
+    const res = await serveApp(root, 'app://stedra/assets/app-1.js')
     expect(res.status).toBe(200)
     expect(res.headers.get('content-type')).toBe('text/javascript; charset=utf-8')
     expect(res.headers.get('content-security-policy')).toBe(CSP)
@@ -59,7 +59,7 @@ describe('serveApp', () => {
   })
 
   it('serves index.html on a deep route', async () => {
-    const res = await serveApp(root, 'app://compose/p/billing-engine-v2?tab=runs')
+    const res = await serveApp(root, 'app://stedra/p/billing-engine-v2?tab=runs')
     expect(res.status).toBe(200)
     expect(res.headers.get('content-type')).toContain('text/html')
     expect(await res.text()).toContain('id="root"')
@@ -67,7 +67,7 @@ describe('serveApp', () => {
 
   it('404s other hosts and traversal', async () => {
     expect((await serveApp(root, 'app://other/index.html')).status).toBe(404)
-    expect((await serveApp(root, 'app://compose/%2e%2e/secret.txt')).status).toBe(404)
+    expect((await serveApp(root, 'app://stedra/%2e%2e/secret.txt')).status).toBe(404)
   })
 })
 
@@ -88,17 +88,17 @@ describe('mimeFor and CSP', () => {
 
 describe('corsPatch', () => {
   it('leaves a response the server already allowed alone', () => {
-    expect(corsPatch('GET', 200, { 'access-control-allow-origin': ['app://compose'] }, 'app://compose')).toBeNull()
+    expect(corsPatch('GET', 200, { 'access-control-allow-origin': ['app://stedra'] }, 'app://stedra')).toBeNull()
   })
 
   it('adds the allow origin to a plain response', () => {
-    const p = corsPatch('GET', 200, { 'content-type': ['application/json'] }, 'app://compose')
-    expect(p?.headers['Access-Control-Allow-Origin']).toEqual(['app://compose'])
+    const p = corsPatch('GET', 200, { 'content-type': ['application/json'] }, 'app://stedra')
+    expect(p?.headers['Access-Control-Allow-Origin']).toEqual(['app://stedra'])
     expect(p?.statusLine).toBeUndefined()
   })
 
   it('turns a refused preflight into a 204 that allows Authorization', () => {
-    const p = corsPatch('OPTIONS', 400, { 'content-type': 'text/plain' }, 'app://compose')
+    const p = corsPatch('OPTIONS', 400, { 'content-type': 'text/plain' }, 'app://stedra')
     expect(p?.statusLine).toBe('HTTP/1.1 204 No Content')
     expect(p?.headers['Access-Control-Allow-Headers']?.[0]).toContain('Authorization')
   })
@@ -106,9 +106,9 @@ describe('corsPatch', () => {
 
 describe('originOf', () => {
   it('gives app:// a real origin (Node URL says "null")', () => {
-    expect(originOf('app://compose/p/x?y=1')).toBe('app://compose')
+    expect(originOf('app://stedra/p/x?y=1')).toBe('app://stedra')
     expect(originOf('http://localhost:5173/a')).toBe('http://localhost:5173')
-    expect(originOf('app://compose.evil/')).toBe('app://compose.evil')
+    expect(originOf('app://stedra.evil/')).toBe('app://stedra.evil')
     expect(originOf('about:blank')).toBeNull()
     expect(originOf('not a url')).toBeNull()
   })

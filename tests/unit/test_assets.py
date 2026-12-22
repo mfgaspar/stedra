@@ -10,28 +10,28 @@ import pytest
 import typer
 import yaml
 
-from compose.cli.app import app
-from compose.engines.claude.install import ASSETS
+from stedra.cli.app import app
+from stedra.engines.claude.install import ASSETS
 
 SKILLS = sorted(p for p in (ASSETS / "skills").iterdir() if p.is_dir())
 WORKFLOW_SKILLS = [
-    "compose-analyze",
-    "compose-bug-assess",
-    "compose-bug-fix",
-    "compose-bug-test",
-    "compose-checklist",
-    "compose-clarify",
-    "compose-constitution",
-    "compose-converge",
-    "compose-implement",
-    "compose-plan",
-    "compose-pr",
-    "compose-review",
-    "compose-specify",
-    "compose-tasks",
+    "stedra-analyze",
+    "stedra-bug-assess",
+    "stedra-bug-fix",
+    "stedra-bug-test",
+    "stedra-checklist",
+    "stedra-clarify",
+    "stedra-constitution",
+    "stedra-converge",
+    "stedra-implement",
+    "stedra-plan",
+    "stedra-pr",
+    "stedra-review",
+    "stedra-specify",
+    "stedra-tasks",
 ]
 # shipped skills that work outside workflows and don't touch features
-OTHER_SKILLS = ["compose-find-skills"]
+OTHER_SKILLS = ["backlog-readiness", "stedra-find-skills"]
 PLANNED: set[str] = set()
 
 
@@ -55,13 +55,13 @@ def cli_commands() -> set[str]:
 
 
 def referenced(body: str) -> set[str]:
-    """'compose <command> [<sub>]' mentioned inside backticks or code blocks."""
+    """'stedra <command> [<sub>]' mentioned inside backticks or code blocks."""
     fence = re.compile(r"```[a-z]*\n(.*?)```", re.S)
     blocks = fence.findall(body)
     inline = re.findall(r"`([^`\n]+)`", fence.sub("", body))
     code = "\n".join([*blocks, *inline])
     found: set[str] = set()
-    for match in re.finditer(r"\bcompose ([a-z]+)(?: ([a-z]+))?", code):
+    for match in re.finditer(r"\bstedra ([a-z]+)(?: ([a-z]+))?", code):
         command, sub = match.group(1), match.group(2)
         found.add(f"{command} {sub}" if sub else command)
     return found
@@ -71,7 +71,7 @@ def test_all_skills_are_shipped() -> None:
     shipped = [
         *WORKFLOW_SKILLS,
         *OTHER_SKILLS,
-        "compose",
+        "stedra",
         "intention-foundation-grill",
         "work-item-grill",
     ]
@@ -84,7 +84,7 @@ def test_skill_frontmatter(skill: Path) -> None:
     assert data["name"] == skill.name
     description = data["description"]
     assert isinstance(description, str) and 40 < len(description) < 400
-    if skill.name in WORKFLOW_SKILLS or skill.name == "compose":
+    if skill.name in WORKFLOW_SKILLS or skill.name == "stedra":
         assert "$ARGUMENTS" in body
 
 
@@ -97,7 +97,7 @@ def test_skills_use_only_real_cli_commands(skill: Path) -> None:
         if ref in known or ref.split()[0] in known - {"feature", "repo", "workflow"}:
             continue
         unknown.add(ref)
-    if skill.name == "compose":
+    if skill.name == "stedra":
         assert {u.split()[0] for u in unknown} <= PLANNED
     else:
         assert unknown == set()
@@ -110,7 +110,7 @@ def test_workflow_skills_locate_features_through_the_cli(skill: str) -> None:
 
 
 def test_review_skill_defines_pre_pr_report_contract() -> None:
-    _, body = frontmatter(ASSETS / "skills" / "compose-review" / "SKILL.md")
+    _, body = frontmatter(ASSETS / "skills" / "stedra-review" / "SKILL.md")
     for requirement in (
         "spec.md",
         "plan.md",
@@ -129,7 +129,7 @@ def test_review_skill_defines_pre_pr_report_contract() -> None:
 
 
 def test_adopted_skill_keeps_its_license() -> None:
-    folder = ASSETS / "skills" / "compose-find-skills"
+    folder = ASSETS / "skills" / "stedra-find-skills"
     license_text = (folder / "LICENSE.txt").read_text()
     assert "MIT License" in license_text and "Vercel, Inc." in license_text
     assert "LICENSE.txt" in (folder / "SKILL.md").read_text()
@@ -147,7 +147,7 @@ def test_no_references_to_the_old_project() -> None:
 
 
 def test_templates() -> None:
-    names = sorted(p.name for p in (ASSETS / "templates" / "compose").iterdir() if p.is_file())
+    names = sorted(p.name for p in (ASSETS / "templates" / "stedra").iterdir() if p.is_file())
     assert names == [
         "checklist.md",
         "constitution.md",
@@ -155,10 +155,10 @@ def test_templates() -> None:
         "spec.md",
         "tasks.md",
     ]
-    spec = (ASSETS / "templates" / "compose" / "spec.md").read_text()
+    spec = (ASSETS / "templates" / "stedra" / "spec.md").read_text()
     for heading in ("## User scenarios", "## Requirements", "## Success criteria"):
         assert heading in spec
-    tasks = (ASSETS / "templates" / "compose" / "tasks.md").read_text()
+    tasks = (ASSETS / "templates" / "stedra" / "tasks.md").read_text()
     assert "- [ ] T001" in tasks
 
 
@@ -196,4 +196,4 @@ def test_intention_grill_skill_recovers_from_patch_failures() -> None:
 
 def test_assets_are_packaged() -> None:
     """Hatchling ships everything inside the package folder, including these."""
-    assert ASSETS.parent.name == "compose" and (ASSETS.parent / "__init__.py").exists()
+    assert ASSETS.parent.name == "stedra" and (ASSETS.parent / "__init__.py").exists()

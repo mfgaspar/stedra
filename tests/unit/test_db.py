@@ -7,12 +7,12 @@ from pathlib import Path
 
 import pytest
 
-from compose.access import integrations
-from compose.access.models import RepoIntegration
-from compose.core.db import Database, SqliteDatabase, _statements, format_ts, open_database
-from compose.core.home import Home
-from compose.core.models import Repo, Run
-from compose.core.store import get, insert
+from stedra.access import integrations
+from stedra.access.models import RepoIntegration
+from stedra.core.db import Database, SqliteDatabase, _statements, format_ts, open_database
+from stedra.core.home import Home
+from stedra.core.models import Repo, Run
+from stedra.core.store import get, insert
 
 EXPECTED_TABLES = {
     "repos",
@@ -170,7 +170,7 @@ def test_repo_integration_round_trip_and_delete_preserve_imported_work_item(
         kind="jira",
         name="Engineering",
         config={"project": "ENG"},
-        secret_env="COMPOSE_INTEGRATION_JIRA_TOKEN",
+        secret_env="STEDRA_INTEGRATION_JIRA_TOKEN",
     )
     second = RepoIntegration(repo_id="r", kind="jira", name="Support", config={"project": "SUP"})
     integrations.save(db, first)
@@ -288,7 +288,7 @@ def test_timestamps_have_one_fixed_form() -> None:
 
 
 def test_unknown_backend_is_refused(home: Home, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("COMPOSE_DATABASE_URL", "nosuchdb://x")
+    monkeypatch.setenv("STEDRA_DATABASE_URL", "nosuchdb://x")
     with pytest.raises(RuntimeError, match="Unknown database backend"):
         open_database(home)
 
@@ -296,7 +296,7 @@ def test_unknown_backend_is_refused(home: Home, monkeypatch: pytest.MonkeyPatch)
 _WRITER = """
 import sys
 from pathlib import Path
-from compose.core.db import SqliteDatabase
+from stedra.core.db import SqliteDatabase
 db = SqliteDatabase(Path(sys.argv[1]))
 db.migrate()
 tag = sys.argv[2]

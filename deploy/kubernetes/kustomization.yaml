@@ -1,13 +1,13 @@
-# kubectl apply -k deploy/kubernetes  (create the Secret first: see compose-secret.example.yaml)
+# kubectl apply -k deploy/kubernetes  (create the Secret first: see stedra-secret.example.yaml)
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-namespace: compose
+namespace: stedra
 resources:
   - namespace.yaml
-  - compose-configmap.yaml
-  - compose-pvc.yaml
-  - compose-deployment.yaml
-  - compose-service.yaml
+  - stedra-configmap.yaml
+  - stedra-pvc.yaml
+  - stedra-deployment.yaml
+  - stedra-service.yaml
   - dex-configmap.yaml
   - dex-deployment.yaml
   - dex-service.yaml

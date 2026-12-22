@@ -11,15 +11,15 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from compose.access import audit
-from compose.access.oidc import TokenVerifier
-from compose.api.app import create_app
-from compose.core import store
-from compose.core.db import Database, format_ts, utcnow
-from compose.core.home import Home
-from compose.core.models import Run
-from compose.engines.fake import FakeEngine
-from compose.engines.registry import EngineRegistry
+from stedra.access import audit
+from stedra.access.oidc import TokenVerifier
+from stedra.api.app import create_app
+from stedra.core import store
+from stedra.core.db import Database, format_ts, utcnow
+from stedra.core.home import Home
+from stedra.core.models import Run
+from stedra.engines.fake import FakeEngine
+from stedra.engines.registry import EngineRegistry
 from tests.unit.oidc_helpers import FakeIssuer
 from tests.unit.test_api import DEMO, GATED
 
@@ -29,8 +29,8 @@ defaults: {{engine: fake}}
 server: {{token: {TOKEN}}}
 auth:
   issuer: https://dex.test
-  client_ids: [compose-desktop]
-  admin_groups: [compose-admins]
+  client_ids: [stedra-desktop]
+  admin_groups: [stedra-admins]
 """
 
 
@@ -40,9 +40,9 @@ def issuer() -> FakeIssuer:
 
 
 @pytest.fixture
-def client(home: Home, compose_home: Path, issuer: FakeIssuer) -> Iterator[TestClient]:
-    (compose_home / "config.yml").write_text(CONFIG)
-    verifier = TokenVerifier(issuer.issuer, ["compose-desktop"], jwks=issuer.jwks)
+def client(home: Home, stedra_home: Path, issuer: FakeIssuer) -> Iterator[TestClient]:
+    (stedra_home / "config.yml").write_text(CONFIG)
+    verifier = TokenVerifier(issuer.issuer, ["stedra-desktop"], jwks=issuer.jwks)
     app = create_app(home, engines=EngineRegistry({"fake": FakeEngine()}), verifier=verifier)
     with TestClient(app) as c:
         yield c
@@ -60,13 +60,13 @@ def uid(sub: str) -> str:
 
 @pytest.fixture
 def admin(issuer: FakeIssuer) -> dict[str, str]:
-    return as_(issuer, "root", groups=("compose-admins",))
+    return as_(issuer, "root", groups=("stedra-admins",))
 
 
 @pytest.fixture
 def repo(client: TestClient, git_repo: Path, admin: dict[str, str]) -> str:
     for name, body in (("demo", DEMO), ("gated", GATED)):
-        folder = git_repo / ".compose" / "workflows" / name
+        folder = git_repo / ".stedra" / "workflows" / name
         folder.mkdir(parents=True)
         (folder / "workflow.yml").write_text(body)
     response = client.post("/repos", json={"path": str(git_repo), "name": "app"}, headers=admin)
@@ -155,7 +155,7 @@ def test_server_info_needs_no_auth(client: TestClient) -> None:
     assert info["auth"] == {
         "enabled": True,
         "issuer": "https://dex.test",
-        "client_id": "compose-desktop",
+        "client_id": "stedra-desktop",
     }
 
 
@@ -209,7 +209,7 @@ def test_workflow_validation_requires_admin(
 
 
 def test_workflow_publishing_requires_admin(
-    client: TestClient, issuer: FakeIssuer, admin: dict[str, str], compose_home: Path
+    client: TestClient, issuer: FakeIssuer, admin: dict[str, str], stedra_home: Path
 ) -> None:
     yaml_text = (
         "workflow: {id: automated-copy, name: Automated copy}\n"
@@ -234,7 +234,7 @@ def test_workflow_publishing_requires_admin(
     assert len(rows) == 1
     assert rows[0].actor_id == uid("root")
     assert rows[0].detail == {"workflow_id": "automated-copy", "source": "builtin_copy"}
-    assert (compose_home / "workflows" / "automated-copy" / "workflow.yml").exists()
+    assert (stedra_home / "workflows" / "automated-copy" / "workflow.yml").exists()
     assert (
         client.delete(
             "/workflows/automated-copy",
@@ -253,7 +253,7 @@ def test_workflow_publishing_requires_admin(
     deleted = audit.query(db_of(client), repo_ids=None, action="delete_workflow")
     assert len(deleted) == 1
     assert deleted[0].detail == {"workflow_id": "automated-copy"}
-    assert not (compose_home / "workflows" / "automated-copy").exists()
+    assert not (stedra_home / "workflows" / "automated-copy").exists()
 
 
 def test_shared_token_acts_as_service(client: TestClient, git_repo: Path) -> None:
@@ -563,8 +563,8 @@ def test_users_needs_a_superuser(
 # ---------------------------------------------------------------- no auth
 
 
-def test_no_auth_configured_unchanged(home: Home, compose_home: Path) -> None:
-    (compose_home / "config.yml").write_text("defaults: {engine: fake}\n")
+def test_no_auth_configured_unchanged(home: Home, stedra_home: Path) -> None:
+    (stedra_home / "config.yml").write_text("defaults: {engine: fake}\n")
     app = create_app(home, engines=EngineRegistry({"fake": FakeEngine()}))
     with TestClient(app) as c:
         assert ok(c.get("/repos")) == []
@@ -573,15 +573,15 @@ def test_no_auth_configured_unchanged(home: Home, compose_home: Path) -> None:
         assert ok(c.get("/server"))["auth"] == {"enabled": False, "issuer": None, "client_id": None}
 
 
-def test_cors_only_when_configured(home: Home, compose_home: Path) -> None:
-    preflight = {"Origin": "https://compose.test", "Access-Control-Request-Method": "GET"}
-    (compose_home / "config.yml").write_text("defaults: {engine: fake}\n")
+def test_cors_only_when_configured(home: Home, stedra_home: Path) -> None:
+    preflight = {"Origin": "https://stedra.test", "Access-Control-Request-Method": "GET"}
+    (stedra_home / "config.yml").write_text("defaults: {engine: fake}\n")
     with TestClient(create_app(home, engines=EngineRegistry({}))) as c:
         assert "access-control-allow-origin" not in c.options("/repos", headers=preflight).headers
-    (compose_home / "config.yml").write_text("server: {cors_origins: ['https://compose.test']}\n")
+    (stedra_home / "config.yml").write_text("server: {cors_origins: ['https://stedra.test']}\n")
     with TestClient(create_app(home, engines=EngineRegistry({}))) as c:
         allowed = c.options("/repos", headers=preflight)
-        assert allowed.headers["access-control-allow-origin"] == "https://compose.test"
-        page = c.get("/health", headers={"Origin": "https://compose.test"})
+        assert allowed.headers["access-control-allow-origin"] == "https://stedra.test"
+        page = c.get("/health", headers={"Origin": "https://stedra.test"})
         exposed = page.headers["access-control-expose-headers"].lower().split(", ")
         assert set(exposed) == {"x-next-before", "content-disposition"}

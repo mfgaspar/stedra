@@ -5,9 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from compose.core.db import Database
-from compose.core.home import Home
-from compose.repos import features, git, registry
+from stedra.core.db import Database
+from stedra.core.home import Home
+from stedra.repos import features, git, registry
 
 
 @pytest.mark.parametrize(

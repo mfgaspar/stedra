@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from compose.foundation_context import read_foundation_context
+from stedra.foundation_context import read_foundation_context
 
 
 def test_read_foundation_context_reads_committed_intention_documents(

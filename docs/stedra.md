@@ -224,7 +224,7 @@ In another terminal, from this repository's `app/` folder:
 ```bash
 cd app
 npm install
-VITE_COMPOSE_SERVER="http://127.0.0.1:PORT" npm run dev
+VITE_STEDRA_SERVER="http://127.0.0.1:PORT" npm run dev
 ```
 
 Replace `PORT` with the API port the demo server printed. Open the Vite URL (normally

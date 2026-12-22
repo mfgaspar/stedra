@@ -9,7 +9,7 @@ interface ThemeContextValue {
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null)
-const STORAGE_KEY = 'compose.theme.preference'
+const STORAGE_KEY = 'stedra.theme.preference'
 const SYSTEM_THEME_QUERY = '(prefers-color-scheme: dark)'
 
 function readPreference(): ThemePreference {

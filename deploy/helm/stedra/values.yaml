@@ -1,0 +1,97 @@
+image:
+  repository: ghcr.io/example/stedra-server
+  tag: latest
+  pullPolicy: IfNotPresent
+
+server:
+  name: stedra
+  # starting capacity: work item runs created or running at once (1 to 50). An Admin's
+  # PUT /server/settings takes precedence once made.
+  capacity: 3
+
+# `issuer` is the public Dex URL (reached by browsers and the pod alike). Empty means no
+# sign-in: only the shared token works.
+auth:
+  issuer: ""
+  clientIds: [stedra-desktop, stedra-web]
+  publicClientId: stedra-desktop
+  adminGroups: [stedra-admins]
+
+# origins of web apps allowed to call the API
+corsOrigins: []
+
+# default engine_options per engine, e.g. Antigravity signed in with secrets.geminiApiKey:
+#   engines: {antigravity: {model_provider: gemini}}
+engines: {}
+
+# The chart's claim is kept on `helm uninstall` (helm.sh/resource-policy: keep). Set
+# `existingClaim` to mount a claim you manage instead (size and storageClass are then unused),
+# e.g. the one a previous release left behind.
+persistence:
+  existingClaim: ""
+  size: 20Gi
+  storageClass: ""
+
+ingress:
+  enabled: false
+  className: ""
+  host: stedra.example.com
+  tls: []        # e.g. [{secretName: stedra-tls, hosts: [stedra.example.com]}]
+
+# Set `existingSecret` to use a Secret you manage (keys: STEDRA_API_TOKEN, ANTHROPIC_API_KEY,
+# GH_TOKEN, GIT_USER_NAME, GIT_USER_EMAIL, and optionally CURSOR_API_KEY, CODEX_API_KEY,
+# GEMINI_API_KEY). Otherwise the chart creates one from these values.
+# `apiToken` is REQUIRED then and has no default: openssl rand -hex 32
+secrets:
+  existingSecret: ""
+  anthropicApiKey: ""
+  ghToken: ""
+  cursorApiKey: ""   # the Cursor engine
+  codexApiKey: ""    # the OpenAI Codex engine
+  geminiApiKey: ""   # the Antigravity engine (with engines.antigravity.model_provider: gemini)
+  apiToken: ""
+  gitUserName: stedra
+  gitUserEmail: stedra@example.com
+
+resources:
+  requests:
+    cpu: 500m
+    memory: 1Gi
+  limits:
+    cpu: "2"
+    memory: 4Gi
+
+# Dex from https://charts.dexidp.io. Off by default: point auth.issuer at an existing Dex, or
+# enable this and set dex.config. The issuer must equal auth.issuer above. Example:
+dex:
+  enabled: false
+  # config:
+  #   issuer: https://dex.example.com/dex
+  #   storage:
+  #     type: sqlite3
+  #     config:
+  #       file: /var/dex/dex.db
+  #   web:
+  #     http: 0.0.0.0:5556
+  #     # the web app calls the token endpoint from the browser: allow its origin
+  #     allowedOrigins: [https://stedra.example.com]
+  #   oauth2:
+  #     skipApprovalScreen: true
+  #   staticClients:
+  #     - id: stedra-desktop
+  #       name: Stedra desktop
+  #       public: true
+  #       redirectURIs: [http://127.0.0.1:53682/callback, http://localhost:53682/callback]
+  #     - id: stedra-web
+  #       name: Stedra web
+  #       public: true
+  #       redirectURIs: [https://stedra.example.com/callback]
+  #   enablePasswordDB: true
+  #   staticPasswords: []     # add a user, or use a connector that carries groups
+  # ingress:
+  #   enabled: true
+  #   hosts:
+  #     - host: dex.example.com
+  #       paths:
+  #         - path: /dex
+  #           pathType: Prefix

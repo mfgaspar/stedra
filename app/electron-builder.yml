@@ -1,6 +1,6 @@
 # Packages the desktop app (Electron). `npm run desktop:build` makes an unpacked app in
 # release/ for a quick check; `npm run desktop:dist` makes the installers. Locally ad-hoc signed.
-appId: com.hitachi.compose
+appId: com.hitachi.stedra
 productName: Stedra
 copyright: Copyright © Hitachi
 directories:

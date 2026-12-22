@@ -6,12 +6,12 @@ from pathlib import Path
 import httpx
 import pytest
 
-from compose.core import store
-from compose.core.models import ExecStatus, Feature, RunStatus
-from compose.engines.base import Usage
-from compose.engines.fake import Act, Script, edit
-from compose.runner.errors import InputError, RunError
-from compose.runner.state import (
+from stedra.core import store
+from stedra.core.models import ExecStatus, Feature, RunStatus
+from stedra.engines.base import Usage
+from stedra.engines.fake import Act, Script, edit
+from stedra.runner.errors import InputError, RunError
+from stedra.runner.state import (
     ALLOWED_TRANSITIONS,
     RunState,
     TransitionError,
@@ -28,18 +28,18 @@ outputs:
   said: {value: "{{ steps.plan.output.text }}"}
 steps:
   - id: specify
-    command: compose-specify
+    command: stedra-specify
     input: {args: "{{ inputs.spec }}"}
   - id: plan
     prompt: "Plan {{ context.feature.name }}"
   - id: check
-    run: 'echo "$COMPOSE_FEATURE $COMPOSE_RUN_ID" && cat specs/notes.md'
+    run: 'echo "$STEDRA_FEATURE $STEDRA_RUN_ID" && cat specs/notes.md'
 """
 
 
 async def test_linear_run(env: Env) -> None:
     env.fake.scripts = {
-        "compose-specify": Script(
+        "stedra-specify": Script(
             [Act(say="writing spec"), *edit("specs/notes.md", "hello\n", cost=0.25)],
             final_text="spec done",
         )
@@ -70,9 +70,9 @@ async def test_linear_run(env: Env) -> None:
     assert "hello" in check["stdout"]
 
     task, cwd, options = env.fake.calls[0]
-    assert task.label == "/compose-specify Add photo albums"
+    assert task.label == "/stedra-specify Add photo albums"
     assert cwd == env.worktree(run)
-    assert options.env["COMPOSE_FEATURE"] == "001-add-photo-albums"
+    assert options.env["STEDRA_FEATURE"] == "001-add-photo-albums"
     assert env.fake.calls[1][0].text == "Plan 001-add-photo-albums"
 
     kinds = [(a.kind, a.tool_name) for a in env.actions(run)]
@@ -169,7 +169,7 @@ async def test_engine_settings_precedence(env: Env) -> None:
 
 
 async def test_config_engine_defaults_sit_under_workflow_options(env: Env) -> None:
-    from compose.core.config import Config, DefaultsConfig
+    from stedra.core.config import Config, DefaultsConfig
 
     wf = env.workflow(
         """
@@ -252,7 +252,7 @@ async def test_webhook_posts_exact_json_without_logging_secrets(
     client_class = httpx.AsyncClient
     transport = httpx.MockTransport(respond)
     monkeypatch.setattr(
-        "compose.runner.steps.webhook.httpx.AsyncClient",
+        "stedra.runner.steps.webhook.httpx.AsyncClient",
         lambda **options: client_class(transport=transport, **options),
     )
     monkeypatch.setenv("WEBHOOK_TOKEN", "top-secret")
@@ -296,7 +296,7 @@ async def test_webhook_failure_and_missing_token(env: Env, monkeypatch: pytest.M
 
     client_class = httpx.AsyncClient
     monkeypatch.setattr(
-        "compose.runner.steps.webhook.httpx.AsyncClient",
+        "stedra.runner.steps.webhook.httpx.AsyncClient",
         lambda **options: client_class(transport=httpx.MockTransport(respond), **options),
     )
     monkeypatch.delenv("WEBHOOK_TOKEN", raising=False)
@@ -338,7 +338,7 @@ async def test_webhook_rejects_bad_requests_without_following_redirects(
 
     client_class = httpx.AsyncClient
     monkeypatch.setattr(
-        "compose.runner.steps.webhook.httpx.AsyncClient",
+        "stedra.runner.steps.webhook.httpx.AsyncClient",
         lambda **options: client_class(transport=httpx.MockTransport(respond), **options),
     )
     wf = env.workflow(
@@ -439,7 +439,7 @@ async def test_feature_naming_and_reuse(env: Env) -> None:
 
 
 async def test_busy_feature_rejected(env: Env) -> None:
-    from compose.core import locks
+    from stedra.core import locks
 
     wf = env.workflow("workflow: {id: b, name: B}\nsteps: [{id: a, run: 'true'}]\n")
     runner = env.runner()

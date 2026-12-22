@@ -12,13 +12,13 @@ from typing import Any
 import pytest
 from typer.testing import CliRunner, Result
 
-from compose.cli import runs
-from compose.cli.app import app
-from compose.core.db import open_database
-from compose.core.home import Home, ensure_home
-from compose.engines.base import Usage
-from compose.engines.fake import Act, FakeEngine, Script, edit
-from compose.engines.registry import EngineRegistry
+from stedra.cli import runs
+from stedra.cli.app import app
+from stedra.core.db import open_database
+from stedra.core.home import Home, ensure_home
+from stedra.engines.base import Usage
+from stedra.engines.fake import Act, FakeEngine, Script, edit
+from stedra.engines.registry import EngineRegistry
 
 WORKFLOW = """
 workflow: {id: demo, name: Demo, version: 1.0.0}
@@ -58,7 +58,7 @@ steps:
 
 
 @pytest.fixture
-def fake(monkeypatch: pytest.MonkeyPatch, compose_home: Path) -> FakeEngine:
+def fake(monkeypatch: pytest.MonkeyPatch, stedra_home: Path) -> FakeEngine:
     engine = FakeEngine(
         {
             "build a todo app": Script(
@@ -71,7 +71,7 @@ def fake(monkeypatch: pytest.MonkeyPatch, compose_home: Path) -> FakeEngine:
         }
     )
     monkeypatch.setattr(runs, "engine_registry", lambda: EngineRegistry({"fake": engine}))
-    (compose_home / "config.yml").write_text("defaults: {engine: fake}\n")
+    (stedra_home / "config.yml").write_text("defaults: {engine: fake}\n")
     return engine
 
 
@@ -148,7 +148,7 @@ def test_blocked_verification_reports_human_action(
         "verify": Script(
             [],
             final_text=(
-                'COMPOSE_VERIFICATION: [{"task_id":"T027","disposition":"blocked",'
+                'STEDRA_VERIFICATION: [{"task_id":"T027","disposition":"blocked",'
                 '"reason":"Safari unavailable","next_action":"Enable remote automation"}]'
             ),
         )
@@ -412,7 +412,7 @@ def test_trace(
         ("tool_result", None),
     ]
     hooks = {h["name"]: h for h in build["hooks"]}
-    assert set(hooks) == {"compose.track.begin", "notes", "compose.track.end"}
+    assert set(hooks) == {"stedra.track.begin", "notes", "stedra.track.end"}
     assert hooks["notes"]["files"] == [
         {"path": "NOTES.md", "old_path": None, "status": "A", "added": 1, "removed": 0}
     ]
@@ -425,7 +425,7 @@ def test_trace(
     text = cli("trace", run_id).output
     assert "→ Write" in text and "hook after_build notes completed" in text
     assert "hook before_run announce" in text
-    assert "compose.track" not in text  # tracking itself only shows in --json
+    assert "stedra.track" not in text  # tracking itself only shows in --json
 
 
 def test_changes(
@@ -529,10 +529,10 @@ def _wait_for(run_id: str, status: str, timeout: float = 30.0) -> dict[str, Any]
 
 
 def test_detached_run_and_resume(
-    cli: Callable[..., Result], repo: Path, workflows: dict[str, Path], compose_home: Path
+    cli: Callable[..., Result], repo: Path, workflows: dict[str, Path], stedra_home: Path
 ) -> None:
     # A real background process: only shell steps, so no engine is needed.
-    (compose_home / "config.yml").write_text("defaults: {engine: fake}\n")
+    (stedra_home / "config.yml").write_text("defaults: {engine: fake}\n")
     started = cli("run", str(workflows["gated"]), "-i", "spec=background", "--detach", "--json")
     assert started.exit_code == 0, started.output
     data = as_json(started)

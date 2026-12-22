@@ -1,12 +1,12 @@
 /** IPC channel names shared by main and preload. */
 export const IPC = {
-  serversGet: 'compose:servers:get',
-  serversSet: 'compose:servers:set',
-  tokensGet: 'compose:tokens:get',
-  tokensSet: 'compose:tokens:set',
-  tokensClear: 'compose:tokens:clear',
-  authSignIn: 'compose:auth:signIn',
-  authRefresh: 'compose:auth:refresh',
-  notificationsShow: 'compose:notifications:show',
-  openExternal: 'compose:openExternal',
+  serversGet: 'stedra:servers:get',
+  serversSet: 'stedra:servers:set',
+  tokensGet: 'stedra:tokens:get',
+  tokensSet: 'stedra:tokens:set',
+  tokensClear: 'stedra:tokens:clear',
+  authSignIn: 'stedra:auth:signIn',
+  authRefresh: 'stedra:auth:refresh',
+  notificationsShow: 'stedra:notifications:show',
+  openExternal: 'stedra:openExternal',
 } as const

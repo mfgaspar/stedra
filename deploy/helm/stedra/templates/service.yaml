@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "stedra.fullname" . }}
+  labels:
+    {{- include "stedra.labels" . | nindent 4 }}
+spec:
+  selector:
+    {{- include "stedra.selectorLabels" . | nindent 4 }}
+  ports:
+    - name: http
+      port: 8765
+      targetPort: http

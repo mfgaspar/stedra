@@ -2,7 +2,7 @@ export const MAX_ATTACHMENT_FILES = 10
 export const MAX_ATTACHMENT_FILE_BYTES = 10 * 1024 * 1024
 export const MAX_ATTACHMENT_TOTAL_BYTES = 25 * 1024 * 1024
 
-// Keep in sync with src/compose/repos/files.py:DOCUMENT_EXTENSIONS.
+// Keep in sync with src/stedra/repos/files.py:DOCUMENT_EXTENSIONS.
 export const ACCEPTED_ATTACHMENT_EXTENSIONS = [
   '.md',
   '.markdown',

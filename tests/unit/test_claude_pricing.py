@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import pytest
 
-from compose.engines.base import UsageEvent
-from compose.engines.claude import pricing
-from compose.engines.claude.mapping import EventMapper
+from stedra.engines.base import UsageEvent
+from stedra.engines.claude import pricing
+from stedra.engines.claude.mapping import EventMapper
 
 
 @pytest.mark.parametrize(

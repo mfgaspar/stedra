@@ -4,17 +4,17 @@ from __future__ import annotations
 
 import pytest
 
-from compose.core import locks, store
-from compose.core.models import Feature, Run, RunStatus
-from compose.repos import git
-from compose.runner.errors import RunError
-from compose.runner.recovery import recover_stale_runs
-from compose.tracking import views
-from compose.workflows.loader import WorkflowError
+from stedra.core import locks, store
+from stedra.core.models import Feature, Run, RunStatus
+from stedra.repos import git
+from stedra.runner.errors import RunError
+from stedra.runner.recovery import recover_stale_runs
+from stedra.tracking import views
+from stedra.workflows.loader import WorkflowError
 from tests.unit.runner_helpers import Env
 
 PROBE = (
-    'printf "%s|%s|%s" "$COMPOSE_SCOPE" "${COMPOSE_FEATURE-unset}"'
+    'printf "%s|%s|%s" "$STEDRA_SCOPE" "${STEDRA_FEATURE-unset}"'
     ' "{{ context.repo.dir }}" > probe.txt'
 )
 
@@ -57,7 +57,7 @@ async def test_feature_run_sets_scope_feature(env: Env) -> None:
         """
         workflow: {id: feat, name: Feat}
         steps:
-          - {id: probe, run: 'printf "%s|%s" "$COMPOSE_SCOPE" "$COMPOSE_FEATURE" > probe.txt'}
+          - {id: probe, run: 'printf "%s|%s" "$STEDRA_SCOPE" "$STEDRA_FEATURE" > probe.txt'}
         """
     )
     run = await env.runner().start(env.repo, wf, feature="001-thing")

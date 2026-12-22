@@ -1,0 +1,117 @@
+# One server is one replica: it owns a SQLite database and a scheduler.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "stedra.fullname" . }}
+  labels:
+    {{- include "stedra.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "stedra.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "stedra.selectorLabels" . | nindent 8 }}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        {{- if not .Values.secrets.existingSecret }}
+        # a changed secret value restarts the pod on helm upgrade (env is read at start)
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+        {{- end }}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+      containers:
+        - name: stedra
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8765
+          env:
+            - name: STEDRA_HOME
+              value: /data
+            - name: STEDRA_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "stedra.secretName" . }}
+                  key: STEDRA_API_TOKEN
+            - name: ANTHROPIC_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "stedra.secretName" . }}
+                  key: ANTHROPIC_API_KEY
+                  optional: true
+            - name: GH_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "stedra.secretName" . }}
+                  key: GH_TOKEN
+                  optional: true
+            {{- range $name := list "CURSOR_API_KEY" "CODEX_API_KEY" "GEMINI_API_KEY" }}
+            - name: {{ $name }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "stedra.secretName" $ }}
+                  key: {{ $name }}
+                  optional: true
+            {{- end }}
+            # The git credential helper reads $GH_TOKEN when git asks, so the token is never
+            # written to .git/config or a URL. Kubernetes expands only the parenthesised form, so the plain
+            # $GH_TOKEN is passed through untouched.
+            - name: GIT_CONFIG_COUNT
+              value: "1"
+            - name: GIT_CONFIG_KEY_0
+              value: credential.https://github.com.helper
+            - name: GIT_CONFIG_VALUE_0
+              value: '!f() { echo username=x-access-token; echo "password=$GH_TOKEN"; }; f'
+            {{- range $name := list "GIT_AUTHOR_NAME" "GIT_COMMITTER_NAME" }}
+            - name: {{ $name }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "stedra.secretName" $ }}
+                  key: GIT_USER_NAME
+            {{- end }}
+            {{- range $name := list "GIT_AUTHOR_EMAIL" "GIT_COMMITTER_EMAIL" }}
+            - name: {{ $name }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "stedra.secretName" $ }}
+                  key: GIT_USER_EMAIL
+            {{- end }}
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 30
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: config
+              mountPath: /data/config.yml
+              subPath: config.yml
+              readOnly: true
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ .Values.persistence.existingClaim | default (printf "%s-data" (include "stedra.fullname" .)) }}
+        - name: config
+          configMap:
+            name: {{ include "stedra.fullname" . }}

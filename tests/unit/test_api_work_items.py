@@ -15,18 +15,18 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from compose.access import audit
-from compose.access import settings as access_settings
-from compose.access.models import RepoSettings
-from compose.access.oidc import TokenVerifier
-from compose.api.app import create_app
-from compose.core import store
-from compose.core.home import Home
-from compose.core.models import Feature
-from compose.engines.fake import FakeEngine, Script
-from compose.engines.registry import EngineRegistry
-from compose.repos import git, registry
-from compose.workitems import assessment
+from stedra.access import audit
+from stedra.access import settings as access_settings
+from stedra.access.models import RepoSettings
+from stedra.access.oidc import TokenVerifier
+from stedra.api.app import create_app
+from stedra.core import store
+from stedra.core.home import Home
+from stedra.core.models import Feature
+from stedra.engines.fake import FakeEngine, Script
+from stedra.engines.registry import EngineRegistry
+from stedra.repos import git, registry
+from stedra.workitems import assessment
 from tests.unit.oidc_helpers import FakeIssuer
 from tests.unit.test_api_access import CONFIG, as_, db_of, grant, ok, started_by, uid
 
@@ -66,13 +66,13 @@ def issuer() -> FakeIssuer:
 
 @pytest.fixture
 def admin(issuer: FakeIssuer) -> dict[str, str]:
-    return as_(issuer, "root", groups=("compose-admins",))
+    return as_(issuer, "root", groups=("stedra-admins",))
 
 
 @pytest.fixture
-def make_client(home: Home, compose_home: Path, issuer: FakeIssuer) -> Callable[[], TestClient]:
-    (compose_home / "config.yml").write_text(CONFIG)
-    verifier = TokenVerifier(issuer.issuer, ["compose-desktop"], jwks=issuer.jwks)
+def make_client(home: Home, stedra_home: Path, issuer: FakeIssuer) -> Callable[[], TestClient]:
+    (stedra_home / "config.yml").write_text(CONFIG)
+    verifier = TokenVerifier(issuer.issuer, ["stedra-desktop"], jwks=issuer.jwks)
 
     def build() -> TestClient:
         engines = EngineRegistry({"fake": FakeEngine({})})
@@ -90,7 +90,7 @@ def client(make_client: Callable[[], TestClient]) -> Iterator[TestClient]:
 @pytest.fixture
 def install(git_repo: Path) -> Callable[[str], None]:
     def write(body: str) -> None:
-        folder = git_repo / ".compose" / "workflows" / "automated"
+        folder = git_repo / ".stedra" / "workflows" / "automated"
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "workflow.yml").write_text(textwrap.dedent(body))
 
@@ -228,7 +228,7 @@ def test_mark_blocked_item_completed_persists_and_audits(
     engine.scripts = lambda *args: Script(
         [],
         final_text=(
-            'COMPOSE_VERIFICATION: [{"task_id":"T027","disposition":"blocked",'
+            'STEDRA_VERIFICATION: [{"task_id":"T027","disposition":"blocked",'
             '"reason":"Safari automation is disabled","next_action":"Enable Safari automation"}]'
         ),
     )
@@ -586,7 +586,7 @@ def test_item_changes_run_on_the_event_loop() -> None:
 
     from fastapi.routing import APIRoute
 
-    from compose.api import routes_work_items
+    from stedra.api import routes_work_items
 
     changing = [
         r for r in routes_work_items.router.routes
@@ -708,7 +708,7 @@ def test_workflow_definition_has_stages(
 def test_create_and_edit_with_a_workflow(
     client: TestClient, repo: str, admin: dict[str, str], git_repo: Path
 ) -> None:
-    folder = git_repo / ".compose" / "workflows" / "custom"
+    folder = git_repo / ".stedra" / "workflows" / "custom"
     folder.mkdir(parents=True)
     (folder / "workflow.yml").write_text(QUICK.replace("id: automated", "id: custom"))
     made = ok(

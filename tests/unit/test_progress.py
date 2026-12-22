@@ -8,7 +8,7 @@ from typing import Any
 
 from rich.console import Console
 
-from compose.cli.runs import Progress
+from stedra.cli.runs import Progress
 
 
 def _progress(verbose: bool = False, width: int = 60) -> tuple[Progress, StringIO]:

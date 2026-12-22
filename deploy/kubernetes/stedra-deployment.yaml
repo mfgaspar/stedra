@@ -1,0 +1,134 @@
+# One server is one replica: it owns a SQLite database and a scheduler. Recreate (not a rolling
+# update) so the old pod releases the volume before the new one starts.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: stedra
+  namespace: stedra
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: stedra
+  template:
+    metadata:
+      labels:
+        app: stedra
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+      containers:
+        - name: stedra
+          # build and push the image from the repository's Dockerfile, then set it here
+          image: ghcr.io/example/stedra-server:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8765
+          env:
+            - name: STEDRA_HOME
+              value: /data
+            - name: STEDRA_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: stedra-secrets
+                  key: STEDRA_API_TOKEN
+            - name: ANTHROPIC_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: stedra-secrets
+                  key: ANTHROPIC_API_KEY
+                  optional: true
+            - name: GH_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: stedra-secrets
+                  key: GH_TOKEN
+                  optional: true
+            - name: CURSOR_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: stedra-secrets
+                  key: CURSOR_API_KEY
+                  optional: true
+            - name: CODEX_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: stedra-secrets
+                  key: CODEX_API_KEY
+                  optional: true
+            - name: GEMINI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: stedra-secrets
+                  key: GEMINI_API_KEY
+                  optional: true
+            # GitHub HTTPS clones authenticate through a credential helper that reads
+            # $GH_TOKEN from the environment when git asks, so the token is never written to
+            # .git/config, a remote URL or a log. Kubernetes expands only the $(VAR) syntax,
+            # so the plain $GH_TOKEN below reaches the shell unchanged.
+            - name: GIT_CONFIG_COUNT
+              value: "1"
+            - name: GIT_CONFIG_KEY_0
+              value: credential.https://github.com.helper
+            - name: GIT_CONFIG_VALUE_0
+              value: '!f() { echo username=x-access-token; echo "password=$GH_TOKEN"; }; f'
+            - name: GIT_AUTHOR_NAME
+              valueFrom:
+                secretKeyRef:
+                  name: stedra-secrets
+                  key: GIT_USER_NAME
+            - name: GIT_COMMITTER_NAME
+              valueFrom:
+                secretKeyRef:
+                  name: stedra-secrets
+                  key: GIT_USER_NAME
+            - name: GIT_AUTHOR_EMAIL
+              valueFrom:
+                secretKeyRef:
+                  name: stedra-secrets
+                  key: GIT_USER_EMAIL
+            - name: GIT_COMMITTER_EMAIL
+              valueFrom:
+                secretKeyRef:
+                  name: stedra-secrets
+                  key: GIT_USER_EMAIL
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 30
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1Gi
+            limits:
+              cpu: "2"
+              memory: 4Gi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: config
+              mountPath: /data/config.yml
+              subPath: config.yml
+              readOnly: true
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: stedra-data
+        - name: config
+          configMap:
+            name: stedra-config

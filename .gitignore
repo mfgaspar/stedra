@@ -16,8 +16,8 @@ htmlcov/
 .DS_Store
 
 # Helm dependencies fetched by `helm dependency update`
-deploy/helm/compose/charts/
-deploy/helm/compose/Chart.lock
+deploy/helm/stedra/charts/
+deploy/helm/stedra/Chart.lock
 
 # real secrets for the sample Docker Compose stack (copy of .env.example)
 deploy/docker-compose/.env

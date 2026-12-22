@@ -7,15 +7,15 @@ from typing import Any
 
 import pytest
 
-from compose.core import store
-from compose.core.config import Config, DefaultsConfig
-from compose.core.models import ExecStatus, Run, RunStatus
-from compose.engines.fake import FakeEngine
-from compose.engines.registry import EngineRegistry
-from compose.runner import runner as runner_module
-from compose.runner.errors import RunError
-from compose.runner.runner import Runner
-from compose.tracking import views
+from stedra.core import store
+from stedra.core.config import Config, DefaultsConfig
+from stedra.core.models import ExecStatus, Run, RunStatus
+from stedra.engines.fake import FakeEngine
+from stedra.engines.registry import EngineRegistry
+from stedra.runner import runner as runner_module
+from stedra.runner.errors import RunError
+from stedra.runner.runner import Runner
+from stedra.tracking import views
 from tests.unit.runner_helpers import Env
 
 THREE_STEPS = """
@@ -118,7 +118,7 @@ async def test_pause_inside_do_while_resumes_to_completion(env: Env) -> None:
 
 
 async def test_pause_inside_called_workflow(env: Env) -> None:
-    child_dir = env.repo_path / ".compose" / "workflows" / "child"
+    child_dir = env.repo_path / ".stedra" / "workflows" / "child"
     child_dir.mkdir(parents=True)
     (child_dir / "workflow.yml").write_text(
         """

@@ -27,11 +27,11 @@ def test_list_and_info(
     info = json.loads(result.output)
     assert info["source"] == "builtin"
     names = [h["name"] for h in info["effective_hooks"]]
-    assert names == ["compose.track.begin", "compose.track.end"]
-    assert info["definition"]["steps"][0]["then"][0]["command"] == "compose-constitution"
+    assert names == ["stedra.track.begin", "stedra.track.end"]
+    assert info["definition"]["steps"][0]["then"][0]["command"] == "stedra-constitution"
 
     text = cli("workflow", "info", "bugfix")
-    assert text.exit_code == 0 and "fix-loop" in text.output and "compose.track.end" in text.output
+    assert text.exit_code == 0 and "fix-loop" in text.output and "stedra.track.end" in text.output
 
 
 def test_validate(cli: Callable[..., Result], tmp_path: Path) -> None:
@@ -71,22 +71,22 @@ def test_add_outside_repo(
 def test_foundation_cli_groups_are_not_registered(cli: Callable[..., Result]) -> None:
     import typer
 
-    from compose.cli.app import app
+    from stedra.cli.app import app
 
     root = typer.main.get_command(app)
     assert not {"brainstorming", "fidelity", "brainstorm", "clarity"} & set(root.commands)
 
 
 def test_add_remove_user(
-    cli: Callable[..., Result], compose_home: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    cli: Callable[..., Result], stedra_home: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     src = tmp_path / "flow.yml"
     src.write_text("workflow: {id: flow, name: F}\nsteps:\n  - {id: a, run: ls}\n")
     monkeypatch.chdir(tmp_path)  # not a repo: --user works anywhere
     assert cli("workflow", "add", str(src), "--user").exit_code == 0
-    assert (compose_home / "workflows/flow/workflow.yml").is_file()
+    assert (stedra_home / "workflows/flow/workflow.yml").is_file()
     listed = json.loads(cli("workflow", "list", "--json").output)
     assert any(w["id"] == "flow" and w["source"] == "user" for w in listed)
     assert json.loads(cli("workflow", "info", "flow", "--json").output)["source"] == "user"
     assert cli("workflow", "remove", "flow", "--user").exit_code == 0
-    assert not (compose_home / "workflows/flow").exists()
+    assert not (stedra_home / "workflows/flow").exists()

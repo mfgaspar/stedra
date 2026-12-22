@@ -1,0 +1,91 @@
+schema_version: "1.0"
+workflow:
+  id: bugfix-retry
+  name: Bug fix, retry
+  version: 1.3.0
+  description: >
+    Runs the fix and test loop again on a bug whose bugfix run ended with failing tests
+    (up to 3 fresh tries), then verifies the fix. Fails at converged-check if the tests
+    still fail or the verification failed, then opens a GitHub pull request when configured.
+inputs:
+  test_command:
+    type: string
+    required: true
+    prompt: Command that runs the tests
+  allowed_tools:
+    type: string
+    default: ""
+    description: >
+      Extra tools the fix and verify steps may use without asking, comma-separated
+      (e.g. "Bash(npm test)"). Tests always run in their own step regardless.
+steps:
+  - id: fix-loop
+    type: do-while
+    max_iterations: 3
+    # retry while the tests fail, unless the fix changed no files (the same tests would
+    # fail the same way)
+    condition: "{{ steps.test.output.exit_code != 0 and steps.fix.changes.files > 0 }}"
+    steps:
+      - id: fix
+        command: stedra-bug-fix
+        input:
+          args: |
+            The tests run with: {{ inputs.test_command }}
+            Output of the last test run, if any:
+            {{ steps.test.output.stdout | default("(not run yet)") }}
+            {{ steps.test.output.stderr | default("") }}
+        engine_options:
+          allowed_tools: ["{{ inputs.allowed_tools | split(',') }}"]
+      - id: test
+        type: shell
+        strict: true
+        env:
+          TEST_COMMAND: "{{ inputs.test_command }}"
+        run: sh -c "$TEST_COMMAND"
+        capture: true
+        continue_on_error: true
+  # The loop above returns ok even when it gave up: verify only a fix whose tests pass.
+  - id: verify-if-passing
+    type: if
+    condition: "{{ steps.test.output.exit_code == 0 }}"
+    then:
+      - id: verify
+        command: stedra-bug-test
+        input:
+          args: >
+            The test command is {{ inputs.test_command }}; its last run in this workflow
+            exited with code {{ steps.test.output.exit_code }}.
+        engine_options:
+          allowed_tools: ["{{ inputs.allowed_tools | split(',') }}"]
+  # Fail the run (unconverged) when the tests still fail or the verification failed
+  # (stedra-bug-test ends with "RESULT: failed"); a partial verification passes.
+  - id: converged-check
+    type: shell
+    env:
+      TEST_EXIT: "{{ steps.test.output.exit_code }}"
+      VERIFY_REPORT: "{{ steps.verify.output.text | default('') }}"
+    run: |
+      if [ "$TEST_EXIT" != "0" ]; then
+        echo "unconverged: tests still fail" >&2
+        exit 1
+      fi
+      if printf '%s\n' "$VERIFY_REPORT" | grep -Eq '^[[:space:]*]*RESULT:[[:space:]]*failed'; then
+        echo "unconverged: verification failed" >&2
+        exit 1
+      fi
+  - id: pr-description
+    command: stedra-pr
+    input:
+      args: Prepare a concise Markdown PR body from this bug fix and actual test evidence. Return the body only.
+  - id: pull-request
+    type: pull-request
+    title: "{{ context.feature.name }}"
+    body: "{{ steps.pr-description.output.text }}"
+# how the app groups the steps into stages (each a top-level step id)
+stages:
+  - name: fix & test
+    steps: [fix-loop]
+  - name: verify
+    steps: [verify-if-passing, converged-check]
+  - name: Pull Request
+    steps: [pr-description, pull-request]

@@ -87,9 +87,9 @@ def test_demo_fixture_transport_does_not_allow_local_urls_in_production(
         demo_fixture_request_json,
     )
 
-    from compose.access.models import RepoIntegration
-    from compose.workitems.integrations import IntegrationError, fetch_backlog
-    from compose.workitems.integrations import http as integration_http
+    from stedra.access.models import RepoIntegration
+    from stedra.workitems.integrations import IntegrationError, fetch_backlog
+    from stedra.workitems.integrations import http as integration_http
 
     original_request_json = integration_http.request_json
     with running_fixture() as server:
@@ -197,10 +197,10 @@ def test_seed_only_does_not_bind_the_normal_api_port(tmp_path: Path) -> None:
     assert "Planning API fixture" not in result.stdout
     assert "CancelledError" not in result.stderr
 
-    from compose.access import integrations
-    from compose.core.db import open_database
-    from compose.core.home import ensure_home
-    from compose.repos import registry
+    from stedra.access import integrations
+    from stedra.core.db import open_database
+    from stedra.core.home import ensure_home
+    from stedra.repos import registry
 
     db = open_database(ensure_home(tmp_path))
     try:

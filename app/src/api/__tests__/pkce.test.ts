@@ -24,12 +24,12 @@ describe('PKCE', () => {
     const url = new URL(
       authorizeUrl(
         { issuer: 'https://dex.test', authorization_endpoint: 'https://dex.test/auth', token_endpoint: 'https://dex.test/token' },
-        { clientId: 'compose-web', redirectUri: 'http://localhost:5173/callback', challenge: p.challenge, state: p.state },
+        { clientId: 'stedra-web', redirectUri: 'http://localhost:5173/callback', challenge: p.challenge, state: p.state },
       ),
     )
     expect(Object.fromEntries(url.searchParams)).toEqual({
       response_type: 'code',
-      client_id: 'compose-web',
+      client_id: 'stedra-web',
       redirect_uri: 'http://localhost:5173/callback',
       scope: 'openid profile email groups offline_access',
       state: p.state,

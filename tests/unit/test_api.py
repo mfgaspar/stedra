@@ -12,15 +12,15 @@ import pytest
 from fastapi.testclient import TestClient
 from typer.testing import Result
 
-from compose.api import events as run_events
-from compose.api.app import create_app
-from compose.cli import runs as cli_runs
-from compose.core import store
-from compose.core.home import Home
-from compose.core.models import Repo, Run, RunStatus
-from compose.engines.base import Usage
-from compose.engines.fake import Act, FakeEngine, Script, edit
-from compose.engines.registry import EngineRegistry
+from stedra.api import events as run_events
+from stedra.api.app import create_app
+from stedra.cli import runs as cli_runs
+from stedra.core import store
+from stedra.core.home import Home
+from stedra.core.models import Repo, Run, RunStatus
+from stedra.engines.base import Usage
+from stedra.engines.fake import Act, FakeEngine, Script, edit
+from stedra.engines.registry import EngineRegistry
 
 DEMO = """
 workflow: {id: demo, name: Demo, version: 1.0.0}
@@ -53,8 +53,8 @@ steps:
 
 
 @pytest.fixture
-def fake(compose_home: Path) -> FakeEngine:
-    (compose_home / "config.yml").write_text("defaults: {engine: fake}\n")
+def fake(stedra_home: Path) -> FakeEngine:
+    (stedra_home / "config.yml").write_text("defaults: {engine: fake}\n")
     return FakeEngine(
         {
             "build todo": Script(
@@ -79,7 +79,7 @@ def client(home: Home, fake: FakeEngine) -> Iterator[TestClient]:
 @pytest.fixture
 def repo(client: TestClient, git_repo: Path) -> str:
     for name, body in (("demo", DEMO), ("gated", GATED)):
-        folder = git_repo / ".compose" / "workflows" / name
+        folder = git_repo / ".stedra" / "workflows" / name
         folder.mkdir(parents=True)
         (folder / "workflow.yml").write_text(body)
     response = client.post("/repos", json={"path": str(git_repo), "name": "app"})
@@ -146,12 +146,12 @@ def test_workflows(client: TestClient, repo: str) -> None:
     assert listed["demo"]["source"] == "repo" and listed["demo"]["name"] == "Demo"
     info = ok(client.get(f"/repos/{repo}/workflows/gated"))
     assert [s["id"] for s in info["definition"]["steps"]] == ["draft", "review", "finish"]
-    assert {h["name"] for h in info["effective_hooks"]} >= {"compose.track.begin"}
+    assert {h["name"] for h in info["effective_hooks"]} >= {"stedra.track.begin"}
     assert client.get(f"/repos/{repo}/workflows/nope").status_code == 404
 
 
-def test_server_workflow_validation(client: TestClient, compose_home: Path) -> None:
-    source = compose_home / "workflows" / "sample"
+def test_server_workflow_validation(client: TestClient, stedra_home: Path) -> None:
+    source = stedra_home / "workflows" / "sample"
     source.mkdir(parents=True)
     text = (
         "# keep this comment\nworkflow: {id: sample, name: Sample}\n"
@@ -178,7 +178,7 @@ def test_server_workflow_validation(client: TestClient, compose_home: Path) -> N
 
 
 def test_publish_server_workflows(
-    client: TestClient, compose_home: Path, monkeypatch: pytest.MonkeyPatch
+    client: TestClient, stedra_home: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     copied = (
         "# edited copy\nworkflow: {id: automated-copy, name: Automated copy}\n"
@@ -190,7 +190,7 @@ def test_publish_server_workflows(
     assert "automated-copy" in [w["id"] for w in ok(client.get("/workflows"))]
     assert ok(client.get("/workflows/automated-copy"))["yaml"] == copied
 
-    target = compose_home / "workflows" / "automated-copy" / "workflow.yml"
+    target = stedra_home / "workflows" / "automated-copy" / "workflow.yml"
     before = target.read_bytes()
     for invalid in (
         {"yaml": copied, "based_on": "automated"},
@@ -242,7 +242,7 @@ def test_publish_server_workflows(
     )
     assert target.read_text() == new_text
 
-    yaml_dir = compose_home / "workflows" / "yaml-only"
+    yaml_dir = stedra_home / "workflows" / "yaml-only"
     yaml_dir.mkdir()
     yaml_file = yaml_dir / "workflow.yaml"
     yaml_file.write_text(
@@ -265,7 +265,7 @@ def test_publish_server_workflows(
         raise PermissionError("disk is read-only")
 
     with monkeypatch.context() as patch:
-        patch.setattr("compose.workflows.publish.os.replace", refused_replace)
+        patch.setattr("stedra.workflows.publish.os.replace", refused_replace)
         failed = client.put(
             "/workflows/yaml-only",
             json={
@@ -289,11 +289,11 @@ def test_publish_server_workflows(
     assert "disk is read-only" in failed.json()["detail"]
     assert yaml_file.read_text().startswith("# retained\n")
     assert failed_create.status_code == 500
-    assert not (compose_home / "workflows" / "other-copy").exists()
+    assert not (stedra_home / "workflows" / "other-copy").exists()
 
-    outside = compose_home / "outside.yml"
+    outside = stedra_home / "outside.yml"
     outside.write_text("external")
-    linked_dir = compose_home / "workflows" / "linked"
+    linked_dir = stedra_home / "workflows" / "linked"
     linked_dir.mkdir()
     (linked_dir / "workflow.yml").symlink_to(outside)
     refused = client.put(
@@ -311,9 +311,9 @@ def test_publish_server_workflows(
 
 
 def test_delete_server_workflow_guards_defaults_and_builtin(
-    client: TestClient, compose_home: Path, repo: str
+    client: TestClient, stedra_home: Path, repo: str
 ) -> None:
-    directory = compose_home / "workflows" / "removable"
+    directory = stedra_home / "workflows" / "removable"
     directory.mkdir(parents=True)
     (directory / "workflow.yml").write_text(
         "workflow: {id: removable, name: Removable}\n"
@@ -350,11 +350,11 @@ def test_delete_server_workflow_guards_defaults_and_builtin(
     assert "removable" not in [w["id"] for w in ok(client.get("/workflows"))]
     assert client.delete("/workflows/removable", params={"revision": revision}).status_code == 404
 
-    outside = compose_home / "outside.yml"
+    outside = stedra_home / "outside.yml"
     outside.write_text(
         "workflow: {id: linked, name: Linked}\nsteps:\n  - id: test\n    run: echo ok\n"
     )
-    linked = compose_home / "workflows" / "linked"
+    linked = stedra_home / "workflows" / "linked"
     linked.mkdir()
     (linked / "workflow.yml").symlink_to(outside)
     refused = client.delete(
@@ -380,7 +380,7 @@ def test_run_lifecycle_and_reports(client: TestClient, repo: str, git_repo: Path
     record = ok(client.get(f"/runs/{run_id}/steps/{build['exec_id']}"))
     assert record["cost_usd"] == pytest.approx(0.3)
     assert [c["path"] for c in record["changes"]] == ["app.py"]
-    assert {h["name"] for h in record["hooks"]} == {"compose.track.begin", "compose.track.end"}
+    assert {h["name"] for h in record["hooks"]} == {"stedra.track.begin", "stedra.track.end"}
     assert client.get(f"/runs/{run_id}/steps/step_nope").status_code == 404
 
     trace = ok(client.get(f"/runs/{run_id}/trace?step=build"))
@@ -592,8 +592,8 @@ async def test_stream_stops_when_the_client_disconnects(tmp_path: Path, db: Any)
         await gen.__anext__()
 
 
-def test_bearer_token(home: Home, fake: FakeEngine, compose_home: Path) -> None:
-    (compose_home / "config.yml").write_text(
+def test_bearer_token(home: Home, fake: FakeEngine, stedra_home: Path) -> None:
+    (stedra_home / "config.yml").write_text(
         "defaults: {engine: fake}\nserver: {token: s3cret-test}\n"
     )
     with TestClient(create_app(home, engines=EngineRegistry({"fake": fake}))) as client:
@@ -631,7 +631,7 @@ def test_shutdown_leaves_runs_resumable(
 ) -> None:
     app = create_app(home, engines=EngineRegistry({"fake": fake}))
     with TestClient(app) as client:
-        folder = git_repo / ".compose" / "workflows" / "demo"
+        folder = git_repo / ".stedra" / "workflows" / "demo"
         folder.mkdir(parents=True)
         (folder / "workflow.yml").write_text(DEMO)
         ok(client.post("/repos", json={"path": str(git_repo)}), 201)
@@ -649,7 +649,7 @@ def test_shutdown_leaves_runs_resumable(
 
 
 def test_serve_command(
-    cli: Callable[..., Result], monkeypatch: pytest.MonkeyPatch, compose_home: Path
+    cli: Callable[..., Result], monkeypatch: pytest.MonkeyPatch, stedra_home: Path
 ) -> None:
     import uvicorn
 

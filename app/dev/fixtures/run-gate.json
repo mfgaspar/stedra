@@ -13,7 +13,7 @@
   "started_at": "2026-12-03T09:07:16.827833Z",
   "ended_at": "2026-12-03T09:07:26.230224Z",
   "error": "waiting for a decision on gate 'clarify-gate': Review the clarifications in specs/007-business-customers-can-upload/spec.md before planning.",
-  "worktree": "/home/demo/.compose/worktrees/billing-engine-v2/007-business-customers-can-upload",
+  "worktree": "/home/demo/.stedra/worktrees/billing-engine-v2/007-business-customers-can-upload",
   "inputs": {
     "spec": "Business customers can upload a VAT exemption certificate; once approved, invoices apply the reverse-charge rule. [demo:gate]",
     "with_constitution": false,
@@ -206,5 +206,5 @@
     },
     "runs": 1
   },
-  "run_dir": "/home/demo/.compose/runs/run_01M8XJGX2WD6VAG54KV4CKFDNS"
+  "run_dir": "/home/demo/.stedra/runs/run_01M8XJGX2WD6VAG54KV4CKFDNS"
 }

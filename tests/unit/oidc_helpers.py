@@ -33,7 +33,7 @@ class FakeIssuer:
         email_verified: bool | None = True,
         name: str | None = "Alice",
         groups: Sequence[str] = (),
-        aud: str = "compose-desktop",
+        aud: str = "stedra-desktop",
         exp_in: int = 300,
         issuer: str | None = None,
         kid: str | None = None,

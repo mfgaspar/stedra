@@ -1,7 +1,7 @@
 [project]
-name = "compose-sdd"
+name = "stedra"
 dynamic = ["version"]
-description = "compose: spec-driven development workflows for coding engines, with traceability and cost tracking"
+description = "stedra: spec-driven development workflows for coding engines, with traceability and cost tracking"
 readme = "README.md"
 requires-python = ">=3.11"
 keywords = ["spec-driven development", "claude code", "workflows", "ai agents"]
@@ -35,7 +35,7 @@ otel = [
 ]
 
 [project.scripts]
-sted = "compose.cli.app:main"
+sted = "stedra.cli.app:main"
 
 [dependency-groups]
 dev = [
@@ -52,14 +52,14 @@ build-backend = "hatchling.build"
 
 [tool.uv]
 # rebuild an installed copy when the source changes, not only pyproject.toml (the version
-# lives in src/compose/__init__.py, so without this `uv tool install` reuses a stale wheel)
+# lives in src/stedra/__init__.py, so without this `uv tool install` reuses a stale wheel)
 cache-keys = [{ file = "pyproject.toml" }, { file = "src/**/*" }]
 
 [tool.hatch.version]
-path = "src/compose/__init__.py"
+path = "src/stedra/__init__.py"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/compose"]
+packages = ["src/stedra"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -81,5 +81,5 @@ extend-immutable-calls = ["typer.Argument", "typer.Option"]
 [tool.mypy]
 python_version = "3.11"
 strict = true
-packages = ["compose"]
+packages = ["stedra"]
 mypy_path = "src"

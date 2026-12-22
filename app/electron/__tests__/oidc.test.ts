@@ -103,7 +103,7 @@ describe('signIn (loopback PKCE)', () => {
     const b = browser((p) => ({ code: 'the-code', state: p.get('state')! }))
 
     const tokens = await signIn(
-      { issuer: ISSUER, clientId: 'compose-desktop', scopes: ['openid', 'offline_access'] },
+      { issuer: ISSUER, clientId: 'stedra-desktop', scopes: ['openid', 'offline_access'] },
       { openExternal: b.openExternal, fetch: dex.fetch },
     )
 
@@ -111,7 +111,7 @@ describe('signIn (loopback PKCE)', () => {
     expect(tokens).toEqual({ idToken, refreshToken: 'r1', expiresAt: exp * 1000 })
     const a = b.seen.authorize!
     expect(a.origin + a.pathname).toBe(discovery.authorization_endpoint)
-    expect(a.searchParams.get('client_id')).toBe('compose-desktop')
+    expect(a.searchParams.get('client_id')).toBe('stedra-desktop')
     expect(a.searchParams.get('scope')).toBe('openid offline_access')
     expect(a.searchParams.get('code_challenge_method')).toBe('S256')
     // The fixed callback the Dex configs register (Dex matches redirect URIs exactly).
@@ -202,9 +202,9 @@ describe('refresh', () => {
   it('keeps the old refresh token when Dex sends none', async () => {
     const idToken = jwt({ exp: 2_000_000_000 })
     const dex = dexFetch({ id_token: idToken })
-    const tokens = await refresh({ issuer: ISSUER, clientId: 'compose-desktop', refreshToken: 'old' }, { fetch: dex.fetch })
+    const tokens = await refresh({ issuer: ISSUER, clientId: 'stedra-desktop', refreshToken: 'old' }, { fetch: dex.fetch })
     expect(tokens).toEqual({ idToken, refreshToken: 'old', expiresAt: 2_000_000_000_000 })
     expect(dex.calls[0].get('grant_type')).toBe('refresh_token')
-    expect(dex.calls[0].get('client_id')).toBe('compose-desktop')
+    expect(dex.calls[0].get('client_id')).toBe('stedra-desktop')
   })
 })

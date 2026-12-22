@@ -1,4 +1,4 @@
-"""Live smoke test of the compose skills on Claude Code: specify, then plan.
+"""Live smoke test of the stedra skills on Claude Code: specify, then plan.
 
 Run with: uv run pytest -m live tests/live/test_skills_live.py  (spends some cents)
 """
@@ -7,12 +7,12 @@ from __future__ import annotations
 
 import pytest
 
-from compose.core.config import Config, DefaultsConfig
-from compose.core.models import RunStatus
-from compose.engines.claude.install import check
-from compose.engines.registry import default_registry
-from compose.runner.runner import Runner
-from compose.tracking import journal
+from stedra.core.config import Config, DefaultsConfig
+from stedra.core.models import RunStatus
+from stedra.engines.claude.install import check
+from stedra.engines.registry import default_registry
+from stedra.runner.runner import Runner
+from stedra.tracking import journal
 from tests.unit.runner_helpers import Env
 
 pytestmark = pytest.mark.live
@@ -23,11 +23,11 @@ inputs:
   spec: {type: string, required: true}
 steps:
   - id: specify
-    command: compose-specify
+    command: stedra-specify
     input: {args: "{{ inputs.spec }}"}
     limits: {max_cost_usd: 1.5}
   - id: plan
-    command: compose-plan
+    command: stedra-plan
     input: {args: "Python 3.12 command-line tool, standard library only, pytest for tests"}
     limits: {max_cost_usd: 1.5}
 """
@@ -73,4 +73,4 @@ async def test_specify_then_plan(env: Env) -> None:
     paths = [
         c.path for s in (specify, plan_step) for c in journal.read_changes(env.files(run), s.id)
     ]
-    assert paths and not any(p.startswith((".claude/", ".compose/templates/")) for p in paths)
+    assert paths and not any(p.startswith((".claude/", ".stedra/templates/")) for p in paths)

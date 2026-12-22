@@ -15,19 +15,19 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from compose.access import audit, settings
-from compose.access.oidc import TokenVerifier
-from compose.api.app import Server, create_app
-from compose.core import store
-from compose.core.config import Config, DefaultsConfig, ServerConfig
-from compose.core.home import Home
-from compose.core.models import Run, RunStatus
-from compose.engines.fake import FakeEngine
-from compose.engines.registry import EngineRegistry
-from compose.workitems import scheduler as scheduling
-from compose.workitems import service, status
-from compose.workitems.models import WorkItem
-from compose.workitems.scheduler import Scheduler
+from stedra.access import audit, settings
+from stedra.access.oidc import TokenVerifier
+from stedra.api.app import Server, create_app
+from stedra.core import store
+from stedra.core.config import Config, DefaultsConfig, ServerConfig
+from stedra.core.home import Home
+from stedra.core.models import Run, RunStatus
+from stedra.engines.fake import FakeEngine
+from stedra.engines.registry import EngineRegistry
+from stedra.workitems import scheduler as scheduling
+from stedra.workitems import service, status
+from stedra.workitems.models import WorkItem
+from stedra.workitems.scheduler import Scheduler
 from tests.unit.oidc_helpers import FakeIssuer
 from tests.unit.runner_helpers import Env
 from tests.unit.test_api_access import CONFIG, as_, db_of, grant, ok
@@ -262,13 +262,13 @@ def test_unlaunched_item_runs_fail_at_startup(env: Env, server: Server) -> None:
     assert untouched is not None and untouched.status is RunStatus.CREATED
 
 
-def test_server_start_fails_unlaunched_item_runs(home: Home, compose_home: Path, env: Env) -> None:
+def test_server_start_fails_unlaunched_item_runs(home: Home, stedra_home: Path, env: Env) -> None:
     _install(env, QUICK)
     item = _item(env)
     run = env.runner().create_run(env.repo, "automated", {"spec": "x"})
     item.run_ids = [run.id]
     store.update(env.db, item)
-    (compose_home / "config.yml").write_text("defaults: {engine: fake}\n")
+    (stedra_home / "config.yml").write_text("defaults: {engine: fake}\n")
     with TestClient(create_app(home, engines=EngineRegistry({"fake": FakeEngine({})}))):
         pass
     failed = store.get(env.db, Run, run.id)
@@ -282,13 +282,13 @@ def issuer() -> FakeIssuer:
 
 @pytest.fixture
 def admin(issuer: FakeIssuer) -> dict[str, str]:
-    return as_(issuer, "root", groups=("compose-admins",))
+    return as_(issuer, "root", groups=("stedra-admins",))
 
 
 @pytest.fixture
-def client(home: Home, compose_home: Path, issuer: FakeIssuer) -> Iterator[TestClient]:
-    (compose_home / "config.yml").write_text(CONFIG)
-    verifier = TokenVerifier(issuer.issuer, ["compose-desktop"], jwks=issuer.jwks)
+def client(home: Home, stedra_home: Path, issuer: FakeIssuer) -> Iterator[TestClient]:
+    (stedra_home / "config.yml").write_text(CONFIG)
+    verifier = TokenVerifier(issuer.issuer, ["stedra-desktop"], jwks=issuer.jwks)
     engines = EngineRegistry({"fake": FakeEngine({})})
     with TestClient(create_app(home, engines=engines, verifier=verifier)) as c:
         yield c
@@ -296,7 +296,7 @@ def client(home: Home, compose_home: Path, issuer: FakeIssuer) -> Iterator[TestC
 
 @pytest.fixture
 def repo(client: TestClient, git_repo: Path, admin: dict[str, str]) -> str:
-    folder = git_repo / ".compose" / "workflows" / "automated"
+    folder = git_repo / ".stedra" / "workflows" / "automated"
     folder.mkdir(parents=True)
     (folder / "workflow.yml").write_text(QUICK)
     ok(client.post("/repos", json={"path": str(git_repo), "name": "app"}, headers=admin), 201)
@@ -330,11 +330,11 @@ def test_settings_routes_need_admin(
 
 
 def test_settings_capacity_starts_from_config(
-    home: Home, compose_home: Path, issuer: FakeIssuer, admin: dict[str, str]
+    home: Home, stedra_home: Path, issuer: FakeIssuer, admin: dict[str, str]
 ) -> None:
     """``server.capacity`` in config.yml (the Helm chart's value) until an Admin sets one."""
-    (compose_home / "config.yml").write_text(CONFIG.replace("server: {", "server: {capacity: 6, "))
-    verifier = TokenVerifier(issuer.issuer, ["compose-desktop"], jwks=issuer.jwks)
+    (stedra_home / "config.yml").write_text(CONFIG.replace("server: {", "server: {capacity: 6, "))
+    verifier = TokenVerifier(issuer.issuer, ["stedra-desktop"], jwks=issuer.jwks)
     engines = EngineRegistry({"fake": FakeEngine({})})
     with TestClient(create_app(home, engines=engines, verifier=verifier)) as client:
         assert ok(client.get("/server/settings", headers=admin))["capacity"] == 6

@@ -8,40 +8,40 @@ from pathlib import Path
 
 import pytest
 
-from compose.core.models import RunStatus
-from compose.engines.base import EngineOptions, EngineTask, Usage
-from compose.engines.claude.adapter import ALWAYS_ALLOWED, build_options
-from compose.engines.fake import Act, Script, edit
-from compose.workflows import loader
-from compose.workitems import status
+from stedra.core.models import RunStatus
+from stedra.engines.base import EngineOptions, EngineTask, Usage
+from stedra.engines.claude.adapter import ALWAYS_ALLOWED, build_options
+from stedra.engines.fake import Act, Script, edit
+from stedra.workflows import loader
+from stedra.workitems import status
 from tests.unit.runner_helpers import Env
 
 SKILL_FILES = {
-    "compose-constitution": ".compose/memory/constitution.md",
-    "compose-specify": "spec.md",
-    "compose-clarify": "spec.md",
-    "compose-plan": "plan.md",
-    "compose-tasks": "tasks.md",
-    "compose-analyze": None,  # reports only
-    "compose-converge": None,  # nothing missing: leaves tasks.md alone
-    "compose-implement": "src/feature.py",
-    "compose-review": "review.md",
-    "compose-pr": None,
+    "stedra-constitution": ".stedra/memory/constitution.md",
+    "stedra-specify": "spec.md",
+    "stedra-clarify": "spec.md",
+    "stedra-plan": "plan.md",
+    "stedra-tasks": "tasks.md",
+    "stedra-analyze": None,  # reports only
+    "stedra-converge": None,  # nothing missing: leaves tasks.md alone
+    "stedra-implement": "src/feature.py",
+    "stedra-review": "review.md",
+    "stedra-pr": None,
 }
 
 
 def skills(task: EngineTask, cwd: Path, options: EngineOptions) -> Script:
     """What each skill writes, in the run's feature folder."""
-    feature_dir = f"specs/{options.env['COMPOSE_FEATURE']}"
+    feature_dir = f"specs/{options.env['STEDRA_FEATURE']}"
     target = SKILL_FILES.get(task.text)
     cost = Act(usage=Usage(input_tokens=10, output_tokens=5, cost_usd=0.01, turns=1))
-    if task.text == "compose-pr":
+    if task.text == "stedra-pr":
         return Script([cost], final_text="## What changed\nThe requested work is complete.")
     if target is None:
         return Script([Act(say="No issues found."), cost])
-    if not target.startswith((".compose", "src")):
+    if not target.startswith((".stedra", "src")):
         target = f"{feature_dir}/{target}"
-    if task.text == "compose-review":
+    if task.text == "stedra-review":
         return Script(
             edit(target, "# Review\n"),
             final_text="REVIEW_GATE: CLEAR",
@@ -95,13 +95,13 @@ async def test_quick(builtin: Env) -> None:
     )
     assert run.status is RunStatus.COMPLETED, run.error
     assert called(builtin) == [
-        "compose-specify",
-        "compose-plan",
-        "compose-tasks",
-        "compose-implement",
-        "compose-converge",
-        "compose-review",
-        "compose-pr",
+        "stedra-specify",
+        "stedra-plan",
+        "stedra-tasks",
+        "stedra-implement",
+        "stedra-converge",
+        "stedra-review",
+        "stedra-pr",
     ]
     specify_task = builtin.fake.calls[0][0]
     assert specify_task.args == "Add a greeting page"
@@ -130,9 +130,9 @@ def converging(gaps: int) -> object:
     rounds: list[int] = []
 
     def script(task: EngineTask, cwd: Path, options: EngineOptions) -> Script:
-        tasks = f"specs/{options.env['COMPOSE_FEATURE']}/tasks.md"
+        tasks = f"specs/{options.env['STEDRA_FEATURE']}/tasks.md"
         text = (cwd / tasks).read_text() if (cwd / tasks).exists() else ""
-        if task.text == "compose-converge":
+        if task.text == "stedra-converge":
             rounds.append(1)
             if len(rounds) > gaps:
                 return Script([Act(say="CONVERGED: the code meets the spec, plan and tasks.")])
@@ -140,7 +140,7 @@ def converging(gaps: int) -> object:
                 f"\n## Phase {len(rounds) + 1}: Convergence\n- [ ] T9{len(rounds)} Gap (missing)\n"
             )
             return Script(edit(tasks, text + line))
-        if task.text == "compose-implement" and "- [ ]" in text:
+        if task.text == "stedra-implement" and "- [ ]" in text:
             return Script(edit(tasks, text.replace("- [ ]", "- [x]")))
         return skills(task, cwd, options)
 
@@ -153,12 +153,12 @@ async def test_quick_converges_remaining_work(builtin: Env) -> None:
     run = await builtin.runner().start(builtin.repo, workflow("quick"), {"spec": "Add login"})
     assert run.status is RunStatus.COMPLETED, run.error
     assert called(builtin)[3:] == [
-        "compose-implement",
-        "compose-converge",
-        "compose-implement",
-        "compose-converge",
-        "compose-review",
-        "compose-pr",
+        "stedra-implement",
+        "stedra-converge",
+        "stedra-implement",
+        "stedra-converge",
+        "stedra-review",
+        "stedra-pr",
     ]
     gaps = builtin.exec_of(run, "implement-gaps")
     assert len(gaps) == 1 and gaps[0].files_changed == 1
@@ -181,11 +181,11 @@ async def test_converge_stops_after_three_rounds(builtin: Env) -> None:
 
 def stuck(task: EngineTask, cwd: Path, options: EngineOptions) -> Script:
     """converge always reports a gap; implement is refused and changes nothing."""
-    tasks = f"specs/{options.env['COMPOSE_FEATURE']}/tasks.md"
-    if task.text == "compose-converge":
+    tasks = f"specs/{options.env['STEDRA_FEATURE']}/tasks.md"
+    if task.text == "stedra-converge":
         text = (cwd / tasks).read_text()
         return Script(edit(tasks, text + "\n## Phase 9: Convergence\n- [ ] T90 Gap\n"))
-    if task.text == "compose-implement" and (cwd / tasks).exists():
+    if task.text == "stedra-implement" and (cwd / tasks).exists():
         return Script([Act(say="Couldn't run the tests: the command needs approval.")])
     return skills(task, cwd, options)
 
@@ -214,7 +214,7 @@ async def test_converge_stops_when_implement_changes_nothing(
         assert run.outputs and run.outputs["verification"]["outcome"] == "buggy"
     else:
         assert run.status is RunStatus.COMPLETED, run.error
-    assert called(builtin).count("compose-converge") == 1
+    assert called(builtin).count("stedra-converge") == 1
     (gaps,) = builtin.exec_of(run, step)
     assert gaps.files_changed == 0
 
@@ -223,7 +223,7 @@ async def test_converge_can_be_turned_off(builtin: Env) -> None:
     inputs = {"spec": "Add login", "converge": "false"}
     run = await builtin.runner().start(builtin.repo, workflow("quick"), inputs)
     assert run.status is RunStatus.COMPLETED, run.error
-    assert called(builtin)[-1] == "compose-pr"
+    assert called(builtin)[-1] == "stedra-pr"
 
 
 async def test_quick_allowed_tools(builtin: Env) -> None:
@@ -231,16 +231,16 @@ async def test_quick_allowed_tools(builtin: Env) -> None:
     run = await builtin.runner().start(builtin.repo, workflow("quick"), inputs)
     assert run.status is RunStatus.COMPLETED, run.error
     options = {task.text: opts for task, _, opts in builtin.fake.calls}
-    claude = build_options(builtin.worktree(run), options["compose-implement"])
+    claude = build_options(builtin.worktree(run), options["stedra-implement"])
     assert claude.allowed_tools == [*ALWAYS_ALLOWED, "Bash(npm test)", "Bash(npm run lint)"]
-    assert build_options(Path("."), options["compose-plan"]).allowed_tools == ALWAYS_ALLOWED
+    assert build_options(Path("."), options["stedra-plan"]).allowed_tools == ALWAYS_ALLOWED
 
 
 def review_with_status(marker: str, *, write_report: bool = True) -> object:
     def script(task: EngineTask, cwd: Path, options: EngineOptions) -> Script:
-        if task.text != "compose-review":
+        if task.text != "stedra-review":
             return skills(task, cwd, options)
-        feature_dir = f"specs/{options.env['COMPOSE_FEATURE']}"
+        feature_dir = f"specs/{options.env['STEDRA_FEATURE']}"
         actions = edit(f"{feature_dir}/review.md", "# Review\n") if write_report else []
         return Script(actions, final_text=marker)
 
@@ -291,24 +291,24 @@ async def test_full_cycle_pauses_at_both_reviews(builtin: Env) -> None:
     run = await runner.start(builtin.repo, workflow("full-cycle"), {"spec": "Export to CSV"})
     assert run.status is RunStatus.PAUSED
     assert run.current_step_id == "review-spec"
-    assert called(builtin) == ["compose-constitution", "compose-specify"]  # no clarify
+    assert called(builtin) == ["stedra-constitution", "stedra-specify"]  # no clarify
     gate_messages = [e["message"] for e in builtin.events if e["type"] == "gate_waiting"]
     assert gate_messages == ["Review specs/001-export-csv/spec.md before planning."]
 
     run = await runner.resume(run.id, choice="approve")
     assert run.status is RunStatus.PAUSED and run.current_step_id == "review-plan"
-    assert called(builtin)[-1] == "compose-plan"
+    assert called(builtin)[-1] == "stedra-plan"
 
     run = await runner.resume(run.id, choice="approve")
     assert run.status is RunStatus.COMPLETED, run.error
     assert called(builtin)[2:] == [
-        "compose-plan",
-        "compose-tasks",
-        "compose-analyze",
-        "compose-implement",
-        "compose-converge",
-        "compose-review",
-        "compose-pr",
+        "stedra-plan",
+        "stedra-tasks",
+        "stedra-analyze",
+        "stedra-implement",
+        "stedra-converge",
+        "stedra-review",
+        "stedra-pr",
     ]
     (constitution,) = builtin.exec_of(run, "constitution")
     assert constitution.status.value == "completed"
@@ -317,7 +317,7 @@ async def test_full_cycle_pauses_at_both_reviews(builtin: Env) -> None:
 async def test_full_cycle_with_answers_clarify_and_constitution(
     builtin: Env, run_git: object
 ) -> None:
-    memory = builtin.repo_path / ".compose" / "memory"
+    memory = builtin.repo_path / ".stedra" / "memory"
     memory.mkdir(parents=True)
     (memory / "constitution.md").write_text("# Principles\n")
     subprocess.run(["git", "add", "."], cwd=builtin.repo_path, check=True)
@@ -332,19 +332,19 @@ async def test_full_cycle_with_answers_clarify_and_constitution(
     run = await builtin.runner().start(builtin.repo, workflow("full-cycle"), inputs)
     assert run.status is RunStatus.COMPLETED, run.error
     assert called(builtin) == [
-        "compose-specify",
-        "compose-clarify",
-        "compose-plan",
-        "compose-tasks",
-        "compose-analyze",
-        "compose-implement",
-        "compose-converge",
-        "compose-review",
-        "compose-pr",
+        "stedra-specify",
+        "stedra-clarify",
+        "stedra-plan",
+        "stedra-tasks",
+        "stedra-analyze",
+        "stedra-implement",
+        "stedra-converge",
+        "stedra-review",
+        "stedra-pr",
     ]
     assert builtin.exec_of(run, "constitution") == []
     spec = builtin.worktree(run) / "specs" / "001-dark-mode" / "spec.md"
-    assert spec.read_text() == "compose-specify Dark mode\ncompose-clarify \n"
+    assert spec.read_text() == "stedra-specify Dark mode\nstedra-clarify \n"
 
 
 async def test_full_cycle_rejected_spec_aborts(builtin: Env) -> None:
@@ -352,7 +352,7 @@ async def test_full_cycle_rejected_spec_aborts(builtin: Env) -> None:
     run = await builtin.runner().start(builtin.repo, workflow("full-cycle"), inputs)
     assert run.status is RunStatus.ABORTED
     assert "review-spec" in (run.error or "")
-    assert "compose-plan" not in called(builtin)
+    assert "stedra-plan" not in called(builtin)
 
 
 async def test_automated_is_the_default_workflow(builtin: Env) -> None:
@@ -365,18 +365,18 @@ async def test_automated_pauses_at_clarify_then_runs_to_the_end(builtin: Env) ->
     inputs = {"spec": "Export to CSV", "with_skills": "false"}
     run = await runner.start(builtin.repo, workflow("automated"), inputs)
     assert run.status is RunStatus.PAUSED and run.current_step_id == "clarify-gate"
-    assert called(builtin) == ["compose-constitution", "compose-specify", "compose-clarify"]
+    assert called(builtin) == ["stedra-constitution", "stedra-specify", "stedra-clarify"]
 
     run = await runner.resume(run.id, choice="approve")
     assert run.status is RunStatus.COMPLETED, run.error
     assert called(builtin)[3:] == [
-        "compose-plan",
-        "compose-tasks",
-        "compose-analyze",
-        "compose-implement",
-        "compose-converge",
-        "compose-review",
-        "compose-pr",
+        "stedra-plan",
+        "stedra-tasks",
+        "stedra-analyze",
+        "stedra-implement",
+        "stedra-converge",
+        "stedra-review",
+        "stedra-pr",
     ]
     assert builtin.fake.calls[1][0].args == "Export to CSV"
     # no model inputs: every step falls back to the configured default model
@@ -400,23 +400,23 @@ async def test_automated_options_models_and_convergence(builtin: Env) -> None:
     assert run.status is RunStatus.COMPLETED, run.error
     calls = [(task.text, task.args, opts.model) for task, _, opts in builtin.fake.calls]
     assert [(text, model) for text, _, model in calls] == [
-        ("compose-constitution", "claude-haiku-5-5"),
-        ("compose-specify", "claude-haiku-5-5"),
-        ("compose-plan", "claude-opus-5-5"),
-        ("compose-checklist", "claude-haiku-5-5"),
-        ("compose-tasks", "claude-haiku-5-5"),
-        ("compose-analyze", "claude-haiku-5-5"),
-        ("compose-implement", "claude-sonnet-5-5"),
-        ("compose-converge", "claude-haiku-5-5"),
-        ("compose-implement", "claude-sonnet-5-5"),
-        ("compose-review", "claude-haiku-5-5"),
-        ("compose-pr", "claude-haiku-5-5"),
+        ("stedra-constitution", "claude-haiku-5-5"),
+        ("stedra-specify", "claude-haiku-5-5"),
+        ("stedra-plan", "claude-opus-5-5"),
+        ("stedra-checklist", "claude-haiku-5-5"),
+        ("stedra-tasks", "claude-haiku-5-5"),
+        ("stedra-analyze", "claude-haiku-5-5"),
+        ("stedra-implement", "claude-sonnet-5-5"),
+        ("stedra-converge", "claude-haiku-5-5"),
+        ("stedra-implement", "claude-sonnet-5-5"),
+        ("stedra-review", "claude-haiku-5-5"),
+        ("stedra-pr", "claude-haiku-5-5"),
     ]
     assert calls[3][1] == "security"
     remaining = builtin.exec_of(run, "implement-remaining")
     assert len(remaining) == 1 and remaining[0].model == "claude-sonnet-5-5"
     implement_options = next(
-        options for task, _, options in builtin.fake.calls if task.text == "compose-implement"
+        options for task, _, options in builtin.fake.calls if task.text == "stedra-implement"
     )
     claude = build_options(builtin.worktree(run), implement_options)
     assert claude.allowed_tools == [*ALWAYS_ALLOWED, "Bash(npm test)"]
@@ -426,24 +426,24 @@ async def test_automated_rejected_clarify_aborts(builtin: Env) -> None:
     inputs = {"spec": "Risky idea", "review_clarify_verdict": "reject"}
     run = await builtin.runner().start(builtin.repo, workflow("automated"), inputs)
     assert run.status is RunStatus.ABORTED
-    assert "compose-plan" not in called(builtin)
+    assert "stedra-plan" not in called(builtin)
 
 
 def fixer(passes_on: int | None, verdict: str = "verified") -> object:
     attempts: list[str] = []
 
     def script(task: EngineTask, cwd: Path, options: EngineOptions) -> Script:
-        feature_dir = f"specs/{options.env['COMPOSE_FEATURE']}"
-        if task.text == "compose-bug-assess":
+        feature_dir = f"specs/{options.env['STEDRA_FEATURE']}"
+        if task.text == "stedra-bug-assess":
             return Script(edit(f"{feature_dir}/assessment.md", "Verdict: valid\n"))
-        if task.text == "compose-bug-fix":
+        if task.text == "stedra-bug-fix":
             attempts.append(task.args or "")
             n = len(attempts)
             fixed = passes_on is not None and n >= passes_on
             return Script(edit("attempt.txt", f"{n}\n{'fixed' if fixed else 'broken'}\n"))
-        if task.text in {"compose-review", "compose-pr"}:
+        if task.text in {"stedra-review", "stedra-pr"}:
             return skills(task, cwd, options)
-        assert task.text == "compose-bug-test"
+        assert task.text == "stedra-bug-test"
         report = f"Checks run; see test.md.\nRESULT: {verdict}"
         return Script(
             [*edit(f"{feature_dir}/test.md", f"Result: {verdict}\n"), Act(say=report)],
@@ -465,7 +465,7 @@ async def test_bugfix_waits_for_the_assessment_review(builtin: Env) -> None:
     runner = builtin.runner()
     run = await runner.start(builtin.repo, workflow("bugfix"), BUG)
     assert run.status is RunStatus.PAUSED and run.current_step_id == "review-assessment"
-    assert called(builtin) == ["compose-bug-assess"]
+    assert called(builtin) == ["stedra-bug-assess"]
     assert builtin.fake.calls[0][0].args == "Crash on empty input"
     feature = builtin.worktree(run) / "specs" / "001-crash-empty-input"
     assert (feature / "assessment.md").exists()
@@ -473,11 +473,11 @@ async def test_bugfix_waits_for_the_assessment_review(builtin: Env) -> None:
     run = await runner.resume(run.id, choice="approve")
     assert run.status is RunStatus.COMPLETED, run.error
     assert called(builtin) == [
-        "compose-bug-assess",
-        "compose-bug-fix",
-        "compose-bug-test",
-        "compose-review",
-        "compose-pr",
+        "stedra-bug-assess",
+        "stedra-bug-fix",
+        "stedra-bug-test",
+        "stedra-review",
+        "stedra-pr",
     ]
     assert (feature / "test.md").exists()
     assert (feature / "review.md").exists()
@@ -488,7 +488,7 @@ async def test_bugfix_rejected_assessment_changes_nothing(builtin: Env) -> None:
     inputs = {**BUG, "review_assessment_verdict": "reject"}
     run = await builtin.runner().start(builtin.repo, workflow("bugfix"), inputs)
     assert run.status is RunStatus.ABORTED
-    assert called(builtin) == ["compose-bug-assess"]
+    assert called(builtin) == ["stedra-bug-assess"]
 
 
 async def test_bugfix_loops_until_tests_pass(builtin: Env) -> None:
@@ -505,7 +505,7 @@ async def test_bugfix_loops_until_tests_pass(builtin: Env) -> None:
     tests = builtin.exec_of(run, "test")
     assert [(t.iteration, t.output and t.output["exit_code"]) for t in tests] == [(1, 1), (2, 0)]
     verify = next(
-        task for task, _, _ in builtin.fake.calls if task.text == "compose-bug-test"
+        task for task, _, _ in builtin.fake.calls if task.text == "stedra-bug-test"
     )
     assert "exited with code 0" in (verify.args or "")
 
@@ -526,7 +526,7 @@ async def test_bugfix_gives_up_after_three_tries(builtin: Env) -> None:
 
 @pytest.mark.parametrize("name", ["bugfix", "bugfix-retry"])
 async def test_bugfix_failed_verification_fails_at_converged_check(builtin: Env, name: str) -> None:
-    """The tests pass but compose-bug-test says ``RESULT: failed``: the run fails at
+    """The tests pass but stedra-bug-test says ``RESULT: failed``: the run fails at
     converged-check (so its work item is Buggy and Retry runs bugfix-retry)."""
     runner = builtin.runner()
     inputs: dict[str, str] = {**BUG, "review_assessment_verdict": "approve"}
@@ -542,7 +542,7 @@ async def test_bugfix_failed_verification_fails_at_converged_check(builtin: Env,
     builtin.fake.scripts = fixer(passes_on=1, verdict="failed")  # type: ignore[assignment]
     run = await runner.start(builtin.repo, workflow(name), inputs, feature=feature)
     assert run.status is RunStatus.FAILED
-    assert called(builtin)[-1] == "compose-bug-test"
+    assert called(builtin)[-1] == "stedra-bug-test"
     check = builtin.exec_of(run, "converged-check")[-1]
     assert check.status.value == "failed"
     assert status.unconverged(builtin.db, run)
@@ -560,7 +560,7 @@ async def test_bugfix_stops_when_the_fix_changes_nothing(builtin: Env) -> None:
 
     def refused_after_first(task: EngineTask, cwd: Path, options: EngineOptions) -> Script:
         """The first fix attempt edits a file; later ones are refused and change nothing."""
-        if task.text == "compose-bug-fix" and (cwd / "attempt.txt").exists():
+        if task.text == "stedra-bug-fix" and (cwd / "attempt.txt").exists():
             return Script([Act(say="Couldn't edit anything: the change needs approval.")])
         return attempts(task, cwd, options)  # type: ignore[operator]
 
@@ -568,7 +568,7 @@ async def test_bugfix_stops_when_the_fix_changes_nothing(builtin: Env) -> None:
     inputs = {**BUG, "review_assessment_verdict": "approve"}
     run = await builtin.runner().start(builtin.repo, workflow("bugfix"), inputs)
     assert run.status is RunStatus.FAILED
-    assert called(builtin).count("compose-bug-fix") == 2
+    assert called(builtin).count("stedra-bug-fix") == 2
     assert [t.output and t.output["exit_code"] for t in builtin.exec_of(run, "test")] == [1, 1]
 
 
@@ -588,8 +588,8 @@ npx skills add evil/x; touch pwned
 
 
 def skill_finder(task: EngineTask, cwd: Path, options: EngineOptions) -> Script:
-    if task.text == "compose-find-skills":
-        return Script(edit(f"specs/{options.env['COMPOSE_FEATURE']}/skills.md", SKILLS_MD))
+    if task.text == "stedra-find-skills":
+        return Script(edit(f"specs/{options.env['STEDRA_FEATURE']}/skills.md", SKILLS_MD))
     return skills(task, cwd, options)
 
 
@@ -614,7 +614,7 @@ async def test_automated_skips_skills_when_opted_out(builtin: Env) -> None:
     inputs = {"spec": "Add a dashboard", "skip_clarify": "true", "with_skills": "false"}
     run = await builtin.runner().start(builtin.repo, workflow("automated"), inputs)
     assert run.status is RunStatus.COMPLETED, run.error
-    assert "compose-find-skills" not in called(builtin)
+    assert "stedra-find-skills" not in called(builtin)
     (scan,) = builtin.exec_of(run, "open-tasks")
     assert scan.status.value == "completed"
     assert scan.output and scan.output["stdout"] == ""
@@ -626,7 +626,7 @@ async def test_automated_finds_skills_after_plan_and_waits(builtin: Env, fake_np
     runner = builtin.runner()
     run = await runner.start(builtin.repo, workflow("automated"), AUTOMATED_SKILLS)
     assert run.status is RunStatus.PAUSED and run.current_step_id == "skills-gate"
-    assert called(builtin)[-2:] == ["compose-plan", "compose-find-skills"]
+    assert called(builtin)[-2:] == ["stedra-plan", "stedra-find-skills"]
     find = builtin.fake.calls[-1][0]
     assert "Do not install anything" in (find.args or "")
     assert "this project is spec-driven" in (find.args or "")
@@ -641,7 +641,7 @@ async def test_automated_finds_skills_after_plan_and_waits(builtin: Env, fake_np
 
     run = await runner.resume(run.id, choice="install")
     assert run.status is RunStatus.COMPLETED, run.error
-    assert called(builtin).index("compose-tasks") > called(builtin).index("compose-find-skills")
+    assert called(builtin).index("stedra-tasks") > called(builtin).index("stedra-find-skills")
     installs = fake_npx.read_text().splitlines()
     assert installs == [
         "--yes skills add vercel-labs/agent-skills@web-design-guidelines -a claude-code -y",
@@ -672,7 +672,7 @@ async def test_automated_asks_nothing_when_no_skill_is_suggested(builtin: Env) -
     """The default scripts suggest nothing, so there is no gate to stop at."""
     run = await builtin.runner().start(builtin.repo, workflow("automated"), AUTOMATED_SKILLS)
     assert run.status is RunStatus.COMPLETED, run.error
-    assert "compose-find-skills" in called(builtin)
+    assert "stedra-find-skills" in called(builtin)
     assert builtin.exec_of(run, "skills-gate") == []
 
 
@@ -683,7 +683,7 @@ async def test_automated_rejected_skills_are_not_installed(builtin: Env, fake_np
     assert run.status is RunStatus.COMPLETED, run.error
     assert builtin.exec_of(run, "skills-install") == []
     assert not fake_npx.exists()
-    assert "compose-implement" in called(builtin)
+    assert "stedra-implement" in called(builtin)
 
 
 
@@ -721,7 +721,7 @@ async def test_bugfix_fails_unconverged_when_tests_fail(builtin: Env) -> None:
     assert failed_step(builtin, run) == "converged-check"
     (check,) = builtin.exec_of(run, "converged-check")
     assert check.output and "unconverged: tests still fail" in check.output["stderr"]
-    assert "compose-bug-test" not in called(builtin)
+    assert "stedra-bug-test" not in called(builtin)
 
 
 async def test_bugfix_completes_when_tests_pass(builtin: Env) -> None:
@@ -729,7 +729,7 @@ async def test_bugfix_completes_when_tests_pass(builtin: Env) -> None:
     inputs = {**BUG, "test_command": "true", "review_assessment_verdict": "approve"}
     run = await builtin.runner().start(builtin.repo, workflow("bugfix"), inputs)
     assert run.status is RunStatus.COMPLETED, run.error
-    assert called(builtin)[-1] == "compose-pr"
+    assert called(builtin)[-1] == "stedra-pr"
 
 
 def test_retry_workflows_validate() -> None:
@@ -756,8 +756,8 @@ async def test_automated_retry_runs_only_converge(builtin: Env) -> None:
     run = await runner.start(builtin.repo, workflow("automated-retry"), {}, feature=feature)
     assert run.feature_id == first.feature_id
     assert run.status is RunStatus.COMPLETED, run.error
-    assert "compose-specify" not in called(builtin)
-    assert called(builtin) == ["compose-converge", "compose-implement"]
+    assert "stedra-specify" not in called(builtin)
+    assert called(builtin) == ["stedra-converge", "stedra-implement"]
     assert builtin.exec_of(run, "converged-check")[-1].status.value == "completed"
 
 
@@ -775,4 +775,4 @@ async def test_bugfix_retry_runs_fix_loop_then_verify(builtin: Env) -> None:
     retry = {"test_command": "true", "allowed_tools": "Bash(npm test)"}
     run = await runner.start(builtin.repo, workflow("bugfix-retry"), retry, feature=feature)
     assert run.status is RunStatus.COMPLETED, run.error
-    assert called(builtin) == ["compose-bug-fix", "compose-bug-test", "compose-pr"]
+    assert called(builtin) == ["stedra-bug-fix", "stedra-bug-test", "stedra-pr"]

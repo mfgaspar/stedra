@@ -7,17 +7,17 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from compose.api.app import create_app
-from compose.core.home import Home
-from compose.engines.fake import Act, FakeEngine, Script, Usage
-from compose.engines.registry import EngineRegistry
+from stedra.api.app import create_app
+from stedra.core.home import Home
+from stedra.engines.fake import Act, FakeEngine, Script, Usage
+from stedra.engines.registry import EngineRegistry
 
 
 @pytest.fixture
 def client(
-    home: Home, compose_home: Path, git_repo: Path
+    home: Home, stedra_home: Path, git_repo: Path
 ) -> Iterator[tuple[TestClient, FakeEngine, Path]]:
-    (compose_home / "config.yml").write_text("defaults: {engine: fake, model: test-model}\n")
+    (stedra_home / "config.yml").write_text("defaults: {engine: fake, model: test-model}\n")
     engine = FakeEngine(
         default=Script(
             actions=[

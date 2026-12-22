@@ -47,7 +47,7 @@ describe('buildPipeline', () => {
     expect(groups[0].cards.map((c) => c.id)).toEqual(['constitution-run', 'specify', 'clarify-run', 'clarify-gate'])
     const byId = Object.fromEntries(allCards(groups).map((c) => [c.id, c]))
     expect(byId['constitution-run'].status).toBe('skipped')
-    expect(byId.specify).toMatchObject({ status: 'completed', command: 'compose-specify', engine: 'claude',
+    expect(byId.specify).toMatchObject({ status: 'completed', command: 'stedra-specify', engine: 'claude',
       costUsd: fixtures.runCompleted.steps.filter((s) => s.step_id === 'specify').reduce((n, s) => n + (s.cost_usd ?? 0), 0),
     })
     expect(byId['clarify-gate'].gate).toEqual(expect.objectContaining({ onReject: 'abort', options: ['approve', 'reject'] }))
@@ -74,7 +74,7 @@ describe('buildPipeline', () => {
     expect(cards.find((card) => card.id === 'clarify-run')).toMatchObject({
       name: 'clarify-run',
       description: null,
-      command: 'compose-clarify',
+      command: 'stedra-clarify',
     })
   })
 

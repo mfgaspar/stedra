@@ -10,8 +10,8 @@ async function installGrillLayoutTestServer(page: Page) {
       version: 'test',
       auth: { enabled: false, issuer: null, client_id: null },
     }
-    localStorage.setItem('compose.servers', JSON.stringify([server]))
-    localStorage.setItem('compose.activeServer', server.id)
+    localStorage.setItem('stedra.servers', JSON.stringify([server]))
+    localStorage.setItem('stedra.activeServer', server.id)
   }, apiUrl)
 }
 

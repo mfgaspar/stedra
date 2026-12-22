@@ -4,12 +4,12 @@ from pathlib import Path
 
 import pytest
 
-from compose.core.db import Database
-from compose.core.home import Home
-from compose.core.models import Repo
-from compose.grill import documents, store
-from compose.grill.models import GrillSession
-from compose.repos import git, registry
+from stedra.core.db import Database
+from stedra.core.home import Home
+from stedra.core.models import Repo
+from stedra.grill import documents, store
+from stedra.grill.models import GrillSession
+from stedra.repos import git, registry
 
 
 def _repo(db: Database, home: Home, git_repo: Path) -> Repo:
@@ -175,11 +175,11 @@ def test_recover_migrates_existing_session_worktrees(
         branch=branch,
         worktree_path=str(worktree),
     )
-    from compose.api.app import Server
-    from compose.core.config import Config, DefaultsConfig
-    from compose.engines.fake import FakeEngine
-    from compose.engines.registry import EngineRegistry
-    from compose.grill.coordinator import GrillCoordinator
+    from stedra.api.app import Server
+    from stedra.core.config import Config, DefaultsConfig
+    from stedra.engines.fake import FakeEngine
+    from stedra.engines.registry import EngineRegistry
+    from stedra.grill.coordinator import GrillCoordinator
 
     coordinator = GrillCoordinator(
         Server(

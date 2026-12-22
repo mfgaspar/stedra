@@ -13,7 +13,7 @@
   "started_at": "2026-12-03T09:07:15.228714Z",
   "ended_at": "2026-12-03T09:07:45.774135Z",
   "error": "waiting for a decision on gate 'clarify-gate': Review the clarifications in specs/001-when-customer-upgrades-plan/spec.md before planning.",
-  "worktree": "/home/demo/.compose/worktrees/billing-engine-v2/001-when-customer-upgrades-plan",
+  "worktree": "/home/demo/.stedra/worktrees/billing-engine-v2/001-when-customer-upgrades-plan",
   "inputs": {
     "spec": "When a customer upgrades their plan mid-cycle, charge the prorated difference on the next invoice and credit the unused part of the old plan.",
     "with_constitution": false,
@@ -30,7 +30,7 @@
   },
   "outputs": {
     "verification": {
-      "kind": "compose-checklist",
+      "kind": "stedra-checklist",
       "outcome": "verified",
       "code": "verified",
       "reason": "",
@@ -594,7 +594,7 @@
     }
   ],
   "verification": {
-    "kind": "compose-checklist",
+    "kind": "stedra-checklist",
     "outcome": "verified",
     "code": "verified",
     "reason": "",
@@ -617,5 +617,5 @@
     },
     "runs": 1
   },
-  "run_dir": "/home/demo/.compose/runs/run_01M8XJGVG9PSR2F67MJFHTFGTQ"
+  "run_dir": "/home/demo/.stedra/runs/run_01M8XJGVG9PSR2F67MJFHTFGTQ"
 }

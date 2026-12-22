@@ -1,0 +1,176 @@
+# Intention Foundation project config. This file belongs to the project: commit it, edit it, and it is
+# never overwritten by an install. It is applied on top of the shipped manifest
+# (.stedra/templates/intention/manifest.yml). /fidelity-configure writes and updates it, and
+# keeps these comments in place.
+#
+# Every key is optional; an empty file means "use the shipped defaults": ask which
+# documents to include, and require every shipped document except the optional ones
+# unless told otherwise.
+#
+# The shipped documents, by path under .intention/:
+#   goal/problem.md                 the problem, who has it, scope and success criteria
+#   goal/stakeholders.md            who is affected and who decides
+#   goal/requirements.md            non-functional requirements, constraints and standards
+#   goal/open-questions.md          questions still to settle
+#   goal/glossary.md                optional: the domain terms, one name for each
+#   solution/solution.md            the chosen solution and the alternatives considered
+#   failures/fmea.md                optional: an FMEA worksheet built from the failures
+#   solution/architecture.md        components, stack and structural rules
+#   product/prd.md                  product requirements
+#   product/ux-standards.md         UI conventions
+#   product/ai-behaviour.md         optional: rules for the application's own model calls
+#   contracts/api.md                API conventions and the published API
+#   contracts/integrations.md       optional: the external systems the application calls
+#   data/data-model.md              entities, storage and data rules
+#   ops/setup-guide.md              how to install, run and test the project
+#   engineering/conventions.md      where code goes and the patterns to copy
+#   quality/test-strategy.md        how work is tested, and the definition of done
+#   engineering/security-standards.md optional: secure coding, dependency and licence rules
+#   ops/delivery.md                 optional: release, rollback, observability and alerts
+#   engineering/agent-guardrails.md what an AI agent may do alone and what needs a person
+#   summary.md                      the project in brief: solution, decisions (ADRs) and failure modes
+# goal/problem.md and goal/requirements.md are always required.
+
+# ---------------------------------------------------------------------------------------
+# setup: how the list of required documents is decided.
+#
+#   dynamic (default)  /fidelity asks a person first, before anything is treated as agreed:
+#                      it lists every document, included or left out, and the person
+#                      confirms or changes the list. A brief or other source only shapes
+#                      what is proposed; it never counts as the answer. The agreed list is
+#                      then written below (mandatory, not_applicable), so later runs don't
+#                      ask again unless stedra ships a new document.
+#   static             /fidelity asks nothing about the setup. It follows this file exactly
+#                      as written. Use it when the list is decided up front, for example
+#                      from a team template, or in a pipeline with nobody to answer.
+#
+# setup: dynamic
+
+# ---------------------------------------------------------------------------------------
+# mandatory: change which documents are required.
+#   remove  stop requiring shipped documents. They are not created and not checked.
+#   add     require an optional shipped document (marked optional above) or a custom document
+#           (declared under `documents` below).
+#
+# Example: a small command-line tool. No UI, no API and no stored data, so those
+# documents are not written at all.
+# mandatory:
+#   remove:
+#     - product/ux-standards.md
+#     - contracts/api.md
+#     - data/data-model.md
+#
+# Example: the smallest possible foundation, only the problem and the requirements.
+# mandatory:
+#   remove:
+#     - goal/stakeholders.md
+#     - goal/open-questions.md
+#     - solution/solution.md
+#     - solution/architecture.md
+#     - product/prd.md
+#     - product/ux-standards.md
+#     - contracts/api.md
+#     - data/data-model.md
+#     - ops/setup-guide.md
+#     - engineering/conventions.md
+#     - quality/test-strategy.md
+#     - engineering/agent-guardrails.md
+#     - summary.md
+#
+# Example: a regulated product that must show a Failure Mode and Effects Analysis.
+# mandatory:
+#   add: [failures/fmea.md]
+#
+# Example: a hosted service that calls a payment provider.
+# mandatory:
+#   add: [contracts/integrations.md, ops/delivery.md, engineering/security-standards.md]
+#
+# Example: a service that also needs a runbook (a custom document, see `documents`).
+# mandatory:
+#   add: [ops/runbook.md]
+#   remove: [product/ux-standards.md]
+
+# ---------------------------------------------------------------------------------------
+# not_applicable: documents that don't apply to this project, each with its reason.
+# Unlike `mandatory.remove`, the decision is recorded: the reason is shown in the summary
+# and recorded in the summary.
+# Use it when someone may later ask "why is there no data model?".
+#
+# not_applicable:
+#   data/data-model.md: "Stateless service, no persistence"
+#   product/ux-standards.md: "Back-end service with no user interface"
+
+# ---------------------------------------------------------------------------------------
+# documents: project-specific documents. Each needs:
+#   template           a Markdown template, kept under .intention/templates/
+#   required_sections  the headings the document must have to count as complete
+#   depends_on         documents it builds on (a change there marks this one stale)
+#   produced_by        the skill that writes it; `fidelity` means /fidelity drafts it itself
+#   walk_after         where it comes in the order
+#   areas              optional: the points the document must settle, as in the shipped
+#                      manifest (see `areas` below). Without it, each required section
+#                      is one area that is never asked about.
+#   memory             what feature work is told about it. Feature work reads the committed
+#                      document with `sted feature context`, with this summary. read_at names
+#                      the steps that always open it (specify, clarify, plan, tasks,
+#                      implement, analyze); read_when is a condition, in plain words, for
+#                      the other steps.
+# Add the path to `mandatory.add` to require it.
+#
+# documents:
+#   ops/runbook.md:
+#     template: .intention/templates/runbook.md
+#     required_sections: [Alerts, Rollback]
+#     depends_on: [solution/architecture.md]
+#     produced_by: fidelity
+#     walk_after: ops/setup-guide.md
+#     memory:
+#       summary: "Alerts, on-call steps and how to roll back a release."
+#       read_at: [tasks, analyze]
+#       read_when: "the feature changes how the application is deployed or operated"
+#     areas:
+#       - {id: alerts, ask: person, what: "Which conditions page someone, and whom.",
+#          stated: "A source names at least one alert and who receives it."}
+#       - {id: rollback, ask: default, what: "How a release is rolled back."}
+
+# ---------------------------------------------------------------------------------------
+# areas: change which points /fidelity asks a person about. Every document has a list of
+# areas in the shipped manifest, each with a rule:
+#   person   asked when no source, code or earlier answer states it.
+#   default  never asked: inferred, marked as inferred, and listed in the review so a
+#            person can correct it.
+# Name an area as <document>#<area id>.
+#
+# Example: this project has a contractual response-time target, so ask for it; and its
+# data retention follows the platform's default, so don't ask.
+# areas:
+#   goal/requirements.md#performance: {ask: person}
+#   data/data-model.md#retention: {ask: default}
+
+# ---------------------------------------------------------------------------------------
+# fmea: options for failures/fmea.md (used only when `mandatory.add` includes it).
+#   scores  false (default): each row carries the severity from the failure documents
+#           (Critical, High, Medium, Low) and nothing is multiplied.
+#           true: each row is also scored 1-10 for severity, occurrence and detection, with
+#           the risk priority number (their product), for audits that expect the classic
+#           table. A person must confirm the occurrence and detection scores.
+#
+# fmea:
+#   scores: false
+
+# ---------------------------------------------------------------------------------------
+# approvals: who must sign off which document. Names are recorded as typed (an honor
+# system). A glob covers several documents; decisions/* covers every ADR. Leave it out
+# when no sign-off is needed.
+#
+# approvals:
+#   product/prd.md: [Ana Silva]
+#   solution/architecture.md: [Rui Costa, Marta Dias]   # both must approve
+#   decisions/*: [Rui Costa]
+
+# ---------------------------------------------------------------------------------------
+# stale_fails: a document is stale when a document it depends on changed after it was
+# confirmed. true: a stale document fails /fidelity-validate. false (default): it is
+# reported as a warning.
+#
+# stale_fails: false

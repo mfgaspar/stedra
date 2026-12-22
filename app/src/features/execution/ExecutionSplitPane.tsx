@@ -40,8 +40,8 @@ export function ExecutionSplitPane({
   contextVisible: boolean
   contextToggle: ReactNode
 }) {
-  const pipelineStorageKey = `compose.execution.pipeline-width.${repo}`
-  const contextStorageKey = `compose.execution.context-width.${repo}`
+  const pipelineStorageKey = `stedra.execution.pipeline-width.${repo}`
+  const contextStorageKey = `stedra.execution.context-width.${repo}`
   const [pipelineWidth, setPipelineWidth] = useState(() =>
     readWidth(pipelineStorageKey, DEFAULT_PIPELINE_WIDTH, clampPipelineWidth),
   )

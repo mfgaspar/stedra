@@ -6,7 +6,7 @@ from typing import Any
 import httpx
 import pytest
 
-from compose.workflows import loader
+from stedra.workflows import loader
 
 SIMPLE = """\
 workflow:
@@ -97,7 +97,7 @@ def test_resolve_builtin(git_repo: Path) -> None:
 
 
 def test_repo_shadows_builtin(git_repo: Path) -> None:
-    write_wf(git_repo / ".compose/workflows/quick", "quick", "Our quick")
+    write_wf(git_repo / ".stedra/workflows/quick", "quick", "Our quick")
     loaded = loader.resolve("quick", git_repo)
     assert loaded.source == "repo"
     assert loaded.definition.workflow.name == "Our quick"
@@ -118,7 +118,7 @@ def test_resolve_by_path(tmp_path: Path) -> None:
 def test_resolve_errors(git_repo: Path, tmp_path: Path) -> None:
     with pytest.raises(loader.WorkflowError, match="No workflow 'ghost'"):
         loader.resolve("ghost", git_repo)
-    write_wf(git_repo / ".compose/workflows/mismatch", "other")
+    write_wf(git_repo / ".stedra/workflows/mismatch", "other")
     with pytest.raises(loader.WorkflowError, match="folder is 'mismatch'"):
         loader.resolve("mismatch", git_repo)
     with pytest.raises(loader.WorkflowError, match="does not exist"):
@@ -141,7 +141,7 @@ def test_invalid_files_report_location(tmp_path: Path) -> None:
 
 
 def test_list_includes_invalid(git_repo: Path) -> None:
-    folder = git_repo / ".compose/workflows/broken"
+    folder = git_repo / ".stedra/workflows/broken"
     folder.mkdir(parents=True)
     (folder / "workflow.yml").write_text("workflow: {id: broken}\n")
     broken = [i for i in loader.list_workflows(git_repo) if i.id == "broken"][0]
@@ -154,7 +154,7 @@ def test_add_folder_copies_companions(git_repo: Path, tmp_path: Path) -> None:
     (src / "scripts" / "check.sh").write_text("#!/bin/sh\n")
     loaded = loader.add_workflow(git_repo, str(src))
     assert loaded.source == "repo"
-    assert (git_repo / ".compose/workflows/mine/scripts/check.sh").exists()
+    assert (git_repo / ".stedra/workflows/mine/scripts/check.sh").exists()
     with pytest.raises(loader.WorkflowError, match="--force"):
         loader.add_workflow(git_repo, str(src))
     loader.add_workflow(git_repo, str(src), force=True)
@@ -164,7 +164,7 @@ def test_add_single_file(git_repo: Path, tmp_path: Path) -> None:
     single = tmp_path / "anything.yaml"
     single.write_text(SIMPLE.format(id="single", name="S"))
     loader.add_workflow(git_repo, str(single))
-    assert (git_repo / ".compose/workflows/single/workflow.yml").exists()
+    assert (git_repo / ".stedra/workflows/single/workflow.yml").exists()
 
 
 def test_add_invalid_is_not_installed(git_repo: Path, tmp_path: Path) -> None:
@@ -172,7 +172,7 @@ def test_add_invalid_is_not_installed(git_repo: Path, tmp_path: Path) -> None:
     bad.write_text("workflow: {id: bad, name: B}\nsteps: []\n")
     with pytest.raises(loader.WorkflowError):
         loader.add_workflow(git_repo, str(bad))
-    assert not (git_repo / ".compose/workflows/bad").exists()
+    assert not (git_repo / ".stedra/workflows/bad").exists()
 
 
 def test_add_from_url(git_repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -198,28 +198,28 @@ def test_add_from_url_http_error(git_repo: Path, monkeypatch: pytest.MonkeyPatch
 def test_remove(git_repo: Path, tmp_path: Path) -> None:
     loader.add_workflow(git_repo, str(write_wf(tmp_path / "s", "gone")))
     loader.remove_workflow(git_repo, "gone")
-    assert not (git_repo / ".compose/workflows/gone").exists()
+    assert not (git_repo / ".stedra/workflows/gone").exists()
     with pytest.raises(loader.WorkflowError, match="built in"):
         loader.remove_workflow(git_repo, "quick")
     with pytest.raises(loader.WorkflowError, match="No installed workflow"):
         loader.remove_workflow(git_repo, "ghost")
 
 
-def test_user_dir_follows_compose_home(compose_home: Path) -> None:
-    assert loader.user_workflows_dir() == compose_home.resolve() / "workflows"
+def test_user_dir_follows_stedra_home(stedra_home: Path) -> None:
+    assert loader.user_workflows_dir() == stedra_home.resolve() / "workflows"
 
 
-def test_user_workflow_resolves_without_a_repo(compose_home: Path) -> None:
-    write_wf(compose_home / "workflows/mine", "mine", "Mine")
+def test_user_workflow_resolves_without_a_repo(stedra_home: Path) -> None:
+    write_wf(stedra_home / "workflows/mine", "mine", "Mine")
     loaded = loader.resolve("mine", None)
     assert loaded.source == "user" and loaded.definition.workflow.name == "Mine"
     assert any(i.id == "mine" and i.source == "user" for i in loader.list_workflows(None))
 
 
-def test_order_is_repo_then_user_then_builtin(git_repo: Path, compose_home: Path) -> None:
-    write_wf(compose_home / "workflows/quick", "quick", "User quick")
+def test_order_is_repo_then_user_then_builtin(git_repo: Path, stedra_home: Path) -> None:
+    write_wf(stedra_home / "workflows/quick", "quick", "User quick")
     assert loader.resolve("quick", git_repo).source == "user"
-    write_wf(git_repo / ".compose/workflows/quick", "quick", "Repo quick")
+    write_wf(git_repo / ".stedra/workflows/quick", "quick", "Repo quick")
     assert loader.resolve("quick", git_repo).source == "repo"
     listing = {(i.id, i.source): i for i in loader.list_workflows(git_repo)}
     assert listing[("quick", "repo")].shadowed is False
@@ -227,9 +227,9 @@ def test_order_is_repo_then_user_then_builtin(git_repo: Path, compose_home: Path
     assert listing[("quick", "builtin")].shadowed is True
 
 
-def test_user_workflow_cannot_use_fidelity_steps(compose_home: Path) -> None:
+def test_user_workflow_cannot_use_fidelity_steps(stedra_home: Path) -> None:
     write_wf(
-        compose_home / "workflows/sneaky",
+        stedra_home / "workflows/sneaky",
         "sneaky",
         extra="  - id: c\n    type: fidelity\n    action: commit\n",
     )
@@ -237,15 +237,15 @@ def test_user_workflow_cannot_use_fidelity_steps(compose_home: Path) -> None:
         loader.resolve("sneaky", None)
 
 
-def test_add_and_remove_user_scope(compose_home: Path, tmp_path: Path) -> None:
+def test_add_and_remove_user_scope(stedra_home: Path, tmp_path: Path) -> None:
     src = write_wf(tmp_path / "src/flow", "flow")
     loaded = loader.add_workflow(None, str(src), scope="user")
     assert loaded.source == "user"
-    assert loaded.directory == compose_home.resolve() / "workflows/flow"
+    assert loaded.directory == stedra_home.resolve() / "workflows/flow"
     with pytest.raises(loader.WorkflowError, match="already installed"):
         loader.add_workflow(None, str(src), scope="user")
     loader.remove_workflow(None, "flow", scope="user")
-    assert not (compose_home / "workflows/flow").exists()
+    assert not (stedra_home / "workflows/flow").exists()
 
 
 def test_repo_scope_needs_a_repo(tmp_path: Path) -> None:

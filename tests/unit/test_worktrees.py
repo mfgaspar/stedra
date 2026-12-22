@@ -6,11 +6,11 @@ from pathlib import Path
 
 import pytest
 
-from compose.core import store
-from compose.core.db import Database
-from compose.core.home import Home
-from compose.core.models import Feature, Repo
-from compose.repos import features, git, registry, worktrees
+from stedra.core import store
+from stedra.core.db import Database
+from stedra.core.home import Home
+from stedra.core.models import Feature, Repo
+from stedra.repos import features, git, registry, worktrees
 
 
 @pytest.fixture

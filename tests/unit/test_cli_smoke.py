@@ -7,8 +7,8 @@ from pathlib import Path
 
 from typer.testing import Result
 
-from compose import __version__
-from compose.cli.app import app
+from stedra import __version__
+from stedra.cli.app import app
 
 
 def test_version(cli: Callable[..., Result]) -> None:
@@ -20,7 +20,7 @@ def test_version(cli: Callable[..., Result]) -> None:
 def test_sted_is_the_only_installed_command() -> None:
     project = tomllib.loads((Path(__file__).parents[2] / "pyproject.toml").read_text())
 
-    assert project["project"]["scripts"] == {"sted": "compose.cli.app:main"}
+    assert project["project"]["scripts"] == {"sted": "stedra.cli.app:main"}
     assert app.info.name == "sted"
 
 
@@ -30,9 +30,9 @@ def test_no_args_shows_help(cli: Callable[..., Result]) -> None:
 
 
 def test_fixtures_are_isolated(
-    compose_home: Path, git_repo: Path, run_git: Callable[..., str]
+    stedra_home: Path, git_repo: Path, run_git: Callable[..., str]
 ) -> None:
-    assert os.environ["COMPOSE_HOME"] == str(compose_home)
-    assert Path.home() / ".compose" != compose_home
+    assert os.environ["STEDRA_HOME"] == str(stedra_home)
+    assert Path.home() / ".stedra" != stedra_home
     assert run_git(git_repo, "branch", "--show-current") == "main"
     assert run_git(git_repo, "log", "--oneline").count("\n") == 0

@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from compose.engines.draft_permissions import is_attachment_path_allowed
+from stedra.engines.draft_permissions import is_attachment_path_allowed
 
 
 def test_attachment_reads_are_confined_to_existing_files_and_directories(tmp_path: Path) -> None:

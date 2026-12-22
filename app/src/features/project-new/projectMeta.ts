@@ -13,7 +13,7 @@ export interface ProjectMeta {
 
 export const EMPTY_META: ProjectMeta = { tags: [], description: '' }
 
-export const metaKey = (serverId: string, repo: string) => `compose.projectMeta.${serverId}.${repo}`
+export const metaKey = (serverId: string, repo: string) => `stedra.projectMeta.${serverId}.${repo}`
 
 export function loadMeta(serverId: string, repo: string): ProjectMeta {
   const saved = local.getJson<Partial<ProjectMeta>>(metaKey(serverId, repo))

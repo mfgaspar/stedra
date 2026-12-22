@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from compose.repos import git, pull_requests
+from stedra.repos import git, pull_requests
 
 
 def _process(

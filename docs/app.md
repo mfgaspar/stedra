@@ -209,10 +209,10 @@ uv run python app/dev/demo_server.py            # from the repo root, http://127
 
 # 2. the web app in dev mode against it
 cd app
-VITE_COMPOSE_SERVER=http://127.0.0.1:8765 npm run dev   # http://localhost:5173
+VITE_STEDRA_SERVER=http://127.0.0.1:8765 npm run dev   # http://localhost:5173
 ```
 
-`VITE_COMPOSE_SERVER` only seeds the server list on first start; without it, the app opens on
+`VITE_STEDRA_SERVER` only seeds the server list on first start; without it, the app opens on
 Connect and you add the server's URL there. The demo server allows the origins
 `http://localhost:5173`, `http://127.0.0.1:5173` and `http://localhost:4173`.
 
@@ -229,9 +229,9 @@ To try the app with a real project and coding engine instead of seeded data, fol
 | `npm run desktop:build` | build and package the desktop app, unpacked, into `app/release/` |
 | `npm run desktop:dist` | the installers: dmg and zip (macOS), NSIS (Windows), AppImage (Linux), unsigned |
 
-The packaged app loads its bundle over its own `app://compose` protocol. `COMPOSE_DEV_URL`
-points Electron at another dev server, `COMPOSE_USE_DIST=1` makes an unpackaged run use
-`app/dist/`, and `COMPOSE_USER_DATA` moves its data folder. The window's minimum size is
+The packaged app loads its bundle over its own `app://stedra` protocol. `STEDRA_DEV_URL`
+points Electron at another dev server, `STEDRA_USE_DIST=1` makes an unpackaged run use
+`app/dist/`, and `STEDRA_USER_DATA` moves its data folder. The window's minimum size is
 1024 px wide. On macOS, development runs use the Stedra Dock icon but may still be named
 Electron by the Dock; packaged builds use the Stedra name.
 The browser favicon and desktop Dock, notification, and installer icons use the mark from
@@ -258,11 +258,11 @@ Dex needs two public clients, and the server must accept both as token audiences
 web:
   allowedOrigins: ["https://stedra.example.com"]    # the web app's origin (token call from the browser)
 staticClients:
-  - id: compose-desktop        # the desktop app
+  - id: stedra-desktop        # the desktop app
     name: Stedra desktop
     public: true
     redirectURIs: [http://127.0.0.1:53682/callback, http://localhost:53682/callback]   # exact match
-  - id: compose-web            # the web app
+  - id: stedra-web            # the web app
     name: Stedra web
     public: true
     redirectURIs: [https://stedra.example.com/callback]
@@ -270,8 +270,8 @@ staticClients:
 # the Stedra server's config.yml
 auth:
   issuer: https://dex.example.com
-  client_ids: [compose-desktop, compose-web]
-  public_client_id: compose-desktop
+  client_ids: [stedra-desktop, stedra-web]
+  public_client_id: stedra-desktop
 server:
   cors_origins: [https://stedra.example.com]    # the web app's origin
 ```
@@ -282,9 +282,9 @@ server:
   another sign-in still waiting in a second app window or by another program, sign-in stops with
   "Another sign-in is in progress or port 53682 is in use"; starting a new sign-in cancels the
   app's own pending one first. It signs in with the client id `GET /server` names
-  (`public_client_id`, default `compose-desktop`).
+  (`public_client_id`, default `stedra-desktop`).
 - **Web:** the browser goes to Dex and comes back to `<web origin>/callback`, with the client id
-  `compose-web` (change it at build time with `VITE_OIDC_CLIENT_ID`). Dex must list the web
+  `stedra-web` (change it at build time with `VITE_OIDC_CLIENT_ID`). Dex must list the web
   origin in `web.allowedOrigins`, and each Stedra server the web app talks to must list it in
   `server.cors_origins`.
 - Servers don't need to list the desktop app in `cors_origins`: the desktop app adds the CORS
@@ -306,8 +306,10 @@ role"). If the server still refuses (403), its reason shows in a toast.
   GitHub Issues or webhook connections independently in Project settings → Integrations. The
   Stedra server prefers authenticated `gh`, Atlassian `acli`, or `az` CLI sessions available on
   its own host; otherwise use `secret_env`, which names (but never contains) an environment
-  variable beginning `COMPOSE_INTEGRATION_` set in the server process. A CLI login on the desktop
+  variable beginning `STEDRA_INTEGRATION_` set in the server process. A CLI login on the desktop
   is not forwarded to a remote server. Jira's account email is needed only for API-token fallback.
+  Existing `STEDRA_INTEGRATION_` references are not migrated and are rejected; update each
+  connection's `secret_env` name and the matching server environment variable manually.
   Jira accepts an optional JQL condition, Azure DevOps an optional
   project-scoped WIQL condition, and GitHub can fetch open (default), closed, or all issues.
   The [API guide](api.md#project-backlog-integrations) lists the exact provider fields. Only
