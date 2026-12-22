@@ -1,7 +1,7 @@
 # Desktop and web app
 
-Stedra is the app for teams who drive compose without the CLI. It talks to one or more
-compose servers (`compose serve`, see [HTTP API](api.md)) and shows what needs attention and
+Stedra is the app for teams who drive Stedra without the CLI. It talks to one or more
+Stedra servers (`sted serve`, see [HTTP API](api.md)) and shows what needs attention and
 everything that was done: the work item queue, live runs, gates to approve, and the audit trail.
 
 One React codebase in `app/` builds as a **web app** (static files) and runs inside an
@@ -204,7 +204,7 @@ review instead of providing a quick install. Other gates keep their existing rev
 Everything runs from `app/` (`npm install` first).
 
 ```sh
-# 1. a compose server to talk to: the demo server, seeded, no sign-in (see app/dev/README.md)
+# 1. a Stedra server to talk to: the demo server, seeded, no sign-in (see app/dev/README.md)
 uv run python app/dev/demo_server.py            # from the repo root, http://127.0.0.1:8765
 
 # 2. the web app in dev mode against it
@@ -232,7 +232,7 @@ To try the app with a real project and coding engine instead of seeded data, fol
 The packaged app loads its bundle over its own `app://compose` protocol. `COMPOSE_DEV_URL`
 points Electron at another dev server, `COMPOSE_USE_DIST=1` makes an unpackaged run use
 `app/dist/`, and `COMPOSE_USER_DATA` moves its data folder. The window's minimum size is
-1024 px wide. On macOS, development runs use the Compose Dock icon but may still be named
+1024 px wide. On macOS, development runs use the Stedra Dock icon but may still be named
 Electron by the Dock; packaged builds use the Stedra name.
 The browser favicon and desktop Dock, notification, and installer icons use the mark from
 `design/brand/stedra-logo-vectorized.svg` (without its wordmark and tagline) on a rounded
@@ -256,24 +256,24 @@ Dex needs two public clients, and the server must accept both as token audiences
 ```yaml
 # dex.yml
 web:
-  allowedOrigins: ["https://compose.example.com"]   # the web app's origin (token call from the browser)
+  allowedOrigins: ["https://stedra.example.com"]    # the web app's origin (token call from the browser)
 staticClients:
   - id: compose-desktop        # the desktop app
-    name: Compose desktop
+    name: Stedra desktop
     public: true
     redirectURIs: [http://127.0.0.1:53682/callback, http://localhost:53682/callback]   # exact match
   - id: compose-web            # the web app
-    name: Compose web
+    name: Stedra web
     public: true
-    redirectURIs: [https://compose.example.com/callback]
+    redirectURIs: [https://stedra.example.com/callback]
 
-# the compose server's config.yml
+# the Stedra server's config.yml
 auth:
   issuer: https://dex.example.com
   client_ids: [compose-desktop, compose-web]
   public_client_id: compose-desktop
 server:
-  cors_origins: [https://compose.example.com]   # the web app's origin
+  cors_origins: [https://stedra.example.com]    # the web app's origin
 ```
 
 - **Desktop:** the main process opens the system browser, receives the code on
@@ -285,7 +285,7 @@ server:
   (`public_client_id`, default `compose-desktop`).
 - **Web:** the browser goes to Dex and comes back to `<web origin>/callback`, with the client id
   `compose-web` (change it at build time with `VITE_OIDC_CLIENT_ID`). Dex must list the web
-  origin in `web.allowedOrigins`, and each compose server the web app talks to must list it in
+  origin in `web.allowedOrigins`, and each Stedra server the web app talks to must list it in
   `server.cors_origins`.
 - Servers don't need to list the desktop app in `cors_origins`: the desktop app adds the CORS
   headers for its own `app://` window itself.
@@ -304,7 +304,7 @@ role"). If the server still refuses (403), its reason shows in a toast.
 
 - **Backlog integrations.** An Admin or project Superuser configures Jira Cloud, Azure DevOps,
   GitHub Issues or webhook connections independently in Project settings → Integrations. The
-  Compose server prefers authenticated `gh`, Atlassian `acli`, or `az` CLI sessions available on
+  Stedra server prefers authenticated `gh`, Atlassian `acli`, or `az` CLI sessions available on
   its own host; otherwise use `secret_env`, which names (but never contains) an environment
   variable beginning `COMPOSE_INTEGRATION_` set in the server process. A CLI login on the desktop
   is not forwarded to a remote server. Jira's account email is needed only for API-token fallback.

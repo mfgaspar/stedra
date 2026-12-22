@@ -50,7 +50,7 @@ class _Section(BaseModel):
 
 
 class ServerConfig(_Section):
-    name: str = "compose"  # what clients call this server (GET /server)
+    name: str = "Stedra"  # what clients call this server (GET /server)
     host: str = "127.0.0.1"
     port: int = Field(default=8765, ge=1, le=65535)
     token: str | None = None
@@ -58,7 +58,7 @@ class ServerConfig(_Section):
     # starting capacity (work item runs created or running at once); an Admin's
     # PUT /server/settings takes precedence once made
     capacity: int | None = Field(default=None, ge=1, le=50)
-    # made-up test scores for completed items (compose serve --sample-data)
+    # made-up test scores for completed items (sted serve --sample-data)
     sample_data: bool = False
 
 
@@ -75,7 +75,7 @@ class AuthConfig(_Section):
 class DefaultsConfig(_Section):
     engine: str = "claude"
     model: str | None = None
-    workflow: str = "automated"  # what compose run starts when no workflow is named
+    workflow: str = "automated"  # what sted run starts when no workflow is named
 
 
 class FeaturesConfig(_Section):
@@ -91,7 +91,7 @@ class TelemetryConfig(_Section):
     # export runs as OpenTelemetry traces and metrics (needs compose-sdd[otel]); where they go
     # is set by the standard OTEL_EXPORTER_OTLP_* environment variables
     enabled: bool = False
-    service_name: str = "compose"
+    service_name: str = "stedra"
 
 
 class Config(_Section):

@@ -24,7 +24,7 @@ interface ValidationIssue {
 }
 
 /**
- * `detail` is a string for compose's own errors and an array of issues for FastAPI's 422
+ * `detail` is a string for Stedra's own errors and an array of issues for FastAPI's 422
  * validation errors: render either as one readable line.
  */
 export function renderDetail(detail: unknown, fallback = 'Request failed'): string {

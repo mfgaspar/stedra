@@ -5,17 +5,17 @@
 A spec-driven software factory for coding engines: Claude Code, GitHub Copilot, Cursor,
 OpenAI Codex and Google Antigravity. Use the
 Intention Foundation in the Stedra app to create project guidance in `.intention/`,
-then use `compose build` to deliver work. The session is a shared SDK conversation; it creates
+then use `sted build` to deliver work. The session is a shared SDK conversation; it creates
 and updates relevant documents incrementally rather than requiring a fixed document set.
 
 1. **Intention Foundation.** Start with a project intention, choose document guidance,
    discuss the project with the configured coding agent, and inspect documents in the side panel.
-2. **`compose build`: delivery.** You describe a feature in a sentence; compose has the
+2. **`sted build`: delivery.** You describe a feature in a sentence; Stedra has the
    engine specify, plan, break down and implement it on its own branch and worktree, inside
    the committed project guidance when available.
 
 ```bash
-compose build "Add a CSV export to the reports page"
+sted build "Add a CSV export to the reports page"
 ```
 
 Each workflow step's actions, cost, tokens and changed files are recorded. Use the app or HTTP
@@ -27,12 +27,12 @@ API for Foundation conversations, and the CLI or API for feature workflows. See
   `/compose-converge`, `/compose-bug-assess`, `/compose-bug-fix`, `/compose-bug-test`,
   `/compose-find-skills` (search and install other agent skills, with
   `npx skills`; adapted from vercel-labs/skills, MIT),
-  `/compose-constitution`, and `/compose`, which operates compose itself.
+  `/compose-constitution`, and `/compose`, which operates Stedra itself.
 - **Intention Foundation skill**: guides the configured SDK agent to ask focused questions
   and incrementally create or update relevant project documents in `.intention/`. See
   [Intention Foundation](docs/intention.md).
 - **Workflows**, the engine underneath, chain skills with shell steps, review gates, question
-  steps, loops, branches and hooks. `automated` (what `compose build` runs), `quick`,
+  steps, loops, branches and hooks. `automated` (what `sted build` runs), `quick`,
   `full-cycle` and `bugfix` are built in, and you can write your own.
 - **Traceability:** every message, tool call and result per step, with hooks nested.
 - **Cost and change tracking** per step, run, feature, repo, day or user, hooks included.
@@ -43,18 +43,18 @@ API for Foundation conversations, and the CLI or API for feature workflows. See
 
 ## Stedra app
 
-Stedra is the web and desktop app for driving compose through a server, without using the
-CLI. It brings together project and work-item queues, live run progress, plan and gate review,
-Foundation conversations, change inspection and audit history. Teams can also manage project
-settings and view shared workflows. The responsive web app supports monitoring work and reviewing
-gates on mobile; authoring workflows and work items is available on wider screens.
+The Stedra app is a web and desktop interface for managing project workflows. It connects to a
+Stedra server and brings together project and work-item queues, live run progress, plan and gate
+review, Foundation conversations, change inspection, and audit history. Teams can also manage
+project settings and shared workflows. The responsive web app supports monitoring work and
+reviewing gates on mobile; authoring workflows and work items is available on wider screens.
 See the [Desktop and web app guide](docs/app.md) for screens, sign-in, and setup.
 
 ## Install
 
 You need Python 3.11+, [uv](https://docs.astral.sh/uv/), git, and one coding engine.
 For Claude Code (the default), sign in with `claude auth login` or set `ANTHROPIC_API_KEY`.
-compose runs the `claude` on your PATH
+Stedra invokes `claude` from your PATH
 (`claude -p --output-format stream-json`), or the copy bundled with the Claude Agent SDK
 when there is none. To drive Claude Code through the SDK instead, set
 `engines.claude.transport: sdk` in `~/.compose/config.yml`.
@@ -76,8 +76,8 @@ differently.
 
 The same skills and workflows run on every engine. **Switching engines**: the most specific
 setting wins, in this order: `engine:` on a step, `engine:` on the workflow, then
-`defaults.engine` in the config (`claude` when none is set). `compose init` and
-`compose check` also take `--engine`; `compose build` and `compose run` don't, so to switch
+`defaults.engine` in the config (`claude` when none is set). `sted init` and
+`sted check` also take `--engine`; `sted build` and `sted run` don't, so to switch
 one build, change the config or the workflow. The foreground CLI prints
 `⚙ Engine: <engine> (<model>)` when a step first uses an engine and whenever it changes.
 See [Engines and models](docs/workflow-reference.md#engines-and-models)
@@ -85,7 +85,7 @@ for what differs.
 
 From a checkout, the install scripts set everything up: they check git, install
 [uv](https://docs.astral.sh/uv/) if it is missing (asking first; `--yes`/`-Yes` skips
-the question), install compose with the Python it needs, and run `compose check`.
+the question), install Stedra with the Python it needs, and run `sted check`.
 
 ```bash
 ./install.sh                                  # Linux and macOS
@@ -101,14 +101,14 @@ On Windows, install [Git for Windows](https://git-scm.com/download/win) first: w
 shell steps run under its `sh`. Or install by hand with uv:
 
 ```bash
-uv tool install --reinstall /path/to/compose   # a local checkout (--reinstall picks up changes)
+uv tool install --reinstall /path/to/stedra   # a local checkout (--reinstall picks up changes)
 uv tool install git+<repository-url>    # or straight from its git host
 ```
 
-This puts `compose` on your PATH. Check the prerequisites:
+This puts `sted` on your PATH. Check the prerequisites:
 
 ```bash
-compose check
+sted check
 ```
 
 ## Quick start
@@ -118,13 +118,13 @@ Want to try the workflow without using your own repo? Follow the [Todo Lite demo
 In the repository you want to work on:
 
 ```bash
-compose init
+sted init
 ```
 
 This installs skills for the configured engine: `.claude/skills/` for Claude Code or
 `.github/skills/` for Copilot. It also installs the templates into
 `.compose/templates/compose/` and `.compose/templates/intention/`, a starter constitution into
-`.compose/memory/constitution.md`, adds compose's local folders to `.gitignore` and registers
+`.compose/memory/constitution.md`, adds Stedra's local folders to `.gitignore` and registers
 the repo. Commit those files so your team gets the skills.
 
 ### 1. Intention Foundation
@@ -135,10 +135,10 @@ project needs with the configured coding agent. The conversation and live
 document preview are shown together. Presets are references, not checklists; the agent selects
 the documents that fit the project. See [Intention Foundation](docs/intention.md).
 
-### 3. Delivery: compose build
+### 3. Delivery: sted build
 
 ```bash
-compose build "Add a CSV export to the reports page" -i allowed_tools="Bash(npm test)"
+sted build "Add a CSV export to the reports page" -i allowed_tools="Bash(npm test)"
 ```
 
 This runs the default `automated` workflow on a new feature. Relevant committed `.intention/`
@@ -150,14 +150,14 @@ Run any workflow directly, for example `quick` (specify → plan → tasks → i
 converge):
 
 ```bash
-compose run quick -i spec="Add a CSV export to the reports page" \
+sted run quick -i spec="Add a CSV export to the reports page" \
   -i allowed_tools="Bash(npm test)"
 ```
 
-compose creates feature `001-add-csv-export` with its own branch and worktree under
+Stedra creates feature `001-add-csv-export` with its own branch and worktree under
 `~/.compose/worktrees/`, then runs each step there, printing a line per step. When the run
-stops (completed, paused, failed or aborted) compose commits the worktree on the feature
-branch. When it completes, compose also fast-forwards your default branch to it, so the
+stops (completed, paused, failed or aborted) Stedra commits the worktree on the feature
+branch. When it completes, Stedra also fast-forwards your default branch to it, so the
 work is in your repo's folder:
 
 ```text
@@ -175,32 +175,32 @@ The work is on branch 001-add-csv-export (1 commit ahead of main).
   Merge:   git -C . merge 001-add-csv-export
 ```
 
-compose never pushes.
+Stedra never pushes.
 
-compose runs Claude Code in auto mode, so implement can run your project's commands
+Stedra runs Claude Code in auto mode, so implement can run your project's commands
 (tests, builds) without asking, and Claude Code blocks risky actions itself.
 `allowed_tools` always allows the commands it names (here, the tests), whatever the mode.
 
 Follow and inspect runs:
 
 ```bash
-compose status                       # recent runs
-compose status <run>                 # each step: status, time, cost, tokens, files, lines
-compose trace <run> --step implement # what the engine did
-compose trace <run> --full           # all of it: prompts, thinking, whole tool calls and results
-compose changes <run>                # files and lines per step
-compose cost --by feature            # where the money went
+sted status                       # recent runs
+sted status <run>                 # each step: status, time, cost, tokens, files, lines
+sted trace <run> --step implement # what the engine did
+sted trace <run> --full           # all of it: prompts, thinking, whole tool calls and results
+sted changes <run>                # files and lines per step
+sted cost --by feature            # where the money went
 ```
 
 `full-cycle` adds review gates. When a run reaches one, it pauses:
 
 ```bash
-compose run full-cycle -i spec=@feature.md --detach   # background; prints the run id
-compose status <run>                                  # "Waiting at gate review-spec ..."
-compose resume <run> --choice approve --detach
+sted run full-cycle -i spec=@feature.md --detach   # background; prints the run id
+sted status <run>                                  # "Waiting at gate review-spec ..."
+sted resume <run> --choice approve --detach
 ```
 
-On a terminal without `--detach`, compose asks at the gate instead.
+On a terminal without `--detach`, Stedra asks at the gate instead.
 
 ## By hand
 
@@ -215,13 +215,13 @@ The skills work in Claude Code exactly as they do in a workflow, without trackin
 ```
 
 `/compose-specify` creates the numbered branch and `specs/NNN-name/` folder in your current
-checkout. Or ask Claude Code to "run the quick compose workflow for …": the `compose`
+checkout. Or ask Claude Code to "run the quick Stedra workflow for …": the `sted`
 skill starts and follows runs for you, and leaves gate decisions to you.
 
 ## HTTP API
 
 ```bash
-compose serve                        # http://127.0.0.1:8765, docs at /docs
+sted serve                        # http://127.0.0.1:8765, docs at /docs
 curl -X POST localhost:8765/repos/myrepo/grill/sessions \
   -H 'content-type: application/json' \
   -d '{"intention": "A word count tool for writers", "preset": "shipped-defaults"}'
@@ -238,11 +238,11 @@ Feature workflows started through the API and CLI share one store. Grill session
 - [CLI reference](docs/cli.md)
 - [HTTP API](docs/api.md)
 - [Desktop and web app](docs/app.md): screens, running and packaging it, servers and sign-in
-- [Todo Lite demo](app/dev/README.md): try Compose with the CLI, desktop app or web app
+- [Todo Lite demo](app/dev/README.md): try Stedra with the CLI, desktop app or web app
 - [Deploying the server](docs/deploy.md): Docker Compose, Kubernetes and Helm
 - [Secure environment architecture](docs/secure-environment.md): isolated server and agent
   zones, Tailscale-only access, sign-in and the rollout plan
-- [Stedra: an AI software factory](docs/ai-software-factory.md): what it is, architecture and a
+- [Stedra: an AI software factory](docs/stedra.md): what it is, architecture and a
   screenshot walkthrough
 - [Writing workflows and hooks](docs/custom-workflows.md)
 - [Workflow reference](docs/workflow-reference.md): every field and behavior
@@ -253,14 +253,14 @@ Feature workflows started through the API and CLI share one store. Grill session
 |---|---|
 | database: which runs, steps and hooks exist, their status, timing, tokens, cost and change totals (no logs) | `~/.compose/compose.db` |
 | per run: definition, inputs, state, event log, step records | `~/.compose/runs/<run>/` |
-| everything Claude did in a step: prompt, thinking, messages, every tool call and result | `~/.compose/runs/<run>/steps/<exec id>.transcript.jsonl` (`compose trace <run> --full`) |
-| what each step did (`steps/<exec id>.actions.jsonl`) and which files it changed (`steps/<exec id>.changes.jsonl`) | `~/.compose/runs/<run>/steps/` (`compose trace`, `compose changes`) |
+| everything Claude did in a step: prompt, thinking, messages, every tool call and result | `~/.compose/runs/<run>/steps/<exec id>.transcript.jsonl` (`sted trace <run> --full`) |
+| what each step did (`steps/<exec id>.actions.jsonl`) and which files it changed (`steps/<exec id>.changes.jsonl`) | `~/.compose/runs/<run>/steps/` (`sted trace`, `sted changes`) |
 | feature worktrees | `~/.compose/worktrees/<repo>/<feature>/` |
 | Intention Foundation worktrees | `~/.compose/worktrees/<repo>/grill/<session-id>/` |
 | repos cloned from URLs | `~/.compose/repos/` |
 | settings | `~/.compose/config.yml` |
 
-Set `COMPOSE_HOME` to use another folder. compose never deletes worktrees; run history
+Set `COMPOSE_HOME` to use another folder. Stedra never deletes worktrees; run history
 stays queryable after you remove one.
 
 The database holds only what you need to find and compare runs: ids, status, timing,

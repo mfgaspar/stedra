@@ -1,4 +1,4 @@
-"""The skills and templates compose ships."""
+"""The skills and templates Stedra ships."""
 
 from __future__ import annotations
 
@@ -106,7 +106,7 @@ def test_skills_use_only_real_cli_commands(skill: Path) -> None:
 @pytest.mark.parametrize("skill", WORKFLOW_SKILLS)
 def test_workflow_skills_locate_features_through_the_cli(skill: str) -> None:
     _, body = frontmatter(ASSETS / "skills" / skill / "SKILL.md")
-    assert "compose feature paths --json" in body or "compose feature new --json" in body
+    assert "sted feature paths --json" in body or "sted feature new --json" in body
 
 
 def test_review_skill_defines_pre_pr_report_contract() -> None:

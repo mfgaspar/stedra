@@ -151,7 +151,7 @@ def test_expired_token_is_401_not_local(client: TestClient, issuer: FakeIssuer) 
 
 def test_server_info_needs_no_auth(client: TestClient) -> None:
     info = ok(client.get("/server"))
-    assert info["name"] == "compose" and info["version"]
+    assert info["name"] == "Stedra" and info["version"]
     assert info["auth"] == {
         "enabled": True,
         "issuer": "https://dex.test",

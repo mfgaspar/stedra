@@ -1,4 +1,4 @@
-"""Bounded access to provider CLI authentication on the Compose server."""
+"""Bounded access to provider CLI authentication on the Stedra server."""
 
 from __future__ import annotations
 

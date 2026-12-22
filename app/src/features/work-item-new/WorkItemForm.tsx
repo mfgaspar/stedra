@@ -424,7 +424,7 @@ function TypeHelper({ type }: { type: WorkItemType }) {
           className="text-xs text-muted"
         >
           Branch label <code className="rounded-sm bg-neutral-tint px-1 font-mono text-ink">{meta.prefix}</code> ·
-          branches follow compose&apos;s <span className="font-mono">NNN-name</span> scheme; the prefix is a label.
+          branches follow Stedra&apos;s <span className="font-mono">NNN-name</span> scheme; the prefix is a label.
         </motion.p>
       </AnimatePresence>
     </div>

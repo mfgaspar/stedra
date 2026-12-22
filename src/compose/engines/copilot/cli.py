@@ -114,7 +114,7 @@ def task_entry(prompt: str, options: CopilotOptions, argv: list[str]) -> dict[st
 
 
 def result_entry(result: EngineResult) -> dict[str, Any]:
-    """The transcript's last line: how the run ended, in compose's terms. Copilot's own
+    """The transcript's last line: how the run ended, in Stedra's terms. Copilot's own
     ``result`` line has no turns, cost or error text."""
     return {
         "type": "compose_result",

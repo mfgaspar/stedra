@@ -44,7 +44,7 @@ export interface DesktopNotification {
   body: string
 }
 
-export interface ComposeDesktopBridge {
+export interface StedraDesktopBridge {
   platform: 'darwin' | 'win32' | 'linux'
   servers: {
     get(): Promise<ServerConn[]>
@@ -68,6 +68,6 @@ export interface ComposeDesktopBridge {
 
 declare global {
   interface Window {
-    composeDesktop?: ComposeDesktopBridge
+    composeDesktop?: StedraDesktopBridge
   }
 }

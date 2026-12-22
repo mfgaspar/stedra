@@ -1,4 +1,4 @@
-"""Turn Codex CLI output into compose engine events and a final result.
+"""Turn Codex CLI output into Stedra engine events and a final result.
 
 ``codex exec --json`` prints one JSON object per line: ``thread.started`` (the thread id,
 which resumes the session), ``turn.started``, ``item.started`` / ``item.updated`` /
@@ -8,7 +8,7 @@ which resumes the session), ``turn.started``, ``item.started`` / ``item.updated`
 ``error``.
 
 Tools are reported under Claude Code's names (``Bash``, ``Write``, ``Edit``, ``WebSearch``,
-``mcp__server__tool``) so the step log, the Grill and ``compose trace`` show them like any
+``mcp__server__tool``) so the step log, the Grill and ``sted trace`` show them like any
 other engine's. ``codex exec`` prints no closing result line: how the run ended comes from
 the last turn and the exit code. Codex reports tokens but no cost.
 """

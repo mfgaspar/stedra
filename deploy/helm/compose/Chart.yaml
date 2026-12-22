@@ -1,6 +1,6 @@
 apiVersion: v2
 name: compose
-description: The compose server (API, scheduler, engine CLIs), with optional Dex for sign-in
+description: The Stedra server (API, scheduler, engine CLIs), with optional Dex for sign-in
 type: application
 version: 0.1.0
 appVersion: "0.1.0"

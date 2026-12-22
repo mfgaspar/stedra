@@ -190,7 +190,7 @@ def test_seed_only_does_not_bind_the_normal_api_port(tmp_path: Path) -> None:
         check=True,
     )
 
-    match = re.search(r"compose demo server on http://127\.0\.0\.1:(\d+)", result.stdout)
+    match = re.search(r"Stedra demo server on http://127\.0\.0\.1:(\d+)", result.stdout)
     assert match, result.stdout
     assert int(match.group(1)) != 8765
     assert "Repos registered, no work items" in result.stdout

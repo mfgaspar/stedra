@@ -68,7 +68,7 @@
                 "type": "null"
               }
             ],
-            "description": "Git URL to clone into the compose home.",
+            "description": "Git URL to clone into the Stedra home.",
             "title": "Url"
           }
         },
@@ -1357,7 +1357,7 @@
   },
   "info": {
     "description": "Spec-driven development workflows with traceability and cost tracking.",
-    "title": "compose",
+    "title": "Stedra",
     "version": "0.1.1"
   },
   "openapi": "3.1.0",

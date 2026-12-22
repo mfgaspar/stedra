@@ -1,4 +1,4 @@
-"""``compose repo ...``"""
+"""``sted repo ...``"""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ def add(
     name: str | None = typer.Option(None, "--name", help="Short name (default: from source)."),
     as_json: bool = typer.Option(False, "--json", help="Print JSON."),
 ) -> None:
-    """Register a local repo, or clone a git URL into the compose home."""
+    """Register a local repo, or clone a git URL into the Stedra home."""
     with open_store() as (home, db):
         repo = registry.add_repo(db, home, source, name=name)
     if as_json:
@@ -37,7 +37,7 @@ def list_(as_json: bool = typer.Option(False, "--json", help="Print JSON.")) -> 
         print_json([r.model_dump(mode="json") for r in repos])
         return
     if not repos:
-        console.print("No repos registered. Add one with `compose repo add <path|url>`.")
+        console.print("No repos registered. Add one with `sted repo add <path|url>`.")
         return
     table = Table("name", "path", "default branch", "origin")
     for r in repos:
@@ -50,7 +50,7 @@ def list_(as_json: bool = typer.Option(False, "--json", help="Print JSON.")) -> 
 def remove(
     ref: str = typer.Argument(..., help="Repo name or id."),
     delete_clone: bool = typer.Option(
-        False, "--delete-clone", help="Also delete the folder (only for repos compose cloned)."
+        False, "--delete-clone", help="Also delete the folder (only for repos Stedra cloned)."
     ),
     force: bool = typer.Option(False, "--force", help="Remove even if it has run history."),
 ) -> None:

@@ -1,4 +1,4 @@
-"""The compose HTTP API (``compose serve``). (No postponed annotations: FastAPI reads them.)
+"""The Stedra HTTP API (``sted serve``). (No postponed annotations: FastAPI reads them.)
 
 Runs started here execute as background tasks in the server process, on the same runner
 and store as the CLI: a run started by either is visible and resumable from the other.
@@ -72,7 +72,7 @@ SETTLE_POLL_SECONDS = 0.02  # how often settle looks again
 
 class AddRepo(BaseModel):
     path: str | None = Field(None, description="Local path of a git checkout.")
-    url: str | None = Field(None, description="Git URL to clone into the compose home.")
+    url: str | None = Field(None, description="Git URL to clone into the Stedra home.")
     name: str | None = Field(None, description="Short name (default: from the path or URL).")
 
 
@@ -289,7 +289,7 @@ def create_app(
 ) -> FastAPI:
     """Build the API. ``engines`` replaces the default engine registry (tests); ``verifier``
     replaces the token verifier built from ``auth.issuer`` (tests); ``sample_data``, when
-    given, replaces ``server.sample_data`` (``compose serve --sample-data``)."""
+    given, replaces ``server.sample_data`` (``sted serve --sample-data``)."""
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -327,7 +327,7 @@ def create_app(
             db.close()
 
     app = FastAPI(
-        title="compose",
+        title="Stedra",
         version=__version__,
         description="Spec-driven development workflows with traceability and cost tracking.",
         lifespan=lifespan,

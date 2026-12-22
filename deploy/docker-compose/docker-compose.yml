@@ -1,8 +1,8 @@
-# compose server with Dex for sign-in. Start with:  docker compose up -d --build
+# Stedra server with Dex for sign-in. Start with:  docker compose up -d --build
 #
 # One issuer URL, http://localhost:5556/dex, serves browsers and the server alike: the
 # compose service shares Dex's network namespace, so "localhost:5556" is Dex for both, and
-# the token's `iss` matches `auth.issuer`. The compose API port is therefore published on
+# the token's `iss` matches `auth.issuer`. The Stedra API port is therefore published on
 # the dex service.
 services:
   dex:
@@ -15,7 +15,7 @@ services:
     # To serve other machines, put a TLS reverse proxy in front (see README.md).
     ports:
       - "127.0.0.1:5556:5556"   # Dex, for sign-in
-      - "127.0.0.1:8765:8765"   # the compose API (served by the compose service)
+      - "127.0.0.1:8765:8765"   # the Stedra API (served by the compose service)
     restart: unless-stopped
 
   compose:

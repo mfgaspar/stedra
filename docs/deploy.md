@@ -1,4 +1,4 @@
-# Deploying the compose server
+# Deploying the Stedra server
 
 The server ships as one container image built from the repository `Dockerfile`: the API, the
 scheduler and every engine's CLI (Claude Code, GitHub Copilot, OpenAI Codex, Cursor and
@@ -80,7 +80,7 @@ the container or pod restarts; a restart stops runs in flight (they show Needs A
   helper when git asks, so nothing else (no `.git/config`, no remote URL) holds the old one.
 - **Dex static password**: put a new bcrypt hash
   (`htpasswd -bnBC 10 "" 'new-password' | tr -d ':\n'`) in `staticPasswords`, then restart Dex.
-- **Dex client secrets**: compose's own clients (`compose-desktop`, `compose-web`) are public and
+- **Dex client secrets**: Stedra's own clients (`compose-desktop`, `compose-web`) are public and
   have none. A connector's `clientSecret` (GitHub, a company OIDC IdP, LDAP's `bindPW`) is
   rotated at that provider first, then in the Dex config, then Dex restarts. People already
   signed in keep their tokens until they expire. Dex rotates its own signing keys; the server

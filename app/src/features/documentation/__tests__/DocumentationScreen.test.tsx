@@ -31,7 +31,7 @@ describe('DocumentationScreen', () => {
     const topics = screen.getByRole('navigation', { name: 'Documentation topics' })
     expect(within(topics).getAllByRole('link')).toHaveLength(14)
     const connect = within(topics).getByRole('link', { name: /Connect to a server/ })
-    expect(within(connect).getByText('Add a Compose server, sign in, and choose where to work.')).toBeInTheDocument()
+    expect(within(connect).getByText('Add a Stedra server, sign in, and choose where to work.')).toBeInTheDocument()
     expect(within(topics).getByRole('heading', { name: 'Project setup' })).toBeInTheDocument()
     await user.click(connect)
 

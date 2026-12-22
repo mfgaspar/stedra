@@ -30,13 +30,13 @@ from compose.engines.copilot.mapping import credits_for
 from compose.engines.registry import EngineError
 
 DEFAULT_PERMISSION_MODE = "allow-all"
-# compose's skills locate features through the compose CLI; headless runs can't ask
-ALWAYS_ALLOWED = ["shell(compose:*)"]
+# Stedra's skills locate features through the sted CLI; headless runs can't ask
+ALWAYS_ALLOWED = ["shell(sted:*)"]
 EFFORTS = ("none", "minimal", "low", "medium", "high", "xhigh", "max")
 
 # engine_options a workflow may set for Copilot (workflow, step or hook level)
 ENGINE_OPTIONS = {
-    "transport": "how compose runs Copilot: cli (default) or sdk",
+    "transport": "how Stedra runs Copilot: cli (default) or sdk",
     "permission_mode": "permission mode: " + ", ".join(PERMISSION_FLAGS),
     "allowed_tools": "tools allowed without asking (list)",
     "disallowed_tools": "tools never allowed (list)",
@@ -50,7 +50,7 @@ ENGINE_OPTIONS = {
 }
 
 # where a skill may live, in the order Copilot looks: the project, then the person
-# (compose installs to the first)
+# (Stedra installs to the first)
 SKILL_DIRS = (".github/skills", ".agents/skills", ".claude/skills")
 PERSONAL_SKILL_DIRS = (".copilot/skills", ".agents/skills")
 ARGUMENTS = "$ARGUMENTS"
@@ -99,7 +99,7 @@ def by_name(task: EngineTask) -> str:
 
 def prompt_for(task: EngineTask, cwd: Path) -> str:
     """A skill task is sent as the skill's own instructions with its arguments filled in.
-    A skill compose can't find is asked for by name."""
+    A skill Stedra can't find is asked for by name."""
     if task.kind != "skill":
         return task.text
     args = task.args or ""

@@ -1,4 +1,4 @@
-"""``compose serve``: the HTTP API."""
+"""``sted serve``: the HTTP API."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ def serve(
         help="Serve sample quality scores (default: config server.sample_data).",
     ),
 ) -> None:
-    """Serve the compose API (OpenAPI document at /openapi.json, docs at /docs)."""
+    """Serve the Stedra API (OpenAPI document at /openapi.json, docs at /docs)."""
     import uvicorn
 
     from compose.api.app import create_app

@@ -58,7 +58,7 @@ def git_repo(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def cli() -> Callable[..., Result]:
-    """Invoke the compose CLI: cli("--version")."""
+    """Invoke the sted CLI: cli("--version")."""
     runner = CliRunner()
 
     def invoke(*args: str) -> Result:

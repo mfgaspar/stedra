@@ -19,19 +19,19 @@ folder.
 
 The project's requirements, constraints, standards and decisions are the Intention
 Foundation documents in `.intention/` on the default branch. Get them only through
-`compose feature context`; never look for them under `.compose/`. The command returns the Foundation's `index.md`: a
+`sted feature context`; never look for them under `.compose/`. The command returns the Foundation's `index.md`: a
 summary of every document and when to read it. Read further documents only when the index and
-the task say they matter, with `compose feature context --purpose <purpose> --document <path>`
+the task say they matter, with `sted feature context --purpose <purpose> --document <path>`
 (a path from the index, e.g. `goal/problem.md`). `.compose/templates/` holds
 only output formats (spec, plan and tasks layouts), never project guidance.
 
 ## Steps
 
-1. Run `compose feature paths --json`. Read `<feature_dir>/assessment.md` (the symptom and
+1. Run `sted feature paths --json`. Read `<feature_dir>/assessment.md` (the symptom and
    how to reproduce it) and `<feature_dir>/fix.md` (what changed and which tests were
    added). If either is missing, name the skill that writes it (`/compose-bug-assess`,
    `/compose-bug-fix`) and stop.
-2. **Read the project's rules.** Run `compose feature context --purpose analyze --context
+2. **Read the project's rules.** Run `sted feature context --purpose analyze --context
    "<bug summary>" --json` and use the committed Foundation documents it returns (test
    strategy, contracts, standards, accepted decisions) to choose the checks and to spot a
    fix that violates them. Record any such violation under **Remaining risks**.

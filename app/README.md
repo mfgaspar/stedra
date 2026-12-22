@@ -1,6 +1,6 @@
 # Stedra app
 
-The desktop (Electron) and web app for compose servers. See [docs/app.md](../docs/app.md) for
+The desktop (Electron) and web app for Stedra servers. See [docs/app.md](../docs/app.md) for
 the screens, sign-in, several servers and what's sample or not built yet.
 
 ```sh

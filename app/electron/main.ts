@@ -83,7 +83,7 @@ let store: DesktopStore
 
 async function start(notification?: NotificationRequest | null) {
   if (process.platform === 'darwin' && !app.isPackaged) {
-    if (!app.dock) throw new Error('Cannot set the Compose Dock icon: Dock is unavailable')
+    if (!app.dock) throw new Error('Cannot set the Stedra Dock icon: Dock is unavailable')
     app.dock.setIcon(path.join(app.getAppPath(), 'build', 'icon.png'))
   }
   store = new DesktopStore(app.getPath('userData'), safeStorage)

@@ -1,5 +1,5 @@
 import type {
-  ComposeDesktopBridge,
+  StedraDesktopBridge,
   DesktopNotification,
   DesktopRefreshOptions,
   DesktopSignInOptions,
@@ -19,7 +19,7 @@ export type { ServerConn, TokenSet } from './bridge'
 export interface Platform {
   kind: 'web' | 'desktop'
   /** darwin / win32 / linux on desktop; null on the web. */
-  os: ComposeDesktopBridge['platform'] | null
+  os: StedraDesktopBridge['platform'] | null
   loadServers(): Promise<ServerConn[]>
   saveServers(list: ServerConn[]): Promise<void>
   loadTokens(serverId: string): Promise<TokenSet | null>

@@ -77,7 +77,7 @@ export const DOC_TOPICS: DocumentationTopic[] = [
       <>
         <Section title="Quickstart: your first work item">
           <p>
-            You need a Compose server URL and access to a project. Use the desktop app or a
+            You need a Stedra server URL and access to a project. Use the desktop app or a
             browser window at least 768 px wide: creating work is not available in the phone
             layout. You can work in an existing project as a Member; only an Admin can register
             a new project.
@@ -125,7 +125,7 @@ export const DOC_TOPICS: DocumentationTopic[] = [
         <Section title="What Stedra does">
           <p>
             Stedra is a desktop and web app for tracking software work on one or more
-            Compose servers. Use it to organize projects, create work items, follow their runs,
+            Stedra servers. Use it to organize projects, create work items, follow their runs,
             review approval gates, and inspect the activity that was recorded.
           </p>
           <p>
@@ -157,13 +157,13 @@ export const DOC_TOPICS: DocumentationTopic[] = [
     id: 'connect',
     category: 'First steps',
     title: 'Connect to a server',
-    summary: 'Add a Compose server, sign in, and choose where to work.',
+    summary: 'Add a Stedra server, sign in, and choose where to work.',
     content: (
       <>
         <Section title="Add a server">
           <Steps>
             <li>Open the server switcher and choose Add server. With no saved servers, Connect opens automatically.</li>
-            <li>Enter the Compose server's address in Server URL and choose Connect. The app checks the server before adding it; an error under the field means the URL or server needs attention.</li>
+            <li>Enter the Stedra server's address in Server URL and choose Connect. The app checks the server before adding it; an error under the field means the URL or server needs attention.</li>
             <li>Find the new server in the Servers list. If it says Sign-in on, choose Sign in and finish the browser sign-in. If it says Sign-in off, no account is needed.</li>
             <li>Choose Open on that server. The Projects screen now shows repositories from that server, not from other saved servers.</li>
           </Steps>
@@ -359,7 +359,7 @@ export const DOC_TOPICS: DocumentationTopic[] = [
         </Section>
         <Section title="Import backlog issues">
           <Steps>
-            <li>A project Superuser adds each project-owned connection in Project settings → Integrations. The Compose server prefers an authenticated GitHub `gh`, Atlassian `acli`, or Azure `az` CLI session on its own host, then falls back to `secret_env`. That field contains only the server environment-variable name, beginning `COMPOSE_INTEGRATION_`, never the secret value. A desktop CLI login is not forwarded to a remote server. Jira account email is needed only for API-token fallback.</li>
+            <li>A project Superuser adds each project-owned connection in Project settings → Integrations. The Stedra server prefers an authenticated GitHub `gh`, Atlassian `acli`, or Azure `az` CLI session on its own host, then falls back to `secret_env`. That field contains only the server environment-variable name, beginning `COMPOSE_INTEGRATION_`, never the secret value. A desktop CLI login is not forwarded to a remote server. Jira account email is needed only for API-token fallback.</li>
             <li>Choose New / Import, then Import from upstream. Pick a complete project connection; separate connections to the same provider remain distinct.</li>
             <li>Search by source key or title and tick the issues to import; changing the selected connection clears the selection.</li>
             <li>Set Start mode to Manual to wait for a person to start each imported item, or Start automatically when capacity frees up to schedule by priority and age. Choose Import Selected to Queue.</li>
@@ -390,7 +390,7 @@ export const DOC_TOPICS: DocumentationTopic[] = [
           connection in Project settings → Integrations. If `secret_env` is configured, the
           environment must contain its value and the name must start with
           `COMPOSE_INTEGRATION_`. Jira, Azure DevOps and GitHub can use authenticated provider
-          CLIs on the Compose server instead; webhook authentication remains optional.
+          CLIs on the Stedra server instead; webhook authentication remains optional.
         </Note>
       </>
     ),
@@ -666,7 +666,7 @@ export const DOC_TOPICS: DocumentationTopic[] = [
         <Section title="Active server API">
           <p>
             The interactive reference and machine-readable specification are served by the
-            currently selected Compose server. Open Interactive API docs to explore endpoints
+            currently selected Stedra server. Open Interactive API docs to explore endpoints
             and request/response shapes in your browser; use OpenAPI specification (JSON) for
             tooling or offline inspection. These are server API references, not instructions
             for using the app, and they require an active server connection.

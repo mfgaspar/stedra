@@ -28,19 +28,19 @@ log.
 
 The project's requirements, constraints, standards and decisions are the Intention
 Foundation documents in `.intention/` on the default branch. Get them only through
-`compose feature context`; never look for them under `.compose/`. The command returns the Foundation's `index.md`: a
+`sted feature context`; never look for them under `.compose/`. The command returns the Foundation's `index.md`: a
 summary of every document and when to read it. Read further documents only when the index and
-the task say they matter, with `compose feature context --purpose <purpose> --document <path>`
+the task say they matter, with `sted feature context --purpose <purpose> --document <path>`
 (a path from the index, e.g. `goal/problem.md`). `.compose/templates/` holds
 only output formats (spec, plan and tasks layouts), never project guidance.
 
 ## Steps
 
-1. Run `compose feature paths --json`. Read `spec_file`, `plan_file` and `tasks_file`; if
+1. Run `sted feature paths --json`. Read `spec_file`, `plan_file` and `tasks_file`; if
    one is missing, name the skill that creates it (`/compose-specify`, `/compose-plan`,
    `/compose-tasks`) and stop. Read the constitution at `constitution_file` if it exists
    and has been filled in; skip constitution checks if it is still the starter template.
-   Read the relevant committed project guidance with `compose feature context --purpose
+   Read the relevant committed project guidance with `sted feature context --purpose
    implement`. Treat its requirements, constraints, standards and accepted decisions as
    binding unless the user changes them.
 2. **What is intended.** List, each with a short reference you can cite:

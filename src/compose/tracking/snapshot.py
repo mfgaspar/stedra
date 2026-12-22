@@ -9,7 +9,7 @@ from pathlib import Path
 
 from compose.repos.git import git, run_git
 
-# compose's own scratch space inside a worktree; never part of a step's changes
+# Stedra's own scratch space inside a worktree; never part of a step's changes
 EXCLUDED = (".compose/runs", ".compose/tmp")
 
 

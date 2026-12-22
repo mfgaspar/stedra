@@ -111,7 +111,7 @@
 #                      manifest (see `areas` below). Without it, each required section
 #                      is one area that is never asked about.
 #   memory             what feature work is told about it. Feature work reads the committed
-#                      document with `compose feature context`, with this summary. read_at names
+#                      document with `sted feature context`, with this summary. read_at names
 #                      the steps that always open it (specify, clarify, plan, tasks,
 #                      implement, analyze); read_when is a condition, in plain words, for
 #                      the other steps.

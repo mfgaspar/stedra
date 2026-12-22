@@ -34,7 +34,7 @@ export function ConnectScreen() {
       <main id="main" className="mx-auto flex w-full max-w-[640px] flex-col gap-10 px-4 py-12 md:py-16">
         <div className="flex flex-col gap-3">
           <Eyebrow>Connect</Eyebrow>
-          <h1 className="text-display font-semibold">Connect to a compose server.</h1>
+          <h1 className="text-display font-semibold">Connect to a Stedra server.</h1>
           <p className="text-muted">
             Add each server you work with. Sign-in is per server; a server without sign-in is used as it is.
           </p>
@@ -248,7 +248,7 @@ function AddServerForm({ first }: { first: boolean }) {
           <Input
             value={url}
             onChange={(e) => setUrl(e.target.value)}
-            placeholder="https://compose.example.com"
+            placeholder="https://stedra.example.com"
             inputMode="url"
             autoComplete="url"
             spellCheck={false}

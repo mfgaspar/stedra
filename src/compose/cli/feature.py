@@ -1,4 +1,4 @@
-"""``compose feature ...`` (also used by the skills, with ``--json``)."""
+"""``sted feature ...`` (also used by the skills, with ``--json``)."""
 
 from __future__ import annotations
 

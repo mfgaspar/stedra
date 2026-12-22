@@ -1,4 +1,4 @@
-"""Live end to end: `compose init` a toy repo, then run the built-in `quick` workflow on
+"""Live end to end: `sted init` a toy repo, then run the built-in `quick` workflow on
 Claude Code, once through the CLI and once through the API.
 
 Run with: uv run pytest -m live tests/live/test_quick_e2e.py -s  (spends a few dollars at

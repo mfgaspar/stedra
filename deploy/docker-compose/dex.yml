@@ -1,4 +1,4 @@
-# Dex for the compose server. The issuer must equal auth.issuer in compose-config.yml.
+# Dex for the Stedra server. The issuer must equal auth.issuer in compose-config.yml.
 issuer: http://localhost:5556/dex
 
 storage:
@@ -18,14 +18,14 @@ staticClients:
   # the desktop app: a public client. Dex matches redirect URIs exactly (no any-port loopback
   # rule), so the app listens on the fixed callback 127.0.0.1:53682.
   - id: compose-desktop
-    name: Compose desktop
+    name: Stedra desktop
     public: true
     redirectURIs:
       - http://127.0.0.1:53682/callback
       - http://localhost:53682/callback
   # the web app
   - id: compose-web
-    name: Compose web
+    name: Stedra web
     public: true
     redirectURIs:
       - http://localhost:5173/callback

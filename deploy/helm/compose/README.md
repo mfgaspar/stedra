@@ -1,6 +1,6 @@
-# compose Helm chart
+# Stedra Helm chart
 
-Installs one compose server (one replica, one volume at `/data`) and, optionally, Dex.
+Installs one Stedra server (one replica, one volume at `/data`) and, optionally, Dex.
 
 ```sh
 helm dependency update deploy/helm/compose        # first, always (see below)

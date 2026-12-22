@@ -1,6 +1,6 @@
 """Find the GitHub Copilot CLI and check it can run.
 
-Copilot's own place for project skills is ``.github/skills``, so compose installs its skills
+Copilot's own place for project skills is ``.github/skills``, so Stedra installs its skills
 there (the templates go to ``.compose/templates``, as for Claude Code). Copilot also reads
 ``.claude/skills``, which the Claude engine fills; a checkout that uses both has both.
 """
@@ -19,17 +19,17 @@ SKILLS_DIR = Path(".github") / "skills"
 
 
 def install(path: Path, *, worktree: bool = False) -> list[Path]:
-    """Put compose's skills in ``.github/skills`` and its templates in ``.compose``."""
+    """Put Stedra's skills in ``.github/skills`` and its templates in ``.compose``."""
     return _claude.install(path, worktree=worktree, skills_dir=SKILLS_DIR)
 
 
 def cli_path() -> str | None:
-    """The copilot executable compose runs: the one on PATH."""
+    """The copilot executable Stedra runs: the one on PATH."""
     return shutil.which("copilot")
 
 
 def check() -> list[str]:
-    """Problems that stop compose from running Copilot (empty when ready).
+    """Problems that stop Stedra from running Copilot (empty when ready).
 
     Copilot has no command that reports whether it is signed in, so that is not checked:
     a step run while signed out fails with Copilot's own message.

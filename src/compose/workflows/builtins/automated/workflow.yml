@@ -10,7 +10,7 @@ workflow:
     converge into one guided run with a clarify gate and a post-implement convergence loop,
     then reviews code quality and delivery risk before opening a pull request when GitHub is configured.
     Reports a buggy outcome when the loop ends with tasks still open.
-    The default workflow for compose run.
+    The default workflow for sted run.
   verification_check: converged-check
 inputs:
   spec:
@@ -129,7 +129,7 @@ steps:
             stack. Leave out any skill that sets how the work is done (test-driven or
             behaviour-driven development, test-first, planning, specification,
             brainstorming, review or git workflows): this project is spec-driven and
-            compose's own steps decide that. Do not install anything. Write
+            Stedra's own steps decide that. Do not install anything. Write
             your verified suggestions to {{ context.feature.dir }}/skills.md: for each,
             what it does, its install count and source; then a section "## Install" with
             one line per skill worth installing, exactly
@@ -138,7 +138,7 @@ steps:
       # The skills the gate will list: only well-formed owner/repo[@skill] names, each
       # with its reason. Prints nothing when there is nothing to install. A skill named
       # for test-driven or behaviour-driven development is dropped even if suggested:
-      # the project is spec-driven, and such a skill would fight compose's own steps.
+      # the project is spec-driven, and such a skill would fight Stedra's own steps.
       - id: skills-list
         type: shell
         strict: true

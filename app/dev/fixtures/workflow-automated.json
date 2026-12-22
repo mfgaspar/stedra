@@ -12,7 +12,7 @@
       "name": "Automated Flow",
       "version": "1.7.0",
       "author": "gaspar",
-      "description": "Chains specify, clarify, plan, find-skills, tasks, analyze, implement and converge into one guided run with a clarify gate and a post-implement convergence loop. Reports a buggy outcome when the loop ends with tasks still open. The default workflow for compose run.\n",
+      "description": "Chains specify, clarify, plan, find-skills, tasks, analyze, implement and converge into one guided run with a clarify gate and a post-implement convergence loop. Reports a buggy outcome when the loop ends with tasks still open. The default workflow for sted run.\n",
       "limits": {
         "max_cost_usd": null,
         "max_turns": null
@@ -285,7 +285,7 @@
             "type": "command",
             "command": "compose-find-skills",
             "input": {
-              "args": "skills that would help build what {{ context.feature.dir }}/plan.md describes (its stack, libraries, test and build tools). Suggest only skills about that stack. Leave out any skill that sets how the work is done (test-driven or behaviour-driven development, test-first, planning, specification, brainstorming, review or git workflows): this project is spec-driven and compose's own steps decide that. Do not install anything. Write your verified suggestions to {{ context.feature.dir }}/skills.md: for each, what it does, its install count and source; then a section \"## Install\" with one line per skill worth installing, exactly `npx skills add owner/repo@skill # what it is for, in a few words` and nothing else on the line. Leave that section empty if none qualify.\n"
+              "args": "skills that would help build what {{ context.feature.dir }}/plan.md describes (its stack, libraries, test and build tools). Suggest only skills about that stack. Leave out any skill that sets how the work is done (test-driven or behaviour-driven development, test-first, planning, specification, brainstorming, review or git workflows): this project is spec-driven and Stedra's own steps decide that. Do not install anything. Write your verified suggestions to {{ context.feature.dir }}/skills.md: for each, what it does, its install count and source; then a section \"## Install\" with one line per skill worth installing, exactly `npx skills add owner/repo@skill # what it is for, in a few words` and nothing else on the line. Leave that section empty if none qualify.\n"
             },
             "limits": {
               "max_cost_usd": null,

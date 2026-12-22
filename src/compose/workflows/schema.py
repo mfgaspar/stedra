@@ -507,7 +507,7 @@ _EVENT_RE = re.compile(r"^(before|after)_(.+)$")
 
 
 class BuiltinHook(_Model):
-    """A hook compose adds to every workflow (shown by ``compose workflow info``)."""
+    """A hook Stedra adds to every workflow (shown by ``sted workflow info``)."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 

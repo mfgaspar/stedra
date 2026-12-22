@@ -1,6 +1,6 @@
-# Compose server with Docker Compose
+# Stedra server with Docker Compose
 
-Runs the compose server (API, scheduler, Claude Code and Copilot CLIs) plus
+Runs the Stedra server (API, scheduler, Claude Code and Copilot CLIs) plus
 [Dex](https://dexidp.io) for sign-in.
 
 ## Start
@@ -24,8 +24,8 @@ Both ports are published on `127.0.0.1` only (`127.0.0.1:5556` for Dex, `127.0.0
 the API): Dex ships with a placeholder password and the API accepts the shared Admin token, so
 neither should be reachable from the network as is. To serve other machines, keep these
 bindings and put a reverse proxy with TLS (Caddy, nginx, Traefik) on the host in front of
-them, for example `https://compose.example.com` to `127.0.0.1:8765` and
-`https://compose.example.com/dex` to `127.0.0.1:5556`. Then change `issuer` in `dex.yml` and
+them, for example `https://stedra.example.com` to `127.0.0.1:8765` and
+`https://stedra.example.com/dex` to `127.0.0.1:5556`. Then change `issuer` in `dex.yml` and
 `auth.issuer` / `cors_origins` in `compose-config.yml` to the public URL, and change the
 bundled password first (see below).
 
@@ -35,7 +35,7 @@ Dex puts its issuer URL into every token, and the server requires it to equal `a
 Browsers reach Dex at `http://localhost:5556/dex`, so that is the only issuer used. For the
 server to reach Dex under the same URL, the `compose` service shares the `dex` service's
 network namespace (`network_mode: "service:dex"`): `localhost:5556` is Dex for both. The
-compose API port (8765) is therefore published on the `dex` service. Nothing needs adding to
+Stedra API port (8765) is therefore published on the `dex` service. Nothing needs adding to
 `/etc/hosts`. If you serve this on a real host name, change `issuer` in `dex.yml` and
 `auth.issuer` / `cors_origins` in `compose-config.yml` together.
 

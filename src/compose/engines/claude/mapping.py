@@ -1,4 +1,4 @@
-"""Turn Claude Code output into compose engine events and a final result.
+"""Turn Claude Code output into Stedra engine events and a final result.
 
 Two sources share one mapping: Claude Agent SDK messages and the JSON lines of
 ``claude -p --output-format stream-json``, which carry the same fields.

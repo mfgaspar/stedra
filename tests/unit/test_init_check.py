@@ -81,7 +81,7 @@ def test_init_errors(cli: Callable[..., Result], git_repo: Path, tmp_path: Path)
         ["git", "worktree", "add", "-q", "-b", "other", str(worktree)], cwd=git_repo, check=True
     )
     nested = cli("init", "--path", str(worktree))
-    assert nested.exit_code == 1 and "run compose init in the main checkout" in nested.output
+    assert nested.exit_code == 1 and "run sted init in the main checkout" in nested.output
 
 
 def test_check(cli: Callable[..., Result], git_repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -91,7 +91,7 @@ def test_check(cli: Callable[..., Result], git_repo: Path, monkeypatch: pytest.M
     checks = {c["name"]: c for c in json.loads(before.output)["checks"]}
     assert checks["git"]["ok"] and checks["engine claude"]["ok"]
     assert not checks["repository registered"]["ok"]
-    assert checks["repository registered"]["fix"] == "run `compose init` here"
+    assert checks["repository registered"]["fix"] == "run `sted init` here"
     assert checks["repository initialized"]["required"] is False
 
     assert cli("init").exit_code == 0
@@ -121,4 +121,4 @@ def test_check_outside_a_repo(
     result = cli("check", "--json")
     assert result.exit_code == 0  # a repo is only needed to run workflows
     repo = next(c for c in json.loads(result.output)["checks"] if c["name"] == "repository")
-    assert not repo["ok"] and "compose repo add" in repo["fix"]
+    assert not repo["ok"] and "sted repo add" in repo["fix"]

@@ -87,7 +87,7 @@ function ProjectNew() {
                 {exists ? repo.data?.name : 'Set up a project.'}
               </h1>
               <p className="max-w-2xl text-muted">
-                A project is a repo on the compose server. Register it, then use Intention &amp; Foundation
+                A project is a repo on the Stedra server. Register it, then use Intention &amp; Foundation
                 to shape the project documents through a conversation with your coding agent.
               </p>
             </div>

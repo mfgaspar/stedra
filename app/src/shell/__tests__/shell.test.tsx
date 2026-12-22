@@ -47,7 +47,7 @@ describe('AppShell (desktop)', () => {
     mockViewport(false, 1440)
     const user = userEvent.setup()
     const { router } = renderApp(null, { route: '/p/billing-engine-v2' })
-    expect(await screen.findByRole('button', { name: 'Server: compose demo' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Server: Stedra demo' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Project: billing-engine-v2' })).toBeInTheDocument()
     expect(screen.queryByTestId('total-spend')).not.toBeInTheDocument()
     const wordmark = screen.getByRole('link', { name: 'Stedra' })

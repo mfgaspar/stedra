@@ -80,7 +80,7 @@ For example:
 
 ### Step 4b: Leave Out Skills That Set the Process
 
-This project is spec-driven: compose's own skills decide how the work is done (specify,
+This project is spec-driven: Stedra's own skills decide how the work is done (specify,
 plan, tasks, implement, converge). Suggest skills about the stack: a framework, a library,
 a language, a tool. Do not suggest or install a skill that brings its own way of working,
 such as test-driven or behaviour-driven development, test-first, planning, specification,
@@ -112,7 +112,7 @@ If the user replies `reject all`, decline every candidate and do not install any
 
 After the decision, report separate **Approved** and **Declined** sections. Include each skill's name, description, package/source, and direct skills.sh link in the applicable section. Report installation failures separately; do not describe a failed install as installed.
 
-In a headless compose run (`COMPOSE_RUN_ID` is set), nobody can approve or decline, so never install. Report the checklist and commands instead.
+In a headless sted run (`COMPOSE_RUN_ID` is set), nobody can approve or decline, so never install. Report the checklist and commands instead.
 
 If the user wants to proceed, you can install the skill for them:
 

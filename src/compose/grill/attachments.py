@@ -73,7 +73,7 @@ def attach_files(
     ):
         raise GrillAttachmentError("Attachment storage must not contain symbolic links")
     if not source_root.resolve().is_relative_to(home.root.resolve()):
-        raise GrillAttachmentError("Attachment storage is outside the Compose home")
+        raise GrillAttachmentError("Attachment storage is outside the Stedra home")
     source_root.mkdir(parents=True, exist_ok=True)
     workspace_root = Path(".compose") / "grill-context" / session.id
     exclude_pattern = f"/{workspace_root.as_posix()}/"

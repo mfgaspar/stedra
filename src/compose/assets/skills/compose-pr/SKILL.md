@@ -16,7 +16,7 @@ $ARGUMENTS
 Use the emphasis only to adjust which completed details are foregrounded; do not omit
 material changes or verification limitations.
 
-Run `compose feature paths --json` to locate the feature's work-item documents. Review the
+Run `sted feature paths --json` to locate the feature's work-item documents. Review the
 actual diff, those documents, and validation evidence available from this run. Use the
 repository's `GLOSSARY.md` when it exists. Keep the body focused on
 what a reviewer needs to understand:

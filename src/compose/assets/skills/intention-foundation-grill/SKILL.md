@@ -279,7 +279,7 @@ Documents record the conversation; they do not drive it.
 ## The index
 
 `.intention/index.md` is the one Foundation document that feature and bug workflows load; the
-coding agent opens the others only when the index points it there. Compose regenerates the
+coding agent opens the others only when the index points it there. Stedra regenerates the
 table after every turn from the documents, so do not edit the table and do not worry about
 keeping it current. You influence it in two ways:
 
@@ -289,7 +289,7 @@ keeping it current. You influence it in two ways:
   create or materially change a document; without them the index falls back to generic
   wording.
 - Write two or three sentences on what the project is and what is settled above the
-  `## Documents` heading of `index.md`. Compose keeps that text.
+  `## Documents` heading of `index.md`. Stedra keeps that text.
 
 ## Boundaries
 

@@ -52,14 +52,14 @@ from compose.engines.registry import EngineError
 DEFAULT_PERMISSION_MODE: PermissionMode = "auto"
 DEFAULT_SETTING_SOURCES: list[SettingSource] = ["project"]
 STOP_TIMEOUT_SECONDS = 10.0
-# compose's skills locate features through the compose CLI; headless runs can't ask
-ALWAYS_ALLOWED = ["Bash(compose:*)"]
+# Stedra's skills locate features through the sted CLI; headless runs can't ask
+ALWAYS_ALLOWED = ["Bash(sted:*)"]
 
 # engine_options a workflow may set for Claude Code (workflow, step or hook level)
 TRANSPORTS = ("cli", "sdk")
 DEFAULT_TRANSPORT = "cli"
 ENGINE_OPTIONS = {
-    "transport": "how compose runs Claude Code: cli (claude -p, default) or sdk",
+    "transport": "how Stedra runs Claude Code: cli (claude -p, default) or sdk",
     "permission_mode": "permission mode: " + ", ".join(get_args(PermissionMode)),
     "allowed_tools": "tools allowed without asking (list)",
     "disallowed_tools": "tools never allowed (list)",

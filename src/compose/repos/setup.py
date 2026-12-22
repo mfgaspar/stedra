@@ -1,4 +1,4 @@
-"""Making a repository ready for compose (``compose init``) and checking it (``compose check``)."""
+"""Making a repository ready for Stedra (``sted init``) and checking it (``sted check``)."""
 
 from __future__ import annotations
 
@@ -51,14 +51,14 @@ def _ensure_gitignore(root: Path) -> Path | None:
 def init_repo(
     db: Database, home: Home, path: Path, engines: EngineRegistry, engine: str
 ) -> InitReport:
-    """Install the engine's skills and compose's templates, add ``.gitignore`` entries,
+    """Install the engine's skills and Stedra's templates, add ``.gitignore`` entries,
     and register the repo. Commits nothing; safe to repeat."""
     root = git.toplevel(path.expanduser().resolve())
     adapter = engines.get(engine)
     existing = registry.find_repo_for_path(db, root)
     if existing is not None and Path(existing.path) != root:
         raise registry.RepoError(
-            f"{root} is a worktree of {existing.path}; run compose init in the main checkout"
+            f"{root} is a worktree of {existing.path}; run sted init in the main checkout"
         )
     repo = existing or registry.add_repo(db, home, str(root))
     report = InitReport(root=root, repo=repo, registered=existing is None)
@@ -91,7 +91,7 @@ class CheckItem:
 
 
 def check_all(db: Database, cwd: Path, engines: EngineRegistry, engine: str) -> list[CheckItem]:
-    """Everything compose needs, each with how to fix it."""
+    """Everything Stedra needs, each with how to fix it."""
     items: list[CheckItem] = []
     git_path = shutil.which("git")
     if git_path is None:
@@ -122,7 +122,7 @@ def check_all(db: Database, cwd: Path, engines: EngineRegistry, engine: str) -> 
                 "repository",
                 False,
                 f"{cwd} is not inside a git repository",
-                "cd into a repository, or register one with `compose repo add <path|url>`",
+                "cd into a repository, or register one with `sted repo add <path|url>`",
                 required=False,
             )
         )
@@ -138,7 +138,7 @@ def check_all(db: Database, cwd: Path, engines: EngineRegistry, engine: str) -> 
             "repository registered",
             repo is not None,
             f"{root}" + (f" as {repo.name} ({repo.id})" if repo else " is not registered"),
-            None if repo else "run `compose init` here",
+            None if repo else "run `sted init` here",
         )
     )
     initialized = any((root / m).exists() for m in MARKER_SKILLS)
@@ -149,7 +149,7 @@ def check_all(db: Database, cwd: Path, engines: EngineRegistry, engine: str) -> 
             "compose skills present"
             if initialized
             else "compose skills are missing in this checkout",
-            None if initialized else "run `compose init` here",
+            None if initialized else "run `sted init` here",
             # runs install the skills into their worktrees anyway
             required=False,
         )

@@ -1,6 +1,6 @@
 """Features: one specification each, with a numbered branch and a ``specs/NNN-name/`` folder.
 
-Used both by hand (the skills call ``compose feature new|paths``) and by workflow runs.
+Used both by hand (the skills call ``sted feature new|paths``) and by workflow runs.
 Inside a run, ``COMPOSE_FEATURE`` names the run's feature so nothing creates a second one.
 """
 
@@ -157,7 +157,7 @@ def resolve_current(cwd: Path) -> FeaturePaths:
     if branch is None or parse_name(branch) is None:
         raise FeatureError(
             f"Current branch {branch or '(detached)'} is not a feature branch;"
-            " run `compose feature new` or switch to an NNN-name branch"
+            " run `sted feature new` or switch to an NNN-name branch"
         )
     return feature_paths(root, branch)
 

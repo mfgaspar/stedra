@@ -1,4 +1,4 @@
-# compose server image: the API, the scheduler and the engine CLIs (Claude Code, Copilot,
+# Stedra server image: the API, the scheduler and the engine CLIs (Claude Code, Copilot,
 # Codex, Cursor and Antigravity).
 FROM python:3.12-slim
 

@@ -1,24 +1,24 @@
 <#
 .SYNOPSIS
-    Install compose on Windows.
+    Install Stedra on Windows.
 
 .DESCRIPTION
-    Checks git, installs uv if it is missing (after asking), installs the `compose`
-    command with `uv tool install`, then runs `compose check`. Claude Code itself is
-    optional: compose uses the `claude` on your PATH, or the one bundled with the Claude
+    Checks git, installs uv if it is missing (after asking), installs the `sted`
+    command with `uv tool install`, then runs `sted check`. Claude Code itself is
+    optional: Stedra uses the `claude` on your PATH, or the one bundled with the Claude
     Agent SDK that this installs. Workflow shell steps run under the `sh` that comes with
     Git for Windows.
 
 .EXAMPLE
     .\install.ps1
-    .\install.ps1 -Source C:\src\compose
-    .\install.ps1 -Source https://example.com/you/compose.git -Yes
+    .\install.ps1 -Source C:\src\stedra
+    .\install.ps1 -Source https://example.com/you/stedra.git -Yes
 
     If scripts are blocked:  powershell -ExecutionPolicy Bypass -File .\install.ps1
 #>
 [CmdletBinding()]
 param(
-    # A compose checkout or a git URL (default: the folder this script is in).
+    # A Stedra checkout or a git URL (default: the folder this script is in).
     [string]$Source = "",
     # Don't ask before installing uv.
     [switch]$Yes
@@ -43,7 +43,7 @@ if (-not $IsWindows -and $PSVersionTable.PSVersion.Major -ge 6) {
 if (-not $Source) {
     $Source = $PSScriptRoot
     if (-not (Test-Path (Join-Path $Source "pyproject.toml"))) {
-        Fail "run this from a compose checkout, or pass -Source"
+        Fail "run this from a Stedra checkout, or pass -Source"
     }
 }
 if ($Source -match '^(https?|ssh)://' -or $Source -match '^git@') {
@@ -52,7 +52,7 @@ if ($Source -match '^(https?|ssh)://' -or $Source -match '^git@') {
     $Target = $Source
 } else {
     if (-not (Test-Path (Join-Path $Source "pyproject.toml"))) {
-        Fail "$Source is not a compose checkout"
+        Fail "$Source is not a Stedra checkout"
     }
     $Target = (Resolve-Path $Source).Path
 }
@@ -66,7 +66,7 @@ if (-not (Test-Command "uv")) {
     if (Test-Path (Join-Path $local "uv.exe")) { $env:Path = "$local;$env:Path" }
 }
 if (-not (Test-Command "uv")) {
-    Write-Host "uv is not installed. It installs compose and the Python it needs."
+    Write-Host "uv is not installed. It installs Stedra and the Python it needs."
     Write-Host "It would be installed with the official installer: https://astral.sh/uv/install.ps1"
     if (-not $Yes) {
         $answer = Read-Host "Install uv now? [y/N]"
@@ -80,7 +80,7 @@ if (-not (Test-Command "uv")) {
     }
 }
 
-Write-Host "Installing compose from $Target ..."
+Write-Host "Installing Stedra from $Target ..."
 uv tool install --force --reinstall --python $PythonVersion $Target
 if ($LASTEXITCODE -ne 0) { Fail "uv tool install failed" }
 
@@ -100,13 +100,13 @@ if (-not (Test-Command "sh") -and -not (Test-Path $gitSh)) {
 Write-Host ""
 # from the home folder, so only the prerequisites are checked, not the current repository
 Push-Location $HOME
-try { compose check } finally { Pop-Location }
+try { sted check } finally { Pop-Location }
 if ($LASTEXITCODE -eq 0) {
     Write-Host ""
-    Write-Host "compose is ready. In a repository: compose init --engine claude"
+    Write-Host "Stedra is ready. In a repository: sted init --engine claude"
 } else {
     Write-Host ""
-    Write-Host "compose is installed, but 'compose check' found something to fix (see above)."
+    Write-Host "Stedra is installed, but 'sted check' found something to fix (see above)."
     if (-not (Test-Command "claude")) {
         Write-Host "To install Claude Code: https://docs.claude.com/en/docs/claude-code/setup"
     }

@@ -165,7 +165,7 @@ export function ProjectsScreen() {
         <Pane>
           <EmptyState
             title="No projects on this server yet"
-            description="A project is a git repo on the compose server. Register one to start building."
+            description="A project is a git repo on the Stedra server. Register one to start building."
             action={newButton || undefined}
           />
         </Pane>

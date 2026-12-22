@@ -140,7 +140,7 @@ flowchart LR
 API, `/dex` to Dex, `/llm/` to the model gateway, `/pkg/` to the package proxy, `/git/` to the
 Git endpoint. Every service listens on `127.0.0.1` only.
 
-For local development, the Compose server may use a provider CLI login stored on that same
+For local development, the Stedra server may use a provider CLI login stored on that same
 host. The web or desktop client never reads or forwards those credentials. Remote servers should
 use server-side secrets instead; a CLI login on the user's device is not available across the
 network boundary.
@@ -264,7 +264,7 @@ OS package mirror.
 
 ### Components
 
-- **Stedra API and scheduler** (`compose serve`), bound to `127.0.0.1:8765` with
+- **Stedra API and scheduler** (`sted serve`), bound to `127.0.0.1:8765` with
   `server.host: 127.0.0.1`. Exactly one replica, as today. It owns the store, gates, audit,
   Git operations against the Git host, PRs, webhooks and backlog imports. With the runner split
   it **schedules** engine and shell work but no longer **executes** it.
@@ -363,7 +363,7 @@ stay on the server and act only on records the server verified.
 - **Ephemeral**: created from a pinned, signed image; destroyed with its disk after the job.
   Nothing persists between runs, so a compromised run cannot poison the next one.
 - **Contents**: the engine CLIs, Git, language toolchains and the run's worktree. Not the
-  store, not `config.yml`, not other projects' repositories or worktrees, not the Compose
+  store, not `config.yml`, not other projects' repositories or worktrees, not the Stedra
   server code's data.
 - **Environment**: an explicit allow-list: `COMPOSE_RUN_ID`, `COMPOSE_REPO`,
   `COMPOSE_FEATURE`, the job token, the gateway and package proxy URLs, the Git identity. No
@@ -449,7 +449,7 @@ What the code does today, checked against this architecture:
 | --- | --- | --- | --- |
 | 1 | Engines and shell steps run as **child processes of the server**, in the same container, on the same `/data` volume (`src/compose/engines/cli_agent.py`, `src/compose/runner/steps/shell.py`). | A compromised run can read or change the SQLite store, audit trail, `config.yml` and other projects' repositories and worktrees. | The runner split in [section 6](#6-agent-zone): a runner protocol (register, claim, events, result), job tokens, and a Git endpoint. |
 | 2 | Child processes inherit the **whole server environment** (`env={**os.environ, ...}`), which includes `COMPOSE_API_TOKEN`, every provider key and `GH_TOKEN`. | Any prompt-injected tool call can read the Admin token and every key. | Build the child environment from an allow-list. Small, and valuable even before the runner split. |
-| 3 | Skills call the **local `compose` CLI**, which opens the store under `COMPOSE_HOME` directly (`RunContext.env` in `src/compose/runner/runner.py`). | Agents need write access to the store. | In the agent zone, the CLI talks to the server API with the job token instead of opening the store. |
+| 3 | Skills call the **local `sted` CLI**, which opens the store under `COMPOSE_HOME` directly (`RunContext.env` in `src/compose/runner/runner.py`). | Agents need write access to the store. | In the agent zone, the CLI talks to the server API with the job token instead of opening the store. |
 | 4 | Engines reach model providers **directly** with keys in their environment. | Keys are exposed to agents; egress cannot be limited to the server. | Model gateway and package proxy; engine base-URL / proxy settings per engine. |
 | 5 | The Docker Compose example ships a **placeholder Dex password** and enables the password DB. | Weak sign-in if exposed. | Configuration only: company IdP connector, `enablePasswordDB: false`. |
 | 6 | One shared **Admin token** with no scopes or expiry. | High-value credential. | Configuration: keep it out of every client and agent. Code: scoped, expiring service tokens. |

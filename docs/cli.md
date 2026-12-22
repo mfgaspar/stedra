@@ -2,22 +2,22 @@
 
 Every command that reports something takes `--json` and prints a stable JSON shape (the
 same as the [HTTP API](api.md)). `--repo` defaults to the registered repo containing the
-current directory. `compose <command> --help` shows the same options.
+current directory. `sted <command> --help` shows the same options.
 
 ## Setup
 
 | command | what it does |
 |---|---|
-| `compose init [--engine claude\|copilot\|cursor\|codex\|antigravity] [--path .]` | install skills and templates (`.claude/skills/` for Claude Code, `.github/skills/` for Copilot, `.agents/skills/` for Cursor, Codex and Antigravity), add a starter constitution and `.gitignore` entries, register the repo. Safe to run again; commits nothing |
-| `compose check [--engine claude\|copilot\|cursor\|codex\|antigravity]` | check git, the engine (installed; for every engine but Copilot also signed in) and the current repo; exits 1 if something required is missing, with how to fix it |
+| `sted init [--engine claude\|copilot\|cursor\|codex\|antigravity] [--path .]` | install skills and templates (`.claude/skills/` for Claude Code, `.github/skills/` for Copilot, `.agents/skills/` for Cursor, Codex and Antigravity), add a starter constitution and `.gitignore` entries, register the repo. Safe to run again; commits nothing |
+| `sted check [--engine claude\|copilot\|cursor\|codex\|antigravity]` | check git, the engine (installed; for every engine but Copilot also signed in) and the current repo; exits 1 if something required is missing, with how to fix it |
 
 ## Repos
 
 | command | what it does |
 |---|---|
-| `compose repo add <path\|url> [--name n]` | register a local clone, or clone a git URL into `~/.compose/repos/` |
-| `compose repo list` | registered repos |
-| `compose repo remove <repo> [--force] [--delete-clone]` | unregister (`--force` if it has runs; `--delete-clone` only for repos compose cloned) |
+| `sted repo add <path\|url> [--name n]` | register a local clone, or clone a git URL into `~/.compose/repos/` |
+| `sted repo list` | registered repos |
+| `sted repo remove <repo> [--force] [--delete-clone]` | unregister (`--force` if it has runs; `--delete-clone` only for repos Stedra cloned) |
 
 ## Features
 
@@ -26,41 +26,41 @@ branch plus `specs/NNN-name/` in your current checkout.
 
 | command | what it does |
 |---|---|
-| `compose feature new <description> [--name short] [--no-switch]` | create the next numbered branch and specs folder (inside a run: returns the run's feature) |
-| `compose feature paths` | paths of the current feature (from `COMPOSE_FEATURE` or the branch) |
-| `compose feature list` | features found in branches and specs folders |
-| `compose feature show <feature>` | a feature's paths and which spec files exist |
+| `sted feature new <description> [--name short] [--no-switch]` | create the next numbered branch and specs folder (inside a run: returns the run's feature) |
+| `sted feature paths` | paths of the current feature (from `COMPOSE_FEATURE` or the branch) |
+| `sted feature list` | features found in branches and specs folders |
+| `sted feature show <feature>` | a feature's paths and which spec files exist |
 
 ## Workflows
 
 | command | what it does |
 |---|---|
-| `compose workflow list` | built-in workflows, yours in `$COMPOSE_HOME/workflows/`, and the repo's in `.compose/workflows/` (repo shadows user, user shadows built-in) |
-| `compose workflow info <id\|path>` | inputs, steps and the hooks that will run, tracking included |
-| `compose workflow validate <path>` | check a workflow without running it |
-| `compose workflow add <folder\|file\|url> [--force] [--user]` | install into `.compose/workflows/<id>/`, or `$COMPOSE_HOME/workflows/<id>/` with `--user` (works outside a repo) |
-| `compose workflow remove <id> [--user]` | remove an installed workflow |
+| `sted workflow list` | built-in workflows, yours in `$COMPOSE_HOME/workflows/`, and the repo's in `.compose/workflows/` (repo shadows user, user shadows built-in) |
+| `sted workflow info <id\|path>` | inputs, steps and the hooks that will run, tracking included |
+| `sted workflow validate <path>` | check a workflow without running it |
+| `sted workflow add <folder\|file\|url> [--force] [--user]` | install into `.compose/workflows/<id>/`, or `$COMPOSE_HOME/workflows/<id>/` with `--user` (works outside a repo) |
+| `sted workflow remove <id> [--user]` | remove an installed workflow |
 
 ## Runs
 
 ```bash
-compose run [workflow|path] [-i name=value ...] [--feature NNN-name] [--repo r]
+sted run [workflow|path] [-i name=value ...] [--feature NNN-name] [--repo r]
             [--detach] [--interactive/--no-interactive] [-v]
-compose status [<run>] [--status s] [--feature f] [--repo r] [-n 20]
-compose resume <run> [--choice option] [-i name=value ...] [--detach] [-v]
-compose abort <run>
+sted status [<run>] [--status s] [--feature f] [--repo r] [-n 20]
+sted resume <run> [--choice option] [-i name=value ...] [--detach] [-v]
+sted abort <run>
 ```
 
 - `-i name=value` sets an input; repeat it. `-i name=@file` reads the value from a file.
 - Without `--feature`, a run creates a new feature (named from `feature_name` or the first
   required text input) with its own branch and worktree.
-- When a feature run stops (completed, paused, failed or aborted) compose commits the
+- When a feature run stops (completed, paused, failed or aborted) Stedra commits the
   worktree on the feature branch (`<feature>: <workflow name>`, with the state when it
   didn't complete; files ignored by git and the engines' own files stay out).
-- When a feature run **completes**, compose also fast-forwards the default branch to the
+- When a feature run **completes**, Stedra also fast-forwards the default branch to the
   feature branch, so the work shows in the repo's own folder. It only fast-forwards: when
   the default branch changed since the feature started, or your checkout has files the
-  merge would overwrite, nothing is merged, and compose prints the reason with the branch,
+  merge would overwrite, nothing is merged, and Stedra prints the reason with the branch,
   the worktree folder and the `git diff` and `git merge` commands to run yourself. Turn it
   off with `features: {merge: false}` in the config. Ordinary run finalization does not
   push; the final Pull Request step in built-in feature and bug workflows pushes to GitHub
@@ -83,11 +83,11 @@ compose abort <run>
 - The foreground output names the coding engine and model when a step first uses them, and
   again whenever they change (`⚙ Engine: copilot (gpt-5)`). `--json` and `--detach` print
   nothing; the `engine_started` event carries `engine` and `model`.
-- **Notifications**: compose sends a desktop notification when a run waits for answers or a
+- **Notifications**: Stedra sends a desktop notification when a run waits for answers or a
   gate decision, completes or fails, in the foreground, detached or through the API. On macOS,
   notifications are sent by the Stedra desktop app; install and launch it once, then allow Stedra
   under System Settings > Notifications. Linux uses `notify-send`, and Windows a PowerShell
-  toast. `compose init` prints the system settings guidance the first time. Turn it off
+  toast. `sted init` prints the system settings guidance the first time. Turn it off
   with `notifications: {enabled: false}` in the config, or `COMPOSE_NOTIFY=0`.
 - `--detach` runs in a background process and returns the run id at once. Its output goes
   to `~/.compose/runs/<run>/process.log`.
@@ -97,7 +97,7 @@ compose abort <run>
   An aborted run cannot be resumed.
 - Exit codes of `run` and `resume`: 0 completed (or detached), 1 failed or aborted,
   3 paused at a gate.
-- A run whose process died is marked failed the next time compose looks, and can be
+- A run whose process died is marked failed the next time Stedra looks, and can be
   resumed. Only one run at a time per feature.
 - Feature runs use relevant committed `.intention/` documents as context when available.
   Intention Foundation Grill conversations run in the Stedra app or through the Grill API;
@@ -106,20 +106,20 @@ compose abort <run>
 ## Intention Foundation and build
 
 Intention Foundation documents are created and updated in the app's Grill session, not through
-CLI commands. The CLI starts and manages feature workflows; `compose build` is the shortcut
+CLI commands. The CLI starts and manages feature workflows; `sted build` is the shortcut
 for creating a feature with the default workflow. See [Intention Foundation](intention.md) and
 the [Grill API](api.md#intention-foundation-grill).
 
 | command | what it does |
 |---|---|
-| `compose build DESCRIPTION` | run the default workflow (or `--workflow`) on a new feature (or `--feature`) with DESCRIPTION as its spec. `-i` sets other inputs, as in `compose run`. `--auto-approve` (`-y`) takes `approve` (or `install`, as at the skills gate) at every gate that has a `reject` option, printing `✓ auto-approved: <gate message> → <choice>` for each, and says yes to hook confirmations. Question steps that require a person's decision still wait for their answer |
+| `sted build DESCRIPTION` | run the default workflow (or `--workflow`) on a new feature (or `--feature`) with DESCRIPTION as its spec. `-i` sets other inputs, as in `sted run`. `--auto-approve` (`-y`) takes `approve` (or `install`, as at the skills gate) at every gate that has a `reject` option, printing `✓ auto-approved: <gate message> → <choice>` for each, and says yes to hook confirmations. Question steps that require a person's decision still wait for their answer |
 
 ## Reports
 
 ```bash
-compose trace <run> [--step id] [--full]
-compose changes <run> [--step id]
-compose cost [--run r | --feature f | --repo r | --all] [--by step|run|feature|repo|day|user]
+sted trace <run> [--step id] [--full]
+sted changes <run> [--step id]
+sted cost [--run r | --feature f | --repo r | --all] [--by step|run|feature|repo|day|user]
              [--since 2026-11-01] [--until 2026-12-01]
 ```
 
@@ -129,18 +129,18 @@ when the run is created. A run started before that was recorded shows as `unknow
 - `trace`: each step's messages, tool calls and results (from
   `steps/<exec id>.actions.jsonl`), with each hook's own actions under
   it, cut to one line each, and the path of each engine step's transcript. `--full` reads the
-  transcripts instead: the prompt compose sent, the session (id, model, permission mode,
+  transcripts instead: the prompt Stedra sent, the session (id, model, permission mode,
   Claude Code version), the model's thinking and messages, every tool call with its whole
   input and result (subagents marked `↳`), permission refusals and the final result. With
   `--json`, `--full` adds each transcript's entries under `transcript_entries`. The built-in
   tracking hooks show only in `--json`.
 - **Transcripts**: every engine execution (step or hook) keeps its whole session in
   `~/.compose/runs/<run>/steps/<exec id>.transcript.jsonl`. The first line (`compose_task`)
-  is what compose asked: prompt, folder, permission mode, allowed tools and, for the `cli`
+  is what Stedra asked: prompt, folder, permission mode, allowed tools and, for the `cli`
   transport, the command line. Every line after it is Claude Code's `stream-json` output,
   exactly as printed (the `sdk` transport writes its messages in the same shape), and a
   last `compose_stderr` line holds what Claude Code wrote to stderr. Lines are written as
-  they arrive, so an aborted or killed step keeps what it did. compose never deletes them.
+  they arrive, so an aborted or killed step keeps what it did. Stedra never deletes them.
 - `changes`: files and lines per step, counting everything in the step's window (its hooks
   too); `--json` also breaks out what each hook changed. Read from
   `~/.compose/runs/<run>/steps/<exec id>.changes.jsonl`.
@@ -153,7 +153,7 @@ when the run is created. A run started before that was recorded shows as `unknow
 ## Server
 
 ```bash
-compose serve [--host 127.0.0.1] [--port 8765] [--log-level info] [--sample-data]
+sted serve [--host 127.0.0.1] [--port 8765] [--log-level info] [--sample-data]
 ```
 
 `--sample-data` serves a placeholder test matrix for completed items (see
@@ -162,7 +162,7 @@ Also `server.sample_data:
 true` or `COMPOSE_SAMPLE_DATA=1`. Off by default.
 
 `--log-level` is passed to Uvicorn; it accepts `critical`, `error`, `warning`, `info`, `debug`,
-or `trace` and defaults to `info`. Use `compose serve --log-level debug` to include debug-level
+or `trace` and defaults to `info`. Use `sted serve --log-level debug` to include debug-level
 server logs.
 
 See [api.md](api.md). Set `server.token` in `~/.compose/config.yml` (or
@@ -175,7 +175,7 @@ maintains Jira, Azure DevOps, GitHub Issues or webhook connections in Project se
 Integrations, or through the project integration API described in
 [api.md](api.md#project-backlog-integrations). Each project-owned connection belongs to one
 project. The `secret_env` field contains only an environment-variable name; set the corresponding
-secret in the Compose server process environment. Names must start with `COMPOSE_INTEGRATION_`.
+secret in the Stedra server process environment. Names must start with `COMPOSE_INTEGRATION_`.
 On the server host, GitHub `gh`, Atlassian `acli`, or Azure `az` CLI authentication is preferred
 when available; otherwise Jira, Azure DevOps and GitHub use `secret_env`. A desktop CLI login is
 not sent to a remote server. Jira's account email is only required when falling back to an API
@@ -203,16 +203,16 @@ defaults:
   engine: claude             # or copilot, cursor, codex, antigravity: every step without its own or its workflow's `engine`;
                              # init and check use it when --engine is not given
   model: claude-sonnet-5-5   # used when a workflow or step names none
-  workflow: automated        # what compose run and compose build start when none is named
+  workflow: automated        # what sted run and sted build start when none is named
 features:
   merge: true                # a completed feature run fast-forwards the default branch to it
 notifications:
   enabled: true              # desktop notifications (COMPOSE_NOTIFY=0 also turns them off)
 telemetry:
   enabled: false             # export runs as OpenTelemetry traces and metrics (see below)
-  service_name: compose
+  service_name: stedra
 server:
-  name: compose              # what GET /server calls this server
+  name: Stedra               # what GET /server calls this server
   host: 127.0.0.1
   port: 8765
   token: null
@@ -241,7 +241,7 @@ Inside a run, steps and hooks see `COMPOSE_RUN_ID`, `COMPOSE_REPO`, `COMPOSE_SCO
 Set `telemetry: {enabled: true}` and install the extra (`pip install 'compose-sdd[otel]'`) to
 export runs over OTLP/HTTP. Where they go is set by the standard environment variables
 (`OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS`…). With the SDK missing,
-compose logs a warning and exports nothing.
+Stedra logs a warning and exports nothing.
 
 - **Traces**: one trace per root run (child `workflow` steps nest under their parent). Spans
   are `run <workflow>` and `<type> <step id>`, written when they end with their recorded start

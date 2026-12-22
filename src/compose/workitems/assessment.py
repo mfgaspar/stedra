@@ -49,7 +49,7 @@ def _working_changes(feature: Feature | None) -> bool | None:
 
 
 def assess_merge(repo: Repo, feature: Feature | None) -> MergeAssessment:
-    """Assess committed snapshots against Compose's fast-forward-only merge policy."""
+    """Assess committed snapshots against Stedra's fast-forward-only merge policy."""
     root = Path(repo.path)
     branch = repo.default_branch or git.default_branch(root)
     target = _branch_sha(root, branch)
@@ -88,7 +88,7 @@ def assess_merge(repo: Repo, feature: Feature | None) -> MergeAssessment:
         result["status"] = "diverged"
         result["trial"] = "conflicts" if trial.returncode == 1 else "clean"
         result["conflicting_paths"] = [path for path in parts[1:] if path]
-        result["reason"] = "Default branch advanced; Compose requires a fast-forward"
+        result["reason"] = "Default branch advanced; Stedra requires a fast-forward"
     return result
 
 

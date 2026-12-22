@@ -3,11 +3,11 @@
  * else. Every call is an ipcRenderer.invoke that main validates.
  */
 import { contextBridge, ipcRenderer } from 'electron'
-import type { ComposeDesktopBridge } from '../src/platform/bridge'
+import type { StedraDesktopBridge } from '../src/platform/bridge'
 import { IPC } from './ipc'
 
 const platform = process.platform
-const bridge: ComposeDesktopBridge = {
+const bridge: StedraDesktopBridge = {
   platform: platform === 'darwin' || platform === 'win32' ? platform : 'linux',
   servers: {
     get: () => ipcRenderer.invoke(IPC.serversGet),

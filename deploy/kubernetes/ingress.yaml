@@ -1,4 +1,4 @@
-# Two host names: the compose API and Dex. The Dex host serves the issuer URL
+# Two host names: the Stedra API and Dex. The Dex host serves the issuer URL
 # (https://dex.example.com/dex) that browsers and the compose pod both use. Set `ingressClassName`
 # and TLS for your cluster; sign-in needs https.
 apiVersion: networking.k8s.io/v1
@@ -9,10 +9,10 @@ metadata:
 spec:
   # ingressClassName: nginx
   tls:
-    - hosts: [compose.example.com, dex.example.com]
+    - hosts: [stedra.example.com, dex.example.com]
       secretName: compose-tls
   rules:
-    - host: compose.example.com
+    - host: stedra.example.com
       http:
         paths:
           - path: /

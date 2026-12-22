@@ -1,4 +1,4 @@
-"""``compose init`` and ``compose check``."""
+"""``sted init`` and ``sted check``."""
 
 from __future__ import annotations
 
@@ -49,7 +49,7 @@ def init(
         console.print("Everything was already in place.")
     if notify.enabled(load_config(home).notifications.enabled):
         console.print(notify.setup_hint(), highlight=False)
-    console.print("Next: [bold]compose check[/bold], then try [bold]/compose-specify[/bold].")
+    console.print("Next: [bold]sted check[/bold], then try [bold]/compose-specify[/bold].")
 
 
 @handle_errors

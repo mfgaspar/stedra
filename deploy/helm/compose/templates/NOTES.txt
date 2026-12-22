@@ -1,4 +1,4 @@
-The compose server {{ include "compose.fullname" . }} is installed (one replica).
+The Stedra server {{ include "compose.fullname" . }} is installed (one replica).
 {{- if .Values.ingress.enabled }}
 
   curl https://{{ .Values.ingress.host }}/health

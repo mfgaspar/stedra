@@ -1,7 +1,7 @@
 """The scripted Intention Foundation Grill: a few rounds that each settle something, write a
 Foundation document with its `summary:` / `read_when:` front matter, and ask the next question
 as a card, so the whole flow (documents, index, question cards, Publish to main) can be shown
-without an SDK. Compose itself regenerates `.intention/index.md` after every turn."""
+without an SDK. Stedra itself regenerates `.intention/index.md` after every turn."""
 
 from __future__ import annotations
 

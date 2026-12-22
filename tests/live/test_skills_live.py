@@ -69,7 +69,7 @@ async def test_specify_then_plan(env: Env) -> None:
     specify, plan_step = env.exec_of(run, "specify")[0], env.exec_of(run, "plan")[0]
     assert specify.cost_usd > 0 and plan_step.cost_usd > 0
     assert specify.files_changed >= 2 and plan_step.files_changed >= 1
-    # compose's installed skills are not counted as changes
+    # Stedra's installed skills are not counted as changes
     paths = [
         c.path for s in (specify, plan_step) for c in journal.read_changes(env.files(run), s.id)
     ]

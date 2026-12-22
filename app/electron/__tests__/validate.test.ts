@@ -5,7 +5,7 @@ import * as v from '../validate'
 const server = {
   id: 's1',
   url: 'http://127.0.0.1:8765',
-  name: 'compose demo',
+  name: 'Stedra demo',
   version: '0.1.0',
   auth: { enabled: true, issuer: 'http://127.0.0.1:5556/dex', client_id: 'compose-desktop' },
 }

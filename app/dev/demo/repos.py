@@ -292,7 +292,7 @@ def write_config(home: Path) -> None:
     config = {
         "defaults": {"engine": "fake"},
         "server": {
-            "name": "compose demo",
+            "name": "Stedra demo",
             "cors_origins": CORS,
         },
         "notifications": {"enabled": False},

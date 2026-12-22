@@ -1,4 +1,4 @@
-"""``compose run / status / resume / abort / trace / changes / cost`` over fake-engine runs."""
+"""``sted run / status / resume / abort / trace / changes / cost`` over fake-engine runs."""
 
 from __future__ import annotations
 
@@ -326,7 +326,7 @@ def test_gate_pause_and_resume(
     assert (Path(data["worktree"]) / "draft.txt").read_text() == "a\nb\n"
 
     text = cli("status", run_id)
-    assert f"compose resume {run_id} --choice <approve|reject>" in text.output
+    assert f"sted resume {run_id} --choice <approve|reject>" in text.output
 
     listed = as_json(cli("status", "--json"))
     assert [(r["id"], r["status"], r["current_step_id"]) for r in listed] == [

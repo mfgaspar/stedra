@@ -1,4 +1,4 @@
-"""GitHub Copilot's Python SDK as a resumable compose engine transport."""
+"""GitHub Copilot's Python SDK as a resumable Stedra engine transport."""
 
 from __future__ import annotations
 

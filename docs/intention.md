@@ -92,7 +92,7 @@ Include all 21 document templates in the reference.
 
 - The agent keeps `.intention/index.md` current: a short project overview and one row per
   document (what it settles, when to read it). Feature and bug workflows load only that index
-  (plus the constitution) through `compose feature context`; the coding agent then reads
+  (plus the constitution) through `sted feature context`; the coding agent then reads
   other documents it needs with `--document <path>`. A project without an index falls back to
   the manifest's documents for each stage, and `--all` forces that.
 

@@ -1,4 +1,4 @@
-"""Turn GitHub Copilot CLI output into compose engine events and a final result.
+"""Turn GitHub Copilot CLI output into Stedra engine events and a final result.
 
 ``copilot --output-format json`` prints one JSON object per line: ``{"type": ..., "data":
 {...}}``. The ones compose records are ``assistant.message`` (text), ``tool.execution_start``

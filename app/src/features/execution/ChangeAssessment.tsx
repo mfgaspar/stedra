@@ -45,10 +45,10 @@ export function ChangeAssessment({
               <div><dt className="text-muted">Default ({merge.target_branch})</dt><dd><Commit value={merge.target_sha} /></dd></div>
               <div><dt className="text-muted">Feature commit</dt><dd><Commit value={merge.feature_sha} /></dd></div>
             </dl>
-            {merge.trial === 'clean' && <p>Trial merge: clean. Compose still requires a fast-forward.</p>}
+            {merge.trial === 'clean' && <p>Trial merge: clean. Stedra still requires a fast-forward.</p>}
             {merge.trial === 'conflicts' && (
               <div>
-                <p>Trial merge: conflicts. Compose cannot fast-forward.</p>
+                <p>Trial merge: conflicts. Stedra cannot fast-forward.</p>
                 {merge.conflicting_paths.length > 0 && (
                   <ul className="mt-1 list-inside list-disc font-mono text-xs">
                     {merge.conflicting_paths.map((path) => <li key={path} className="break-all">{path}</li>)}

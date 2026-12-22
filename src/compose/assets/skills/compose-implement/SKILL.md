@@ -16,18 +16,18 @@ $ARGUMENTS
 
 The project's requirements, constraints, standards and decisions are the Intention
 Foundation documents in `.intention/` on the default branch. Get them only through
-`compose feature context`; never look for them under `.compose/`. The command returns the Foundation's `index.md`: a
+`sted feature context`; never look for them under `.compose/`. The command returns the Foundation's `index.md`: a
 summary of every document and when to read it. Read further documents only when the index and
-the task say they matter, with `compose feature context --purpose <purpose> --document <path>`
+the task say they matter, with `sted feature context --purpose <purpose> --document <path>`
 (a path from the index, e.g. `goal/problem.md`). `.compose/templates/` holds
 only output formats (spec, plan and tasks layouts), never project guidance.
 
 ## Steps
 
-1. Run `compose feature paths --json`. Read `tasks_file` and `plan_file` (both required —
+1. Run `sted feature paths --json`. Read `tasks_file` and `plan_file` (both required —
    name the missing skill and stop if not). Read `data-model.md`, `contracts/`,
    `   research_file` and `quickstart.md` in the feature folder when they exist. Run
-   `compose feature context --purpose implement --context "<feature description>" --json`
+   `sted feature context --purpose implement --context "<feature description>" --json`
    and use its committed Foundation documents as the project's requirements and conventions.
 2. **Checklists.** If `checklists_dir` has checklists, count unchecked items per file. If
    any are incomplete: in an interactive session, show the table and ask whether to

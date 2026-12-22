@@ -492,7 +492,7 @@ documents:
       read_at: [plan, analyze]
       read_when: "you need the project's purpose, decisions or failure modes in brief"
 
-# Feature work reads these through `compose feature context`, from the committed default
+# Feature work reads these through `sted feature context`, from the committed default
 # branch only; nothing is copied elsewhere. Each document's `memory` block above says what
 # it holds: `read_at` lists the steps that always open the file (specify, clarify, plan,
 # tasks, implement, analyze) and `read_when` is a condition, in plain words, for the other

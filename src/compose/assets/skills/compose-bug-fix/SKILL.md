@@ -16,18 +16,18 @@ $ARGUMENTS
 
 The project's requirements, constraints, standards and decisions are the Intention
 Foundation documents in `.intention/` on the default branch. Get them only through
-`compose feature context`; never look for them under `.compose/`. The command returns the Foundation's `index.md`: a
+`sted feature context`; never look for them under `.compose/`. The command returns the Foundation's `index.md`: a
 summary of every document and when to read it. Read further documents only when the index and
-the task say they matter, with `compose feature context --purpose <purpose> --document <path>`
+the task say they matter, with `sted feature context --purpose <purpose> --document <path>`
 (a path from the index, e.g. `goal/problem.md`). `.compose/templates/` holds
 only output formats (spec, plan and tasks layouts), never project guidance.
 
 ## Steps
 
-1. Run `compose feature paths --json` and read `<feature_dir>/assessment.md` in full. If
+1. Run `sted feature paths --json` and read `<feature_dir>/assessment.md` in full. If
    there is none, tell the user to run `/compose-bug-assess` first and stop. Its proposed
    fix, files to change, tests and risks are what you work to. Run
-   `compose feature context --purpose implement --context "<bug description>" --json` and
+   `sted feature context --purpose implement --context "<bug description>" --json` and
    use the committed Foundation documents it returns to preserve the project's rules.
 2. **Check before changing anything.** Restate in 3–6 bullets what you will change and
    where. If the verdict is `invalid`, stop: there is nothing to fix. If it is `likely

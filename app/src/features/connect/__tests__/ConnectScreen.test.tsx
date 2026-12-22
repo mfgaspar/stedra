@@ -9,7 +9,8 @@ describe('ConnectScreen', () => {
   it('adds a server by URL and lists it', async () => {
     const user = userEvent.setup()
     const { platform, router } = renderApp(null, { route: '/connect', servers: [] })
-    expect(await screen.findByRole('heading', { name: 'Connect to a compose server.' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Connect to a Stedra server.' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Server URL')).toHaveAttribute('placeholder', 'https://stedra.example.com')
     const wordmark = screen.getByRole('link', { name: 'Stedra' })
     expect(within(wordmark).queryByText('CB')).not.toBeInTheDocument()
     expect(wordmark.querySelector('img[src="/name-logo.svg"]')).not.toBeNull()
@@ -18,7 +19,7 @@ describe('ConnectScreen', () => {
     await user.type(screen.getByLabelText('Server URL'), '127.0.0.1:8765')
     await user.click(screen.getByRole('button', { name: 'Connect' }))
     await waitFor(() => expect(platform.saved.servers).toHaveLength(1))
-    expect(platform.saved.servers[0]).toMatchObject({ url: 'http://127.0.0.1:8765', name: 'compose demo' })
+    expect(platform.saved.servers[0]).toMatchObject({ url: 'http://127.0.0.1:8765', name: 'Stedra demo' })
     // The first server without sign-in opens the app, on its project list.
     await waitFor(() => expect(router.state.location.pathname).toBe('/'))
     expect(await screen.findByRole('heading', { level: 1, name: 'Projects' })).toBeInTheDocument()

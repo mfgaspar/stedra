@@ -113,7 +113,7 @@ def resolve(ref: str, repo_root: Path | None) -> LoadedWorkflow:
         return load_path(Path(ref))
     found = find(ref, repo_root)
     if found is None:
-        raise WorkflowError(f"No workflow {ref!r} (see `compose workflow list`)")
+        raise WorkflowError(f"No workflow {ref!r} (see `sted workflow list`)")
     return found
 
 
@@ -162,7 +162,7 @@ def list_workflows(repo_root: Path | None) -> list[WorkflowListing]:
 
 
 def install_dir(scope: Scope, repo_root: Path | None) -> Path:
-    """Where ``compose workflow add`` installs for a scope."""
+    """Where ``sted workflow add`` installs for a scope."""
     if scope == "user":
         return user_workflows_dir()
     if repo_root is None:

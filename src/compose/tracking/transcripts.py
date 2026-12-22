@@ -9,7 +9,7 @@ CLI, which end with a ``compose_result`` line. It is the complete record: thinki
 messages, every tool call with its whole input and result, permission refusals and the
 final result. The database keeps only summaries.
 
-:func:`entries` reads one back as a flat list a person (or ``compose trace --full``) can
+:func:`entries` reads one back as a flat list a person (or ``sted trace --full``) can
 follow.
 """
 
@@ -210,7 +210,7 @@ def _from_copilot(line: dict[str, Any]) -> list[dict[str, Any]]:
         ]
     if kind == "session.error":
         return [{"kind": "error", "text": data.get("message") or data.get("errorType")}]
-    # the rest is bookkeeping; compose's own closing line reports the result
+    # the rest is bookkeeping; Stedra's own closing line reports the result
     return [{"kind": "system", "subtype": kind, "data": line}]
 
 

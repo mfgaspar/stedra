@@ -21,10 +21,10 @@ commit, push, open a pull request, or claim a check passed without evidence.
 
 ## Review
 
-1. Run `compose feature paths --json`. Read `spec_file`, `plan_file`, and `tasks_file`;
+1. Run `sted feature paths --json`. Read `spec_file`, `plan_file`, and `tasks_file`;
    if any is missing, report the missing artifact and stop without a clear review status.
    Read the filled constitution if present. Get applicable project requirements and
-   conventions with `compose feature context --purpose implement`.
+   conventions with `sted feature context --purpose implement`.
 2. Establish the reviewed change from the current feature worktree: inspect
    `git status --short`, the diff against the worktree's current `HEAD`, and every
    untracked changed file. Review the final changes made during implementation and
@@ -104,4 +104,4 @@ additional text after it:
 
 This skill adapts general review practices from
 [addyosmani/agent-skills code-review-and-quality](https://github.com/addyosmani/agent-skills/blob/main/skills/code-review-and-quality/SKILL.md);
-the review instructions here are original Compose guidance.
+the review instructions here are original Stedra guidance.

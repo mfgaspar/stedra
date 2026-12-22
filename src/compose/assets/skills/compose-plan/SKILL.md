@@ -16,17 +16,17 @@ $ARGUMENTS
 
 The project's requirements, constraints, standards and decisions are the Intention
 Foundation documents in `.intention/` on the default branch. Get them only through
-`compose feature context`; never look for them under `.compose/`. The command returns the Foundation's `index.md`: a
+`sted feature context`; never look for them under `.compose/`. The command returns the Foundation's `index.md`: a
 summary of every document and when to read it. Read further documents only when the index and
-the task say they matter, with `compose feature context --purpose <purpose> --document <path>`
+the task say they matter, with `sted feature context --purpose <purpose> --document <path>`
 (a path from the index, e.g. `goal/problem.md`). `.compose/templates/` holds
 only output formats (spec, plan and tasks layouts), never project guidance.
 
 ## Steps
 
-1. Run `compose feature paths --json`. Read `spec_file` (required — if it is missing, stop
+1. Run `sted feature paths --json`. Read `spec_file` (required — if it is missing, stop
    and tell the user to run `/compose-specify`), and the plan template `plan.md` in
-   `templates_dir`. Run `compose feature context --purpose plan --context "<feature description>"
+   `templates_dir`. Run `sted feature context --purpose plan --context "<feature description>"
    --json` and use the committed Foundation documents it returns for application
    architecture, stack, decisions and conventions.
 2. If the spec still has `[NEEDS CLARIFICATION]` markers on things that change the design,

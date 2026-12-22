@@ -227,7 +227,7 @@ class Engine(Protocol):
         """Put this engine's skills in place under ``path``; return files written.
 
         ``worktree=True`` is a run worktree: files the repo already commits are left as
-        they are, and the ones compose adds are hidden from git.
+        they are, and the ones Stedra adds are hidden from git.
         """
         ...
 

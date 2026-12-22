@@ -1,7 +1,7 @@
 """The Cursor engine.
 
 Runs the Cursor CLI as a process (``cursor-agent -p --output-format stream-json``, prompt
-on stdin) with compose's skills, in the run's worktree. Use it for one step, a workflow, or
+on stdin) with Stedra's skills, in the run's worktree. Use it for one step, a workflow, or
 every run::
 
     defaults:
@@ -51,7 +51,7 @@ ENGINE_OPTIONS = {
 
 
 def cli_path() -> str | None:
-    """The Cursor CLI compose runs: ``cursor-agent`` on PATH, else ``agent``."""
+    """The Cursor CLI Stedra runs: ``cursor-agent`` on PATH, else ``agent``."""
     return cli_agent.which(*BINARIES)
 
 

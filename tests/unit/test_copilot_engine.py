@@ -214,7 +214,7 @@ def test_command_line(tmp_path: Path) -> None:
         "--model=gpt-5.5",
         "--reasoning-effort=high",
         "--max-ai-credits=250",
-        "--allow-tool=shell(compose:*)",
+        "--allow-tool=shell(sted:*)",
         "--allow-tool=shell(npm test)",
         "--allow-tool=write",
         "--deny-tool=shell(git push)",

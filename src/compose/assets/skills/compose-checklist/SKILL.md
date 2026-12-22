@@ -22,7 +22,7 @@ the implementation.
 
 ## Steps
 
-1. Run `compose feature paths --json`. Read `spec_file` (required), and `plan_file` and
+1. Run `sted feature paths --json`. Read `spec_file` (required), and `plan_file` and
    `tasks_file` if they exist.
 2. Decide the topic from the input (default: general requirements quality). In an
    interactive session, if the topic is unclear, ask up to three short questions (scope,

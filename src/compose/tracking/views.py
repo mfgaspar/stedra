@@ -38,7 +38,7 @@ class ViewError(Exception):
 def get_run(db: Database, run_id: str) -> Run:
     run = store.get(db, Run, run_id)
     if run is None:
-        raise ViewError(f"No run {run_id!r} (see `compose status`)")
+        raise ViewError(f"No run {run_id!r} (see `sted status`)")
     return run
 
 

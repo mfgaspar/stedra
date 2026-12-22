@@ -1,6 +1,6 @@
 """The OpenAI Codex engine.
 
-Runs the Codex CLI as a process (``codex exec --json -``, prompt on stdin) with compose's
+Runs the Codex CLI as a process (``codex exec --json -``, prompt on stdin) with Stedra's
 skills, in the run's worktree. Use it for one step, a workflow, or every run::
 
     defaults:
@@ -11,7 +11,7 @@ How it differs from Claude Code, handled here:
 - Codex does not fill in a skill's ``$ARGUMENTS``, so a skill task is sent as the skill's
   own text with the arguments already in place. Skills are installed in ``.agents/skills``.
 - Codex runs in its own sandbox instead of asking per tool. By default a step may write the
-  worktree and the compose home (the skills call the ``compose`` CLI, which keeps its state
+  worktree and the Stedra home (the skills call the ``sted`` CLI, which keeps its state
   there) and use the network, as the other engines can. ``sandbox`` and ``network_access``
   change that. ``allowed_tools`` is already satisfied; Codex has no per-tool deny list, so
   a step that sets ``disallowed_tools`` fails instead of running without it.

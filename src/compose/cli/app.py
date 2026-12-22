@@ -1,4 +1,4 @@
-"""Top-level `compose` command."""
+"""Top-level `sted` command."""
 
 from __future__ import annotations
 
@@ -16,8 +16,8 @@ from compose.cli import (
 )
 
 app = typer.Typer(
-    name="compose",
-    help="Spec-driven development workflows with traceability and cost tracking.",
+    name="sted",
+    help="Stedra spec-driven development workflows with traceability and cost tracking.",
     no_args_is_help=True,
     add_completion=False,
 )
@@ -40,7 +40,7 @@ app.command("_execute", hidden=True)(runs.execute)
 
 def _version_callback(value: bool) -> None:
     if value:
-        typer.echo(f"compose {__version__}")
+        typer.echo(f"sted {__version__}")
         raise typer.Exit()
 
 
@@ -51,10 +51,10 @@ def root(
         "--version",
         callback=_version_callback,
         is_eager=True,
-        help="Show the compose version and exit.",
+        help="Show the Stedra CLI version and exit.",
     ),
 ) -> None:
-    """Spec-driven development workflows with traceability and cost tracking."""
+    """Stedra spec-driven development workflows with traceability and cost tracking."""
 
 
 def main() -> None:

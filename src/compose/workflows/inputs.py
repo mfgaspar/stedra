@@ -24,7 +24,7 @@ def build_description_inputs(
     if name is None:
         raise InputError(
             f"Workflow {definition.id} has no required string input to take the description;"
-            " use compose run with -i instead"
+            " use sted run with -i instead"
         )
     given = dict(inputs or {})
     if name in given:

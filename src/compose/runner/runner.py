@@ -207,7 +207,7 @@ class RunContext:
         }
         if self.feature is not None:
             env["COMPOSE_FEATURE"] = self.feature.name
-        # skills call the compose CLI: make sure the one running this run is found first
+        # skills call the sted CLI: make sure the one running this run is found first
         bin_dir = Path(sys.executable).parent
         if (bin_dir / "compose").exists():
             env["PATH"] = f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}"

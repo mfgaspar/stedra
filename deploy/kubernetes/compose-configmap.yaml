@@ -11,7 +11,7 @@ data:
       name: compose
       capacity: 3          # starting capacity; PUT /server/settings overrides it
       cors_origins:
-        - https://compose.example.com
+        - https://stedra.example.com
     auth:
       issuer: https://dex.example.com/dex
       client_ids: [compose-desktop, compose-web]

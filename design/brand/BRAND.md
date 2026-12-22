@@ -1,6 +1,6 @@
 # Stedra brand and messaging system
 
-Brand identity for the product in this repository: the compose engine, its skills and
+Brand identity for the product in this repository: the Stedra engine, its skills and
 workflows, and the Stedra desktop/web app.
 
 Colors here are the shipped product tokens from `app/src/styles/tokens.css`, not an
@@ -17,7 +17,7 @@ invented palette. Claims here are limited to capabilities documented in
 - **Core promise:** Stedra turns a described feature into specified, planned, broken-down and
   implemented work on its own branch and worktree — inside committed project guidance, with
   every step, cost and changed file on the record.
-- **What it actually is:** an engine (`compose build`) that chains agent skills with shell
+- **What it actually is:** an engine (`sted build`) that chains agent skills with shell
   steps, review gates, question steps, loops, branches and hooks; plus an app for teams who
   drive it without the CLI.
 
@@ -156,7 +156,7 @@ These three do **not** invert in dark mode.
 
 `--font-archivo` (Archivo) for prose, headings and the wordmark. `--font-jetbrains`
 (JetBrains Mono) for labels, metadata, code, CLI snippets and tabular figures — use it for
-any `compose` command shown in brand material.
+any `sted` command shown in brand material.
 
 ---
 
@@ -225,5 +225,5 @@ reds circulating with no rule about which is which.
 **Relationship to the shipped assets.** The product is now named Stedra throughout the app,
 docs and engine messages. The browser, desktop and README icons (`app/public/icon.svg`,
 `app/build/icon.*`, `docs/assets/logo.svg`) are the mark-only tile, and the in-app wordmark
-is the horizontal lockup `name-logo.svg`; its accessible name is "Stedra". The `compose`
+is the horizontal lockup `name-logo.svg`; its accessible name is "Stedra". The `sted`
 CLI command and Python package keep their names.

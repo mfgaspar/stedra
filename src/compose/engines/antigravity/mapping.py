@@ -1,4 +1,4 @@
-"""Turn Antigravity CLI output into compose engine events and a final result.
+"""Turn Antigravity CLI output into Stedra engine events and a final result.
 
 ``agy --output-format stream-json`` prints one JSON object per line, named by its
 ``event`` key with the payload under the same key: ``init`` (``conversation_id``, ``cwd``,
@@ -19,7 +19,7 @@ Checked against agy 1.6.1:
 - A run cut off by ``--print-timeout`` still says ``SUCCESS``; ``finished_reason`` tells.
 
 Tools are reported under Claude Code's names (``Bash``, ``Read``, ``Write``, ``Edit`` …) so
-the step log, the Grill and ``compose trace`` show them like any other engine's. Antigravity
+the step log, the Grill and ``sted trace`` show them like any other engine's. Antigravity
 reports tokens but no cost.
 """
 

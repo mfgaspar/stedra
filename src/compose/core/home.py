@@ -1,4 +1,4 @@
-"""The compose home directory (``$COMPOSE_HOME``, default ``~/.compose``)."""
+"""The Stedra home directory (``$COMPOSE_HOME``, default ``~/.compose``)."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ HOME_ENV = "COMPOSE_HOME"
 
 
 def home_root() -> Path:
-    """Resolve the compose home root without creating it."""
+    """Resolve the Stedra home root without creating it."""
     raw = os.environ.get(HOME_ENV)
     root = Path(raw) if raw else Path.home() / ".compose"
     return root.expanduser().resolve()
@@ -18,7 +18,7 @@ def home_root() -> Path:
 
 @dataclass(frozen=True)
 class Home:
-    """Well-known locations inside the compose home."""
+    """Well-known locations inside the Stedra home."""
 
     root: Path
 
@@ -47,7 +47,7 @@ class Home:
 
 
 def ensure_home(root: Path | None = None) -> Home:
-    """Return the compose home, creating its directories if needed."""
+    """Return the Stedra home, creating its directories if needed."""
     home = Home(root.expanduser().resolve() if root else home_root())
     for path in (home.root, home.runs, home.repos, home.worktrees):
         path.mkdir(parents=True, exist_ok=True)

@@ -1,4 +1,4 @@
-"""Repos registered with compose (local clones, or cloned by compose from a URL)."""
+"""Repos registered with Stedra (local clones, or cloned by Stedra from a URL)."""
 
 from __future__ import annotations
 
@@ -42,7 +42,7 @@ def _check_name(db: Database, name: str) -> None:
 
 
 def add_repo(db: Database, home: Home, source: str, *, name: str | None = None) -> Repo:
-    """Register a local git checkout, or clone ``source`` (a URL) into the compose home."""
+    """Register a local git checkout, or clone ``source`` (a URL) into the Stedra home."""
     if is_url(source):
         repo_name = name or name_from_source(source)
         _check_name(db, repo_name)
@@ -84,7 +84,7 @@ def get_repo(db: Database, ref: str) -> Repo:
     """Find a repo by id or name."""
     found = store.select(db, Repo, "id = ? OR name = ?", (ref, ref))
     if not found:
-        raise RepoError(f"No registered repo {ref!r} (see `compose repo list`)")
+        raise RepoError(f"No registered repo {ref!r} (see `sted repo list`)")
     return found[0]
 
 
@@ -105,7 +105,7 @@ def resolve_repo(db: Database, ref: str | None, cwd: Path) -> Repo:
     repo = find_repo_for_path(db, cwd)
     if repo is None:
         raise RepoError(
-            "Not inside a registered repo; pass --repo or run `compose repo add <path>`"
+            "Not inside a registered repo; pass --repo or run `sted repo add <path>`"
         )
     return repo
 

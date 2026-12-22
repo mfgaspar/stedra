@@ -57,14 +57,14 @@ export async function fetchServerInfo(url: string, doFetch: typeof fetch = fetch
   const client = new ApiClient({ baseUrl: url, fetch: doFetch })
   try {
     const info = await client.get<ServerInfo>('/server')
-    if (!info || typeof info !== 'object' || !('auth' in info)) throw new Error('not a compose server')
+    if (!info || typeof info !== 'object' || !('auth' in info)) throw new Error('not a Stedra server')
     return info
   } catch (err) {
     if (err instanceof ApiError && err.status === NETWORK_ERROR) {
       throw new ApiError(NETWORK_ERROR, `Can't reach ${url}. Check the URL and that the server is running.`)
     }
     if (err instanceof ApiError) throw new ApiError(err.status, `${url} answered ${err.status}: ${err.detail}`)
-    throw new Error(`${url} doesn't look like a compose server`)
+    throw new Error(`${url} doesn't look like a Stedra server`)
   }
 }
 

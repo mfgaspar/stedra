@@ -1,4 +1,4 @@
-# Dex for the compose server. `issuer` must equal auth.issuer in compose-configmap.yaml.
+# Dex for the Stedra server. `issuer` must equal auth.issuer in compose-configmap.yaml.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -17,7 +17,7 @@ data:
       http: 0.0.0.0:5556
       # the web app calls the token endpoint from the browser (PKCE), so Dex must allow its
       # origin: list each web app origin (add http://localhost:5173 for local development)
-      allowedOrigins: ["https://compose.example.com"]
+      allowedOrigins: ["https://stedra.example.com"]
 
     oauth2:
       skipApprovalScreen: true
@@ -26,17 +26,17 @@ data:
       # the desktop app: a public client. Dex matches redirect URIs exactly (no any-port loopback
       # rule), so the app listens on the fixed callback 127.0.0.1:53682.
       - id: compose-desktop
-        name: Compose desktop
+        name: Stedra desktop
         public: true
         redirectURIs:
           - http://127.0.0.1:53682/callback
           - http://localhost:53682/callback
       # the web app: add each server's web origin callback here
       - id: compose-web
-        name: Compose web
+        name: Stedra web
         public: true
         redirectURIs:
-          - https://compose.example.com/callback
+          - https://stedra.example.com/callback
 
     enablePasswordDB: true
 

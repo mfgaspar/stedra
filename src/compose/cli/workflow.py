@@ -1,4 +1,4 @@
-"""``compose workflow ...``"""
+"""``sted workflow ...``"""
 
 from __future__ import annotations
 

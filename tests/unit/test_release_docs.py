@@ -11,15 +11,6 @@ from compose import __version__
 from compose.api.app import create_app
 
 ROOT = Path(__file__).parents[2]
-DOCS = [
-    "README.md",
-    "docs/cli.md",
-    "docs/api.md",
-    "docs/custom-workflows.md",
-    "docs/intention.md",
-    "docs/app.md",
-    "app/README.md",
-]
 
 
 def test_openapi_copy_is_current() -> None:
@@ -38,13 +29,16 @@ def test_import_openapi_documents_incomplete_connection_response() -> None:
 
 def test_relative_links_resolve() -> None:
     broken = []
-    for name in DOCS:
-        page = ROOT / name
+    for page in _repo_files():
+        if page.suffix.lower() != ".md":
+            continue
+        if page.is_relative_to(ROOT / "src" / "compose" / "assets" / "templates"):
+            continue
         for target in re.findall(r"\]\(([^)#\s]+)(?:#[^)]*)?\)", page.read_text()):
             if "://" in target:
                 continue
             if not (page.parent / target).exists():
-                broken.append(f"{name}: {target}")
+                broken.append(f"{page.relative_to(ROOT)}: {target}")
     assert broken == []
 
 
@@ -71,9 +65,28 @@ def test_cli_reference_covers_every_command() -> None:
     missing = [
         name
         for name, command in root.commands.items()  # type: ignore[attr-defined]
-        if not command.hidden and f"compose {name}" not in text
+        if not command.hidden and f"sted {name}" not in text
     ]
     assert missing == []
+
+
+def test_documentation_uses_stedra_paths_and_cli_name() -> None:
+    old_cli = re.compile(
+        r"\bcompose\s+(?:init|check|build|run|serve|status|resume|abort|trace|changes|cost|repo|feature|workflow)\b",
+        re.I,
+    )
+    stale_paths = ("docs/ai-software-factory.md", "assets/ai-software-factory/")
+    offenders = []
+    for path in _repo_files():
+        if path.suffix.lower() not in {".md", ".mmd", ".mermaid", ".json"}:
+            continue
+        try:
+            text = path.read_text()
+        except UnicodeDecodeError:
+            continue
+        if old_cli.search(text) or any(stale in text for stale in stale_paths):
+            offenders.append(str(path.relative_to(ROOT)))
+    assert offenders == []
 
 
 def test_backlog_integration_guidance_is_current() -> None:
@@ -113,7 +126,7 @@ def _repo_files() -> list[Path]:
 
 
 def test_no_references_to_the_old_project_anywhere() -> None:
-    """compose neither depends on nor mentions the project it was modeled on."""
+    """Stedra neither depends on nor mentions the project it was modeled on."""
     offenders = []
     for path in _repo_files():
         try:
@@ -136,6 +149,7 @@ def test_install_scripts() -> None:
     assert "--source" in help_text and "set -eu" not in help_text
     for script in (sh, ps1):
         text = script.read_text()
-        assert "uv tool install --force --reinstall --python" in text and "compose check" in text
+        assert "uv tool install --force --reinstall --python" in text and "sted check" in text
+        assert "compose check" not in text
     readme = (ROOT / "README.md").read_text()
     assert "./install.sh" in readme and "install.ps1" in readme

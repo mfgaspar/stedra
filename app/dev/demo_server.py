@@ -1,4 +1,4 @@
-"""Serve the real compose API with a scripted fake engine and seeded data.
+"""Serve the real Stedra API with a scripted fake engine and seeded data.
 
     uv run python app/dev/demo_server.py [--port PORT] [--home DIR] [--no-seed] [--idle]
                                          [--sample-data] [--real-engines] [--seed-only]
@@ -74,7 +74,7 @@ def main() -> None:
     parser.add_argument(
         "--sample-data",
         action="store_true",
-        help="serve sample scores (compose serve --sample-data)",
+        help="serve sample scores (sted serve --sample-data)",
     )
     parser.add_argument(
         "--real-engines",
@@ -167,7 +167,7 @@ def main() -> None:
             failed = not ok
             server.should_exit = True
 
-        print(f"compose demo server on {base}  (COMPOSE_HOME={root})", flush=True)
+        print(f"Stedra demo server on {base}  (COMPOSE_HOME={root})", flush=True)
         if fixture_server is not None:
             print(
                 "Planning API fixture on "

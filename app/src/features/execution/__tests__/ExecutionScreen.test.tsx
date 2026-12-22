@@ -740,7 +740,7 @@ describe('ExecutionScreen: completed', () => {
         merge: {
           status: 'diverged', target_branch: 'main', target_sha: 'abc123', feature_sha: 'def456',
           trial: 'clean', conflicting_paths: [], uncommitted_changes: true,
-          reason: 'Default branch advanced; Compose requires a fast-forward',
+          reason: 'Default branch advanced; Stedra requires a fast-forward',
         },
         blast_radius: { status: 'unknown', reason: 'No deployable mapping configured' },
         production_disruption: { status: 'unknown', reason: 'No linked deployment and production telemetry' },
@@ -766,7 +766,7 @@ describe('ExecutionScreen: completed', () => {
         merge: {
           status: 'diverged', target_branch: 'main', target_sha: 'abc123', feature_sha: 'def456',
           trial: 'conflicts', conflicting_paths: ['src/file with spaces.py'],
-          uncommitted_changes: false, reason: 'Default branch advanced; Compose requires a fast-forward',
+          uncommitted_changes: false, reason: 'Default branch advanced; Stedra requires a fast-forward',
         },
         blast_radius: { status: 'unknown', reason: 'No deployable mapping configured' },
         production_disruption: { status: 'unknown', reason: 'No linked deployment and production telemetry' },

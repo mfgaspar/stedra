@@ -197,7 +197,7 @@ def test_command_line(tmp_path: Path) -> None:
         "--max-turns=5",
         "--max-budget-usd=1.5",
         "--effort=high",
-        "--allowedTools=Bash(compose:*),Bash(npm test)",
+        "--allowedTools=Bash(sted:*),Bash(npm test)",
         "--disallowedTools=WebFetch",
         "--add-dir=/data",
     ]

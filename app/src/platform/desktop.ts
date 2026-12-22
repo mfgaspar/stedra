@@ -1,9 +1,9 @@
 import type { Platform } from './index'
-import type { ComposeDesktopBridge } from './bridge'
+import type { StedraDesktopBridge } from './bridge'
 import { loadActiveServerId, saveActiveServerId } from './storage'
 
 /** Desktop: everything through the Electron bridge (tokens encrypted with safeStorage). */
-export function desktopPlatform(bridge: ComposeDesktopBridge): Platform {
+export function desktopPlatform(bridge: StedraDesktopBridge): Platform {
   return {
     kind: 'desktop',
     os: bridge.platform,

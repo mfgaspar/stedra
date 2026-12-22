@@ -60,7 +60,7 @@ COMPATIBLE_OPTIONS = {
 
 
 def install(path: Path, *, worktree: bool = False) -> list[Path]:
-    """Put compose's skills in ``.agents/skills`` and its templates in ``.compose``."""
+    """Put Stedra's skills in ``.agents/skills`` and its templates in ``.compose``."""
     return _claude.install(path, worktree=worktree, skills_dir=SKILLS_DIR)
 
 
@@ -171,7 +171,7 @@ def check_cli(
     signed_in: Callable[[subprocess.CompletedProcess[str]], bool] | None = None,
     api_key_env: tuple[str, ...] = (),
 ) -> list[str]:
-    """Problems that stop compose from running an agent CLI (empty when ready)."""
+    """Problems that stop Stedra from running an agent CLI (empty when ready)."""
     if cli is None:
         return [f"{product} is not installed (no `{binary}` on PATH)"]
 
@@ -271,7 +271,7 @@ class AgentCommand:
 
 
 def result_entry(result: EngineResult) -> dict[str, Any]:
-    """The transcript's last line: how the run ended, in compose's terms."""
+    """The transcript's last line: how the run ended, in Stedra's terms."""
     return {
         "type": "compose_result",
         "status": result.status,

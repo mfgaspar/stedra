@@ -1,7 +1,7 @@
 """The Google Antigravity engine.
 
 Runs the Antigravity CLI as a process (``agy --input-format stream-json --output-format
-stream-json``, the prompt as one ``user`` line on stdin) with compose's skills, in the run's
+stream-json``, the prompt as one ``user`` line on stdin) with Stedra's skills, in the run's
 worktree. Use it for one step, a workflow, or every run::
 
     defaults:
@@ -33,7 +33,7 @@ from compose.engines.antigravity.mapping import PRODUCT, AntigravityMapper
 from compose.engines.base import EngineOptions, EngineRun, EngineTask, Transcript
 from compose.engines.registry import EngineError
 
-# compose's skills locate features through the compose CLI; headless runs can't ask
+# Stedra's skills locate features through the sted CLI; headless runs can't ask
 ALWAYS_ALLOWED = ["command(compose)"]
 EFFORTS = ("low", "medium", "high", "xhigh", "max")
 PERMISSION_MODES: dict[str, list[str]] = {

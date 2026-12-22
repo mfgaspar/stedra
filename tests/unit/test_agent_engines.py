@@ -320,7 +320,7 @@ def test_codex_command(tmp_path: Path) -> None:
     assert "--sandbox=workspace-write" in argv
     assert "--config=sandbox_workspace_write.network_access=true" in argv
     assert '--config=model_reasoning_effort="high"' in argv
-    assert f"--add-dir={home_root()}" in argv  # the compose CLI keeps its state there
+    assert f"--add-dir={home_root()}" in argv  # the sted CLI keeps its state there
     assert argv[-1] == "-"
 
 

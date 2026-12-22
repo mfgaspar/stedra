@@ -16,15 +16,15 @@ $ARGUMENTS
 
 The project's requirements, constraints, standards and decisions are the Intention
 Foundation documents in `.intention/` on the default branch. Get them only through
-`compose feature context`; never look for them under `.compose/`. The command returns the Foundation's `index.md`: a
+`sted feature context`; never look for them under `.compose/`. The command returns the Foundation's `index.md`: a
 summary of every document and when to read it. Read further documents only when the index and
-the task say they matter, with `compose feature context --purpose <purpose> --document <path>`
+the task say they matter, with `sted feature context --purpose <purpose> --document <path>`
 (a path from the index, e.g. `goal/problem.md`). `.compose/templates/` holds
 only output formats (spec, plan and tasks layouts), never project guidance.
 
 ## Steps
 
-1. Run `compose feature paths --json` and read `spec_file`. If the spec doesn't exist, stop
+1. Run `sted feature paths --json` and read `spec_file`. If the spec doesn't exist, stop
    and tell the user to run `/compose-specify` first.
 2. Scan the spec for ambiguity in each area, rating it clear, partial or missing:
    scope and goals; users and roles; data and entities; interaction flows and states;
@@ -32,7 +32,7 @@ only output formats (spec, plan and tasks layouts), never project guidance.
    accessibility); integrations and dependencies; edge cases and failure handling;
    constraints and trade-offs; terminology; completion signals; existing
    `[NEEDS CLARIFICATION]` markers.
-   Run `compose feature context --purpose clarify --context "<feature description>" --json`
+   Run `sted feature context --purpose clarify --context "<feature description>" --json`
    and use its committed Foundation documents. An area those documents already settle
    counts as clear: cite the file instead of asking.
 3. Pick at most **five** questions whose answers would change the architecture, the data

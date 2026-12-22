@@ -1,6 +1,6 @@
 # Writing workflows and hooks
 
-A workflow is a YAML file that lists steps for compose to run against one feature. This
+A workflow is a YAML file that lists steps for Stedra to run against one feature. This
 guide builds one up step by step; the [workflow reference](workflow-reference.md) lists
 every field.
 
@@ -36,16 +36,16 @@ steps:
 Check it and run it:
 
 ```bash
-compose workflow validate .compose/workflows/ship-it
-compose run ship-it -i spec="Show the build number in the footer"
+sted workflow validate .compose/workflows/ship-it
+sted run ship-it -i spec="Show the build number in the footer"
 ```
 
 A workflow in `.compose/workflows/` is found by id from anywhere in the repo, and a repo's
 `quick`, `full-cycle` or `bugfix` replaces the built-in one. To use a workflow in every
 repo, put it in `~/.compose/workflows/<id>/` (`$COMPOSE_HOME/workflows/`) or install it
-with `compose workflow add --user <folder|file|url>`; a repo's copy still wins. You can also run a file
-directly (`compose run ./ship-it.yml`) or install one from elsewhere
-(`compose workflow add <folder|file|url>`).
+with `sted workflow add --user <folder|file|url>`; a repo's copy still wins. You can also run a file
+directly (`sted run ./ship-it.yml`) or install one from elsewhere
+(`sted workflow add <folder|file|url>`).
 
 `command` steps run a skill on the engine, exactly as typing `/compose-plan` in Claude
 Code. `input.args` is what follows the slash command. On Copilot (`engine: copilot`) the
@@ -86,7 +86,7 @@ steps:
 ```
 
 - The run pauses at `review-plan` until someone answers:
-  `compose resume <run> --choice approve`, the API's `POST /runs/{run}/gates/review-plan`,
+  `sted resume <run> --choice approve`, the API's `POST /runs/{run}/gates/review-plan`,
   or the prompt on a terminal. `-i plan_verdict=approve` answers it in advance.
 - `on_reject` is `abort`, `skip` (carry on) or `retry` (pause again for a new answer).
 - `limits.max_cost_usd` on the workflow caps the whole run; on a step, just that step.
@@ -94,7 +94,7 @@ steps:
 
 ## 3. Let implement run your tools
 
-In a background run nobody can answer Claude Code's permission prompts. compose runs Claude
+In a background run nobody can answer Claude Code's permission prompts. Stedra runs Claude
 Code in auto mode (`permission_mode: auto`), where Claude Code approves or blocks each
 action itself, so implement can run your tests and build without a list. To pin exactly
 what runs, set another `permission_mode` (`acceptEdits` allows edits only) and list the
@@ -123,12 +123,12 @@ steps:
       allowed_tools: ["{{ inputs.allowed_tools | split(',') }}"]
 ```
 
-`compose` itself is always allowed, because the skills call it.
+`sted` itself is always allowed, because the skills call it.
 
 ## 4. Add hooks
 
 Hooks run before or after steps, or around the whole run, and are declared once at the top
-of the workflow. compose runs them itself, in the feature worktree. Their cost, tokens and
+of the workflow. Stedra runs them itself, in the feature worktree. Their cost, tokens and
 file changes are added to the step they surround, and traces show each one separately.
 
 ```yaml
@@ -177,7 +177,7 @@ steps:
   background run just runs it).
 - Lower `priority` runs first (default 10).
 - `npm test` above counts toward `implement`: if the tests fail, implement fails and
-  `compose resume` runs implement (and its hooks) again.
+  `sted resume` runs implement (and its hooks) again.
 
 ## 5. Loop until the tests pass
 
@@ -230,19 +230,19 @@ steps:
 ## 6. See what happened
 
 ```bash
-compose status <run>                  # per step: status, time, cost, tokens, files, lines
-compose trace <run> --step implement  # messages and tool calls, hooks nested
-compose changes <run>                 # what each step (and each hook) changed
-compose cost --run <run>              # per step, hooks included
+sted status <run>                  # per step: status, time, cost, tokens, files, lines
+sted trace <run> --step implement  # messages and tool calls, hooks nested
+sted changes <run>                 # what each step (and each hook) changed
+sted cost --run <run>              # per step, hooks included
 ```
 
 ## Tips
 
-- `compose workflow info <id>` shows the hooks that will run, the built-in tracking hooks
+- `sted workflow info <id>` shows the hooks that will run, the built-in tracking hooks
   included.
 - A run keeps the exact definition it started with, so editing a workflow never changes a
   run that is under way or paused.
-- Steps share one worktree. Compose normally commits the feature branch once, when the run
+- Steps share one worktree. Stedra normally commits the feature branch once, when the run
   stops; the built-in `pull-request` step is an exception and commits before pushing the
   branch to GitHub. For another per-step commit, add a `shell` step or hook
   (`git add -A && git commit -m ...`).

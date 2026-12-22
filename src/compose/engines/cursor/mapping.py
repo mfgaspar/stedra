@@ -1,4 +1,4 @@
-"""Turn Cursor CLI output into compose engine events and a final result.
+"""Turn Cursor CLI output into Stedra engine events and a final result.
 
 ``cursor-agent -p --output-format stream-json`` prints one JSON object per line, shaped
 like Claude Code's on the outside: ``system``/``init`` (session id, model), ``user``,
@@ -9,7 +9,7 @@ tool (``shellToolCall``, ``readToolCall``, ``editToolCall`` …) with its ``args
 done, a ``result`` of ``success`` or an error.
 
 Tools are reported under Claude Code's names (``Bash``, ``Read``, ``Edit`` …) so the step
-log, the Grill and ``compose trace`` show them like any other engine's. Cursor reports
+log, the Grill and ``sted trace`` show them like any other engine's. Cursor reports
 tokens but no cost.
 """
 

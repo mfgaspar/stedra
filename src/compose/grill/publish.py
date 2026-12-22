@@ -75,7 +75,7 @@ def is_unpublished(worktree: Path, session_branch: str, default_branch: str) -> 
 
 
 def _identity() -> dict[str, str]:
-    name, email = "Compose", "compose@localhost"
+    name, email = "Stedra", "compose@localhost"
     return {
         "GIT_AUTHOR_NAME": name,
         "GIT_AUTHOR_EMAIL": email,

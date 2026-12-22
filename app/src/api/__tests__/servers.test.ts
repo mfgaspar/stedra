@@ -15,7 +15,7 @@ describe('normalizeServerUrl', () => {
   it('adds a scheme and drops trailing slashes, query and hash', () => {
     expect(normalizeServerUrl(' 127.0.0.1:8765/ ')).toBe('http://127.0.0.1:8765')
     expect(normalizeServerUrl('localhost:8765')).toBe('http://localhost:8765')
-    expect(normalizeServerUrl('compose.example.com/api/?x=1#y')).toBe('https://compose.example.com/api')
+    expect(normalizeServerUrl('stedra.example.com/api/?x=1#y')).toBe('https://stedra.example.com/api')
     expect(normalizeServerUrl('HTTP://Example.com')).toBe('http://example.com')
   })
 
@@ -31,7 +31,7 @@ describe('ServerStore', () => {
     const store = new ServerStore({ platform })
     await store.init()
     const conn = await store.add('127.0.0.1:8765/')
-    expect(conn).toMatchObject({ url: DEMO_URL, name: 'compose demo', version: fixtures.server.version })
+    expect(conn).toMatchObject({ url: DEMO_URL, name: 'Stedra demo', version: fixtures.server.version })
     expect(conn.auth).toEqual({ enabled: false, issuer: null, client_id: null })
     expect(platform.saved.servers).toEqual([conn])
     expect(platform.saved.activeId).toBe(conn.id)
@@ -56,6 +56,14 @@ describe('ServerStore', () => {
     expect(err).toBeInstanceOf(ApiError)
     expect(err.detail).toMatch(/Can't reach http:\/\/down\.test/)
     expect(platform.saved.servers).toEqual([])
+  })
+
+  it('identifies an incompatible endpoint as not being a Stedra server', async () => {
+    server.use(http.get(`${DEMO_URL}/server`, () => HttpResponse.json({ name: 'other' })))
+    const store = new ServerStore({ platform: memoryPlatform() })
+    await store.init()
+
+    await expect(store.add(DEMO_URL)).rejects.toThrow(`${DEMO_URL} doesn't look like a Stedra server`)
   })
 
   it('adds the default server to an empty list', async () => {

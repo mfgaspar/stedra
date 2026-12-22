@@ -1,6 +1,6 @@
 # HTTP API
 
-`compose serve` serves a JSON API on `http://127.0.0.1:8765` by default. The full OpenAPI
+`sted serve` serves a JSON API on `http://127.0.0.1:8765` by default. The full OpenAPI
 document is served at `/openapi.json` (a copy is in [openapi.json](openapi.json)), with
 interactive docs at `/docs`.
 
@@ -28,8 +28,8 @@ auth:
   admin_groups: [compose-admins]               # token groups that make an Admin
   groups_claim: groups                         # default
 server:
-  name: compose                                # what GET /server calls this server
-  cors_origins: [https://compose.example.com]  # browser origins allowed to call the API
+  name: Stedra                                 # what GET /server calls this server
+  cors_origins: [https://stedra.example.com]   # browser origins allowed to call the API
   capacity: 3                                  # starting capacity; PUT /server/settings wins
   sample_data: false                           # sample test scores (--sample-data)
 ```
@@ -209,7 +209,7 @@ and `bugfix`; changing a pending item's `type` moves it to the new type's defaul
 chosen another workflow); the item's spec
 goes in the workflow's first required string input (`spec`, or `report` for `bugfix`).
 `inputs` holds the boolean `with_checklist`, passed when the workflow declares it (the
-`automated` workflow's `with_constitution` and `skip_clarify` are for `compose run`; switches
+`automated` workflow's `with_constitution` and `skip_clarify` are for `sted run`; switches
 stored on older items other than `with_checklist` are ignored). An item's body adds `key`,
 `label`, `status`, `queued`, `archived` (a reversible visibility flag), `reason`, `verification` (the latest run's checklist report, if any, including blocked tasks and next actions), `waiting_for` (`{kind, step_id, role}`), `run_id` (the latest
 run), `run_status` (that run's status: `created`, `running`, `paused`, `failed`, `completed` or
@@ -317,9 +317,9 @@ Create requests use `{kind, name, config, secret_env?}`. Example provider config
 | `webhook` | `{"url":"https://issues.example.com/api/issues","items_path":"issues","fields":{"source_key":"key","title":"summary","type":"kind","spec":"description"}}` | `secret_env` is optional (Bearer token) |
 
 `secret_env` is the name of an environment variable, not the secret value. Use a variable name
-matching `COMPOSE_INTEGRATION_[A-Za-z0-9_]+`, and set its value in the Compose server process
+matching `COMPOSE_INTEGRATION_[A-Za-z0-9_]+`, and set its value in the Stedra server process
 environment. References outside this namespace are rejected for every integration kind. Jira,
-Azure DevOps and GitHub can use their provider CLI on the same host as the Compose server; when
+Azure DevOps and GitHub can use their provider CLI on the same host as the Stedra server; when
 that CLI is installed, its authentication is preferred over `secret_env`. If CLI authentication
 is unavailable, the server falls back to `secret_env`. CLI credentials on a desktop are not
 forwarded to a remote server. A provider connection needs either an installed provider CLI or an
@@ -390,7 +390,7 @@ selected run. It is not calculated for work-item list or dashboard requests.
     "target_sha": "<commit SHA>", "feature_sha": "<commit SHA>",
     "trial": "clean", "conflicting_paths": [],
     "uncommitted_changes": false,
-    "reason": "Default branch advanced; Compose requires a fast-forward"
+    "reason": "Default branch advanced; Stedra requires a fast-forward"
   },
   "blast_radius": {"status": "unknown", "reason": "No deployable mapping configured"},
   "production_disruption": {
@@ -401,7 +401,7 @@ selected run. It is not calculated for work-item list or dashboard requests.
 
 `merge.status` is `fast_forward`, `diverged`, `already_integrated` or `unknown`.
 `merge.trial` is `clean`, `conflicts`, `not_needed` or `unknown`. A clean trial on
-diverged commits does **not** make a branch mergeable under Compose's fast-forward-only
+diverged commits does **not** make a branch mergeable under Stedra's fast-forward-only
 policy. The trial uses committed snapshots only: `uncommitted_changes` flags staged,
 unstaged or untracked work in the feature checkout, and is `null` when no checkout can
 be inspected. A missing branch/ref gives `unknown` with an explicit reason and null

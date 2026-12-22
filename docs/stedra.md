@@ -1,11 +1,11 @@
 # Stedra: an AI software factory
 
-Stedra is the web and desktop app for driving Compose, a spec-driven software workflow for
-software teams. It helps teams turn project intent into shared guidance, then deliver individual
-features or bug fixes through reviewable, traceable workflows.
+Stedra is a spec-driven software workflow for teams. Its web and desktop app helps teams turn
+project intent into shared guidance, then deliver individual features or bug fixes through
+reviewable, traceable workflows.
 
 > **About this guide:** The screenshots show the real Stedra interface connected to the local
-> server of the Stedra demo kit (the separate `compose.build.automate.demo` repository). `billing-engine-v2` and `payments-api` are seeded sample
+> server of the Stedra demo kit (a separate demo-kit repository). `billing-engine-v2` and `payments-api` are seeded sample
 > projects: their work-item runs and review reports are scripted. Upstream issue rows are made-up
 > sample data, and completed items' test matrices are placeholders. These are not live service
 > integrations, actual test results, or independent code assessments. The demo's `todo-lite`
@@ -22,7 +22,7 @@ The factory separates project-level understanding from feature delivery:
    draft or update relevant project documents under `.intention/`.
 2. **Describe a unit of work.** Add a feature or bug, or bring work in from an upstream backlog.
    The app can ask focused questions and propose a title and specification before you confirm it.
-3. **Run a workflow.** Compose executes a configured sequence of steps such as specifying,
+3. **Run a workflow.** Stedra executes a configured sequence of steps such as specifying,
    clarifying, planning, implementing, and converging. A feature uses its own Git branch and
    worktree so changes can be inspected independently.
 4. **Review and learn.** Follow progress, respond to configured human gates, inspect files and
@@ -42,7 +42,7 @@ The factory separates project-level understanding from feature delivery:
 - **Useful operational evidence:** step status, activity, changed files, traceability, reported
   tokens/costs, and audit records help explain what happened. They do not replace code review,
   CI, or production monitoring.
-- **Fits existing repositories:** the app is a surface over Compose; teams can also use its CLI
+- **Fits existing repositories:** the app is a surface over Stedra; teams can also use its CLI
   or HTTP API. The configured coding engine can be Claude Code, GitHub Copilot, Cursor,
   OpenAI Codex or Google Antigravity.
 
@@ -62,20 +62,20 @@ controls, or production observability.
 
 ## 2. Architecture
 
-The web and desktop apps use one React client. They connect to a Compose server; the server runs
+The web and desktop apps use one React client. They connect to a Stedra server; the server runs
 workflows against registered repositories on the server host and persists project and run
-records in the Compose store. The CLI and API are other entry points to the same Compose
+records in the Stedra store. The CLI and API are other entry points to the same Stedra
 capabilities.
 
 ```mermaid
 flowchart LR
     Person[Builder or operator] --> Web[Stedra web app]
     Person --> Desktop[Stedra desktop app]
-    Web -->|HTTP API and live events| Server[Compose server]
+    Web -->|HTTP API and live events| Server[Stedra server]
     Desktop -->|HTTP API and live events| Server
-    CLI[Compose CLI] --> Engine[Compose workflow engine]
+    CLI[Stedra CLI] --> Engine[sted workflow engine]
     Server --> Engine
-    Engine --> Store[(Compose store)]
+    Engine --> Store[(Stedra store)]
     Engine --> Repo[Registered Git repositories]
     Engine --> Worktree[Per-feature branch and worktree]
     Engine --> Agent[Configured coding agent]
@@ -93,17 +93,17 @@ flowchart LR
 - **Stedra app:** a browser app or Electron desktop window for projects, work items, Foundation
   conversations, run review, settings, and audit. The web app also has a mobile companion for
   monitoring and gate review; creating projects, work items, and workflows is for wider screens.
-- **Compose server and store:** the API that the app connects to. It coordinates workflow
+- **Stedra server and store:** the API that the app connects to. It coordinates workflow
   execution and retains records used by the app. A server may manage more than one repository.
-- **Workflow engine and coding agent:** Compose runs the selected workflow and invokes the
+- **Workflow engine and coding agent:** Stedra runs the selected workflow and invokes the
   configured coding engine (Claude Code, GitHub Copilot, Cursor, OpenAI Codex or Google
   Antigravity) for applicable steps. The Foundation
   conversation is a separate, resumable agent session rather than a feature-run pipeline.
 - **Git workspaces:** feature work uses a branch and worktree. Foundation sessions also use an
-  isolated branch; they do not publish or merge their documents automatically. Compose does not
+  isolated branch; they do not publish or merge their documents automatically. Stedra does not
   push feature work to a remote.
 - **Optional connections:** backlog import, GitHub actions, and deployment/telemetry evidence
-  depend on real configuration. A Compose server may use an authenticated provider CLI session
+  depend on real configuration. A Stedra server may use an authenticated provider CLI session
   on its own host before falling back to server environment secrets; it never receives CLI
   credentials from the browser or desktop app. The demo's sample test data does not establish
   that those integrations are connected.
@@ -119,9 +119,9 @@ flowchart TB
         Browser["Browser app"]
         Desktop["Electron desktop app"]
         Static["Vite web server"]
-        API["Compose HTTP API"]
+        API["Stedra HTTP API"]
         ProviderCLI["Local provider CLI sessions<br/>(same host only)"]
-        Store[("Compose store")]
+        Store[("Stedra store")]
         Repo["Registered repositories"]
         Worktree["Feature and Foundation worktrees"]
         Engine["Coding engine"]
@@ -141,7 +141,7 @@ flowchart TB
 ```
 
 For the local demo, the API binds to `127.0.0.1` by default, the web app is served by Vite, and
-repositories, worktrees, configuration, and run records live under the demo Compose home. This
+repositories, worktrees, configuration, and run records live under the demo Stedra home. This
 is a single-host topology with no authentication enabled and is suitable for demonstration and
 development, not as a production deployment.
 
@@ -153,14 +153,14 @@ server, everything reached over a private Tailscale tailnet with company sign-in
 plan from what configuration alone achieves today to the full separation. In summary:
 
 - **Serve the web app separately** through its normal static-hosting or web-serving platform.
-  The browser and desktop clients use HTTPS to reach the Compose API.
-- **Run the Compose API on a managed or dedicated application host** with persistent storage
-  for the Compose store, controlled configuration, secrets, and backups.
+  The browser and desktop clients use HTTPS to reach the Stedra API.
+- **Run the Stedra API on a managed or dedicated application host** with persistent storage
+  for the Stedra store, controlled configuration, secrets, and backups.
 - **Mount or register source repositories through a secure integration**, and keep worktrees on
   storage that is large enough and isolated enough for concurrent runs.
 - **Run coding engines in controlled environments** with least-privilege repository access,
   network policy, secret injection, usage limits, and logs.
-- **Add CI/CD between work review and deployment.** Compose creates and inspects work; it does
+- **Add CI/CD between work review and deployment.** Stedra creates and inspects work; it does
   not by itself make a feature safe to ship. Promotion should require tests, code review,
   policy checks, release approval, and production monitoring.
 - **Use authenticated, role-based access** for operators and reviewers. Restrict server
@@ -195,7 +195,7 @@ Pick one of the two demo servers:
   uv run python app/dev/demo_server.py --sample-data
   ```
 
-- **From the demo kit** (the separate `compose.build.automate.demo` repository, which these
+- **From the demo kit** (a separate demo-kit repository, which these
   screenshots come from), which adds the `todo-lite` project for real Copilot-backed runs.
   Install the Copilot CLI and sign in with `copilot login` first, then, from the root of the
   demo kit:
@@ -250,9 +250,9 @@ and check the prerequisites before starting a build:
 
 ```bash
 cd /path/to/your/repository
-compose init --engine copilot   # or claude, cursor, codex, antigravity
-compose check
-compose build "Add a CSV export to the reports page"
+sted init --engine copilot   # or claude, cursor, codex, antigravity
+sted check
+sted build "Add a CSV export to the reports page"
 ```
 
 See the [CLI reference](cli.md) and the [README quick start](../README.md#quick-start) for more,
@@ -262,23 +262,23 @@ and the demo kit's `DEMO.md` for a longer end-to-end example.
 
 ### Connect to a server and find projects
 
-The Connect screen stores one or more Compose server URLs. Sign-in is configured per server;
+The Connect screen stores one or more Stedra server URLs. Sign-in is configured per server;
 the local demo server does not require it. Select a server to see its projects.
 
-![Stedra Connect screen with a local demo server and the add-server form](assets/ai-software-factory/connect.png)
+![Stedra Connect screen with a local demo server and the add-server form](assets/stedra/connect.png)
 
-*Connect a browser or desktop client to the Compose server. The URL in this guide's screenshot
+*Connect a browser or desktop client to the Stedra server. The URL in this guide's screenshot
 has been masked because the demo port is assigned at runtime.*
 
 The Projects page summarizes project and work activity for a date range, then lists projects
 and items that need attention. Open a project to see its queue. Search, type filters, status
 filters, and the action-needed filter help narrow the list.
 
-![Projects overview showing project cards, server activity, and action-needed items](assets/ai-software-factory/projects.png)
+![Projects overview showing project cards, server activity, and action-needed items](assets/stedra/projects.png)
 
 *The cards and counts shown here are seeded demo data. Repository filesystem paths are masked.*
 
-![Project dashboard queue with pending, blocked, buggy, and needs-attention work](assets/ai-software-factory/project-queue.png)
+![Project dashboard queue with pending, blocked, buggy, and needs-attention work](assets/stedra/project-queue.png)
 
 *This queue is from the scripted `billing-engine-v2` sample project; it is not a live payment
 service.*
@@ -290,16 +290,16 @@ pipeline inputs. Describe the idea in the temporary conversation, provide attach
 and confirm the proposed work item before adding it. **Add only** leaves it pending; **Add and
 start** explicitly starts its workflow.
 
-![Create-work screen with Feature or Bug, workflow, coding agent, priority, and checklist options](assets/ai-software-factory/new-work-item.png)
+![Create-work screen with Feature or Bug, workflow, coding agent, priority, and checklist options](assets/stedra/new-work-item.png)
 
 *The create form does not start work until you submit the confirmed item using an add action.*
 
 Alternatively, import items from a connected upstream source. The UI can list Jira, Azure DevOps,
 GitHub Issues, and configured web hooks, then let you choose items and how they enter the queue.
-In this demo, the issue rows are invented sample data and the screen labels them as **Sample
-data**; no external backlog is being queried.
+In this demo, the configured Planning API webhook returns scripted sample issues; no external
+backlog is being queried.
 
-![Upstream import tab with sample Jira issues and provider choices](assets/ai-software-factory/upstream-import.png)
+![Upstream import tab showing sample Planning API webhook issues](assets/stedra/upstream-import.png)
 
 ### Establish project context
 
@@ -309,7 +309,7 @@ project, and inspect the conversation alongside the evolving workspace documents
 updates relevant `.intention/` documents as decisions are made. This session is separate from
 feature runs and does not automatically merge or publish its branch.
 
-![Intention and Foundation conversation beside its project document workspace](assets/ai-software-factory/intention-foundation.png)
+![Intention and Foundation conversation beside its project document workspace](assets/stedra/intention-foundation.png)
 
 *This view is from the local demo project. Its conversation is illustrative demo context, not a
 production recommendation or review.*
@@ -322,7 +322,7 @@ available responses. Permissions determine who can approve particular gates. A g
 rejected where the workflow defines that option; some skill-install gates also let the reviewer
 select which skills, if any, to install.
 
-![Work-item page paused at a review-assessment gate with its supporting assessment and decisions](assets/ai-software-factory/review-gate.png)
+![Work-item page paused at a review-assessment gate with its supporting assessment and decisions](assets/stedra/review-gate.png)
 
 *The `payments-api` gate and its assessment are scripted demo output. They are not a live bug
 assessment.*
@@ -344,12 +344,12 @@ is about Git integration for the current branch; it is not a CI, code-review, or
 compatibility assessment. Production impact remains **Unknown** without deployment mapping and
 telemetry.
 
-![Completed work-item run with pipeline stages, execution details, changes, and verification evidence](assets/ai-software-factory/run-details.png)
+![Work-item run with pipeline stages, execution details, changes, and current-branch assessment](assets/stedra/run-details.png)
 
-*The displayed `billing-engine-v2` run is scripted. Its cost and test matrix are demo values; the
-matrix is explicitly marked **Placeholder**, not a record of tests executed for this work item.*
+*The displayed `billing-engine-v2` run is scripted demo output. Its cost and pipeline results are
+illustrative, not evidence from real work or executed tests.*
 
-![Traceability JSON for a work-item run, with local filesystem paths removed](assets/ai-software-factory/run-history-traceability.png)
+![Traceability JSON for a work-item run, with local filesystem paths removed](assets/stedra/run-history-traceability.png)
 
 *Traceability exposes the recorded run events and trace data. This sample record has one captured
 run; work items with retries can be inspected by selecting an entry in Run history.*
@@ -361,7 +361,7 @@ Installed workflows can be configured for feature or bug work in project setting
 workflow is viewable; publish a copy to customize it. In this app version, **Visual Builder** is
 disabled.
 
-![Workflow management showing the graph, YAML, and step inspector](assets/ai-software-factory/workflows.png)
+![Workflow management showing the graph, YAML, and step inspector](assets/stedra/workflows.png)
 
 *The sample workflow's local author name is redacted.*
 
@@ -369,7 +369,7 @@ Project settings control the test command, allowed tools, default engine, and fe
 workflow choices. Project members and roles determine who can administer settings and approve
 gates. Server administrators can also manage server-level capacity and access settings.
 
-![Project repository settings for test command, allowed tools, engine, and workflows](assets/ai-software-factory/project-settings.png)
+![Project repository settings for test command, allowed tools, engine, and workflows](assets/stedra/project-settings.png)
 
 ### Review activity and learn the app
 
@@ -377,12 +377,12 @@ The audit trail records actions such as starting Foundation sessions, creating w
 starting runs, and deciding gates. Filter by project, person, action, work item, or date, inspect
 details, and export CSV. What a user can see depends on their role.
 
-![Audit trail with filters, recorded actions, and CSV export](assets/ai-software-factory/audit.png)
+![Audit trail with filters, recorded actions, and CSV export](assets/stedra/audit.png)
 
 The in-app handbook provides a first-work-item quickstart and topic guides for projects,
 Foundation, work items, runs, settings, and troubleshooting.
 
-![In-app documentation handbook with the Getting started guide](assets/ai-software-factory/in-app-documentation.png)
+![In-app documentation handbook with the Getting started guide](assets/stedra/in-app-documentation.png)
 
 ### Desktop and mobile use
 

@@ -1,4 +1,4 @@
-"""Put compose's skills and templates where Claude Code finds them, and check readiness."""
+"""Put Stedra's skills and templates where Claude Code finds them, and check readiness."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ SKILL_PREFIXES = ("compose", "intention-foundation-grill")
 def _planned(assets: Path, skills_dir: Path = SKILLS_DIR) -> list[tuple[Path, Path, bool]]:
     """(source, target relative to the repo, overwrite) for every installable file.
 
-    Compose and Grill skills are refreshed; templates are only added when missing, so local
+    Stedra and Grill skills are refreshed; templates are only added when missing, so local
     edits to them survive.
     """
     planned: list[tuple[Path, Path, bool]] = []
@@ -56,7 +56,7 @@ def _exclude_patterns(written: list[Path], skills_dir: Path = SKILLS_DIR) -> lis
 
 
 def _update_exclude(path: Path, patterns: list[str]) -> None:
-    """Hide compose-installed files from git in this worktree (and so from tracking)."""
+    """Hide Stedra-installed files from git in this worktree (and so from tracking)."""
     exclude = Path(git(path, "rev-parse", "--git-path", "info/exclude"))
     if not exclude.is_absolute():
         exclude = path / exclude
@@ -117,12 +117,12 @@ def bundled_cli() -> str | None:
 
 
 def cli_path() -> str | None:
-    """The claude executable compose runs: the one on PATH, else the SDK's bundled one."""
+    """The claude executable Stedra runs: the one on PATH, else the SDK's bundled one."""
     return shutil.which("claude") or bundled_cli()
 
 
 def check() -> list[str]:
-    """Problems that stop compose from running Claude Code (empty when ready)."""
+    """Problems that stop Stedra from running Claude Code (empty when ready)."""
     try:
         import claude_agent_sdk  # noqa: F401
     except ImportError:

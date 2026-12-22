@@ -1,5 +1,5 @@
 /*
- * Types for the compose server API (docs/api.md), derived from real demo-server responses
+ * Types for the Stedra server API (docs/api.md), derived from real demo-server responses
  * (app/dev/fixtures/*.json). Field names are the server's (snake_case) so responses are used
  * as they come, with no mapping layer.
  */

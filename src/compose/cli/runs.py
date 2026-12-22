@@ -1,4 +1,4 @@
-"""Running workflows and reporting on runs: ``compose run``, ``status``, ``resume``,
+"""Running workflows and reporting on runs: ``sted run``, ``status``, ``resume``,
 ``abort``, ``trace``, ``changes`` and ``cost``.
 
 Exit codes of ``run`` and ``resume``: 0 completed (or detached), 1 buggy, failed or aborted,
@@ -712,7 +712,7 @@ def follow(
         else:
             console.print(
                 f"Started run [bold]{created.id}[/bold] in the background.\n"
-                f"Follow it with: compose status {created.id}",
+                f"Follow it with: sted status {created.id}",
                 highlight=False,
             )
         return
@@ -814,13 +814,13 @@ def _print_outcome(detail: dict[str, Any]) -> None:
         options = "|".join(gate.get("options") or [])
         console.print(
             f"Waiting at gate [bold]{gate['step_id']}[/bold]: {gate.get('message') or ''}\n"
-            f"Continue with: compose resume {detail['id']} --choice <{options}>",
+            f"Continue with: sted resume {detail['id']} --choice <{options}>",
             highlight=False,
             soft_wrap=True,
         )
     elif status == "failed":
         console.print(
-            f"[red]{detail.get('error')}[/red]\nRetry with: compose resume {detail['id']}",
+            f"[red]{detail.get('error')}[/red]\nRetry with: sted resume {detail['id']}",
             highlight=False,
             soft_wrap=True,
         )
@@ -1037,7 +1037,7 @@ def status(
             print_json(runs)
             return
         if not runs:
-            console.print("No runs yet. Start one with: compose run <workflow> -i spec=...")
+            console.print("No runs yet. Start one with: sted run <workflow> -i spec=...")
             return
         table = Table("workflow", "feature", "status", "step", "cost", "created")
         table.add_column("run", no_wrap=True)

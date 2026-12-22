@@ -1,4 +1,4 @@
-"""``compose build``: build a feature on the default workflow."""
+"""``sted build``: build a feature on the default workflow."""
 
 from __future__ import annotations
 

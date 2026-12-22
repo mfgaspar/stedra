@@ -1,6 +1,6 @@
 # Demo server
 
-`demo_server.py` serves the **real** compose API (`create_app`) with a scripted fake engine and
+`demo_server.py` serves the **real** Stedra API (`create_app`) with a scripted fake engine and
 seeded data, so the app can be developed without Dex, Claude or Copilot.
 
 It is the command line only; the parts are in `demo/`: `base.py` (repo names, spec markers, the
@@ -22,7 +22,7 @@ uv run python app/dev/demo_server.py --log-level debug  # verbose server logging
 | `--home DIR` | a temp dir | the `COMPOSE_HOME` to use. A temp home is deleted on exit; a `--home` is kept, and when it already holds a `config.yml` it is served as it is (no new repos, no seeding) |
 | `--no-seed` | off | register the repos (with settings and members) but create no work items |
 | `--idle` | off | `[demo:slow]` items wait forever, so `started` items stay started |
-| `--sample-data` | off | serve a placeholder test matrix on completed items, as `compose serve --sample-data`. It does not provide sample backlog issues. Current-branch Git assessments are available independently of this flag. On a kept `--home` it applies on every start (`server.sample_data` in its `config.yml` works too) |
+| `--sample-data` | off | serve a placeholder test matrix on completed items, as `sted serve --sample-data`. It does not provide sample backlog issues. Current-branch Git assessments are available independently of this flag. On a kept `--home` it applies on every start (`server.sample_data` in its `config.yml` works too) |
 | `--real-engines` | off | only `billing-engine-v2` and `payments-api` get the fake engine; any other repo registered in the home runs the real Claude / Copilot engines (the demo kit's `serve.sh` serves its `todo-lite` this way, from the home `setup.sh` seeded) |
 | `--seed-only` | off | with `--home`: make the two demo repos and their seeded items there (replacing earlier ones; other repos are kept), then exit. Uses an available API port by default so an open app connected to port 8765 cannot attach to the temporary seeder. Nothing is left running or `auto`: the slow items stay `pending`, so serving that home later starts no run on its own. The demo kit's `setup.sh` uses it with `--real-engines` and `--sample-data` |
 | `--log-level` | `warning` | Uvicorn log level: `critical`, `error`, `warning`, `info`, `debug`, or `trace`; use `--log-level debug` for verbose server logs |
@@ -97,7 +97,7 @@ reads it back from the feature's `spec.md` / `assessment.md`):
 
 Every feature run waits at `clarify-gate` and every bug run at `review-assessment` (that is the
 real workflow): answer the gate from the app (the work item API no longer takes
-`skip_clarify`; `compose run automated -i skip_clarify=true` still does). Each step streams a few messages, tool
+`skip_clarify`; `sted run automated -i skip_clarify=true` still does). Each step streams a few messages, tool
 calls (`Read`, `Grep`, `Bash`, `Write`, `Edit`) with outputs, writes files
 (`specs/NNN-name/spec.md`, `plan.md`, `tasks.md`, code and tests) and reports usage
 ($0.02 to $0.40 per step), with 0.3 to 1.2 s pauses.
@@ -114,7 +114,7 @@ reseeded on ordinary restart; use a fresh demo home to see the new examples.
 
 Open **Intention Foundation** from the `billing-engine-v2` project and start with an intention.
 The fake engine runs a short scripted Grill (`demo/grill.py`): each turn settles one thing, writes
-a Foundation document under `.intention/` and asks the next question as a card. Compose then
+a Foundation document under `.intention/` and asks the next question as a card. Stedra then
 regenerates `.intention/index.md`, the panel shows the "not on main yet" warning, and **Publish
 to main** merges them. With `--real-engines` the Grill on any repo runs the real Claude or
 Copilot SDK (the skill and templates are installed into its worktree).

@@ -1,6 +1,6 @@
 # Workflow reference
 
-A **workflow** is a versioned list of steps that compose runs against one feature of one
+A **workflow** is a versioned list of steps that Stedra runs against one feature of one
 repo. This page is the authoritative description of the format and its behavior.
 
 - [Where workflows live](#where-workflows-live)
@@ -21,10 +21,10 @@ repo. This page is the authoritative description of the format and its behavior.
 
 | Source | Location | Notes |
 |---|---|---|
-| built-in | shipped with compose | `automated` (the default), `full-cycle`, `quick`, `bugfix`, `automated-retry`, `bugfix-retry` |
-| repo | `.compose/workflows/<id>/workflow.yml` | installed with `compose workflow add`; shadows a user or built-in workflow with the same id |
-| user | `$COMPOSE_HOME/workflows/<id>/workflow.yml` (default `~/.compose/workflows/`) | installed with `compose workflow add --user`; available in every repo; shadows a built-in with the same id |
-| file | any path passed to `compose run` | e.g. `compose run ./my-flow.yml` |
+| built-in | shipped with Stedra | `automated` (the default), `full-cycle`, `quick`, `bugfix`, `automated-retry`, `bugfix-retry` |
+| repo | `.compose/workflows/<id>/workflow.yml` | installed with `sted workflow add`; shadows a user or built-in workflow with the same id |
+| user | `$COMPOSE_HOME/workflows/<id>/workflow.yml` (default `~/.compose/workflows/`) | installed with `sted workflow add --user`; available in every repo; shadows a built-in with the same id |
+| file | any path passed to `sted run` | e.g. `sted run ./my-flow.yml` |
 
 An id is looked up in the repo, then your user folder, then the built-ins. Workflows
 outside the built-ins cannot use `type: fidelity` or `type: conversation` steps.
@@ -34,12 +34,12 @@ available to steps as `context.workflow_dir`. A run keeps a copy of the definiti
 started with, so editing a workflow never changes a run in progress.
 
 ```bash
-compose workflow list
-compose workflow info full-cycle
-compose workflow validate ./my-flow.yml
-compose workflow add ./my-flow/          # or a file, or an https:// URL of a YAML file
-compose workflow add --user ./my-flow/   # into ~/.compose/workflows/, for every repo
-compose workflow remove my-flow          # --user to remove your own copy
+sted workflow list
+sted workflow info full-cycle
+sted workflow validate ./my-flow.yml
+sted workflow add ./my-flow/          # or a file, or an https:// URL of a YAML file
+sted workflow add --user ./my-flow/   # into ~/.compose/workflows/, for every repo
+sted workflow remove my-flow          # --user to remove your own copy
 ```
 
 ## YAML specification at a glance
@@ -73,7 +73,7 @@ steps:
 | `workflow` | yes | Metadata: `id` (lowercase letters, digits and hyphens) and non-empty `name` required; `version` defaults to `0.0.0`; optional engine, model, limits, scope, work-item types and tracking |
 | `steps` | yes | Non-empty ordered list with unique `id` values; `command`, `prompt` or `run` selects the common step types, or specify `type` for control flow and gates |
 | `inputs` | no | Named typed parameters, defaults, required flags and prompts; see [Inputs](#inputs) |
-| `requires` | no | Informational compose version and engine requirements |
+| `requires` | no | Informational Stedra version and engine requirements |
 | `hooks` | no | Before/after run or step hooks; see [Hooks](#hooks) |
 | `outputs` | no | Named values exposed by the workflow; see [Outputs of steps](#step-outputs) |
 | `stages` | no | Named groups of top-level step IDs for the app's pipeline; see [Stages](#stages) |
@@ -82,7 +82,7 @@ See [File layout](#file-layout) for a fuller example, [step types](#step-types) 
 branches, loops, gates and subworkflows, and [Expressions](#expressions) for `{{ }}`
 substitutions. YAML syntax and schema are both checked before publishing: errors name
 the YAML line/column or the affected field path (for example `steps.0.run`). Fix every
-reported error before trying again. `compose workflow validate <file-or-folder>` uses
+reported error before trying again. `sted workflow validate <file-or-folder>` uses
 the same server-side parser outside the app.
 
 ## Editing and publishing in Stedra
@@ -171,7 +171,7 @@ stages:                        # optional: how the app groups the steps, see bel
     steps: [implement]
 ```
 
-Unknown keys anywhere are errors, so typos are caught by `compose workflow validate`.
+Unknown keys anywhere are errors, so typos are caught by `sted workflow validate`.
 
 ### Scope
 
@@ -205,7 +205,7 @@ Features and keeps feature execution.
 
 `stages` (optional) groups top-level steps into named stages, in the order a person reads the
 run. The desktop app shows each stage as one collapsible group of the pipeline, with the
-stage's status, step count, time and cost; compose itself runs the steps as before. Each stage
+stage's status, step count, time and cost; Stedra itself runs the steps as before. Each stage
 has a `name` and a non-empty `steps` list of top-level step ids. Names are unique, and a step
 is in at most one stage. Steps nested in a loop or branch belong to their top-level step's
 stage, so they can't be listed. A step in no stage is shown on its own. Without `stages`, the
@@ -260,10 +260,10 @@ input's type. Booleans accept `true/1/yes/y/on` and `false/0/no/n/off`. Numbers 
 integers and decimals. An input that isn't supplied and has no default is *undefined* in
 expressions (use `| default(...)`).
 
-When a run starts without an existing feature, compose creates one and names it from the
+When a run starts without an existing feature, Stedra creates one and names it from the
 `feature_name` input if the workflow declares it and it has a value, otherwise from the
 first *required* string input (e.g. `spec`). A run on an existing feature passes the
-`feature` option (`compose run --feature 003-user-auth`), not an input.
+`feature` option (`sted run --feature 003-user-auth`), not an input.
 
 ## Steps
 
@@ -341,7 +341,7 @@ them through `env`:
 This feature-scoped step commits the feature branch, pushes it to `origin`, and opens a GitHub
 pull request with the authenticated `gh` CLI. It returns `state: opened` and a `url`, or
 `state: existing` and the URL when an open PR already exists for the branch. Both states
-prevent Compose's configured local merge. It returns `state: skipped` and a reason when the
+prevent Stedra's configured local merge. It returns `state: skipped` and a reason when the
 run has no feature, a feature checklist is missing or still has unchecked tasks, no origin is
 configured, the origin is not GitHub, or `gh` is unavailable or unauthenticated; a skipped
 step leaves normal local merge behavior unchanged. Push and PR-creation errors fail the step
@@ -384,7 +384,7 @@ Any 2xx response completes the step with `output.status_code`. A non-2xx respons
 missing token, invalid JSON payload, URL error, or network error fails the step; HTTP
 responses provide `output.status_code` even on failure. The request times out after
 10 seconds by default, or at the step's `timeout` when set. Redirects are not followed,
-response bodies are not captured, and Compose does not automatically retry deliveries.
+response bodies are not captured, and Stedra does not automatically retry deliveries.
 Use `continue_on_error: true` to handle a failure in later steps. A manual retry or
 resumed run after an interrupted delivery can send the webhook again, so receivers
 should deduplicate using a stable identifier such as `{{ context.run_id }}` and step ID.
@@ -405,7 +405,7 @@ How the gate decides:
 1. If `verdict_input` names an input with a non-empty value, that value is the choice.
 2. Otherwise, a run in the foreground on a terminal asks the user.
 3. Otherwise the run **pauses**. Resume it with the choice:
-   `compose resume <run> -i spec_verdict=approve`, or
+   `sted resume <run> -i spec_verdict=approve`, or
    `POST /runs/{run}/gates/review-spec {"choice": "approve"}`.
 
 A choice that isn't one of `options` is rejected and the gate stays paused. Choosing
@@ -440,7 +440,7 @@ looks at its pending questions:
   completes. An approval is asked only when the git user is its approver.
 - Otherwise, while a question of a holding kind is pending, the run **pauses** here. The
   run's `waiting.questions` lists what it waits for. Edit the question file in the run's
-  worktree and resume with `compose resume <run>`. On resume, the step pauses again if any
+  worktree and resume with `sted resume <run>`. On resume, the step pauses again if any
   are still pending; answers already given are kept.
 
 A malformed file fails the step with the parse error; fix it and resume.
@@ -630,7 +630,7 @@ Each event takes one hook or a list. Hook fields:
 
 Semantics:
 
-- compose runs hooks itself (not the engine), in the feature worktree, with the same
+- Stedra runs hooks itself (not the engine), in the feature worktree, with the same
   environment as steps.
 - For a step, the order is: `before_step` hooks, then `before_<id>` hooks, the step, then
   `after_<id>`, then `after_step` (each group sorted by priority).
@@ -655,7 +655,7 @@ Semantics:
 
 ## Tracking
 
-Every workflow implicitly includes two built-in hooks (shown by `compose workflow info`):
+Every workflow implicitly includes two built-in hooks (shown by `sted workflow info`):
 
 - `compose.track.begin` on `before_step`, always first: snapshots the worktree.
 - `compose.track.end` on `after_step`, always last: records the files changed, lines
@@ -664,7 +664,7 @@ Every workflow implicitly includes two built-in hooks (shown by `compose workflo
 Tracking wraps every step that does work (`command`, `prompt`, `shell`, `webhook`, `gate`) and, as
 a whole, every `fan-out` (its items share the worktree, so their file changes can't be
 told apart). Snapshots never commit or touch your index. Files ignored by git and
-compose's own files are excluded. Set `workflow.tracking: false` to turn tracking off.
+Stedra's own files are excluded. Set `workflow.tracking: false` to turn tracking off.
 
 A step's changes cover everything from just before its first hook to just after its
 last: the step itself, its hooks, and any edits made by hand while a gate was waiting.
@@ -685,7 +685,7 @@ steps:
     limits: { max_cost_usd: 10, max_turns: 150 }
 ```
 
-When a limit is reached compose stops the engine and the step fails with reason
+When a limit is reached Stedra stops the engine and the step fails with reason
 `limit_exceeded`.
 
 ## Engines and models
@@ -713,7 +713,7 @@ For Claude Code (`engine: claude`):
 |---|---|---|
 | `transport` | `cli` | `cli` runs `claude -p --output-format stream-json --verbose` with the prompt on stdin and reads its JSON lines; `sdk` drives Claude Code through the Claude Agent SDK. Both record the same trace, tokens and cost |
 | `permission_mode` | `auto` | `auto` lets Claude Code decide each permission itself: it runs ordinary commands and edits without asking and blocks risky actions. Also `default`, `acceptEdits` (edits only; commands need `allowed_tools`), `plan`, `bypassPermissions` or `dontAsk` |
-| `allowed_tools` | `compose` CLI only | tools allowed without asking, e.g. `["Bash(npm test)"]`; added to `Bash(compose:*)`, which compose's skills need. Spaces around entries and empty entries are dropped |
+| `allowed_tools` | `sted` CLI only | tools allowed without asking, e.g. `["Bash(npm test)"]`; added to `Bash(sted:*)`, which Stedra's skills need. Spaces around entries and empty entries are dropped |
 | `disallowed_tools` | none | tools never allowed |
 | `setting_sources` | `[project]` | which Claude Code settings to load: `user`, `project`, `local` |
 | `add_dirs` | none | extra directories Claude Code may access |
@@ -734,14 +734,14 @@ With the `cli` transport, the final `result` line gives the step's cost, tokens,
 errors; if the process is stopped before it prints one (abort, timeout), the tokens seen so
 far are kept and the cost is unknown. The `sdk` transport behaves the same way.
 
-For GitHub Copilot (`engine: copilot`), compose runs `copilot --output-format=json` with
+For GitHub Copilot (`engine: copilot`), Stedra runs `copilot --output-format=json` with
 the prompt on stdin, in the same worktree and with the same skills (installed in
 `.github/skills/` for Copilot, `.claude/skills/` for Claude Code):
 
 | `engine_options` key | Default | Meaning |
 |---|---|---|
 | `permission_mode` | `allow-all` | `allow-all` approves every tool and every path, so an unattended run is never blocked. `assisted` has Copilot's approval judge review each action; it can refuse ordinary edits or copies, and a refusal is final since nobody can answer. `rules` allows only `allowed_tools`; anything else is refused, since nobody can answer |
-| `allowed_tools` | `compose` CLI only | tools allowed without asking, in Copilot's form (`shell(npm test)`, `shell(npm:*)`, `write`) or Claude Code's (`Bash(npm test)`, `Edit`, `Read`), which is translated; added to `shell(compose:*)` |
+| `allowed_tools` | `sted` CLI only | tools allowed without asking, in Copilot's form (`shell(npm test)`, `shell(npm:*)`, `write`) or Claude Code's (`Bash(npm test)`, `Edit`, `Read`), which is translated; added to `shell(sted:*)` |
 | `disallowed_tools` | none | tools never allowed, in either form; these win over every allow |
 | `allowed_urls` | none | URLs or domains Copilot may fetch without asking |
 | `add_dirs` | none | extra directories Copilot may access |
@@ -749,42 +749,42 @@ the prompt on stdin, in the same worktree and with the same skills (installed in
 
 What differs from Claude Code:
 
-- **Cost.** Copilot bills in AI credits, at one US cent each. compose records a step's
+- **Cost.** Copilot bills in AI credits, at one US cent each. Stedra records a step's
   credits as dollars, and passes `max_cost_usd` as the session's credit cap (Copilot accepts
   no cap under 30 credits, $0.30). Copilot reports tokens and credits when a step ends, so
   the live line shows no cost while it runs. On the older premium-request plans Copilot
   reports no credits and the cost stays 0.
-- **Turns.** Copilot has no turn limit of its own; compose counts turns and stops the step
+- **Turns.** Copilot has no turn limit of its own; Stedra counts turns and stops the step
   when `max_turns` is passed.
 - **Models and effort.** `model` is a Copilot model name (`copilot --model`), and
   `reasoning_effort` is one of `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`.
-- **Sign-in.** `compose check` confirms the CLI runs but cannot tell whether it is signed in;
+- **Sign-in.** `sted check` confirms the CLI runs but cannot tell whether it is signed in;
   a signed-out step fails with Copilot's message.
-- **Skills.** Copilot does not fill in a skill's `$ARGUMENTS`, so compose sends the skill's
+- **Skills.** Copilot does not fill in a skill's `$ARGUMENTS`, so Stedra sends the skill's
   text with the arguments in place.
 
 ### Cursor, Codex and Antigravity
 
-compose runs these three as a CLI process with the prompt on stdin, in the same worktree
+Stedra runs these three as a CLI process with the prompt on stdin, in the same worktree
 and with the same skills, installed in `.agents/skills/` (which all three read). What they
 have in common:
 
-- **Skills.** None of them fills in a skill's `$ARGUMENTS`, so compose sends the skill's
+- **Skills.** None of them fills in a skill's `$ARGUMENTS`, so Stedra sends the skill's
   text with the arguments in place, as for Copilot.
 - **Unattended.** Nobody can answer a permission question, so each runs in a mode where it
   does not ask (see each table). `allowed_tools` is accepted everywhere; a
   `disallowed_tools` rule an agent cannot enforce fails the step rather than being ignored.
-- **Cost and turns.** None of them reports cost. compose records tokens and turns, the cost
+- **Cost and turns.** None of them reports cost. Stedra records tokens and turns, the cost
   stays 0, and a `max_cost_usd` or `max_turns` that applies to a step is shown as a warning
   in the step log instead of being enforced. Use `timeout` on the step (or the run) to bound
   a step's time.
 - **Activity.** Their tool calls are shown under Claude Code's names (`Bash`, `Read`,
-  `Edit`, `Write` …), so the step log, the Grill and `compose trace` read the same.
+  `Edit`, `Write` …), so the step log, the Grill and `sted trace` read the same.
 - **Work-item drafting** (the New work item chat) needs `claude` or `copilot` as the
   server's default engine, because only those two can keep the chat to the attached files.
   Runs and the Grill work on all five.
 
-For Cursor (`engine: cursor`), compose runs `cursor-agent -p --output-format stream-json
+For Cursor (`engine: cursor`), Stedra runs `cursor-agent -p --output-format stream-json
 --trust` (or `agent`, its other name):
 
 | `engine_options` key | Default | Meaning |
@@ -800,13 +800,13 @@ For Cursor (`engine: cursor`), compose runs `cursor-agent -p --output-format str
 
 `model` is a Cursor model name (`cursor-agent --list-models`); `reasoning_effort` is sent
 with it as `model[effort=…]`, so it needs a model. Sign in with `cursor-agent login` or set
-`CURSOR_API_KEY`; `compose check` confirms both.
+`CURSOR_API_KEY`; `sted check` confirms both.
 
-For OpenAI Codex (`engine: codex`), compose runs `codex exec --json -`:
+For OpenAI Codex (`engine: codex`), Stedra runs `codex exec --json -`:
 
 | `engine_options` key | Default | Meaning |
 |---|---|---|
-| `sandbox` | `workspace-write` | `workspace-write` lets the step write the worktree and the compose home (the skills call the `compose` CLI, which keeps its state there). `read-only` writes nothing. `danger-full-access` and `bypass` (no sandbox and no approvals) are for isolated runners only |
+| `sandbox` | `workspace-write` | `workspace-write` lets the step write the worktree and the Stedra home (the skills call the `sted` CLI, which keeps its state there). `read-only` writes nothing. `danger-full-access` and `bypass` (no sandbox and no approvals) are for isolated runners only |
 | `network_access` | `true` | network access in the `workspace-write` sandbox, as the other engines have |
 | `allowed_tools` | none | accepted; the sandbox decides |
 | `disallowed_tools` | none | not available: the step fails if set. Restrict the step with `sandbox` |
@@ -820,13 +820,13 @@ For OpenAI Codex (`engine: codex`), compose runs `codex exec --json -`:
 `codex login` or set `CODEX_API_KEY`. Codex sends whole messages, so a reply is not streamed
 as it is written.
 
-For Google Antigravity (`engine: antigravity`), compose runs `agy --input-format
+For Google Antigravity (`engine: antigravity`), Stedra runs `agy --input-format
 stream-json --output-format stream-json` and sends the prompt as one `user` line:
 
 | `engine_options` key | Default | Meaning |
 |---|---|---|
 | `permission_mode` | `skip` | `skip` approves every tool call (`--dangerously-skip-permissions`); deny rules still apply. `sandbox` does the same inside Antigravity's terminal sandbox. `rules` uses your Antigravity settings plus `allowed_tools`; anything that needs approval is refused, since nobody can answer |
-| `allowed_tools` | none (`compose` CLI in `rules` mode) | allow rules for this run only, in Antigravity's form (`command(npm test)`, `write_file(/tmp)`) or Claude Code's (`Bash(npm test)`, `Edit`), which is translated |
+| `allowed_tools` | none (`sted` CLI in `rules` mode) | allow rules for this run only, in Antigravity's form (`command(npm test)`, `write_file(/tmp)`) or Claude Code's (`Bash(npm test)`, `Edit`), which is translated |
 | `disallowed_tools` | none | deny rules for this run only, in either form; these win over every allow |
 | `add_dirs` | none | extra workspace directories |
 | `agent` | none | a named Antigravity agent (`agy agents`) |
@@ -840,12 +840,12 @@ stream-json --output-format stream-json` and sends the prompt as one `user` line
 use the saved sign-in). On a server or in a container, where there is no browser or keyring, set
 `GEMINI_API_KEY` with `model_provider: gemini`, or `AGY_ADC_AUTH=true` with Google Cloud
 application default credentials.
-On a resumed conversation compose counts only the new run's tokens, not the conversation's.
+On a resumed conversation Stedra counts only the new run's tokens, not the conversation's.
 
 `reasoning_effort` is one of `low`, `medium`, `high`, `xhigh`, `max`. A step's
 `max_cost_usd`, or what is left of the run's, is passed to Claude Code as its budget, so
 it stops itself when the budget runs out. A `command` step runs as the slash command
-`/<skill> <args>`, the same as typing it. compose installs its skills into each feature
+`/<skill> <args>`, the same as typing it. Stedra installs its skills into each feature
 worktree and hides them from git, unless the repo commits its own copies.
 
 ## Expressions
@@ -879,7 +879,7 @@ Conditions (`if`, `while`, hook `condition`) may be written with or without brac
 - **Text conversion:** `true`/`false`, `null` → empty, lists and mappings → JSON.
 - **Not supported:** arithmetic, function calls, string concatenation operators.
 
-`compose workflow validate` checks every expression's syntax and that it only names
+`sted workflow validate` checks every expression's syntax and that it only names
 declared inputs and existing steps.
 
 ## Errors, pausing and resuming
@@ -889,13 +889,13 @@ Run states: `created → running → completed | paused | failed | aborted`.
 - A step fails when its engine reports an error, a shell command exits non-zero, a limit
   or timeout is reached, or a required hook fails. The run then fails, unless the step has
   `continue_on_error: true`.
-- A run pauses at a gate with no answer, or at a `questions` step with pending questions. `compose resume <run>` (optionally with
+- A run pauses at a gate with no answer, or at a `questions` step with pending questions. `sted resume <run>` (optionally with
   `-i name=value`) continues a `paused` or `failed` run: steps that completed are not run
   again; the failed or paused step starts over. `--choice <option>` answers the gate
   that is waiting, even one inside a called workflow.
-- `compose abort <run>` stops a running run between engine events and marks it `aborted`.
+- `sted abort <run>` stops a running run between engine events and marks it `aborted`.
   A paused or failed run is aborted at once; an aborted run cannot be resumed.
-- A run whose process died is marked `failed` the next time compose starts, and can be
+- A run whose process died is marked `failed` the next time Stedra starts, and can be
   resumed.
 
 ## Built-in workflows
@@ -910,14 +910,14 @@ Run states: `created → running → completed | paused | failed | aborted`.
 | `bugfix` | bug assess → assessment review gate → (bug fix → test) until the tests pass, at most 3 times and only while the fix changes files → bug test → convergence check → code review/gate → Pull Request when verification succeeds and GitHub is configured | `report`, `test_command`, `feature_name`, `review_assessment_verdict`, `allowed_tools` |
 
 The Intention Foundation Grill runs in the app's direct SDK session and is not a workflow.
-`compose build` starts `defaults.workflow` with the description as its first
+`sted build` starts `defaults.workflow` with the description as its first
 required string input.
 
 In a background run, implement (and bugfix's fix step) can only run the commands you allow:
 pass them as `-i allowed_tools="Bash(npm test),Bash(npm run lint)"`. Rejecting a review
 gate in `full-cycle` or `automated` aborts the run.
 
-`compose run` without a workflow starts `defaults.workflow` from `~/.compose/config.yml`
+`sted run` without a workflow starts `defaults.workflow` from `~/.compose/config.yml`
 (`automated` unless you change it). In `automated`, `reasoning`, `plan` and `code` pick the
 model for the thinking steps, plan and implement; left empty they use the configured
 default model. `model` and `reasoning_effort` on any step or hook may use `{{ }}`
@@ -978,17 +978,17 @@ Keep the final test and checklist check even when a gate has been approved; appr
 alone never verifies the feature. Unknown prerequisites are surfaced when a check
 first encounters them.
 
-Use `compose run automated-retry --feature <name>` to retry with the required tools
+Use `sted run automated-retry --feature <name>` to retry with the required tools
 available. Once you finish and record any manual checks, add `-i verify_only=true`
 to recheck the checklist without running an agent. For older runs that failed at
-`converged-check`, `compose resume <run-id>` reruns only the final check; use it
+`converged-check`, `sted resume <run-id>` reruns only the final check; use it
 after clearing the blocker.
 
 `bugfix` still fails at `converged-check` when tests fail, or when the bug test ends
 with `RESULT: failed`; `partial` passes. `bugfix-retry` reruns the fix loop, bug test
 and convergence check on the same feature.
 Each round's steps (`converge`, `open-tasks`, `implement-gaps`) show separately in
-`compose status`, with their own cost.
+`sted status`, with their own cost.
 
 In `bugfix` each bug is a feature of its own: `/compose-bug-assess` writes
 `specs/<feature>/assessment.md` (verdict, severity, suspected code, proposed fix) without
@@ -1002,18 +1002,18 @@ three skills also work by hand in Claude Code, in that order.
 ## Running and reporting
 
 ```bash
-compose run <workflow|file> [-i name=value ...] [--feature NNN-name] [--repo r] [--detach]
-compose status [<run>] [--status paused] [--feature f]
-compose resume <run> [--choice option] [-i name=value ...] [--detach]
-compose abort <run>
-compose trace <run> [--step id] [--full]
-compose changes <run> [--step id]
-compose cost [--run r | --feature f | --repo r | --all] [--by step|run|feature|repo|day|user]
+sted run <workflow|file> [-i name=value ...] [--feature NNN-name] [--repo r] [--detach]
+sted status [<run>] [--status paused] [--feature f]
+sted resume <run> [--choice option] [-i name=value ...] [--detach]
+sted abort <run>
+sted trace <run> [--step id] [--full]
+sted changes <run> [--step id]
+sted cost [--run r | --feature f | --repo r | --all] [--by step|run|feature|repo|day|user]
              [--since 2026-11-01] [--until 2026-12-01]
 ```
 
 - Every command takes `--json`. `-i name=@file` reads an input from a file.
-- In the foreground, compose prints a line per step and, on a terminal, asks for missing
+- In the foreground, Stedra prints a line per step and, on a terminal, asks for missing
   inputs and gate decisions (`--no-interactive` pauses at gates instead).
 - `--detach` starts the run in a background process and returns at once; its output goes
   to `process.log` in the run folder.
@@ -1026,7 +1026,7 @@ compose cost [--run r | --feature f | --repo r | --all] [--by step|run|feature|r
 
 ## HTTP API
 
-`compose serve [--host 127.0.0.1] [--port 8765]` serves the same operations over HTTP;
+`sted serve [--host 127.0.0.1] [--port 8765]` serves the same operations over HTTP;
 the OpenAPI document is at `/openapi.json` and interactive docs at `/docs`. Runs started
 through the API execute inside the server; runs started by the CLI are visible and
 resumable through it, and the other way round.
@@ -1039,18 +1039,18 @@ resumable through it, and the other way round.
 | `GET /repos/{repo}/workflows[/{id}]` | the same plus the repo's own, or one with its effective hooks |
 | `GET /repos/{repo}/features[/{feature}]` | features, or one with its files, runs and totals |
 | `POST /repos/{repo}/runs` | `{workflow, feature?, inputs}`: start a run (202 with `warnings`; 409 if the feature or repo is busy, or the request is invalid) |
-| `POST /repos/{repo}/builds` | `{spec, workflow?, feature?, inputs?}`: as `compose build` |
+| `POST /repos/{repo}/builds` | `{spec, workflow?, feature?, inputs?}`: as `sted build` |
 | `GET/POST /repos/{repo}/grill`, `…/grill/sessions`, `…/grill/documents` | Intention Foundation Grill sessions and document preview; see [api.md](api.md#intention-foundation-grill) |
 | `GET /runs?repo=&feature=&status=&since=&limit=` | root runs, newest first |
 | `GET /runs/{run}` | status, waiting gate (with `waiting.questions` at a questions step), every step, totals |
 | `GET /runs/{run}/steps/{exec_id}` | one step execution with hooks, files and actions |
-| `GET /runs/{run}/trace?step=`, `GET /runs/{run}/changes?step=` | as `compose trace` / `changes` |
+| `GET /runs/{run}/trace?step=`, `GET /runs/{run}/changes?step=` | as `sted trace` / `changes` |
 | `GET /runs/{run}/events?after=&limit=` | the event log, paged by `seq` |
 | `GET /runs/{run}/events?stream=true` | Server-Sent Events until the run stops (honours `Last-Event-ID`) |
 | `POST /runs/{run}/resume` | `{inputs?, choice?}` |
 | `POST /runs/{run}/gates/{step}` | `{choice}`: answer the waiting gate and resume |
 | `POST /runs/{run}/abort` | abort |
-| `GET /costs?repo=&feature=&run=&group_by=&from=&to=` | as `compose cost` |
+| `GET /costs?repo=&feature=&run=&group_by=&from=&to=` | as `sted cost` |
 
 Set `server.token` in `config.yml` (or `COMPOSE_API_TOKEN`) to require
 `Authorization: Bearer <token>` on every route except `/health`. Errors are JSON
