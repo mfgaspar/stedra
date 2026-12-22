@@ -1,7 +1,31 @@
-import { useState, type FormEvent } from 'react'
+import * as RadioGroupPrimitive from '@radix-ui/react-radio-group'
+import { useId, useState, type FormEvent } from 'react'
 import { errorMessage } from '@/api/client'
 import type { IntegrationKind, IntegrationRequest, RepoIntegration } from '@/api/types'
-import { Button, ErrorNote, Field, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Textarea } from '@/ui'
+import {
+  Button,
+  ErrorNote,
+  Field,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Textarea,
+} from '@/ui'
+import { IntegrationProviderMark } from './IntegrationProviderMark'
+
+const PROVIDER_OPTIONS: { kind: IntegrationKind; label: string; description: string }[] = [
+  { kind: 'jira', label: 'Jira', description: 'Atlassian issues' },
+  { kind: 'azure_devops', label: 'Azure DevOps', description: 'Boards work items' },
+  { kind: 'github', label: 'GitHub', description: 'Repository issues' },
+  { kind: 'webhook', label: 'Webhook', description: 'Custom HTTPS endpoint' },
+]
+
+function isIntegrationKind(value: string): value is IntegrationKind {
+  return PROVIDER_OPTIONS.some((provider) => provider.kind === value)
+}
 
 interface Draft {
   kind: IntegrationKind
@@ -138,6 +162,7 @@ export function IntegrationForm({
   onCancel,
 }: IntegrationFormProps) {
   const [draft, setDraft] = useState(() => toDraft(integration))
+  const providerId = useId()
   const set = (patch: Partial<Draft>) => setDraft((current) => ({ ...current, ...patch }))
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -152,17 +177,45 @@ export function IntegrationForm({
           <Input value={draft.name} onChange={(event) => set({ name: event.target.value })} required />
         </Field>
         <Field label="Provider" hint="Choose the system this connection reads from.">
-          <Select value={draft.kind} onValueChange={(kind) => set({ kind: kind as IntegrationKind })}>
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="jira">Jira</SelectItem>
-              <SelectItem value="azure_devops">Azure DevOps</SelectItem>
-              <SelectItem value="github">GitHub</SelectItem>
-              <SelectItem value="webhook">Webhook</SelectItem>
-            </SelectContent>
-          </Select>
+          <RadioGroupPrimitive.Root
+            aria-label="Provider"
+            orientation="horizontal"
+            value={draft.kind}
+            onValueChange={(kind) => {
+              if (!isIntegrationKind(kind)) throw new Error(`Unknown integration provider: ${kind}`)
+              set({ kind })
+            }}
+            className="grid grid-cols-2 gap-3 md:grid-cols-4"
+          >
+            {PROVIDER_OPTIONS.map((provider) => {
+              const descriptionId = `${providerId}-${provider.kind}-description`
+              return (
+                <RadioGroupPrimitive.Item
+                  key={provider.kind}
+                  value={provider.kind}
+                  aria-label={provider.label}
+                  aria-describedby={descriptionId}
+                  className={[
+                    'flex min-h-24 min-w-0 cursor-pointer flex-col items-center justify-center gap-2 rounded-sm border border-control-edge bg-card px-2 py-3 text-center text-ink transition-tone',
+                    'hover:border-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink',
+                    'data-[state=checked]:border-ink data-[state=checked]:ring-1 data-[state=checked]:ring-ink',
+                    'disabled:cursor-not-allowed disabled:opacity-60',
+                  ].join(' ')}
+                >
+                  <span className="flex w-full items-center justify-between gap-2">
+                    <IntegrationProviderMark kind={provider.kind} />
+                    <span className="inline-flex size-4 shrink-0 items-center justify-center rounded-control border border-control-edge">
+                      <RadioGroupPrimitive.Indicator className="block size-2 rounded-[1px] bg-ink" />
+                    </span>
+                  </span>
+                  <span className="text-sm font-semibold">{provider.label}</span>
+                  <span id={descriptionId} className="text-xs text-muted">
+                    {provider.description}
+                  </span>
+                </RadioGroupPrimitive.Item>
+              )
+            })}
+          </RadioGroupPrimitive.Root>
         </Field>
 
         {draft.kind === 'jira' && (

@@ -369,7 +369,8 @@ describe('RepoSettingsScreen · integrations', () => {
 
     expect(screen.getByRole('group', { name: 'Connection details' })).toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: 'Connection name' })).toBeInTheDocument()
-    const provider = screen.getByRole('combobox', { name: 'Provider' })
+    const provider = screen.getByRole('radiogroup', { name: 'Provider' })
+    expect(within(provider).getByRole('radio', { name: 'Jira' })).toHaveAttribute('aria-checked', 'true')
     const providerFields: Record<string, string[]> = {
       Jira: ['Base URL', 'Project key', 'Account email', 'JQL filter', 'Bug issue types'],
       'Azure DevOps': ['Organization', 'Project', 'WIQL query', 'Bug work item types'],
@@ -378,8 +379,11 @@ describe('RepoSettingsScreen · integrations', () => {
     }
 
     for (const [kind, labels] of Object.entries(providerFields)) {
-      await user.click(provider)
-      await user.click(await screen.findByRole('option', { name: kind }))
+      const option = within(provider).getByRole('radio', { name: kind })
+      expect(option.querySelector('svg')).toBeInTheDocument()
+      await user.click(option)
+      expect(option).toHaveAttribute('aria-checked', 'true')
+      expect(within(provider).getAllByRole('radio').filter((radio) => radio.getAttribute('aria-checked') === 'true')).toHaveLength(1)
       for (const label of labels) expect(screen.getByRole('textbox', { name: label })).toBeInTheDocument()
       if (kind === 'GitHub') {
         expect(screen.getByRole('combobox', { name: 'Issue state' })).toBeInTheDocument()
@@ -387,6 +391,21 @@ describe('RepoSettingsScreen · integrations', () => {
     }
     expect(screen.getByLabelText('Secret environment variable')).toBeInTheDocument()
     expect(screen.getByText(/start with COMPOSE_INTEGRATION_ and enter the variable name, not its secret value/i)).toBeInTheDocument()
+  })
+
+  it('supports keyboard selection between provider cards', async () => {
+    spyIntegrations()
+    const user = userEvent.setup()
+    render('?tab=integrations')
+    await clickEnabled(user, 'Add integration')
+
+    const jira = screen.getByRole('radio', { name: 'Jira' })
+    await user.click(jira)
+    fireEvent.keyDown(jira, { key: 'ArrowRight' })
+
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'Azure DevOps' })).toHaveAttribute('aria-checked', 'true'))
+    fireEvent.keyUp(jira, { key: 'ArrowRight' })
+    expect(screen.getByRole('textbox', { name: 'Organization' })).toBeInTheDocument()
   })
 
   it('creates a connection using an environment-variable reference, never a credential value', async () => {
@@ -403,8 +422,7 @@ describe('RepoSettingsScreen · integrations', () => {
     render('?tab=integrations', true)
     await waitFor(() => expect(providerRequests).toBe(1))
     await clickEnabled(user, 'Add integration')
-    await user.click(screen.getByRole('combobox', { name: 'Provider' }))
-    await user.click(await screen.findByRole('option', { name: 'GitHub' }))
+    await user.click(screen.getByRole('radio', { name: 'GitHub' }))
     await user.type(screen.getByRole('textbox', { name: 'Connection name' }), 'Product GitHub')
     await user.type(screen.getByRole('textbox', { name: 'Owner' }), 'acme')
     await user.type(screen.getByRole('textbox', { name: 'Repository' }), 'product')
@@ -451,8 +469,7 @@ describe('RepoSettingsScreen · integrations', () => {
     }))
 
     await clickEnabled(user, 'Add integration')
-    await user.click(screen.getByRole('combobox', { name: 'Provider' }))
-    await user.click(await screen.findByRole('option', { name: 'Azure DevOps' }))
+    await user.click(screen.getByRole('radio', { name: 'Azure DevOps' }))
     await user.type(screen.getByRole('textbox', { name: 'Connection name' }), 'Azure')
     await user.type(screen.getByRole('textbox', { name: 'Organization' }), 'acme')
     await user.type(screen.getByRole('textbox', { name: 'Project' }), 'App')
@@ -473,8 +490,7 @@ describe('RepoSettingsScreen · integrations', () => {
     }))
 
     await clickEnabled(user, 'Add integration')
-    await user.click(screen.getByRole('combobox', { name: 'Provider' }))
-    await user.click(await screen.findByRole('option', { name: 'GitHub' }))
+    await user.click(screen.getByRole('radio', { name: 'GitHub' }))
     await user.type(screen.getByRole('textbox', { name: 'Connection name' }), 'GitHub')
     await user.type(screen.getByRole('textbox', { name: 'Owner' }), 'acme')
     await user.type(screen.getByRole('textbox', { name: 'Repository' }), 'app')
@@ -535,6 +551,7 @@ describe('RepoSettingsScreen · integrations', () => {
     expect(screen.queryByText(/^\s*\{/)).not.toBeInTheDocument()
 
     await clickEnabled(user, 'Edit Product repository')
+    expect(screen.getByRole('radio', { name: 'GitHub' })).toHaveAttribute('aria-checked', 'true')
     const repo = screen.getByRole('textbox', { name: 'Repository' })
     await user.clear(repo)
     await user.type(repo, 'product-v2')
