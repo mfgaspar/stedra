@@ -392,7 +392,7 @@ def test_backlog_sample_flagged(client: TestClient, repo: str, admin: dict[str, 
     assert bad.status_code == 422
 
 
-def test_backlog_provider_catalog_lists_only_server_provisioned_sources(
+def test_backlog_provider_catalog_excludes_server_scoped_sources(
     client: TestClient, repo: str, admin: dict[str, str]
 ) -> None:
     server = client.app.state.server
@@ -402,9 +402,7 @@ def test_backlog_provider_catalog_lists_only_server_provisioned_sources(
     server.config.server.sample_data = False
 
     sources = ok(client.get(f"/repos/{repo}/backlog/providers", headers=admin))
-    assert sources == [
-        {"id": "planning", "name": "Planning API", "kind": "webhook", "sample": False}
-    ]
+    assert sources == []
 
 
 def test_project_disabled_provider_rejects_backlog_reads_and_imports(
@@ -1047,18 +1045,7 @@ def test_rest_web_hook_lists_fetches_and_imports_features_and_bugs(
         ]
         set_import_defaults(client, repo, backlog_providers=["planning"])
         sources = ok(client.get(f"/repos/{repo}/backlog/providers", headers=admin))
-        assert [source["id"] for source in sources] == [
-            "jira",
-            "azure_devops",
-            "github",
-            "planning",
-        ]
-        assert sources[-1] == {
-            "id": "planning",
-            "name": "Planning API",
-            "kind": "webhook",
-            "sample": False,
-        }
+        assert sources == []
 
         backlog = ok(
             client.get(f"/repos/{repo}/backlog", params={"provider": "planning"}, headers=admin)

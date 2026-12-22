@@ -271,28 +271,6 @@ def repo_spend(
     return dashboard.spend_breakdown(server.db, found, since=start, until=end)
 
 
-@router.get("/repos/{repo}/backlog/providers")
-def backlog_providers(repo: str, server: S, p: P) -> list[dict[str, Any]]:
-    """Return server-provisioned backlog providers and configured REST web hooks."""
-    registry.get_repo(server.db, repo)
-    available = available_provider_ids(server.config)
-    providers: list[dict[str, Any]] = [
-        {
-            "id": provider,
-            "name": SAMPLE_PROVIDER_NAMES[provider],
-            "kind": "provider",
-            "sample": True,
-        }
-        for provider in samples.PROVIDERS
-        if provider in available
-    ]
-    providers.extend(
-        {"id": hook.id, "name": hook.name, "kind": "webhook", "sample": False}
-        for hook in server.config.server.backlog_hooks
-    )
-    return providers
-
-
 def _require_project_provider(server: S, repo_id: str, provider: str) -> None:
     if provider not in available_provider_ids(server.config):
         if provider in samples.PROVIDERS:

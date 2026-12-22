@@ -30,6 +30,7 @@ from compose.api import (
     routes_audit,
     routes_dashboard,
     routes_grill,
+    routes_integrations,
     routes_work_item_draft,
     routes_work_items,
 )
@@ -370,6 +371,7 @@ def create_app(
     app.include_router(routes_work_items.router)
     app.include_router(routes_work_item_draft.router)
     app.include_router(routes_dashboard.router)
+    app.include_router(routes_integrations.router)
     app.include_router(routes_grill.router)
     app.include_router(routes_audit.router)
 

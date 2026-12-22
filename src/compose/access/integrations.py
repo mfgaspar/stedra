@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+from typing import cast
+
 from compose.access.models import RepoIntegration
 from compose.core import store
 from compose.core.db import Database
+from compose.workitems.integrations.config import IntegrationError, IntegrationKind, parse_config
+from compose.workitems.integrations.secrets import resolve_secret
 
 
 def list_for_repo(db: Database, repo_id: str) -> list[RepoIntegration]:
@@ -38,3 +42,16 @@ def delete_for_repo(db: Database, repo_id: str, integration_id: str) -> bool:
         (repo_id, integration_id),
     )
     return result.rowcount == 1
+
+
+def is_complete(integration: RepoIntegration) -> bool:
+    """Whether an integration has valid configuration and all referenced secrets available."""
+    try:
+        parse_config(cast(IntegrationKind, integration.kind), integration.config)
+        resolve_secret(
+            integration.secret_env,
+            required=integration.kind != "webhook" or integration.secret_env is not None,
+        )
+    except IntegrationError:
+        return False
+    return True
