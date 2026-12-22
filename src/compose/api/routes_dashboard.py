@@ -335,7 +335,10 @@ def imported_backlog_keys(repo: str, provider: str, server: S, p: P) -> list[str
 @router.post(
     "/repos/{repo}/work-items/import",
     status_code=201,
-    responses={404: {"description": "Integration not found."}},
+    responses={
+        404: {"description": "Integration not found."},
+        409: {"description": "Backlog integration is incomplete."},
+    },
 )
 def import_items(repo: str, body: Import, server: S, p: P) -> list[dict[str, Any]]:
     """Create work items from a selected project integration backlog."""

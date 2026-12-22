@@ -4975,6 +4975,9 @@
           "404": {
             "description": "Integration not found."
           },
+          "409": {
+            "description": "Backlog integration is incomplete."
+          },
           "422": {
             "content": {
               "application/json": {

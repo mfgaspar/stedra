@@ -680,6 +680,30 @@ def test_import_idempotency_includes_connection_id(
     assert different_connection.status_code == 409
 
 
+def test_import_rejects_incomplete_project_connection(
+    client: TestClient, repo: str, admin: dict[str, str]
+) -> None:
+    db = db_of(client)
+    connection = RepoIntegration(
+        repo_id=registry.get_repo(db, repo).id,
+        kind="jira",
+        name="Incomplete Jira connection",
+        config={},
+    )
+    integrations.save(db, connection)
+
+    response = client.post(
+        f"{BASE}/import",
+        json={"provider": connection.id, "source_keys": ["ENG-101"]},
+        headers=admin,
+    )
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == (
+        "Backlog integration is incomplete; update it in project settings"
+    )
+
+
 def test_import_creates_items_with_source(
     client: TestClient, repo: str, issuer: FakeIssuer, admin: dict[str, str]
 ) -> None:

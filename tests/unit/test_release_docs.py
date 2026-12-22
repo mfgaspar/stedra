@@ -30,6 +30,12 @@ def test_openapi_copy_is_current() -> None:
     assert committed["info"]["version"] == __version__
 
 
+def test_import_openapi_documents_incomplete_connection_response() -> None:
+    operation = create_app().openapi()["paths"]["/repos/{repo}/work-items/import"]["post"]
+
+    assert operation["responses"]["409"]["description"] == "Backlog integration is incomplete."
+
+
 def test_relative_links_resolve() -> None:
     broken = []
     for name in DOCS:
