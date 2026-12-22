@@ -707,9 +707,10 @@ steps:
       allowed_tools: ["{{ inputs.allowed_tools | split(',') }}"]
 ```
 
-For example, give planning, implementation, and AI review their own engine and model.
-Replace the Codex model placeholder with a model supported by your Codex installation.
-The final step runs the project's tests as a shell command, outside the AI harness:
+For example, give planning, implementation, and AI review or test design their own
+engine and model. Replace the Codex model placeholder with a model supported by your
+Codex installation. The review step can identify tests to add; the final step runs the
+project's tests as a shell command, outside the AI harness:
 
 ```yaml
 steps:
