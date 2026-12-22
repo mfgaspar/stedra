@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Stedra — Spec-driven AI software factory</title>
-  <meta name="description" content="Stedra turns feature requests into specs, plans, and code. Run your coding agent in an isolated Git worktree with review gates, live progress, and a record of every change.">
+  <meta name="description" content="Set review gates, verify primary feature workflows against their specs, trace changes and gate decisions, and track reported feature costs across five coding agents.">
   <meta name="theme-color" content="#f7f6f1">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Stedra">
-  <meta property="og:title" content="Stedra — From intention to merged work">
-  <meta property="og:description" content="Spec-driven delivery for coding agents. Plan, build, and review in isolated Git worktrees, with every step and change on the record.">
+  <meta property="og:title" content="Stedra — You set the direction and the gates">
+  <meta property="og:description" content="Set review gates, verify primary feature workflows against their specs, trace changes and gate decisions, and track reported feature costs across five coding agents.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://mfgaspar.github.io/stedra/">
   <meta property="og:url" content="https://mfgaspar.github.io/stedra/">
@@ -26,7 +26,7 @@
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     "name": "Stedra",
-    "description": "A spec-driven AI software factory for coding agents, with Git worktree isolation, configurable review gates, and per-step traceability.",
+    "description": "Set review gates, verify primary feature workflows against their specs, trace changes and gate decisions, and track reported feature costs across five coding agents.",
     "applicationCategory": "DeveloperApplication",
     "operatingSystem": "Linux, macOS, Windows",
     "downloadUrl": "https://github.com/mfgaspar/stedra",
@@ -55,8 +55,8 @@
     <section class="hero wrap" aria-labelledby="hero-title">
       <div class="hero-copy">
         <p class="eyebrow"><span class="brand-square" aria-hidden="true"></span> Spec-driven AI software factory</p>
-        <h1 id="hero-title">From intention<br class="hero-break"> to merged work.</h1>
-        <p class="hero-description">Turn a feature request into a spec, a plan, and a branch you can review. Stedra runs your coding agent in your preferred harness through an adaptive workflow: use its spec-driven flow or bring your own test-driven flow. Configure human gates where judgment is needed and automate the rest, with every change on the record.</p>
+        <h1 id="hero-title">You set the direction and the gates. Agents do the work in between.</h1>
+        <p class="hero-description">Choose where you want to review. Stedra runs the work between those gates and records the steps, changes, and reported cost.</p>
         <div class="actions">
           <a class="button button-primary" href="#quickstart">Get started <span aria-hidden="true">→</span></a>
           <a class="button button-secondary" href="https://github.com/mfgaspar/stedra"><img class="github-mark" src="./assets/github-mark.svg" alt="" width="16" height="16">View on GitHub <span aria-hidden="true">↗</span></a>
@@ -103,6 +103,44 @@
       </div>
     </div>
 
+    <section class="benefits" id="benefits" aria-labelledby="benefits-title">
+      <div class="wrap">
+        <h2 id="benefits-title">What you get with Stedra</h2>
+        <ol class="benefit-grid">
+          <li class="benefit-card">
+            <span class="benefit-number" aria-hidden="true">01</span>
+            <h3>Step in where your judgment counts</h3>
+            <p>At gates you configure, runs pause for your decision.</p>
+          </li>
+          <li class="benefit-card">
+            <span class="benefit-number" aria-hidden="true">02</span>
+            <h3>Done means checked against the spec</h3>
+            <p>Primary built-in feature workflows check work against its spec, plan, and tasks. Critical or High review findings pause for a human decision.</p>
+          </li>
+          <li class="benefit-card">
+            <span class="benefit-number" aria-hidden="true">03</span>
+            <h3>See what the agent did, and who approved it</h3>
+            <p>Trace steps and changed files; filter gate decisions by person in the audit trail.</p>
+          </li>
+          <li class="benefit-card">
+            <span class="benefit-number" aria-hidden="true">04</span>
+            <h3>Know what each feature cost</h3>
+            <p>Track reported cost by feature. Run limits are enforced for Claude Code and GitHub Copilot.</p>
+          </li>
+          <li class="benefit-card">
+            <span class="benefit-number" aria-hidden="true">05</span>
+            <h3>Explain your project once</h3>
+            <p>Turn project decisions into guidance agents can use.</p>
+          </li>
+          <li class="benefit-card">
+            <span class="benefit-number" aria-hidden="true">06</span>
+            <h3>Change the agent. Keep the workflow.</h3>
+            <p>Use one workflow with five coding agents, choosing engines and models per step.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
     <section class="section wrap" id="workflow" aria-labelledby="workflow-title">
       <p class="eyebrow section-label"><span>01</span> The workflow</p>
       <div class="section-intro">
@@ -131,6 +169,16 @@
           <p>See what changed, what each step did, and its reported tokens and cost. Use that record alongside normal code review and CI.</p>
         </li>
       </ol>
+      <aside class="workflow-spotlight" aria-label="Choose a harness and model for each workflow step">
+        <div>
+          <p class="eyebrow">Per-step control</p>
+          <h3>Choose the right harness for every step.</h3>
+        </div>
+        <div>
+          <p>Plan with Claude, implement with Copilot, then ask Codex for an independent review or test design. Set a model for each step; run actual project tests separately as shell commands.</p>
+          <a class="text-link" href="./docs/workflow-reference/index.html#engines-and-models">See the per-step example <span aria-hidden="true">→</span></a>
+        </div>
+      </aside>
       <a class="text-link" href="./docs/workflow-reference/index.html">Explore the workflow reference <span aria-hidden="true">→</span></a>
     </section>
 
@@ -234,13 +282,3 @@ sted build "Add a CSV export to the reports page"</code></pre>
   </footer>
 </body>
 </html>
-      <aside class="workflow-spotlight" aria-label="Choose a harness and model for each workflow step">
-        <div>
-          <p class="eyebrow">Per-step control</p>
-          <h3>Choose the right harness for every step.</h3>
-        </div>
-        <div>
-          <p>Plan with Claude, implement with Copilot, then ask Codex for an independent review or test design. Set a model for each step; run actual project tests separately as shell commands.</p>
-          <a class="text-link" href="./docs/workflow-reference/index.html#engines-and-models">See the per-step example <span aria-hidden="true">→</span></a>
-        </div>
-      </aside>

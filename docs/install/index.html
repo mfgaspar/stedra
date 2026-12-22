@@ -217,7 +217,9 @@ work is, with the commands to review and merge it:</p>
   Review:  git -C . diff main...001-add-csv-export
   Merge:   git -C . merge 001-add-csv-export
 </code></pre>
-<p>Stedra never pushes.</p>
+<p>Stedra can push when a workflow's <code>pull-request</code> step runs. When GitHub is configured,
+the step commits and pushes the feature branch and opens or reuses a pull request;
+without that step, the workflow follows its normal local-merge behavior.</p>
 <p>Stedra runs Claude Code in auto mode, so implement can run your project's commands
 (tests, builds) without asking, and Claude Code blocks risky actions itself.
 <code>allowed_tools</code> always allows the commands it names (here, the tests), whatever the mode.</p>
@@ -333,7 +335,7 @@ uv run pytest                 # unit tests (fake engine; no network)
 uv run pytest -m live         # live tests on Claude Code (spends a few cents)
 uv run ruff check &amp;&amp; uv run ruff format --check &amp;&amp; uv run mypy
 </code></pre>
-</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/80564f7/README.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/b738f91/README.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">
