@@ -180,40 +180,23 @@ def test_admin_group_gives_admin(client: TestClient, admin: dict[str, str]) -> N
     assert me["admin"] is True and me["kind"] == "person" and me["repos"] == {}
 
 
-def test_repo_settings_backlog_providers_are_project_scoped(
-    client: TestClient, repo: str, issuer: FakeIssuer, admin: dict[str, str]
+def test_repo_settings_no_longer_exposes_backlog_provider_selection(
+    client: TestClient, repo: str, admin: dict[str, str]
 ) -> None:
     server = client.app.state.server
     server.config.server.backlog_hooks = [
         BacklogHook(id="planning", name="Planning API", url="https://planning.test/issues")
     ]
 
-    saved = ok(
-        client.put(
-            f"/repos/{repo}/settings",
-            json={"backlog_providers": ["planning"]},
-            headers=admin,
-        )
-    )
-    assert saved["backlog_providers"] == ["planning"]
-    assert ok(client.get(f"/repos/{repo}/settings", headers=admin))["backlog_providers"] == [
-        "planning"
-    ]
+    settings = ok(client.get(f"/repos/{repo}/settings", headers=admin))
+    assert "backlog_providers" not in settings
 
-    unavailable = client.put(
+    retired = client.put(
         f"/repos/{repo}/settings",
-        json={"backlog_providers": ["jira"]},
+        json={"backlog_providers": ["planning"]},
         headers=admin,
     )
-    assert unavailable.status_code == 422
-
-    member = grant(client, issuer, admin, "source-member", "member")
-    denied = client.put(
-        f"/repos/{repo}/settings",
-        json={"backlog_providers": []},
-        headers=member,
-    )
-    assert denied.status_code == 403
+    assert retired.status_code == 422
 
 
 def test_workflow_validation_requires_admin(

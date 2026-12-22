@@ -11,7 +11,9 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, model_validator
 
 from compose.access import audit
+from compose.access import integrations as repo_integrations
 from compose.access import settings as access_settings
+from compose.access.models import RepoIntegration
 from compose.access.principal import Action, Principal, require
 from compose.api.deps import P, S
 from compose.core.config import BacklogHook
@@ -142,6 +144,7 @@ def _create_imported_item(
     p: Principal,
     *,
     provider: str,
+    source_integration_id: str,
     source_key: str,
     type: ItemType,
     title: str,
@@ -173,6 +176,7 @@ def _create_imported_item(
             start_mode=start_mode,
             queued=True,
             source=provider if sample_provider is not None else "rest",
+            source_integration_id=source_integration_id,
             source_key=source_key,
             source_url=source_url,
         )
@@ -290,14 +294,23 @@ def backlog_providers(repo: str, server: S, p: P) -> list[dict[str, Any]]:
     return providers
 
 
-def _require_project_provider(server: S, repo_id: str, provider: str) -> None:
+def _require_project_provider(server: S, repo_id: str, provider: str) -> RepoIntegration:
     if provider not in available_provider_ids(server.config):
         if provider in samples.PROVIDERS:
             raise HTTPException(409, NOT_CONNECTED)
         raise HTTPException(422, f"Unknown backlog provider: {provider}")
-    enabled = access_settings.repo_settings(server.db, repo_id).backlog_providers
-    if provider not in enabled:
+    kind = provider if _sample_provider(provider) is not None else "rest"
+    connection = next(
+        (
+            integration
+            for integration in repo_integrations.list_for_repo(server.db, repo_id)
+            if integration.kind == kind
+        ),
+        None,
+    )
+    if connection is None:
         raise HTTPException(409, "Backlog source is not enabled for this project")
+    return connection
 
 
 def _sample_provider(provider: str) -> samples.Provider | None:
@@ -381,7 +394,7 @@ def import_items(repo: str, body: Import, server: S, p: P) -> list[dict[str, Any
     """Create work items from a selected built-in or REST web hook backlog."""
     found = registry.get_repo(server.db, repo)
     require(server.db, p, Action.WORK, found)
-    _require_project_provider(server, found.id, body.provider)
+    integration = _require_project_provider(server, found.id, body.provider)
     repo_defaults = access_settings.repo_settings(server.db, found.id)
 
     keys = list(dict.fromkeys(body.source_keys))
@@ -481,6 +494,7 @@ def import_items(repo: str, body: Import, server: S, p: P) -> list[dict[str, Any
             found,
             p,
             provider=body.provider,
+            source_integration_id=integration.id,
             source_key=key,
             type=source_item["type"],
             title=override.title if override is not None else source_item["title"],
@@ -542,7 +556,7 @@ async def review_import_item(repo: str, body: ImportReview, server: S, p: P) -> 
     """Assess one complete upstream item and create it immediately if it is ready."""
     found = registry.get_repo(server.db, repo)
     require(server.db, p, Action.WORK, found)
-    _require_project_provider(server, found.id, body.provider)
+    integration = _require_project_provider(server, found.id, body.provider)
     repo_defaults = access_settings.repo_settings(server.db, found.id)
     workflow = (
         body.workflow
@@ -604,6 +618,7 @@ async def review_import_item(repo: str, body: ImportReview, server: S, p: P) -> 
         found,
         p,
         provider=body.provider,
+        source_integration_id=integration.id,
         source_key=body.item.source_key,
         type=body.item.type,
         title=body.item.title,

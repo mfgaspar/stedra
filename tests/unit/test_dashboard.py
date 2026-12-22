@@ -12,9 +12,9 @@ from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 from app.dev.demo.webhook_fixture import create_fixture_server
-from compose.access import audit
+from compose.access import audit, integrations
 from compose.access import settings as access_settings
-from compose.access.models import RepoSettings
+from compose.access.models import RepoIntegration, RepoSettings
 from compose.core import store
 from compose.core.config import SAMPLE_DATA_ENV, BacklogHook
 from compose.core.db import utcnow
@@ -64,6 +64,7 @@ def set_import_defaults(
 ) -> None:
     db = db_of(client)
     project_id = registry.get_repo(db, repo).id
+    selected = ["jira"] if backlog_providers is None else backlog_providers
     access_settings.save_repo_settings(
         db,
         RepoSettings(
@@ -71,9 +72,21 @@ def set_import_defaults(
             default_engine=engine,
             feature_workflow=feature_workflow,
             bug_workflow=bug_workflow,
-            backlog_providers=["jira"] if backlog_providers is None else backlog_providers,
         ),
     )
+    existing = integrations.list_for_repo(db, project_id)
+    for provider in selected:
+        kind = provider if provider in samples.PROVIDERS else "rest"
+        if not any(item.kind == kind for item in existing):
+            integrations.save(
+                db,
+                RepoIntegration(
+                    repo_id=project_id,
+                    kind=kind,
+                    name=provider,
+                    config={"provider": provider},
+                ),
+            )
 
 
 def test_backlog_web_hook_allows_http_only_for_loopback() -> None:
@@ -628,6 +641,9 @@ def test_import_override_applies_confirmed_title_and_spec_and_keeps_provenance(
     assert imported["type"] == source["type"]
     assert imported["source"] == "jira"
     assert imported["source_key"] == "ENG-101"
+    db = db_of(client)
+    connection = integrations.list_for_repo(db, registry.get_repo(db, repo).id)[0]
+    assert imported["source_integration_id"] == connection.id
     assert imported["workflow"] == ("automated" if source["type"] == "feature" else "bugfix")
 
 

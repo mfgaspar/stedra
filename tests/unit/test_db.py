@@ -7,7 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from compose.access.models import RepoSettings
+from compose.access import integrations
+from compose.access.models import RepoIntegration, RepoSettings
 from compose.core.db import Database, SqliteDatabase, _statements, format_ts, open_database
 from compose.core.home import Home
 from compose.core.models import Feature, Repo, Run, RunStatus
@@ -37,6 +38,7 @@ EXPECTED_TABLES = {
     "grill_events",
     "grill_attachments",
     "work_item_import_requests",
+    "repo_integrations",
 }
 
 
@@ -47,20 +49,20 @@ def _tables(db: Database) -> set[str]:
 
 def test_migrate_creates_schema(db: Database) -> None:
     assert _tables(db) == EXPECTED_TABLES
-    assert db.schema_version() == 28
+    assert db.schema_version() == 29
 
 
 def test_migrate_is_idempotent(db: Database, home: Home) -> None:
-    assert db.migrate() == 28
+    assert db.migrate() == 29
     again = open_database(home)
-    assert again.migrate() == 28
+    assert again.migrate() == 29
     assert "work_item_import_requests" in _tables(again)
     count = again.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0]
-    assert count == 28
+    assert count == 29
     again.close()
 
 
-def test_project_backlog_providers_migration_defaults_existing_settings_to_empty(
+def test_project_backlog_providers_migration_retires_existing_selections(
     tmp_path: Path,
 ) -> None:
     db = SqliteDatabase(tmp_path / "project-sources.db")
@@ -72,9 +74,110 @@ def test_project_backlog_providers_migration_defaults_existing_settings_to_empty
     db.execute("INSERT INTO repo_settings (repo_id) VALUES ('r')")
 
     db._migrations = lambda: migrations  # type: ignore[method-assign]
+    assert db.migrate() == 29
+    saved = db.execute(
+        "SELECT backlog_providers_json FROM repo_settings WHERE repo_id = 'r'"
+    ).fetchone()
+    assert saved is not None and saved["backlog_providers_json"] == "[]"
+    db.close()
+
+
+def test_project_integrations_migration_and_legacy_allowlist_retirement(
+    tmp_path: Path,
+) -> None:
+    db = SqliteDatabase(tmp_path / "project-integrations.db")
+    migrations = db._migrations()
+    before_integrations = [migration for migration in migrations if migration[0] <= 28]
+    db._migrations = lambda: before_integrations  # type: ignore[method-assign]
     assert db.migrate() == 28
-    saved = get(db, RepoSettings, "r")
-    assert saved is not None and saved.backlog_providers == []
+    db.execute("INSERT INTO repos (id, name, path, created_at) VALUES ('r', 'r', '/r', 'now')")
+    db.execute(
+        "INSERT INTO repo_settings (repo_id, backlog_providers_json) VALUES ('r', '[\"jira\"]')"
+    )
+    db.execute(
+        "INSERT INTO work_items "
+        "(id, number, repo_id, type, title, spec, created_by, created_at, updated_at) "
+        "VALUES ('CB-1', 1, 'r', 'feature', 'Imported', 'Build it', 'Ana', 'now', 'now')"
+    )
+
+    db._migrations = lambda: migrations  # type: ignore[method-assign]
+    assert db.migrate() == 29
+
+    columns = {row["name"] for row in db.execute("PRAGMA table_info(repo_integrations)").fetchall()}
+    assert {
+        "id",
+        "repo_id",
+        "kind",
+        "name",
+        "config_json",
+        "secret_env",
+        "created_at",
+        "updated_at",
+    } <= columns
+    item = db.execute("SELECT source_integration_id FROM work_items WHERE id = 'CB-1'").fetchone()
+    assert item is not None and item["source_integration_id"] is None
+    legacy_selection = db.execute(
+        "SELECT backlog_providers_json FROM repo_settings WHERE repo_id = 'r'"
+    ).fetchone()
+    assert legacy_selection is not None and legacy_selection["backlog_providers_json"] == "[]"
+    assert db.execute("SELECT COUNT(*) FROM repo_integrations").fetchone()[0] == 0
+    assert "backlog_providers" not in RepoSettings.model_fields
+    db.close()
+
+
+def test_repo_integration_round_trip_and_delete_preserve_imported_work_item(
+    tmp_path: Path,
+) -> None:
+    db = SqliteDatabase(tmp_path / "repo-integrations.db")
+    db.migrate()
+    db.execute("INSERT INTO repos (id, name, path, created_at) VALUES ('r', 'r', '/r', 'now')")
+    first = RepoIntegration(
+        repo_id="r",
+        kind="jira",
+        name="Engineering",
+        config={"project": "ENG"},
+        secret_env="JIRA_TOKEN",
+    )
+    second = RepoIntegration(repo_id="r", kind="jira", name="Support", config={"project": "SUP"})
+    integrations.save(db, first)
+    integrations.save(db, second)
+    db.execute(
+        "INSERT INTO work_items "
+        "(id, number, repo_id, type, title, spec, source, source_integration_id, created_by, "
+        "created_at, updated_at) "
+        "VALUES ('CB-1', 1, 'r', 'feature', 'Imported', 'Build it', 'jira', ?, 'Ana', "
+        "'now', 'now')",
+        (first.id,),
+    )
+
+    assert first.id.startswith("int_")
+    assert integrations.get_for_repo(db, "r", first.id) == first
+    assert {item.id for item in integrations.list_for_repo(db, "r")} == {first.id, second.id}
+    assert integrations.delete_for_repo(db, "r", first.id)
+    imported = db.execute(
+        "SELECT source, source_integration_id FROM work_items WHERE id = 'CB-1'"
+    ).fetchone()
+    assert imported is not None and imported["source"] == "jira"
+    assert imported["source_integration_id"] == first.id
+    assert integrations.get_for_repo(db, "r", first.id) is None
+    db.close()
+
+
+def test_repo_integration_cascades_when_project_is_deleted(tmp_path: Path) -> None:
+    db = SqliteDatabase(tmp_path / "repo-integration-cascade.db")
+    db.migrate()
+    db.execute("INSERT INTO repos (id, name, path, created_at) VALUES ('r', 'r', '/r', 'now')")
+    integration = RepoIntegration(
+        repo_id="r",
+        kind="github",
+        name="Repository",
+        config={"repository": "org/project"},
+    )
+    integrations.save(db, integration)
+
+    db.execute("DELETE FROM repos WHERE id = 'r'")
+
+    assert integrations.list_for_repo(db, "r") == []
     db.close()
 
 
@@ -92,7 +195,7 @@ def test_source_url_migration_defaults_existing_work_items_to_null(tmp_path: Pat
     )
 
     db._migrations = lambda: migrations  # type: ignore[method-assign]
-    assert db.migrate() == 28
+    assert db.migrate() == 29
     row = db.execute("SELECT source_url FROM work_items WHERE id = 'CB-1'").fetchone()
     assert row is not None
     assert row["source_url"] is None
@@ -116,7 +219,7 @@ def test_grill_coverage_mode_migration_defaults_existing_sessions_to_optional(
     )
 
     db._migrations = lambda: migrations  # type: ignore[method-assign]
-    assert db.migrate() == 28
+    assert db.migrate() == 29
     row = db.execute(
         "SELECT coverage_mode FROM grill_sessions WHERE id = 'old-grill'"
     ).fetchone()
@@ -143,7 +246,7 @@ def test_grill_custom_document_paths_migration_defaults_existing_sessions_to_nul
     )
 
     db._migrations = lambda: migrations  # type: ignore[method-assign]
-    assert db.migrate() == 28
+    assert db.migrate() == 29
     row = db.execute(
         "SELECT custom_document_paths_json FROM grill_sessions WHERE id = 'old-grill'"
     ).fetchone()
@@ -170,7 +273,7 @@ def test_migration_keeps_existing_unstarted_items_queued(tmp_path: Path) -> None
         "(id, number, repo_id, type, title, spec, created_by, created_at, updated_at) "
         "VALUES ('CB-1', 1, 'r', 'feature', 'Old item', 'Build it', 'Ana', 'now', 'now')"
     )
-    assert db.migrate() == 28
+    assert db.migrate() == 29
     assert db.execute("SELECT queued FROM work_items WHERE id = 'CB-1'").fetchone()[0] == 1
     db.close()
 
@@ -278,7 +381,7 @@ def test_legacy_foundation_migration_removes_only_root_run_tree(tmp_path: Path) 
         run_id=root.id,
     )
 
-    assert db.migrate() == 28
+    assert db.migrate() == 29
 
     remaining = {row["id"] for row in db.execute("SELECT id FROM runs")}
     assert remaining == {feature_foundation.id, feature_run.id}
@@ -321,7 +424,7 @@ def test_fidelity_migration_renames_stored_workflow_and_chat(tmp_path: Path) -> 
         " 'now', 'now')"
     )
     db._migrations = lambda: packaged  # type: ignore[method-assign]
-    assert db.migrate() == 28
+    assert db.migrate() == 29
     assert db.execute("SELECT 1 FROM runs WHERE id = 'old'").fetchone() is None
     assert (
         db.execute(

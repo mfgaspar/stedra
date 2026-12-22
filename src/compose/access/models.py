@@ -74,10 +74,25 @@ class AuditEntry(Record):
     result: Literal["ok", "denied"] = "ok"
 
 
+class RepoIntegration(Record):
+    """A provider connection configured for one repo."""
+
+    TABLE: ClassVar[str] = "repo_integrations"
+    JSON_FIELDS: ClassVar[frozenset[str]] = frozenset({"config"})
+
+    id: str = Field(default_factory=lambda: new_id("int"))
+    repo_id: str
+    kind: str
+    name: str
+    config: dict[str, Any] = Field(default_factory=dict)
+    secret_env: str | None = None
+    created_at: datetime = Field(default_factory=utcnow)
+    updated_at: datetime = Field(default_factory=utcnow)
+
+
 class RepoSettings(Record):
     TABLE: ClassVar[str] = "repo_settings"
     PK: ClassVar[str] = "repo_id"
-    JSON_FIELDS: ClassVar[frozenset[str]] = frozenset({"backlog_providers"})
 
     repo_id: str
     test_command: str | None = None
@@ -85,4 +100,14 @@ class RepoSettings(Record):
     default_engine: str = "auto"
     feature_workflow: str = "automated"  # what a new feature runs unless it picks another
     bug_workflow: str = "bugfix"  # what a new bug runs unless it picks another
-    backlog_providers: list[str] = Field(default_factory=list)
+
+    @classmethod
+    def from_row(cls, row: Any) -> RepoSettings:
+        """Ignore the retired column retained in SQLite for compatibility."""
+        return super().from_row(
+            {
+                key: row[key]
+                for key in row.keys()  # noqa: SIM118 - Row only supports .keys()
+                if key != "backlog_providers_json"
+            }
+        )

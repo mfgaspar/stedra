@@ -49,6 +49,7 @@ class WorkItem(Record):
     workflow: str = ""  # the workflow it runs; blank: its type's default
     inputs: dict[str, bool] = Field(default_factory=dict)
     source: Source = "manual"
+    source_integration_id: str | None = None
     source_key: str | None = None
     source_url: str | None = None
     created_by: str

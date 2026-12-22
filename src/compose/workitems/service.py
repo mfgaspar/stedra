@@ -182,6 +182,7 @@ def create(
     workflow: str | None = None,
     inputs: dict[str, Any] | None = None,
     source: str = "manual",
+    source_integration_id: str | None = None,
     source_key: str | None = None,
     source_url: str | None = None,
 ) -> WorkItem:
@@ -201,6 +202,7 @@ def create(
         "workflow": workflow or default_workflow(db, repo.id, type),
         "inputs": dict(inputs or {}),
         "source": source,
+        "source_integration_id": source_integration_id,
         "source_key": source_key,
         "source_url": source_url,
         "created_by": by,
