@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import json
 import os
-from typing import Any
+from typing import Any, cast
+from urllib.parse import urlsplit
 
 import httpx
 from pydantic import AnyHttpUrl, TypeAdapter, ValidationError
 
+from compose.access.models import RepoIntegration
 from compose.core.config import BacklogHook
 from compose.workitems.models import ENGINE_NAMES
 
@@ -79,6 +81,65 @@ def fetch(hook: BacklogHook, repo_name: str) -> dict[str, Any]:
     }
 
 
+def fetch_integration(integration: RepoIntegration, repo_name: str) -> dict[str, Any]:
+    """Fetch a project-owned webhook through the safe shared HTTP adapter."""
+    from compose.workitems.integrations.config import (
+        IntegrationError,
+        WebhookConfig,
+        parse_config,
+    )
+    from compose.workitems.integrations.http import check_item_count, request_json
+    from compose.workitems.integrations.secrets import resolve_secret
+
+    config = parse_config("webhook", integration.config)
+    if not isinstance(config, WebhookConfig):
+        raise IntegrationError("Invalid webhook configuration")
+    hook = BacklogHook(
+        id="project-integration",
+        name=integration.name,
+        url=cast(AnyHttpUrl, config.url),
+        items_path=config.items_path,
+        fields=config.fields,
+    )
+    token = resolve_secret(integration.secret_env, required=False)
+    headers = {"Accept": "application/json"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    payload, _ = request_json("GET", config.url, kind="webhook", headers=headers)
+    raw_items = _lookup(payload, config.items_path)
+    if not isinstance(raw_items, list):
+        raise IntegrationError("webhook items_path must resolve to a JSON array")
+    check_item_count("webhook", len(raw_items))
+    try:
+        items = [_normalize_item(hook, item, index) for index, item in enumerate(raw_items)]
+    except BacklogHookError as exc:
+        raise IntegrationError(str(exc)) from None
+    return {
+        "provider": integration.kind,
+        "name": integration.name,
+        "connected": True,
+        "board": f"{repo_name.upper()} · {integration.name}",
+        "sample": False,
+        "items": items,
+    }
+
+
+def test_integration_connection(integration: RepoIntegration) -> None:
+    """Validate webhook credentials and read access without returning its items."""
+    from compose.workitems.integrations.config import IntegrationError, WebhookConfig, parse_config
+    from compose.workitems.integrations.http import request_json
+    from compose.workitems.integrations.secrets import resolve_secret
+
+    config = parse_config("webhook", integration.config)
+    if not isinstance(config, WebhookConfig):
+        raise IntegrationError("Invalid webhook configuration")
+    token = resolve_secret(integration.secret_env, required=False)
+    headers = {"Accept": "application/json"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    request_json("GET", config.url, kind="webhook", headers=headers)
+
+
 def _normalize_item(hook: BacklogHook, raw: Any, index: int) -> dict[str, str]:
     if not isinstance(raw, dict):
         raise BacklogHookError(f"Web hook {hook.id!r} item {index} must be a JSON object")
@@ -93,8 +154,17 @@ def _normalize_item(hook: BacklogHook, raw: Any, index: int) -> dict[str, str]:
         mapped[field] = str(value).strip()
         if field == "source_url":
             try:
-                mapped[field] = str(_HTTP_URL.validate_python(mapped[field]))
-            except ValidationError:
+                source_url = mapped[field]
+                parsed_url = urlsplit(source_url)
+                if (
+                    parsed_url.username is not None
+                    or parsed_url.password is not None
+                    or parsed_url.fragment
+                    or "#" in source_url
+                ):
+                    raise ValueError
+                mapped[field] = str(_HTTP_URL.validate_python(source_url))
+            except (ValidationError, ValueError):
                 raise BacklogHookError(
                     f"Web hook {hook.id!r} item {index} has an invalid source_url"
                 ) from None
