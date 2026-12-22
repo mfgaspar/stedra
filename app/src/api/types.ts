@@ -18,6 +18,7 @@ export type WorkflowItemScope = WorkItemType | 'both'
 export type WorkItemStatus = 'pending' | 'queued' | 'started' | 'stopped' | 'needs_attention' | 'completed' | 'blocked' | 'buggy'
 export type RunStatus = 'created' | 'running' | 'paused' | 'completed' | 'failed' | 'aborted'
 export type ExecStatus = 'pending' | 'running' | 'completed' | 'failed' | 'skipped' | 'paused' | 'aborted'
+/** Opaque project integration ID, passed as `provider` to the backlog API. */
 export type BacklogProvider = string
 export type IntegrationKind = 'jira' | 'azure_devops' | 'github' | 'webhook'
 

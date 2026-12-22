@@ -1,5 +1,5 @@
 import { engineChoices } from '@/api/engines'
-import type { BacklogProvider, Engine, Priority, StartMode, WorkItemInputs, WorkItemType } from '@/api/types'
+import type { Engine, Priority, StartMode, WorkItemInputs, WorkItemType } from '@/api/types'
 
 /** What the type toggle binds: the branch label and the workflow the server runs. */
 export const TYPE_META: Record<WorkItemType, { label: string; prefix: string; workflow: string; workflowName: string }> = {
@@ -35,12 +35,6 @@ export const FALLBACK_INPUTS: Record<WorkItemType, PipelineInput[]> = {
   feature: ['with_checklist'],
   bug: [],
 }
-
-export const PROVIDERS: { value: BacklogProvider; label: string; short: string }[] = [
-  { value: 'jira', label: 'Jira Cloud', short: 'Jira' },
-  { value: 'azure_devops', label: 'Azure DevOps', short: 'Azure DevOps' },
-  { value: 'github', label: 'GitHub Issues', short: 'GitHub' },
-]
 
 export const NO_TEST_COMMAND = "This repo has no test command; this workflow can't start until a Superuser sets one"
 

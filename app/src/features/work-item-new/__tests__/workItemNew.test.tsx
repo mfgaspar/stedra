@@ -1316,7 +1316,9 @@ describe('Import tab', () => {
       }),
     )
     renderApp(null, { route: `${NEW}?tab=import` })
-    await waitFor(() => expect(screen.getByTestId('board')).toHaveTextContent(`Jira · ${fixtures.backlog.board}`))
+    await waitFor(() =>
+      expect(screen.getByTestId('board')).toHaveTextContent(`Jira Cloud · ${fixtures.backlog.board}`),
+    )
     expect(screen.queryByText('Sample data')).not.toBeInTheDocument()
     expect(screen.getByText('Not connected')).toBeInTheDocument()
     const button = screen.getByRole('button', { name: 'Review selected (0)' })
@@ -1485,16 +1487,75 @@ describe('Import tab', () => {
     )
     renderApp(null, { route: `${NEW}?tab=import` })
 
-    await user.click(await screen.findByText('Web hooks · Planning API'))
+    await user.click(await screen.findByRole('radio', { name: 'Planning API' }))
     await user.click(await screen.findByRole('checkbox', { name: 'Select PLN-1' }))
     expect(screen.getByText('Connected')).toBeInTheDocument()
-    expect(screen.getByTestId('board')).toHaveTextContent('Web hooks · Planning API')
+    expect(screen.getByTestId('board')).toHaveTextContent('Planning API')
     await user.click(screen.getByRole('button', { name: 'Review selected (1)' }))
 
     await waitFor(() => expect(bodies).toHaveLength(1))
     expect(bodies[0]).toEqual(
       expect.objectContaining({ provider: 'planning', item: hookItem, start_mode: 'manual' }),
     )
+  })
+
+  it('uses each configured connection name and ID for backlog, imported status, and review', async () => {
+    const backlogIntegrationIds: string[] = []
+    const importedIntegrationIds: string[] = []
+    const reviewBodies: Record<string, unknown>[] = []
+    const user = userEvent.setup()
+    server.use(
+      http.get(`${DEMO_URL}/repos/:repo/backlog/providers`, () =>
+        HttpResponse.json([
+          { id: 'jira', name: 'Finance tracker', kind: 'jira', complete: true },
+          { id: 'operations-connection', name: 'Operations tracker', kind: 'jira', complete: true },
+        ]),
+      ),
+      http.get(`${DEMO_URL}/repos/:repo/backlog`, ({ request }) => {
+        const integrationId = new URL(request.url).searchParams.get('provider') ?? ''
+        backlogIntegrationIds.push(integrationId)
+        return HttpResponse.json({
+          ...fixtures.backlog,
+          provider: integrationId,
+          board: `Board for ${integrationId}`,
+        })
+      }),
+      http.get(`${DEMO_URL}/repos/:repo/backlog/imported`, ({ request }) => {
+        importedIntegrationIds.push(new URL(request.url).searchParams.get('provider') ?? '')
+        return HttpResponse.json([])
+      }),
+      http.post(`${DEMO_URL}/repos/:repo/work-items/import/review`, async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>
+        reviewBodies.push(body)
+        return HttpResponse.json({ status: 'needs_discussion', reason: 'Add acceptance criteria.' })
+      }),
+    )
+    renderApp(null, { route: `${NEW}?tab=import` })
+
+    await waitFor(() =>
+      expect(screen.getByTestId('board')).toHaveTextContent('Finance tracker · Board for jira'),
+    )
+    expect(screen.getByRole('radio', { name: 'Finance tracker' })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Operations tracker' })).toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: 'Operations tracker' }))
+    await waitFor(() =>
+      expect(screen.getByTestId('board')).toHaveTextContent(
+        'Operations tracker · Board for operations-connection',
+      ),
+    )
+    await user.click(await screen.findByRole('checkbox', { name: `Select ${fixtures.backlog.items[0].source_key}` }))
+    await user.click(screen.getByRole('button', { name: 'Review selected (1)' }))
+
+    await waitFor(() =>
+      expect(reviewBodies).toEqual([
+        expect.objectContaining({
+          provider: 'operations-connection',
+          item: fixtures.backlog.items[0],
+        }),
+      ]),
+    )
+    expect(backlogIntegrationIds).toContain('operations-connection')
+    expect(importedIntegrationIds).toContain('operations-connection')
   })
 
   it('shows project integration setup and skips backlog requests when no complete connection exists', async () => {
@@ -1506,12 +1567,14 @@ describe('Import tab', () => {
         return HttpResponse.json(fixtures.backlog)
       }),
     )
-    renderApp(null, { route: `${NEW}?tab=import` })
+    const { router } = renderApp(null, { route: `${NEW}?tab=import` })
 
     expect(await screen.findByText('No project integrations configured')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Jira Cloud' })).not.toBeInTheDocument()
     expect(screen.queryByRole('combobox', { name: 'Upstream tracker' })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Manage integrations' })).toBeInTheDocument()
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Manage integrations' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/p/${REPO}/settings`))
+    expect(router.state.location.search).toBe('?tab=integrations')
     expect(backlogRequests).toBe(0)
   })
 

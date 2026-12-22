@@ -52,7 +52,7 @@ import {
 import { MarkdownContent } from '@/ui/MarkdownContent'
 import { BacklogItemSettings } from './BacklogItemSettings'
 import { WorkItemDraft, type DraftProposal } from './WorkItemDraft'
-import { NOT_CONNECTED, noBacklog, PROVIDERS, START_MODES, TYPE_META } from './meta'
+import { NOT_CONNECTED, noBacklog, START_MODES, TYPE_META } from './meta'
 
 const ENGINES = engineChoices('auto (project default)')
 
@@ -107,10 +107,7 @@ export function ImportPanel({ repo }: { repo: string }) {
   const uid = useId()
 
   const providerMeta = providers.data?.find((p) => p.id === provider)
-  const providerTitle =
-    providerMeta?.kind === 'webhook'
-      ? `Web hooks · ${providerMeta.name}`
-      : PROVIDERS.find((p) => p.value === provider)?.short ?? providerMeta?.name ?? provider
+  const providerTitle = providerMeta?.name ?? provider
   const items = useMemo(() => backlog.data?.items ?? [], [backlog.data])
   const defaultsFor = (item: BacklogItem) => ({
     workflow:
@@ -358,7 +355,7 @@ export function ImportPanel({ repo }: { repo: string }) {
               <SelectContent>
                 {providerOptions.map((p) => (
                   <SelectItem key={p.id} value={p.id}>
-                    {p.kind === 'webhook' ? `Web hooks · ${p.name}` : p.name}
+                    {p.name}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -373,7 +370,7 @@ export function ImportPanel({ repo }: { repo: string }) {
           >
             {providerOptions.map((p) => (
               <ToggleGroupItem key={p.id} value={p.id}>
-                {p.kind === 'webhook' ? `Web hooks · ${p.name}` : p.name}
+                {p.name}
               </ToggleGroupItem>
             ))}
           </ToggleGroup>

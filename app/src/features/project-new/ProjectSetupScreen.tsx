@@ -55,12 +55,6 @@ import { BacklogItemSettings } from '@/features/work-item-new/BacklogItemSetting
 import { DEFAULT_WORKFLOW, WorkflowField } from '@/features/settings/WorkflowField'
 import { StepTransition, WizardOnMobile, WizardSteps } from './WizardSteps'
 
-export const PROVIDERS: { id: BacklogProvider; name: string; blurb: string }[] = [
-  { id: 'jira', name: 'Jira Cloud', blurb: 'Issues from a Jira board' },
-  { id: 'azure_devops', name: 'Azure DevOps', blurb: 'Work items from a Boards project' },
-  { id: 'github', name: 'GitHub Issues', blurb: 'Issues from a GitHub repository' },
-]
-
 const PIPELINES = ['automated', 'bugfix'] as const
 
 const ENGINES = engineChoices('auto (Server default)')
