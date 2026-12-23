@@ -41,6 +41,25 @@ describe('eventToLine', () => {
     expect(eventToLine({ ...base, type: 'run_finished', status: 'completed' } as RunEvent)).toBeNull()
   })
 
+  it('keeps run-level notices as system lines without an execution ID', () => {
+    const notice: RunEvent = {
+      seq: 2,
+      ts: base.ts,
+      run_id: 'r',
+      type: 'notice',
+      message: "Configured engine 'claude' is unavailable; using 'copilot'.",
+    }
+
+    expect(linesFor([notice], ['e'])).toEqual([
+      {
+        id: 2,
+        time: '23:01:43',
+        kind: 'system',
+        text: "Run notice: Configured engine 'claude' is unavailable; using 'copilot'.",
+      },
+    ])
+  })
+
   it('summarizes tool input', () => {
     expect(summarizeInput({ pattern: 'def ', path: 'billing' })).toBe('billing pattern=def')
     expect(summarizeInput({ a: 1 })).toBe('{"a":1}')

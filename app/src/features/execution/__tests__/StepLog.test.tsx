@@ -5,6 +5,39 @@ import { StepLog } from '../StepLog'
 import type { StepCard } from '../pipeline'
 
 describe('StepLog', () => {
+  it('renders a run-level fallback notice without an execution ID', () => {
+    const execution = fixtures.runCompleted.steps[0]!
+    const card: StepCard = {
+      id: execution.step_id,
+      name: execution.step_id,
+      description: null,
+      type: execution.type,
+      command: null,
+      status: execution.status,
+      execs: [execution],
+      model: execution.model,
+      engine: execution.engine,
+      durationMs: execution.duration_ms,
+      costUsd: execution.cost_usd,
+      iterations: null,
+      maxIterations: null,
+      gate: null,
+      loop: null,
+    }
+    const notice: RunEvent = {
+      seq: 99,
+      ts: '2026-12-11T12:04:05',
+      run_id: fixtures.runCompleted.id,
+      type: 'notice',
+      message: "Configured engine 'claude' is unavailable; using 'copilot'.",
+    }
+
+    render(<StepLog card={card} events={[notice]} live={false} loading={false} onClose={() => {}} />)
+
+    const log = screen.getByRole('log', { name: `Log of ${card.id}` })
+    expect(within(log).getByText(`Run notice: ${notice.message}`)).toBeVisible()
+  })
+
   it('renders Markdown only for agent message and reasoning lines', () => {
     const execution = fixtures.runCompleted.steps.find((step) => step.step_id === 'specify')!
     const card: StepCard = {

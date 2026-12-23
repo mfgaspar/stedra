@@ -265,6 +265,8 @@ export function eventToLine(e: RunEvent, ctx?: LogContext): TerminalLine | null 
       return { ...base, kind: 'system', text: `Waiting for you: ${e.message} (${e.options.join(' or ')})` }
     case 'gate_decided':
       return { ...base, kind: 'system', text: `Decision: ${e.choice}` }
+    case 'notice':
+      return { ...base, kind: 'system', text: `Run notice: ${e.message}` }
     default:
       return null
   }
@@ -289,7 +291,13 @@ export function linesFor(events: RunEvent[], execIds: string[]): TerminalLine[] 
   }
   for (const e of events) {
     const exec = (e as { exec_id?: unknown }).exec_id
-    if (typeof exec !== 'string' || !ids.has(exec)) continue
+    if (typeof exec !== 'string' || !ids.has(exec)) {
+      if (e.type === 'notice') {
+        const line = eventToLine(e)
+        if (line) out.push(line)
+      }
+      continue
+    }
     if (e.type === 'engine_event' && e.event.kind === 'tool_call') {
       const entry = activities.get(`run-${e.seq}`)
       if (entry) {

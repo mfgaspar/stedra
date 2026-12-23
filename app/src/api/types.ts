@@ -595,6 +595,7 @@ export type EngineEventBody =
     }
 
 export type RunEvent =
+  | (EventBase & { type: 'notice'; message: string })
   | (EventBase & { type: 'run_created'; feature?: string | null; warnings?: string[] })
   | (EventBase & { type: 'run_started'; workflow: string; feature?: string | null; worktree?: string | null })
   | (EventBase & {
