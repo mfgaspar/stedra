@@ -7,21 +7,72 @@ everything that was done: the work item queue, live runs, gates to approve, and 
 One React codebase in `app/` builds as a **web app** (static files) and runs inside an
 **Electron desktop app**.
 
-## Screens
+## How the app connects
 
-| Screen | Route | What it does |
-|---|---|---|
-| Connect | `/connect` | the server list: add a server by URL, sign in, pick the active one |
-| Projects | `/` | the server's projects; a full-width overview above the project cards summarizes projects, action needed, running and completed work, and test failures for the selected date range, alongside a horizontal Features/Bugs activity heatmap with bucket counts (daily squares through 14 days, weekly totals through 84 days, then up to 7 longer-range periods; it does not show Git commits); each project card has its own **For you**, expanded by default to compact rows (the item, what to do, how long it has waited, Show me and the action), then how many are not started yet or waiting on others; spend remains on each project card; a **+** button opens that project's New work item screen |
-| New project | `/new-project`, then `/p/:repo/foundation` | register a repo and start Intention & Foundation; continue to backlog sync from complete project-owned connections, project default coding-agent and Feature/Bug workflow settings, and per-item import overrides |
-| Dashboard | `/p/:repo` | Independent status toggles (All selects active statuses; Completed and Archived are off initially), the queue (items that need you first by default; a sortable Priority column and per-status actions (Start, Pause, Review Plan, Answer, Retry, Resume, Relaunch, View), **Mark Completed** in More actions for blocked items (requires a reason and preserves verification evidence), Archive/Unarchive for Pending or Stopped items, and per-row Guide me tours in the row menu where available), an Action needed filter with a count, search, date range and project spend; the spend summary starts collapsed and expands to show Intention & Foundation, work items, and other project activity; each row's Diff sums change activity across the item's runs and steps |
-| Intention & Foundation | `/p/:repo/foundation` | start or continue a shared Grill conversation with the server's coding agent; choose document guidance and Optional/Mandatory question coverage before starting, discuss the project, inspect Workspace documents in the side panel, and review guidance in the sliding sheet |
-| New work item | `/p/:repo/new` | discuss a feature or bug idea in a temporary chat with type-specific opening guidance; its workflow selector offers only workflows declared for that type, with the project setting as the default, and switching Feature/Bug confirms only when it would discard chat activity, selected attachments, or a custom workflow choice; attach files or folders for context and review and confirm the proposed work item. Both work-item chats follow new replies when at the latest message and show Jump to latest/New messages feedback when scrolled up; choice questions identify a recommended option when supported by context. Backlog imports assess each selected issue independently, importing Ready issues immediately and offering Needs discussion issues in a sequential temporary clarification queue; mobile can import Ready issues but defers clarification to desktop |
-| Work item | `/p/:repo/items/:key` | ordered run history for retries (latest selected by default; each run shows its verification result when available, otherwise execution status, and has its own workflow, pipeline, events, changes and traceability), stepper, streaming step log, gate review and actions for the latest run; selecting the paused step waiting at a gate brings its review into view; Total diff matches the dashboard's cumulative run/step change activity. On wide desktop, the Pipeline and context rail are resizable around the flexible center; the context rail can be widened to 720 px and hidden or shown using the divider control, retaining its width. The rail shows current-branch assessment, the placeholder test execution matrix for completed items with sample scores, Activity with expandable audit context, and item-wide Changed files at the bottom (the current net branch/worktree files, clickable for read-only preview); the center shows selected-step files and execution details at the bottom. Step cards show workflow names, descriptions and status; the details show selected-run totals by default or selected-step executions, including model, agent, duration, reported cost, token counts, and known USD-per-million rates (unknown rates are unavailable and distinct from reported cost). Narrower layouts reflow without resize handles and keep the context control at the rail's top right; the separate mobile companion keeps its single-column reflow |
-| Workflows | `/workflows` | server-wide workflows (Manage → Workflows): Admins edit YAML in Split or YAML Editor, preview server-validated changes in a read-only graph (including webhook POST steps) and publish installed workflows or named copies of built-ins; Visual Builder is disabled. The three-dots menu beside Save deletes server-installed workflows after confirmation, but never built-ins or workflows used as a project Feature/Bug default (or the server default). On wide screens, the Graph/YAML and YAML/inspector dividers are resizable by pointer or keyboard, widths are remembered, and the Step inspector/Inputs/Hooks rail can be hidden and shown; narrower screens stack the panels. A project picks which workflow its features and bugs run in its settings. See the [YAML specification](workflow-reference.md#yaml-specification-at-a-glance) |
-| Audit | `/audit` | who did what: filters, paging, CSV export; every project is in the filter, and where you aren't Superuser it shows only your own entries |
-| Settings | `/settings`, `/p/:repo/settings` | server capacity; project members and roles; project settings (test command, tools, engine, feature and bug workflows); and project-owned backlog integrations (Jira, Azure DevOps, GitHub, and webhook connections), managed independently per connection |
-| Documentation | `/documentation` | the in-app handbook: a first-work-item quickstart and detailed guides for connection, projects, Foundation, work items, runs, review, settings, and troubleshooting; topics use `?section=` links and a compact selector on mobile |
+Both clients connect to one or more Stedra servers. The server owns the registered repositories
+and runs workflows with the coding agent; the app is where you follow progress and review work.
+
+```mermaid
+flowchart LR
+  Browser["Web app (browser)"] --> Server["Stedra server"]
+  Desktop["Electron desktop"] --> Server
+  Server --> Repositories["Registered repositories"]
+  Server --> Workflow["Workflow engine"]
+  Workflow --> Agent["Coding agent"]
+```
+
+## From work item to review
+
+Use the app to follow work from its source to the evidence and decisions made along the way.
+
+```mermaid
+flowchart LR
+  Connect["Connect to a server"] --> Project["Choose a project"]
+  Project --> Work["Create or import work"]
+  Work --> Run["Run a workflow"]
+  Run --> Gate{"Configured gate?"}
+  Gate -->|Yes| Decision["Review and decide"]
+  Gate -->|No| Result["Inspect changes and traceability"]
+  Decision --> Result
+```
+
+## Start here
+
+- [Connect to a server](#servers-and-sign-in) and [run the app](#run-it).
+- [Find work in a project](#projects-and-dashboard), then [create a work item](#new-work-item) or [import backlog issues](#backlog-import).
+- [Follow a run](#run-details), [review a gate](#gate-review), and [configure a workflow](#workflows).
+
+## Projects and dashboard
+
+Projects lives at `/`. A full-width overview summarizes projects, action needed, running and
+completed work, and test failures for the selected date range. Beside it, a Features/Bugs
+activity heatmap shows bucket counts: daily squares through 14 days, weekly totals through 84
+days, then up to seven longer-range periods. The heatmap does not show Git commits.
+
+Each project card has its own **For you** list, expanded by default into compact rows showing
+the item, what to do, how long it has waited, **Show me**, and the action. The card then shows
+how many items have not started or are waiting on others; spend remains on each card. Its **+**
+button opens that project's New work item screen.
+
+A project's dashboard is at `/p/:repo`. Independent status toggles let **All** select active
+statuses; **Completed** and **Archived** are off initially. The queue puts items that need you
+first by default, has a sortable Priority column, and offers per-status actions (**Start**,
+**Pause**, **Review Plan**, **Answer**, **Retry**, **Resume**, **Relaunch**, and **View**).
+Blocked items can be **Mark Completed** in More actions with a reason; this preserves
+verification evidence. Pending or Stopped items can be archived or unarchived. Eligible rows
+also have **Guide me** tours in their menus.
+
+The dashboard has an **Action needed** filter with a count, search, date range, and project
+spend. Its spend summary starts collapsed and expands to show Intention & Foundation, work
+items, and other project activity. Each row's Diff sums change activity across the item's runs
+and steps.
+
+## Intention and Foundation
+
+New project starts at `/new-project`: register a repository, then start Intention & Foundation
+at `/p/:repo/foundation`. From there, continue to backlog sync after setting up complete
+project-owned connections, the project default coding agent, Feature/Bug workflows, and any
+per-item import overrides.
 
 The Intention & Foundation screen is one shared, resumable SDK conversation per project, not a
 workflow run. In the **Document guidance** section, choose **Lean**, **Minimum**, **Shipped
@@ -99,8 +150,31 @@ server status (once per change); permission denials, turn or cost limits, API er
 stay visible even when the activity group is collapsed. At the end of a turn that wrote documents, a
 "Files changed" list names each created or edited file; selecting one opens it in the document
 panel. Skill content and command text are not displayed.
-Work-item file previews offer rendered Markdown and Raw content tabs. Markdown files open in the
-rendered view; other files open in Raw content.
+## Run details
+
+A work item is at `/p/:repo/items/:key`. Its ordered run history selects the latest run by
+default; each run shows its verification result when available, otherwise its execution status,
+and each retry has its own workflow, pipeline, events, changes, and traceability. The page shows
+a stepper, streaming step log, and review controls for the latest run. Selecting a paused step
+at a gate brings its review into view. Total diff matches the dashboard's cumulative
+run-and-step change activity.
+
+On wide desktop screens, the Pipeline and context rail can be resized around the flexible
+center. The context rail can be widened to 720 px, hidden or shown with the divider control,
+and retains its width. It shows current-branch assessment, the placeholder test execution
+matrix for completed items with sample scores, Activity with expandable audit context, and
+item-wide Changed files at the bottom. Those files represent the current net branch/worktree
+state and open a read-only preview. The center shows selected-step files and execution details.
+Step cards show workflow names, descriptions, and status; details show selected-run totals by
+default or selected-step executions, including model, agent, duration, reported cost, token
+counts, and known USD-per-million rates. Unknown rates are unavailable and distinct from
+reported cost. Narrower layouts reflow without resize handles and keep the context control at
+the rail's top right.
+
+Work-item file previews offer rendered Markdown and Raw content tabs. Markdown files open in
+the rendered view; other files open in Raw content.
+
+### Step activity
 
 The work item's step log (live and in run history) uses the shared human-readable activity
 presentation for run engine events. It shows operation outcomes and durations, relevant paths,
@@ -118,6 +192,8 @@ transport does. The traceability JSON is unchanged.
 While an agent is writing a reply, the text appears in a provisional "Agent message (writing)" card
 in pieces of roughly 120 characters; the finished message replaces it. The run transcript
 (`transcript.jsonl`) keeps every raw event, including each text delta, as complete JSON.
+## Mobile companion
+
 On mobile, the conversation is
 the primary scroll area, the composer stays reachable, and Foundation documents are behind a
 collapsed disclosure with a bounded scroll area when opened. Send or Stop sits on the same row
@@ -136,8 +212,10 @@ session with Optional or Mandatory coverage, customize document guidance, send m
 active turns, and add attachments. It can also import upstream work items on existing projects.
 Only feature and bug work items start workflows; the Grill is a separate SDK session.
 
-On the New work item Create tab (desktop and wider web), choose Feature or Bug and describe the
-idea in a temporary chat. A dedicated work-item skill asks a few focused questions, considers
+## New work item
+
+At `/p/:repo/new`, the Create tab on desktop and wider web lets you choose Feature or Bug and
+describe the idea in a temporary chat. A dedicated work-item skill asks a few focused questions, considers
 bounded read-only context from the committed project Foundation, matching work-item titles,
 and relevant committed source files, then proposes a title and specification. No draft is
 saved for resumption or written to the project. Review the proposal and select **Confirm title
@@ -151,7 +229,17 @@ Coding agent (auto, Claude Code, GitHub Copilot, Cursor, OpenAI Codex or Google 
 priority, and applicable pipeline switches remain available. Drafting in the
 chat needs Claude Code or Copilot as the server's default engine; with another default the
 chat reports that and Edit mode remains available. Edit mode
-still uses the title and specification form. On Import, select issues and choose **Review selected**;
+still uses the title and specification form. Use **Add files** or **Add folder** to provide
+supported documents as additional read-only context. Selected files remain available for
+follow-up turns until removed or you leave the page; the server stages them only for the current
+turn and deletes them afterward. The limits are 10 files, 10 MiB per file, and 25 MiB total.
+Both work-item chats follow new replies when already at the latest message and show **Jump to
+latest** or **New messages** feedback when scrolled up. Choice questions identify a recommended
+option when the available context supports one.
+
+## Backlog import
+
+On the Import tab at `/p/:repo/new`, select issues and choose **Review selected**;
 opening or searching the backlog does not start assessment. Each issue is checked independently
 (up to three at a time); Ready issues are imported immediately, while failed checks remain
 unimported with a retry. Successfully imported issues remain marked **Imported** for that project
@@ -168,10 +256,8 @@ Needs discussion issues explicitly say **Continue on desktop** and do not expose
 confirmation controls. Workflow remains configurable per issue and defaults to the project's saved
 workflow for that work-item type. Coding agent and start mode are batch choices; Coding agent
 defaults to the project's saved default and applies to every selected issue in the batch.
-Use **Add files** or **Add folder** to provide supported documents as additional read-only
-context. Selected files remain available for follow-up turns until removed or you leave the
-page; the server stages them only for the current turn and deletes them afterward. The limits
-are 10 files, 10 MiB per file, and 25 MiB total.
+
+## Navigation and desktop behavior
 
 On short desktop windows, long setup, Foundation, settings, and work-item edit screens
 scroll within the app so their lower controls remain reachable. On narrower windows,
@@ -193,11 +279,34 @@ The desktop person menu and mobile menu both offer **Light** and **Dark** appear
 The app follows the operating-system preference until a choice is made, then saves that choice
 locally.
 
-At a skills gate, the work-item review shows each eligible proposed skill's package, purpose,
-and source. Nothing is selected initially. Check skills individually or use Select all/Clear all;
-**Approve install** is enabled only with at least one selection and installs only those skills.
-**Skip installation** continues without installing. The dashboard's action opens this full
-review instead of providing a quick install. Other gates keep their existing review controls.
+## Workflows
+
+Workflows lives at `/workflows` under Manage. Admins edit YAML in Split or YAML Editor, preview
+server-validated changes in a read-only graph (including webhook POST steps), and publish
+installed workflows or named copies of built-ins. Visual Builder is disabled. The three-dots
+menu beside Save deletes server-installed workflows after confirmation, but never built-ins or
+workflows used as a project Feature/Bug default or the server default.
+
+On wide screens, the Graph/YAML and YAML/inspector dividers are resizable by pointer or
+keyboard, and widths are remembered. The Step inspector/Inputs/Hooks rail can be hidden and
+shown; narrower screens stack the panels. A project picks which workflow its Features and Bugs
+run in its settings. See the [YAML specification](workflow-reference.md#yaml-specification-at-a-glance).
+
+## Audit and settings
+
+Audit is at `/audit` and shows who did what, with filters, paging, and CSV export. Every project
+is available in the filter; if you are not a Superuser, the view shows only your own entries.
+
+Server settings at `/settings` cover server capacity. Project settings at `/p/:repo/settings`
+cover members and roles, test command, tools, coding agent, Feature/Bug workflows, and
+project-owned backlog integrations. Jira, Azure DevOps, GitHub, and webhook connections are
+managed independently per project.
+
+## In-app documentation
+
+Documentation is at `/documentation`. The in-app handbook includes a first-work-item quickstart
+and detailed guides for connection, projects, Foundation, work items, runs, review, settings,
+and troubleshooting. Topics use `?section=` links and a compact selector on mobile.
 
 ## Run it
 
@@ -227,19 +336,48 @@ To try the app with a real project and coding engine instead of seeded data, fol
 | `npm run build` | type-check and build the web app into `app/dist/` (static files, serve them from any web server; routes are client-side, so send unknown paths to `index.html`) |
 | `npm run preview` | serve `app/dist/` on `http://localhost:4173` |
 | `npm run desktop:build` | build and package the desktop app, unpacked, into `app/release/` |
-| `npm run desktop:dist` | the installers: dmg and zip (macOS), NSIS (Windows), AppImage (Linux), unsigned |
+| `npm run desktop:dist` | create the unsigned installer for the current desktop platform |
+
+Installer formats:
+
+<!-- docs-os:macos -->
+
+- macOS: DMG and ZIP.
+
+<!-- /docs-os -->
+
+<!-- docs-os:windows -->
+
+- Windows: NSIS.
+
+<!-- /docs-os -->
+
+<!-- docs-os:linux -->
+
+- Linux: AppImage.
+
+<!-- /docs-os -->
 
 The packaged app loads its bundle over its own `app://stedra` protocol. `STEDRA_DEV_URL`
 points Electron at another dev server, `STEDRA_USE_DIST=1` makes an unpackaged run use
 `app/dist/`, and `STEDRA_USER_DATA` moves its data folder. The window's minimum size is
-1024 px wide. On macOS, development runs use the Stedra Dock icon but may still be named
-Electron by the Dock; packaged builds use the Stedra name.
-The browser favicon and desktop Dock, notification, and installer icons use the mark from
+1024 px wide. The browser favicon, notification, and installer icons use the mark from
 `design/brand/stedra-logo-vectorized.svg` (without its wordmark and tagline) on a rounded
-cream tile. On macOS, run `npm run icons:generate` from `app/` after changing the source
-logo to refresh `app/public/icon.svg` and `app/build/icon.{png,icns,ico}`.
+cream tile.
+
+<!-- docs-os:macos -->
+
+On macOS, development runs use the Stedra Dock icon but may still be named Electron by
+the Dock; packaged builds use the Stedra name. After changing the source logo, run
+`npm run icons:generate` from `app/` to refresh `app/public/icon.svg` and
+`app/build/icon.{png,icns,ico}`.
+
+<!-- /docs-os -->
 
 ## Servers and sign-in
+
+Connect lives at `/connect`. Add a server by URL, sign in when required, and select which
+server to use.
 
 The app keeps a list of servers and a separate sign-in for each; switching server switches
 everything on screen. The desktop app stores the list in its data folder with the tokens
@@ -373,6 +511,12 @@ numbers, one primary button per row, red only for destructive actions and errors
   only in the dev server (`npm run dev`), not in production builds.
 
 ## Gate review
+
+At a skills gate, the work-item review shows each eligible proposed skill's package, purpose,
+and source. Nothing is selected initially. Check skills individually or use Select all/Clear all;
+**Approve install** is enabled only with at least one selection and installs only those skills.
+**Skip installation** continues without installing. The dashboard's action opens this full
+review instead of providing a quick install. Other gates keep their existing review controls.
 
 The gate review follows the gate being answered. `clarify-gate` shows "Clarifications & proposed resolutions" (the step's Q&A) beside its diff; `review-spec`, `review-plan` and `review-assessment` lead with a button that opens the reviewed document (`spec.md`, `plan.md`, `assessment.md`) when available, the step's closing summary, and its changed files. Step summaries render Markdown. The review stacks Step summary, Changed files, and Decision effects in that order. Changed-file links and the reviewed-document button open the existing in-app file viewer. Other gates fall back to a neutral "Step output" review. Both the execution review and dashboard quick review describe approval as continuing the run, naming a next step only when it is a direct, unconditional successor. Rejection describes only a configured abort, skip, or retry effect. Explicit unanswered handoff questions appear only when configured; an approver is named only when supplied. Missing evidence and unconfigured handoffs are omitted rather than inferred. See `app/src/features/execution/gateKind.ts`.
 

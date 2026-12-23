@@ -707,6 +707,29 @@ steps:
       allowed_tools: ["{{ inputs.allowed_tools | split(',') }}"]
 ```
 
+For example, give planning, implementation, and AI review or test design their own
+engine and model. Replace the Codex model placeholder with a model supported by your
+Codex installation. The review step can identify tests to add; the final step runs the
+project's tests as a shell command, outside the AI harness:
+
+```yaml
+steps:
+  - id: plan
+    command: stedra-plan
+    engine: claude
+    model: claude-sonnet-5-5
+  - id: implement
+    command: stedra-implement
+    engine: copilot
+    model: gpt-5
+  - id: review
+    command: stedra-review
+    engine: codex
+    model: "replace-with-a-model-supported-by-your-codex-install"
+  - id: test
+    run: npm test
+```
+
 For Claude Code (`engine: claude`):
 
 | `engine_options` key | Default | Meaning |
