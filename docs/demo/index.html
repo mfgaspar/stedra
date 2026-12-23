@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="../../styles.css">
   <link rel="stylesheet" href="../../docs/docs.css">
   <script src="../../docs/docs-view.js" defer></script>
+  <script src="../../external-links.js" defer></script>
   <script src="../../docs/image-viewer.js" defer></script>
 </head>
 <body>
@@ -172,7 +173,9 @@ starts a deterministic fixture on an available loopback port and prints its URL.
 transport routes that integration's fixed <code>https://planning.example.test/api/issues</code> URL to the
 fixture, which returns <code>PLN-1</code> (feature) and <code>PLN-2</code> (bug). This does not change production
 HTTPS or outbound-address validation. <code>--seed-only</code> stores the project integration but does not
-start the fixture. Ctrl-C closes both listeners.</p>
+start the fixture. Reviews of imported issues in the two demo repos use the scripted engine and
+return Ready without calling a live model, including with <code>--real-engines</code>. Ctrl-C closes both
+listeners.</p>
 <p>Only complete project connections appear as backlog sources. The cloud adapters are read-only,
 use the supported Jira Cloud, Azure DevOps and GitHub API hosts, and return at most 500 items;
 webhook connections require HTTPS, do not follow redirects, and are limited to 5 MiB and 500
@@ -292,12 +295,12 @@ uv run python app/dev/capture_fixtures.py --url 'http://127.0.0.1:PORT'
 </code></pre>
 <p><code>sse-sample.txt</code> is the first 30 lines of <code>GET /runs/{run}/events?stream=true</code> for a started
 run.</p>
-</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/b738f911a08bc92f7ac17a34461befeff1fab961/app/dev/README.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/6f9c39660275207d5e35e57f560ce3e5c1e4554f/app/dev/README.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">
     <div class="wrap footer-inner">
-      <p>Stedra · From intention to merged work.</p>
+      <p>Stedra · From intention to reliable results.</p>
       <nav aria-label="Resources">
         <a href="../../index.html">Stedra home</a>
         <a href="https://github.com/mfgaspar/stedra/issues"><img class="github-mark" src="../../assets/github-mark.svg" alt="" width="16" height="16">Report a problem <span aria-hidden="true">↗</span></a>

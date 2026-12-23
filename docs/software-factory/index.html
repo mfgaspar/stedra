@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="../../styles.css">
   <link rel="stylesheet" href="../../docs/docs.css">
   <script src="../../docs/docs-view.js" defer></script>
+  <script src="../../external-links.js" defer></script>
   <script src="../../docs/image-viewer.js" defer></script>
 </head>
 <body>
@@ -79,6 +80,7 @@
       <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li data-doc-audience="shared"><a href="#1-description-advantages-and-who-this-is-for">1. Description, advantages, and who this is for</a></li><li data-doc-audience="shared"><a href="#2-architecture">2. Architecture</a></li><li data-doc-audience="shared"><a href="#3-getting-started">3. Getting started</a></li><li data-doc-audience="app"><a href="#4-full-functionality-walkthrough">4. Full functionality walkthrough</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>Stedra is a spec-driven software workflow for teams. Its web and desktop app helps teams turn
 project intent into shared guidance, then deliver individual features or bug fixes through
 reviewable, traceable workflows.</p>
+<p>You set the direction and the gates. Agents do the work in between.</p>
 <blockquote>
 <p><strong>About this guide:</strong> The screenshots show the real Stedra interface connected to the local
 server of the Stedra demo kit (a separate demo-kit repository). <code>billing-engine-v2</code> and <code>payments-api</code> are seeded sample
@@ -104,21 +106,23 @@ logs, and see recorded run activity, reported model usage, cost, and audit histo
 </ol>
 <h3 id="advantages">Advantages</h3>
 <ul>
-<li><strong>Less repeated discovery:</strong> project guidance gives future work a durable place to get goals,
-terminology, constraints, and decisions instead of relying on each feature prompt alone.</li>
-<li><strong>A repeatable delivery path:</strong> workflows make the stages and handoffs visible and reusable.
-Teams can select feature and bug workflows and tune their project defaults.</li>
+<li><strong>Human control at decision points:</strong> configured review gates pause a run for a person's
+decision. Workflow configuration determines which gates are present.</li>
+<li><strong>Work checked against its intent:</strong> convergence compares implementation with the spec, plan,
+and tasks; configured code review can stop a run for serious findings. These checks support
+review but do not replace required tests or release controls.</li>
+<li><strong>A record of each run:</strong> step activity, messages, tool calls, results, changed files, gate
+decisions, reported usage, and audit history help explain what happened.</li>
+<li><strong>Visible, controllable costs:</strong> teams can review reported usage and cost across steps and
+runs. Claude Code and GitHub Copilot support spending limits; other engines may not report cost.</li>
+<li><strong>Project guidance that carries forward:</strong> Intention Foundation turns goals, terminology,
+constraints, and decisions into documents that can inform later work.</li>
+<li><strong>Choice of coding engine:</strong> teams can use Claude Code, GitHub Copilot, Cursor, OpenAI Codex
+or Google Antigravity with the same workflows.</li>
 <li><strong>Safer parallel work:</strong> feature branches and worktrees isolate changes, making concurrent
 work easier to inspect and reducing interference between active features.</li>
-<li><strong>Human control at decision points:</strong> configured review gates, role-based permissions, and
-explicit start actions keep important approvals with people. Automation does not mean every
-change is automatically correct or ready to release.</li>
-<li><strong>Useful operational evidence:</strong> step status, activity, changed files, traceability, reported
-tokens/costs, and audit records help explain what happened. They do not replace code review,
-CI, or production monitoring.</li>
-<li><strong>Fits existing repositories:</strong> the app is a surface over Stedra; teams can also use its CLI
-or HTTP API. The configured coding engine can be Claude Code, GitHub Copilot, Cursor,
-OpenAI Codex or Google Antigravity.</li>
+<li><strong>Fits existing repositories:</strong> use the app, CLI, or HTTP API, and tune reusable workflows
+for feature and bug work.</li>
 </ul>
 <h3 id="who-it-is-for">Who it is for</h3>
 <ul>
@@ -138,26 +142,7 @@ controls, or production observability.</p>
 workflows against registered repositories on the server host and persists project and run
 records in the Stedra store. The CLI and API are other entry points to the same Stedra
 capabilities.</p>
-<pre><code class="language-mermaid">flowchart LR
-    Person[Builder or operator] --&gt; Web[Stedra web app]
-    Person --&gt; Desktop[Stedra desktop app]
-    Web --&gt;|HTTP API and live events| Server[Stedra server]
-    Desktop --&gt;|HTTP API and live events| Server
-    CLI[Stedra CLI] --&gt; Engine[sted workflow engine]
-    Server --&gt; Engine
-    Engine --&gt; Store[(Stedra store)]
-    Engine --&gt; Repo[Registered Git repositories]
-    Engine --&gt; Worktree[Per-feature branch and worktree]
-    Engine --&gt; Agent[Configured coding agent]
-    Agent --&gt; Worktree
-    Grill[Intention and Foundation session] --&gt; Agent
-    Grill --&gt; Foundation[Project guidance documents]
-    Foundation --&gt; Repo
-    Upstream[Optional backlog providers] -. import work .-&gt; Server
-    ProviderCLI[&quot;Provider CLI sessions&lt;br/&gt;(server host only)&quot;] -. local authentication .-&gt; Server
-    GitHub[Optional GitHub integration] -. configured delivery .-&gt; Engine
-</code></pre>
-<p class="diagram-link"><a href="https://github.com/mfgaspar/stedra/blob/b738f911a08bc92f7ac17a34461befeff1fab961/docs/stedra.md#2-architecture">View the rendered diagram on GitHub</a></p>
+<figure class="docs-diagram"><img src="../assets/diagrams/software-factory-8d2986b8c7eabebb.svg" alt="Stedra system map showing the web and desktop apps, CLI, server, workflow engine, coding agent, feature worktree, registered repositories, and store." loading="lazy" decoding="async"><figcaption>2. Architecture</figcaption></figure>
 <h3 id="main-parts">Main parts</h3>
 <ul>
 <li><strong>Stedra app:</strong> a browser app or Electron desktop window for projects, work items, Foundation
@@ -181,32 +166,7 @@ that those integrations are connected.</li>
 <h3 id="deployment-architecture">Deployment architecture</h3>
 <p>The deployment units are intentionally separable, but the demo keeps them on one developer
 machine:</p>
-<pre><code class="language-mermaid">flowchart TB
-    subgraph Dev[&quot;Local demo or development host&quot;]
-        Browser[&quot;Browser app&quot;]
-        Desktop[&quot;Electron desktop app&quot;]
-        Static[&quot;Vite web server&quot;]
-        API[&quot;Stedra HTTP API&quot;]
-        ProviderCLI[&quot;Local provider CLI sessions&lt;br/&gt;(same host only)&quot;]
-        Store[(&quot;Stedra store&quot;)]
-        Repo[&quot;Registered repositories&quot;]
-        Worktree[&quot;Feature and Foundation worktrees&quot;]
-        Engine[&quot;Coding engine&quot;]
-
-        Browser --&gt;|HTTP / SSE| API
-        Browser -. served assets .-&gt; Static
-        Desktop --&gt;|HTTP / SSE| API
-        API --&gt; Store
-        API --&gt; Engine
-        API --&gt; Repo
-        API -. CLI auth when available .-&gt; ProviderCLI
-        Engine --&gt; Worktree
-        Worktree --&gt; Repo
-    end
-
-    Providers[&quot;Backlogs, Git host, secrets, CI/CD, and telemetry&quot;] -. optional integrations .-&gt; API
-</code></pre>
-<p class="diagram-link"><a href="https://github.com/mfgaspar/stedra/blob/b738f911a08bc92f7ac17a34461befeff1fab961/docs/stedra.md#deployment-architecture">View the rendered diagram on GitHub</a></p>
+<figure class="docs-diagram"><img src="../assets/diagrams/software-factory-201bef94aea5fd2d.svg" alt="Local demo deployment showing browser and desktop clients connecting to the API, which runs the workflow engine and uses the Stedra store and registered repositories." loading="lazy" decoding="async"><figcaption>Deployment architecture</figcaption></figure>
 <p>For the local demo, the API binds to <code>127.0.0.1</code> by default, the web app is served by Vite, and
 repositories, worktrees, configuration, and run records live under the demo Stedra home. This
 is a single-host topology with no authentication enabled and is suitable for demonstration and
@@ -458,12 +418,12 @@ not establish CI success, deployment impact, or production safety.</li>
 sign-in and review the work item before starting one.</li>
 </ul>
 </div>
-</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/b738f911a08bc92f7ac17a34461befeff1fab961/docs/stedra.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/6f9c39660275207d5e35e57f560ce3e5c1e4554f/docs/stedra.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">
     <div class="wrap footer-inner">
-      <p>Stedra · From intention to merged work.</p>
+      <p>Stedra · From intention to reliable results.</p>
       <nav aria-label="Resources">
         <a href="../../index.html">Stedra home</a>
         <a href="https://github.com/mfgaspar/stedra/issues"><img class="github-mark" src="../../assets/github-mark.svg" alt="" width="16" height="16">Report a problem <span aria-hidden="true">↗</span></a>

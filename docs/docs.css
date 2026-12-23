@@ -144,6 +144,25 @@
 }
 .docs-content pre:has(.language-mermaid) { margin-bottom: 4px; }
 .diagram-link { font-size: .9rem; }
+.docs-content .docs-diagram {
+  margin-block: 18px 26px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+.docs-content .docs-diagram img {
+  display: block;
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+.docs-content .docs-diagram figcaption {
+  border-top: 1px solid var(--line);
+  padding: 8px 14px;
+  color: var(--muted);
+  font-size: .9rem;
+}
 .docs-content .docs-table { overflow-x: auto; }
 .docs-content table { border-collapse: collapse; width: 100%; font-size: .9rem; background: var(--card); }
 .docs-content :is(th, td) { padding: 9px 10px; text-align: left; vertical-align: top; border: 1px solid var(--line-strong); }

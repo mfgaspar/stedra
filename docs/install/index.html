@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="../../styles.css">
   <link rel="stylesheet" href="../../docs/docs.css">
   <script src="../../docs/docs-view.js" defer></script>
+  <script src="../../external-links.js" defer></script>
   <script src="../../docs/image-viewer.js" defer></script>
 </head>
 <body>
@@ -76,7 +77,8 @@
           </div>
         </div>
       </header>
-      <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li data-doc-audience="app"><a href="#stedra-app">Stedra app</a></li><li data-doc-audience="shared"><a href="#install">Install</a></li><li data-doc-audience="shared"><a href="#quick-start">Quick start</a></li><li data-doc-audience="cli"><a href="#by-hand">By hand</a></li><li data-doc-audience="shared"><a href="#http-api">HTTP API</a></li><li data-doc-audience="shared"><a href="#documentation">Documentation</a></li><li data-doc-audience="shared"><a href="#where-things-are-kept">Where things are kept</a></li><li data-doc-audience="shared"><a href="#development">Development</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>A spec-driven software factory for coding engines: Claude Code, GitHub Copilot, Cursor,
+      <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li data-doc-audience="app"><a href="#stedra-app">Stedra app</a></li><li data-doc-audience="shared"><a href="#install">Install</a></li><li data-doc-audience="shared"><a href="#quick-start">Quick start</a></li><li data-doc-audience="cli"><a href="#by-hand">By hand</a></li><li data-doc-audience="shared"><a href="#http-api">HTTP API</a></li><li data-doc-audience="shared"><a href="#documentation">Documentation</a></li><li data-doc-audience="shared"><a href="#where-things-are-kept">Where things are kept</a></li><li data-doc-audience="shared"><a href="#development">Development</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>You set the direction and the gates. Agents do the work in between.</p>
+<p>A spec-driven software factory for coding engines: Claude Code, GitHub Copilot, Cursor,
 OpenAI Codex and Google Antigravity. Use the
 Intention Foundation in the Stedra app to create project guidance in <code>.intention/</code>,
 then use <code>sted build</code> to deliver work. The session is a shared SDK conversation; it creates
@@ -94,6 +96,17 @@ the committed project guidance when available.</li>
 API for Foundation conversations, and the CLI or API for feature workflows. See
 <a href="../intention/index.html">Intention Foundation</a>.</p>
 <ul>
+<li><strong>Human control at decision points:</strong> workflows can pause at review gates for your decision.</li>
+<li><strong>Checked against the work:</strong> convergence checks the implementation against its spec, plan and
+tasks; configured code review can stop a run for serious findings.</li>
+<li><strong>A record of each run:</strong> inspect messages, tool calls, results, changed files, gate decisions,
+and audit history.</li>
+<li><strong>Visible, controllable costs:</strong> track reported usage and cost across steps and runs; Claude
+Code and GitHub Copilot also support spending limits.</li>
+<li><strong>Project guidance that carries forward:</strong> use Intention Foundation to turn goals and
+constraints into documents agents can use on later work.</li>
+<li><strong>Your choice of coding agent:</strong> use Claude Code, GitHub Copilot, Cursor, OpenAI Codex or
+Google Antigravity with the same workflows.</li>
 <li><strong>Skills</strong> for Claude Code: <code>/stedra-specify</code>, <code>/stedra-clarify</code>, <code>/stedra-plan</code>,
 <code>/stedra-tasks</code>, <code>/stedra-analyze</code>, <code>/stedra-checklist</code>, <code>/stedra-implement</code>,
 <code>/stedra-converge</code>, <code>/stedra-bug-assess</code>, <code>/stedra-bug-fix</code>, <code>/stedra-bug-test</code>,
@@ -106,8 +119,7 @@ and incrementally create or update relevant project documents in <code>.intentio
 <li><strong>Workflows</strong>, the engine underneath, chain skills with shell steps, review gates, question
 steps, loops, branches and hooks. <code>automated</code> (what <code>sted build</code> runs), <code>quick</code>,
 <code>full-cycle</code> and <code>bugfix</code> are built in, and you can write your own.</li>
-<li><strong>Traceability:</strong> every message, tool call and result per step, with hooks nested.</li>
-<li><strong>Cost and change tracking</strong> per step, run, feature, repo, day or user, hooks included.</li>
+<li><strong>Change tracking</strong> per step, run, feature, repo, day or user, hooks included.</li>
 <li><strong>OpenTelemetry export</strong> (optional, off by default): one trace per run with a span per step,
 plus cost and token metrics, over OTLP. See <a href="../cli/index.html#opentelemetry">OpenTelemetry</a>.</li>
 <li><strong>One worktree and branch per feature</strong>; runs on different features run in parallel.</li>
@@ -335,12 +347,12 @@ uv run pytest                 # unit tests (fake engine; no network)
 uv run pytest -m live         # live tests on Claude Code (spends a few cents)
 uv run ruff check &amp;&amp; uv run ruff format --check &amp;&amp; uv run mypy
 </code></pre>
-</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/b738f911a08bc92f7ac17a34461befeff1fab961/README.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/6f9c39660275207d5e35e57f560ce3e5c1e4554f/README.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">
     <div class="wrap footer-inner">
-      <p>Stedra · From intention to merged work.</p>
+      <p>Stedra · From intention to reliable results.</p>
       <nav aria-label="Resources">
         <a href="../../index.html">Stedra home</a>
         <a href="https://github.com/mfgaspar/stedra/issues"><img class="github-mark" src="../../assets/github-mark.svg" alt="" width="16" height="16">Report a problem <span aria-hidden="true">↗</span></a>
