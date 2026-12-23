@@ -2,6 +2,8 @@
 
 # Stedra
 
+You set the direction and the gates. Agents do the work in between.
+
 A spec-driven software factory for coding engines: Claude Code, GitHub Copilot, Cursor,
 OpenAI Codex and Google Antigravity. Use the
 Intention Foundation in the Stedra app to create project guidance in `.intention/`,
@@ -22,6 +24,17 @@ Each workflow step's actions, cost, tokens and changed files are recorded. Use t
 API for Foundation conversations, and the CLI or API for feature workflows. See
 [Intention Foundation](docs/intention.md).
 
+- **Human control at decision points:** workflows can pause at review gates for your decision.
+- **Checked against the work:** convergence checks the implementation against its spec, plan and
+  tasks; configured code review can stop a run for serious findings.
+- **A record of each run:** inspect messages, tool calls, results, changed files, gate decisions,
+  and audit history.
+- **Visible, controllable costs:** track reported usage and cost across steps and runs; Claude
+  Code and GitHub Copilot also support spending limits.
+- **Project guidance that carries forward:** use Intention Foundation to turn goals and
+  constraints into documents agents can use on later work.
+- **Your choice of coding agent:** use Claude Code, GitHub Copilot, Cursor, OpenAI Codex or
+  Google Antigravity with the same workflows.
 - **Skills** for Claude Code: `/stedra-specify`, `/stedra-clarify`, `/stedra-plan`,
   `/stedra-tasks`, `/stedra-analyze`, `/stedra-checklist`, `/stedra-implement`,
   `/stedra-converge`, `/stedra-bug-assess`, `/stedra-bug-fix`, `/stedra-bug-test`,
@@ -34,8 +47,7 @@ API for Foundation conversations, and the CLI or API for feature workflows. See
 - **Workflows**, the engine underneath, chain skills with shell steps, review gates, question
   steps, loops, branches and hooks. `automated` (what `sted build` runs), `quick`,
   `full-cycle` and `bugfix` are built in, and you can write your own.
-- **Traceability:** every message, tool call and result per step, with hooks nested.
-- **Cost and change tracking** per step, run, feature, repo, day or user, hooks included.
+- **Change tracking** per step, run, feature, repo, day or user, hooks included.
 - **OpenTelemetry export** (optional, off by default): one trace per run with a span per step,
   plus cost and token metrics, over OTLP. See [OpenTelemetry](docs/cli.md#opentelemetry).
 - **One worktree and branch per feature**; runs on different features run in parallel.

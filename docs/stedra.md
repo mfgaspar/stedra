@@ -4,6 +4,8 @@ Stedra is a spec-driven software workflow for teams. Its web and desktop app hel
 project intent into shared guidance, then deliver individual features or bug fixes through
 reviewable, traceable workflows.
 
+You set the direction and the gates. Agents do the work in between.
+
 > **About this guide:** The screenshots show the real Stedra interface connected to the local
 > server of the Stedra demo kit (a separate demo-kit repository). `billing-engine-v2` and `payments-api` are seeded sample
 > projects: their work-item runs and review reports are scripted. Upstream issue rows are made-up
@@ -30,21 +32,23 @@ The factory separates project-level understanding from feature delivery:
 
 ### Advantages
 
-- **Less repeated discovery:** project guidance gives future work a durable place to get goals,
-  terminology, constraints, and decisions instead of relying on each feature prompt alone.
-- **A repeatable delivery path:** workflows make the stages and handoffs visible and reusable.
-  Teams can select feature and bug workflows and tune their project defaults.
+- **Human control at decision points:** configured review gates pause a run for a person's
+  decision. Workflow configuration determines which gates are present.
+- **Work checked against its intent:** convergence compares implementation with the spec, plan,
+  and tasks; configured code review can stop a run for serious findings. These checks support
+  review but do not replace required tests or release controls.
+- **A record of each run:** step activity, messages, tool calls, results, changed files, gate
+  decisions, reported usage, and audit history help explain what happened.
+- **Visible, controllable costs:** teams can review reported usage and cost across steps and
+  runs. Claude Code and GitHub Copilot support spending limits; other engines may not report cost.
+- **Project guidance that carries forward:** Intention Foundation turns goals, terminology,
+  constraints, and decisions into documents that can inform later work.
+- **Choice of coding engine:** teams can use Claude Code, GitHub Copilot, Cursor, OpenAI Codex
+  or Google Antigravity with the same workflows.
 - **Safer parallel work:** feature branches and worktrees isolate changes, making concurrent
   work easier to inspect and reducing interference between active features.
-- **Human control at decision points:** configured review gates, role-based permissions, and
-  explicit start actions keep important approvals with people. Automation does not mean every
-  change is automatically correct or ready to release.
-- **Useful operational evidence:** step status, activity, changed files, traceability, reported
-  tokens/costs, and audit records help explain what happened. They do not replace code review,
-  CI, or production monitoring.
-- **Fits existing repositories:** the app is a surface over Stedra; teams can also use its CLI
-  or HTTP API. The configured coding engine can be Claude Code, GitHub Copilot, Cursor,
-  OpenAI Codex or Google Antigravity.
+- **Fits existing repositories:** use the app, CLI, or HTTP API, and tune reusable workflows
+  for feature and bug work.
 
 ### Who it is for
 
