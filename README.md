@@ -2,7 +2,9 @@
 
 # Stedra
 
-You set the direction and the gates. Agents do the work in between.
+From intention to reliable results.
+
+[Website](https://mfgaspar.github.io/stedra/)
 
 A spec-driven software factory for coding engines: Claude Code, GitHub Copilot, Cursor,
 OpenAI Codex and Google Antigravity. Use the
