@@ -415,13 +415,15 @@ check CI, reviews, service topology, deployments, or production health.
 `GET /audit` returns the audit trail, newest first.
 
 Who sees what: an **Admin** sees every entry. Anyone else sees their own entries (in any
-repo) plus every entry of the repos where they are **Superuser**. Entries with no repo
-(`sign_in`, `server_settings`) are therefore visible to Admins and to the person who made them.
+repo) plus every entry of the repos where they are **Superuser**. As a narrow exception,
+`execution_fallback` entries are also visible to callers allowed to read the linked run; this
+does not expose other system-authored entries. Entries with no repo (`sign_in`,
+`server_settings`) are therefore visible to Admins and to the person who made them.
 
 | query | meaning |
 |---|---|
-| `repo` | one repo (id or name): all of its entries for an Admin or a Superuser there, only the caller's own entries in it for anyone else |
-| `user` | actor id (a person's id, `service`, `local` or `scheduler`) |
+| `repo` | one repo (id or name): all entries for an Admin or Superuser there; otherwise the caller's own and linked-run fallback entries |
+| `user` | actor id (a person's id, `stedra`, `service`, `local` or `scheduler`) |
 | `action` | an exact action, e.g. `work_item_gate` or `denied:approve` |
 | `work_item` | a work item key, `CB-<n>` |
 | `since`, `until` | timestamps, both inclusive |
@@ -443,13 +445,20 @@ filename="stedra-audit.csv"` (columns `id, ts, actor_id, actor_name, action, rep
 work_item_id, run_id, result, detail`); cells that start with `=`, `+`, `-`, `@`, a tab or a
 carriage return get a leading `'` so spreadsheets do not read them as formulas.
 
+When an engine or model request falls back, `execution_fallback` is recorded as actor
+`stedra` (`Stedra`) with the run and repo ids and the associated work-item id when present.
+Its detail contains `kind`, `requested`, `effective` and `reason`; model fallbacks also include
+`engine`, and report `effective: "auto"` at selection time, before the engine chooses a model.
+The ordinary action, work-item, date and pagination filters apply to these rows, as does an
+explicit `user=stedra` filter.
+
 Audited actions: `sign_in` (first sign-in each UTC day), `add_repo`, `remove_repo`,
 `server_settings`, `repo_settings`, `member_set`, `member_remove`, `start_run`, `resume_run`,
 `abort_run`, `decide_gate`, `grill_start`, `grill_change_preset`, `grill_attachment_upload`,
 `start_build`, `work_item_create`,
 `work_item_edit`, `work_item_delete`, `work_item_start`, `work_item_pause`,
 `work_item_resume`, `work_item_retry`, `work_item_mark_completed`, `work_item_abort`, `work_item_gate`,
-`work_item_import`, and `denied:<action>` (`view`, `work`, `approve`, `manage_members`,
+`work_item_import`, `execution_fallback`, and `denied:<action>` (`view`, `work`, `approve`, `manage_members`,
 `repo_settings`, `admin`) with `result: "denied"` for each refusal.
 
 ## Intention Foundation Grill

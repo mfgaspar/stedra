@@ -134,6 +134,13 @@ def events(client: TestClient, run_id: str) -> list[dict[str, Any]]:
     return list(page["events"])
 
 
+def audit_entries(
+    client: TestClient, headers: dict[str, str], **params: object
+) -> list[dict[str, Any]]:
+    body = ok(client.get("/audit", params=params, headers=headers))  # type: ignore[arg-type]
+    return list(body["entries"])
+
+
 # ----------------------------------------------------------------- sign-in
 
 
@@ -430,6 +437,124 @@ def test_start_run_writes_audit_row(
     )  # fmt: skip
     assert row.repo_id is not None and row.detail == {"workflow": "demo"}
     wait(client, started["run_id"], "completed")
+
+
+def test_fallback_audit_is_visible_to_run_viewers_and_respects_filters(
+    client: TestClient, repo: str, issuer: FakeIssuer, admin: dict[str, str]
+) -> None:
+    alice = grant(client, issuer, admin, "alice", "member")
+    started = ok(
+        client.post(
+            "/repos/app/runs",
+            json={"workflow": "demo", "inputs": {"spec": "todo"}},
+            headers=alice,
+        ),
+        202,
+    )
+    run_id = started["run_id"]
+    wait(client, run_id, "completed")
+    assert ok(client.get(f"/runs/{run_id}", headers=alice))["id"] == run_id
+
+    app_id = db_of(client).execute("SELECT id FROM repos WHERE name = 'app'").fetchone()["id"]
+    fallback_rows = [
+        audit.record(
+            db_of(client),
+            actor_id="stedra",
+            actor_name="Stedra",
+            action="execution_fallback",
+            repo_id=app_id,
+            work_item_id=work_item_id,
+            run_id=run_id,
+            detail={
+                "kind": "model",
+                "engine": "copilot",
+                "requested": "unsupported",
+                "effective": "auto",
+                "reason": "unavailable",
+            },
+        )
+        for work_item_id in ("CB-7", "CB-8", "CB-7")
+    ]
+    unrelated_system = audit.record(
+        db_of(client),
+        actor_id="stedra",
+        actor_name="Stedra",
+        action="system_maintenance",
+        repo_id=app_id,
+        run_id=run_id,
+    )
+    unlinked_fallback = audit.record(
+        db_of(client),
+        actor_id="stedra",
+        actor_name="Stedra",
+        action="execution_fallback",
+        repo_id=app_id,
+    )
+    another_person = audit.record(
+        db_of(client),
+        actor_id=uid("bob"),
+        actor_name="Bob",
+        action="ordinary_change",
+        repo_id=app_id,
+    )
+    own_entry = audit.record(
+        db_of(client),
+        actor_id=uid("alice"),
+        actor_name="Alice",
+        action="own_change",
+        repo_id=app_id,
+    )
+
+    shown = audit_entries(client, alice)
+    shown_ids = {row["id"] for row in shown}
+    fallback_ids = {row.id for row in fallback_rows}
+    assert fallback_ids <= shown_ids
+    assert unrelated_system.id not in shown_ids
+    assert unlinked_fallback.id not in shown_ids
+    assert another_person.id not in shown_ids
+    assert own_entry.id in shown_ids
+    assert next(row for row in shown if row["id"] == own_entry.id)["actor_id"] == uid("alice")
+
+    assert {row["id"] for row in audit_entries(client, alice, repo="app")} >= fallback_ids
+    assert {row["id"] for row in audit_entries(client, alice, user="stedra")} == fallback_ids
+    assert {
+        row["id"] for row in audit_entries(client, alice, repo="app", user="stedra")
+    } == fallback_ids
+    assert not {row["id"] for row in audit_entries(client, alice, user=uid("alice"))} & fallback_ids
+    assert audit_entries(client, alice, user=uid("bob")) == []
+    assert {
+        row["id"] for row in audit_entries(client, alice, action="execution_fallback")
+    } == fallback_ids
+    assert audit_entries(client, alice, action="ordinary_change") == []
+    assert {row["id"] for row in audit_entries(client, alice, work_item="cb-7")} == {
+        fallback_rows[0].id,
+        fallback_rows[2].id,
+    }
+    assert audit_entries(client, alice, work_item="CB-99") == []
+    assert audit_entries(client, alice, since=(utcnow() + timedelta(days=1)).isoformat()) == []
+    assert audit_entries(client, alice, until="2000-01-01T00:00:00Z") == []
+
+    first = ok(
+        client.get(
+            "/audit",
+            params={"action": "execution_fallback", "limit": 2},
+            headers=alice,
+        )
+    )
+    second = ok(
+        client.get(
+            "/audit",
+            params={
+                "action": "execution_fallback",
+                "limit": 2,
+                "before": first["next"],
+            },
+            headers=alice,
+        )
+    )
+    paged = [row["id"] for row in first["entries"] + second["entries"]]
+    assert set(paged) == fallback_ids and len(paged) == len(set(paged))
+    assert first["next"] == first["entries"][-1]["id"] and second["next"] is None
 
 
 # ----------------------------------------------------------------- members

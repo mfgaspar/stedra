@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from stedra import notify, telemetry
+from stedra.access import audit
 from stedra.core import locks, store
 from stedra.core.config import Config, load_config
 from stedra.core.db import Database, utcnow
@@ -281,6 +282,7 @@ class RunContext:
                 engine,
                 f"Configured engine {requested_engine!r} is unavailable ({reason}); "
                 f"using {engine!r}.",
+                reason=reason,
             )
         # workflow-level options apply to every engine, so ones only Claude Code takes
         # (the transport) are left out for another engine instead of failing its step
@@ -307,12 +309,42 @@ class RunContext:
             engine_options={k: self._render_option(v, scope) for k, v in options.items()},
         )
 
-    def _selection_notice(self, kind: str, requested: str, effective: str, message: str) -> None:
+    def _selection_notice(
+        self, kind: str, requested: str, effective: str, message: str, *, reason: str | None = None
+    ) -> None:
         key = (kind, requested, effective)
         if key in self._selection_notices:
             return
         self._selection_notices.add(key)
         self.emit("notice", message=message)
+        if kind == "model":
+            detail = {
+                "kind": kind,
+                "engine": requested,
+                "requested": effective,
+                "effective": "auto",
+                "reason": reason or message,
+            }
+        else:
+            detail = {
+                "kind": kind,
+                "requested": requested,
+                "effective": effective,
+                "reason": reason or message,
+            }
+        from stedra.workitems.service import for_run
+
+        item = for_run(self.db, self.shared.root_run_id)
+        audit.record(
+            self.db,
+            actor_id="stedra",
+            actor_name="Stedra",
+            action="execution_fallback",
+            repo_id=self.repo.id,
+            work_item_id=item.id if item is not None else None,
+            run_id=self.run.id,
+            detail=detail,
+        )
 
     def _render_setting(self, value: str | None, scope: Scope) -> str | None:
         """A model or reasoning effort; one that renders empty falls back to the next level."""

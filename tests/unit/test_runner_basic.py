@@ -6,6 +6,7 @@ from pathlib import Path
 import httpx
 import pytest
 
+from stedra.access import audit
 from stedra.core import store
 from stedra.core.config import Config, DefaultsConfig
 from stedra.core.models import ExecStatus, Feature, RunStatus
@@ -269,6 +270,64 @@ async def test_engine_and_unknown_model_fallbacks_are_visible(env: Env) -> None:
     )
     assert any("not-listed" in message and "auto" in message for message in notices)
     assert any("unsupported" in message and "auto" in message for message in notices)
+
+
+async def test_fallback_audit_records_distinct_selections_once(env: Env) -> None:
+    unavailable = env.fake
+    unavailable.name = "claude"
+    unavailable.check = lambda: ["Claude Code is not signed in"]  # type: ignore[method-assign]
+    copilot = type(env.fake)(name="copilot", models=frozenset({"supported"}))
+    engines = EngineRegistry({"claude": unavailable, "copilot": copilot})
+    engines.refresh()
+    runner = Runner(
+        env.db,
+        env.home,
+        engines=engines,
+        config=Config(defaults=DefaultsConfig(engine="claude", model="not-listed")),
+    )
+    workflow = env.workflow(
+        """
+        workflow: {id: fallback-audit, name: Fallback audit}
+        steps:
+          - {id: first, prompt: first}
+          - {id: repeated, prompt: repeated, engine: claude, model: not-listed}
+        """
+    )
+
+    run = await runner.start(env.repo, workflow)
+
+    rows = audit.query(env.db, repo_ids=None, action="execution_fallback")
+    assert len(rows) == 2
+    by_kind = {row.detail["kind"]: row for row in rows}
+    engine = by_kind["engine"]
+    assert (engine.actor_id, engine.actor_name, engine.repo_id, engine.run_id) == (
+        "stedra",
+        "Stedra",
+        env.repo.id,
+        run.id,
+    )
+    assert engine.detail == {
+        "kind": "engine",
+        "requested": "claude",
+        "effective": "copilot",
+        "reason": "Claude Code is not signed in",
+    }
+
+    model = by_kind["model"]
+    assert (model.actor_id, model.actor_name, model.repo_id, model.run_id) == (
+        "stedra",
+        "Stedra",
+        env.repo.id,
+        run.id,
+    )
+    assert model.detail == {
+        "kind": "model",
+        "engine": "copilot",
+        "requested": "not-listed",
+        "effective": "auto",
+        "reason": "model 'not-listed' is not available for 'copilot' "
+        "(available: supported); using auto",
+    }
 
 
 async def test_config_engine_defaults_sit_under_workflow_options(env: Env) -> None:
