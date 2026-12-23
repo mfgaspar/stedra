@@ -235,10 +235,14 @@ engines:                     # default engine_options per engine
     permission_mode: allow-all  # allow-all (default), assisted or rules
 ```
 
-Configured defaults are resolved against the available coding engines. An explicitly configured
-engine that is unavailable falls back to another ready engine, and an unverified model falls back
-to the engine's automatic model selection. An explicit `sted init --engine` or `sted check --engine`
-is checked as named and is not silently replaced.
+`engine: auto` selects the first ready engine in this order: Claude, Copilot, Cursor, Codex,
+Antigravity. `model: auto` omits a model argument and lets that engine choose. An explicitly
+configured unavailable engine falls back to the first ready engine; an unavailable or unverified
+explicit model falls back to `auto`. Stedra prints a visible notice when an engine or model falls
+back. The server scans before scheduling work, then refreshes at the configured interval
+(`agent_discovery.refresh_interval_seconds`, default `300` seconds). Standalone `sted run` and
+`sted build` processes scan once and do not keep a periodic refresh task. An explicit
+`sted init --engine` or `sted check --engine` is checked as named and is not silently replaced.
 
 Inside a run, steps and hooks see `STEDRA_RUN_ID`, `STEDRA_REPO`, `STEDRA_SCOPE`
 (`feature` or `repo`), `STEDRA_FEATURE` (feature runs only) and

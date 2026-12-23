@@ -691,15 +691,21 @@ def test_trace_reads_an_antigravity_transcript(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("engine", [CursorEngine(), CodexEngine(), AntigravityEngine()])
-async def test_drafting_refuses_agents_that_cannot_stay_read_only(engine: Any) -> None:
+async def test_drafting_refuses_agents_that_cannot_stay_read_only(
+    engine: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
     from types import SimpleNamespace
 
     from stedra.engines.registry import EngineRegistry
     from stedra.workitems.draft import DraftError, draft_turn
 
+    monkeypatch.setattr(engine, "check", lambda: [])
+    monkeypatch.setattr(engine, "available_models", lambda: (None, "model discovery unsupported"))
+    engines = EngineRegistry({engine.name: engine})
+    engines.refresh()
     server = SimpleNamespace(
-        config=SimpleNamespace(defaults=SimpleNamespace(engine=engine.name)),
-        engines=EngineRegistry({engine.name: engine}),
+        config=SimpleNamespace(defaults=SimpleNamespace(engine=engine.name, model="auto")),
+        engines=engines,
     )
     with pytest.raises(DraftError, match="needs the claude or copilot engine"):
         await draft_turn(server, None, "feature", [], "An idea")  # type: ignore[arg-type]

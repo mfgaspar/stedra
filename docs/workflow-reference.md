@@ -692,10 +692,19 @@ When a limit is reached Stedra stops the engine and the step fails with reason
 
 `engine`, `model`, `reasoning_effort` and `engine_options` can be set on the workflow, on
 an engine step, or on a hook. The most specific setting wins; unset values come from the
-workflow, then from `defaults` in `~/.stedra/config.yml`. To switch between `claude`,
-`copilot`, `cursor`, `codex` and `antigravity`, set `engine` at one of those levels (a
-workflow can mix them: name the engine on the steps that differ); the CLI prints `⚙ Engine: <engine> (<model>)` when a step first uses
-one and whenever it changes. `engine_options` are passed to
+workflow, then from `defaults` in `~/.stedra/config.yml`. When no engine is named,
+`engine: auto` selects the first ready engine in this order: Claude, Copilot, Cursor, Codex,
+Antigravity. When no model is named, `model: auto` omits the model argument and lets the
+selected engine choose. An explicitly requested engine that is unavailable falls back to the
+first ready engine; an explicit model that is unavailable or cannot be verified falls back to
+`auto`. Stedra prints a visible notice explaining either fallback. An unknown engine name is
+an error, not a fallback. `sted init --engine` and `sted check --engine` remain strict and check
+the named engine. The server scans engine capabilities before scheduling work, then refreshes
+every `agent_discovery.refresh_interval_seconds` seconds (default `300`); standalone CLI
+processes scan once. To explicitly switch engines, set `engine` at one of those levels (a
+workflow can mix them: name the engine on the steps that differ); the CLI prints
+`⚙ Engine: <engine> (<model>)` when a step first uses one and whenever it changes.
+`engine_options` are passed to
 the engine adapter. Their values may contain expressions; in a list, an item that is one
 expression giving a list is spliced in, so tools can come from an input:
 

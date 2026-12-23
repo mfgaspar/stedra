@@ -53,7 +53,9 @@ See the [Desktop and web app guide](docs/app.md) for screens, sign-in, and setup
 ## Install
 
 You need Python 3.11+, [uv](https://docs.astral.sh/uv/), git, and one coding engine.
-For Claude Code (the default), sign in with `claude auth login` or set `ANTHROPIC_API_KEY`.
+By default, Stedra discovers ready engines and selects one automatically; Claude Code is
+first in its preference order, followed by Copilot, Cursor, Codex and Antigravity. Sign in
+to Claude Code with `claude auth login` or set `ANTHROPIC_API_KEY`.
 Stedra invokes `claude` from your PATH
 (`claude -p --output-format stream-json`), or the copy bundled with the Claude Agent SDK
 when there is none. To drive Claude Code through the SDK instead, set
@@ -76,10 +78,16 @@ differently.
 
 The same skills and workflows run on every engine. **Switching engines**: the most specific
 setting wins, in this order: `engine:` on a step, `engine:` on the workflow, then
-`defaults.engine` in the config (`claude` when none is set). `sted init` and
+`defaults.engine` in the config (`auto` when none is set). `model` also defaults to `auto`,
+which lets the selected engine choose its model. A selected engine that is unavailable falls
+back to the first ready engine in the preference order; a model that cannot be verified falls
+back to engine-selected model choice. Stedra reports these fallbacks visibly. `sted init` and
 `sted check` also take `--engine`; `sted build` and `sted run` don't, so to switch
 one build, change the config or the workflow. The foreground CLI prints
 `⚙ Engine: <engine> (<model>)` when a step first uses an engine and whenever it changes.
+The server scans before scheduling work and refreshes every 300 seconds by default; standalone
+CLI runs scan once per process. An explicit `sted init --engine` or `sted check --engine` is
+checked as named and is not silently replaced.
 See [Engines and models](docs/workflow-reference.md#engines-and-models)
 for what differs.
 

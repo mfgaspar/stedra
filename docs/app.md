@@ -148,7 +148,10 @@ The workflow selector offers only workflows whose `scope` includes the selected 
 Feature/Bug settings likewise offer only compatible workflows. A
 previously saved default that becomes incompatible resets to that type's built-in default.
 Coding agent (auto, Claude Code, GitHub Copilot, Cursor, OpenAI Codex or Google Antigravity),
-priority, and applicable pipeline switches remain available. Drafting in the
+priority, and applicable pipeline switches remain available. `auto` selects a ready engine on
+the server in the order Claude, Copilot, Cursor, Codex, Antigravity; unavailable engine or
+model selections fall back with a visible notice, and `model: auto` lets the selected engine
+choose its model. Drafting in the
 chat needs Claude Code or Copilot as the server's default engine; with another default the
 chat reports that and Edit mode remains available. Edit mode
 still uses the title and specification form. On Import, select issues and choose **Review selected**;
@@ -250,6 +253,10 @@ Adding a server reads `GET /server`. When the server has no `auth.issuer`, the a
 without sign-in (every request acts as `local`, an Admin). Otherwise people sign in to the
 server's Dex with authorization code and PKCE (scopes `openid profile email groups
 offline_access`); the app sends the id token as the bearer and renews it with the refresh token.
+Coding engines are discovered by the server, not by the desktop or web app. A `sted serve`
+process scans before scheduling work and refreshes every
+`agent_discovery.refresh_interval_seconds` seconds (default `300`, configured in
+`~/.stedra/config.yml`); standalone CLI runs scan once per process.
 
 Dex needs two public clients, and the server must accept both as token audiences:
 
