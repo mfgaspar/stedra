@@ -225,5 +225,7 @@ reds circulating with no rule about which is which.
 **Relationship to the shipped assets.** The product is now named Stedra throughout the app,
 docs and engine messages. The browser, desktop and README icons (`app/public/icon.svg`,
 `app/build/icon.*`, `docs/assets/logo.svg`) are the mark-only tile, and the in-app wordmark
-is the horizontal lockup `name-logo.svg`; its accessible name is "Stedra". The `sted`
-CLI command and Python package keep their names.
+is the horizontal lockup `name-logo.svg` in light mode and `name-logo-dark.svg` in dark mode;
+the inverse variant lightens only the dark ink and preserves the red accent. Use the appropriate
+variant instead of applying a CSS filter or placing the wordmark on a background tile. Its
+accessible name is "Stedra". The `sted` CLI command and Python package keep their names.

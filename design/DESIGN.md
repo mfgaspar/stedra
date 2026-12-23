@@ -35,7 +35,7 @@ one-off colors, radii, shadows, or type values when an existing role applies.
 | Structural edges | `--line`, `--line-strong` | Hairline separation and decorative stronger edges (tables, menus, panels) |
 | Control edge | `--control-edge` | Border of interactive controls (inputs, selects, checkboxes, radios, switches, secondary buttons); at least 3:1 against its surface (WCAG 1.4.11). Never use `--line-strong` for a control boundary |
 | Semantic feedback | `--critical`, `--critical-surface`, `--critical-ink`; `--info-tint`, `--info-ink`; `--positive-tint`, `--positive-ink`; `--attention-tint`, `--attention-ink`; `--neutral-tint` | Errors/destructive actions, information, success, attention, and neutral status |
-| Brand lockup | `--brand-mark`, `--brand-accent`, `--brand-inverse` | Stedra mark ink, warm-red mark accent, and white foreground; these brand colors do not invert in dark mode |
+| Brand lockup | `--brand-mark`, `--brand-accent`, `--brand-inverse` | Stedra mark ink, warm-red accent, and white foreground; the app wordmark switches to inverse artwork in dark mode while retaining the red accent |
 | Activity visualization | `--activity-green-soft`, `--activity-green`, `--activity-yellow`, `--activity-red` | The activity heatmap only; preserve its semantic progression |
 | Terminal surfaces | `--canvas`, `--term-text`, `--term-tool`, `--term-result`, `--term-error`, `--term-system`, `--term-line` | Terminal and code surfaces; `--canvas` is not the page background |
 
@@ -49,9 +49,13 @@ and destructive actions, not routine emphasis. Keep informational, positive, and
 tints scoped to their status meaning. Add a token to the stylesheet and Tailwind theme before
 using a new recurring visual value; do not silently substitute raw values.
 
-The shared Stedra wordmark links to the project list and is the horizontal lockup
-`design/brand/name-logo.svg` (served as `app/public/name-logo.svg`): S mark and outlined STEDRA letters (15 px high, vector, never retyped in a standard font), followed by a decorative warm-red **Automate** tag (fully rounded pill).
-Keep it decorative so the link's accessible name remains **Stedra**. Use it in the top bar and
+The shared Stedra wordmark links to the project list and is the horizontal lockup: S mark and
+outlined STEDRA letters (15 px high, vector, never retyped in a standard font), followed by a
+decorative warm-red **Automate** tag (fully rounded pill). Use
+`design/brand/name-logo.svg` (served as `app/public/name-logo.svg`) in light mode and
+`design/brand/name-logo-dark.svg` (served as `app/public/name-logo-dark.svg`) in dark mode;
+the dark variant changes only the dark ink to light and keeps the red accent. Keep the tag
+decorative so the link's accessible name remains **Stedra**. Use the lockup in the top bar and
 connection header.
 The browser and desktop app icons use the mark-only crop of
 `design/brand/stedra-logo-vectorized.svg` on a rounded cream tile; the in-app

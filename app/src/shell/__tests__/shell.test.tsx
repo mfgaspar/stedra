@@ -1,3 +1,6 @@
+/// <reference types="node" />
+
+import { readFileSync } from 'node:fs'
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -27,9 +30,42 @@ function mockViewport(mobile: boolean, width = mobile ? 390 : 1440) {
   )
 }
 
+function relativeLuminance([red, green, blue]: [number, number, number]) {
+  const linear = (channel: number) => {
+    const value = channel / 255
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
+  }
+  return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
+}
+
+function contrastRatio(first: [number, number, number], second: [number, number, number]) {
+  const [lighter, darker] = [relativeLuminance(first), relativeLuminance(second)].sort((a, b) => b - a)
+  return (lighter + 0.05) / (darker + 0.05)
+}
+
+function svgFills(path: string) {
+  const svg = readFileSync(new URL(path, import.meta.url), 'utf8')
+  return [...svg.matchAll(/fill:rgb\((\d+),(\d+),(\d+)\)/g)].map(([, red, green, blue]) => [
+    Number(red),
+    Number(green),
+    Number(blue),
+  ] as [number, number, number])
+}
+
 afterEach(() => vi.restoreAllMocks())
 
 describe('AppShell (desktop)', () => {
+  it('keeps the inverse wordmark legible while preserving its brand accent', () => {
+    const originalFills = svgFills('../../../public/name-logo.svg')
+    const inverseFills = svgFills('../../../public/name-logo-dark.svg')
+    const accent = (fill: [number, number, number]) => fill[0] === 198 && fill[1] === 59 && fill[2] === 26
+    const inkFills = inverseFills.filter((fill) => !accent(fill))
+
+    expect(inverseFills.filter(accent)).toEqual(originalFills.filter(accent))
+    expect(inkFills.length).toBeGreaterThan(0)
+    expect(inkFills.every((fill) => contrastRatio(fill, [16, 24, 32]) >= 3)).toBe(true)
+  })
+
   it('shows the Documentation guide and an active link that keeps the date range', async () => {
     mockViewport(false, 1440)
     renderApp(null, { route: '/documentation?since=30d' })
@@ -172,6 +208,9 @@ describe('AppShell (desktop)', () => {
     localStorage.removeItem('stedra.theme.preference')
     const user = userEvent.setup()
     renderApp(null, { route: '/p/billing-engine-v2' })
+    await screen.findByRole('button', { name: 'Account: local' })
+    const wordmark = screen.getByRole('link', { name: 'Stedra' })
+    expect(wordmark.querySelector('img')).toHaveAttribute('src', '/name-logo.svg')
 
     await user.click(await screen.findByRole('button', { name: 'Account: local' }))
     const menu = await screen.findByRole('menu')
@@ -180,6 +219,11 @@ describe('AppShell (desktop)', () => {
 
     expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
     expect(localStorage.getItem('stedra.theme.preference')).toBe('dark')
+    expect(wordmark.querySelector('img')).toHaveAttribute('src', '/name-logo-dark.svg')
+
+    await user.click(await screen.findByRole('button', { name: 'Account: local' }))
+    await user.click(await screen.findByRole('menuitemradio', { name: 'Light' }))
+    expect(wordmark.querySelector('img')).toHaveAttribute('src', '/name-logo.svg')
   })
 
   it('forgets the old person on sign-out and on a sign-in as someone else', async () => {

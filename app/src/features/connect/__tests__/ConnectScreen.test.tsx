@@ -8,12 +8,14 @@ import { demoServer, renderApp } from '@/test/render'
 describe('ConnectScreen', () => {
   it('adds a server by URL and lists it', async () => {
     const user = userEvent.setup()
+    localStorage.setItem('stedra.theme.preference', 'dark')
     const { platform, router } = renderApp(null, { route: '/connect', servers: [] })
+    localStorage.removeItem('stedra.theme.preference')
     expect(await screen.findByRole('heading', { name: 'Connect to a Stedra server.' })).toBeInTheDocument()
     expect(screen.getByLabelText('Server URL')).toHaveAttribute('placeholder', 'https://stedra.example.com')
     const wordmark = screen.getByRole('link', { name: 'Stedra' })
     expect(within(wordmark).queryByText('CB')).not.toBeInTheDocument()
-    expect(wordmark.querySelector('img[src="/name-logo.svg"]')).not.toBeNull()
+    expect(wordmark.querySelector('img[src="/name-logo-dark.svg"]')).not.toBeNull()
     expect(within(wordmark).queryByText('Stedra')).not.toBeInTheDocument()
     expect(within(wordmark).getByText('Automate')).toBeInTheDocument()
     await user.type(screen.getByLabelText('Server URL'), '127.0.0.1:8765')

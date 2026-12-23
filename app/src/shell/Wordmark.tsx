@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { useTheme } from '@/app/ThemeProvider'
 import { cn } from '@/lib/cn'
 
 /**
@@ -13,6 +14,8 @@ export function Wordmark({
   to: string
   className?: string
 }) {
+  const { theme } = useTheme()
+
   return (
     <Link
       to={to}
@@ -23,7 +26,7 @@ export function Wordmark({
       )}
     >
       <img
-        src="/name-logo.svg"
+        src={theme === 'dark' ? '/name-logo-dark.svg' : '/name-logo.svg'}
         alt=""
         aria-hidden="true"
         width={89}
