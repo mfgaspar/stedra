@@ -293,6 +293,8 @@ class GrillCoordinator:
                 coverage_mode=coverage_mode,
                 engine=engine_name,
                 model=model,
+                requested_engine=self.server.config.defaults.engine,
+                requested_model=self.server.config.defaults.model,
                 branch=branch,
                 worktree_path=str(worktree),
             )
@@ -491,13 +493,28 @@ class GrillCoordinator:
 
     async def _execute(self, repo: Repo, session: GrillSession, turn: GrillTurn) -> GrillTurnStatus:
         db = self.server.db
-        current_engine, current_model, _ = self._resolved_defaults()
-        if current_engine != session.engine or current_model != session.model:
+        defaults = self.server.config.defaults
+        if session.requested_engine is None:
+            session.requested_engine = defaults.engine
+            session.requested_model = defaults.model
+            records.update(db, session)
+        if (
+            defaults.engine != session.requested_engine
+            or defaults.model != session.requested_model
+        ):
             raise RuntimeError(
                 "The configured engine or model changed after this Grill session started; "
                 "start a new session to use the current configuration."
             )
         engine = self.server.engines.get(session.engine)
+        engine_status = self.server.engines.statuses.get(session.engine)
+        if engine_status is None or not engine_status.ready:
+            reason = (
+                "; ".join(engine_status.problems)
+                if engine_status is not None and engine_status.problems
+                else "readiness has not been discovered"
+            )
+            raise RuntimeError(f"{session.engine} is not ready for this Grill session: {reason}")
         if not engine.resumes_sessions:
             raise RuntimeError(f"{session.engine} no longer supports resumable Grill sessions")
         cwd = Path(session.worktree_path).resolve()

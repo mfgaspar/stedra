@@ -49,22 +49,26 @@ def _tables(db: Database) -> set[str]:
 
 def test_migrate_creates_schema(db: Database) -> None:
     assert _tables(db) == EXPECTED_TABLES
-    assert db.schema_version() == 0
+    assert db.schema_version() == 1
     marker = db.execute(
         "SELECT version, name FROM schema_migrations WHERE version = 0"
     ).fetchone()
     assert marker is not None
     assert marker[0] == 0
     assert marker[1] == "0000_baseline.sql"
+    requested_columns = {
+        row[1] for row in db.execute("PRAGMA table_info(grill_sessions)").fetchall()
+    }
+    assert {"requested_engine", "requested_model"} <= requested_columns
 
 
 def test_migrate_is_idempotent(db: Database, home: Home) -> None:
-    assert db.migrate() == 0
+    assert db.migrate() == 1
     again = open_database(home)
-    assert again.migrate() == 0
+    assert again.migrate() == 1
     assert "work_item_import_requests" in _tables(again)
     count = again.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0]
-    assert count == 1
+    assert count == 2
     again.close()
 
 
@@ -78,13 +82,13 @@ def test_migrate_allows_incremental_version_after_baseline(
         "_migrations",
         lambda: [
             *migrations,
-            (1, "0001_test.sql", "CREATE TABLE after_baseline (id INTEGER PRIMARY KEY)"),
+            (2, "0002_test.sql", "CREATE TABLE after_baseline (id INTEGER PRIMARY KEY)"),
         ],
     )
 
-    assert db.migrate() == 1
+    assert db.migrate() == 2
     assert "after_baseline" in _tables(db)
-    assert db.schema_version() == 1
+    assert db.schema_version() == 2
     marker = db.execute(
         "SELECT version, name FROM schema_migrations WHERE version = 0"
     ).fetchone()

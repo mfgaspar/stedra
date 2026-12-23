@@ -802,6 +802,86 @@ def test_changed_configuration_fails_instead_of_switching_engines(
     assert engine.calls == []
 
 
+def test_discovery_refresh_keeps_grill_session_on_its_pinned_engine(
+    db: Database, home: Home, git_repo: Path
+) -> None:
+    repo = registry.add_repo(db, home, str(git_repo))
+    copilot = FakeEngine(name="copilot", models=frozenset({"gpt-test"}))
+    claude = FakeEngine(name="claude", models=frozenset({"other-model"}))
+    from stedra.api.app import Server
+
+    engines = EngineRegistry({"copilot": copilot})
+    server = Server(
+        home,
+        db,
+        engines,
+        Config(defaults=DefaultsConfig(engine="auto", model="gpt-test")),
+    )
+    coordinator = GrillCoordinator(server)
+    session = coordinator.create_session(
+        repo, intention="Build an issue tracker", preset="minimum", by="Root"
+    )
+    turn = coordinator.enqueue(session, "Start", key="one", by="Root")
+
+    engines.register(claude)
+    engines.refresh()
+
+    assert engines.resolve_engine("auto") == "claude"
+    assert engines.resolve_model("claude", "gpt-test")[0] is None
+    assert asyncio.run(coordinator.run_next(repo, session)) is True
+
+    completed = store.get(db, GrillTurn, turn.id)
+    assert completed is not None
+    assert completed.status is GrillTurnStatus.COMPLETED
+    assert session.engine == "copilot"
+    assert session.model == "gpt-test"
+    assert len(copilot.calls) == 1
+    assert copilot.calls[0][2].model == "gpt-test"
+    assert claude.calls == []
+
+
+def test_discovery_refresh_does_not_switch_when_pinned_engine_is_unready(
+    db: Database, home: Home, git_repo: Path
+) -> None:
+    class ToggleEngine(FakeEngine):
+        ready = True
+
+        def check(self) -> list[str]:
+            return [] if self.ready else ["not configured"]
+
+    repo = registry.add_repo(db, home, str(git_repo))
+    copilot = ToggleEngine(name="copilot")
+    claude = FakeEngine(name="claude")
+    from stedra.api.app import Server
+
+    engines = EngineRegistry({"copilot": copilot})
+    server = Server(
+        home,
+        db,
+        engines,
+        Config(defaults=DefaultsConfig(engine="auto")),
+    )
+    coordinator = GrillCoordinator(server)
+    session = coordinator.create_session(
+        repo, intention="Build an issue tracker", preset="minimum", by="Root"
+    )
+    turn = coordinator.enqueue(session, "Start", key="one", by="Root")
+
+    copilot.ready = False
+    engines.register(claude)
+    engines.refresh()
+
+    assert engines.resolve_engine("auto") == "claude"
+    assert asyncio.run(coordinator.run_next(repo, session)) is True
+
+    failed = store.get(db, GrillTurn, turn.id)
+    assert failed is not None
+    assert failed.status is GrillTurnStatus.FAILED
+    assert "copilot is not ready" in (failed.result or {}).get("error", "")
+    assert copilot.calls == []
+    assert claude.calls == []
+
+
 def test_copilot_session_usage_is_counted_as_turn_deltas(
     db: Database, home: Home, git_repo: Path
 ) -> None:
