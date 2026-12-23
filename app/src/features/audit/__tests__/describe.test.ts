@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { AuditEntry } from '@/api/types'
 import { detailFields, summary } from '../describe'
+import { actionLabel } from '../meta'
 
 const entry = (action: string, detail: Record<string, unknown> = {}, result: AuditEntry['result'] = 'ok'): AuditEntry => ({
   id: 'aud_1',
@@ -28,8 +29,14 @@ describe('summary', () => {
     ['member_set', { user_id: 'u1', email: 'rui@example.com', role: 'tech_lead' }, 'rui@example.com · as Tech lead'],
     ['server_settings', { capacity: 2 }, 'Up to 2 items running at once'],
     ['grill_start', { preset: 'shipped-defaults' }, 'Shipped defaults document guidance'],
+    ['execution_fallback', { kind: 'engine', requested: 'claude', effective: 'copilot', reason: 'Claude is unavailable' }, 'Engine fallback · using Copilot'],
+    ['execution_fallback', { kind: 'model', requested: 'gpt-4.1', effective: 'auto', reason: 'Requested model is unavailable' }, 'Model fallback · using automatic model selection'],
   ])('%s %j', (action, detail, expected) => {
     expect(summary(entry(action, detail))).toBe(expected)
+  })
+
+  it('labels execution fallbacks', () => {
+    expect(actionLabel('execution_fallback')).toBe('Execution fallback')
   })
 
   it('says nothing when the label already says it all', () => {
@@ -58,6 +65,23 @@ describe('detailFields', () => {
     expect(fields).toEqual([
       { key: 'provider', label: 'Imported from', value: 'Jira', kind: 'text' },
       { key: 'source_keys', label: 'Items', value: ['A', 'B'], kind: 'list' },
+    ])
+  })
+
+  it('labels execution fallback details', () => {
+    const fields = detailFields(
+      entry('execution_fallback', {
+        kind: 'engine',
+        requested: 'claude',
+        effective: 'copilot',
+        reason: 'Claude is unavailable',
+      }),
+    )
+    expect(fields.map(({ label, value }) => [label, value])).toEqual([
+      ['Fallback kind', 'Engine'],
+      ['Requested', 'claude'],
+      ['Effective', 'copilot'],
+      ['Reason', 'Claude is unavailable'],
     ])
   })
 })
