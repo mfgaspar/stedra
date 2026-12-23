@@ -334,7 +334,7 @@ sequenceDiagram
     S-->>R: Job: step spec, base commit, engine, limits, job token (expires, one run)
     R->>X: Create fresh microVM, inject job token and gateway URLs only
     X->>S: git fetch base (job token)
-    X->>G: Model calls (job token; gateway adds provider key)
+    X->>G: Model calls (job token, gateway adds provider key)
     X->>S: Packages via /pkg (job token)
     X->>S: Stream engine events and transcript
     X->>S: git push run branch (job token, branch-scoped)
