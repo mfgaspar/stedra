@@ -62,6 +62,7 @@ def test_draft_turn_uses_bounded_project_context_without_touching_repo(
     assert response.json() == {"reply": "What is the customer's main problem?", "proposal": None}
     task, cwd, options = engine.calls[0]
     assert task.kind == "prompt"
+    assert options.model is None
     assert "# Work-item grill" in task.text
     assert "Work item type: feature" in task.text
     assert "Customers need a wishlist" in task.text

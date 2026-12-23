@@ -179,6 +179,8 @@ class Server:
         self.home = home
         self.db = db
         self.engines = engines
+        if not engines.statuses:
+            engines.refresh()
         self.config = config
         self.verifier = verifier  # people sign in when set; see stedra.api.deps
         self.tasks: dict[str, asyncio.Task[None]] = {}

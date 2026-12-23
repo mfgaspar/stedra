@@ -107,7 +107,7 @@ def test_check_engine_problems(
     monkeypatch.chdir(git_repo)
     cli("init")
     monkeypatch.setattr(installer, "check", lambda: ["Claude Code is not signed in"])
-    result = cli("check", "--json")
+    result = cli("check", "--engine", "claude", "--json")
     assert result.exit_code == 1
     engine = next(c for c in json.loads(result.output)["checks"] if c["name"] == "engine claude")
     assert engine["detail"] == "Claude Code is not signed in"

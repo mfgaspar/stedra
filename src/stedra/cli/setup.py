@@ -8,10 +8,36 @@ import typer
 from rich.table import Table
 
 from stedra import notify
-from stedra.cli.common import console, handle_errors, open_store, print_json
+from stedra.cli.common import console, err_console, handle_errors, open_store, print_json
 from stedra.core.config import load_config
-from stedra.engines.registry import default_registry
+from stedra.engines.registry import EngineError, EngineRegistry, default_registry
 from stedra.repos.setup import check_all, init_repo
+
+
+def _configured_engine(
+    engines: EngineRegistry, requested: str, explicit: str | None
+) -> tuple[str, str | None]:
+    if explicit is not None:
+        return explicit, None
+    try:
+        effective = engines.resolve_engine(requested)
+    except EngineError as exc:
+        candidates = ("claude", "copilot", "cursor", "codex", "antigravity")
+        effective = next((name for name in candidates if name in engines.names()), None)
+        if effective is None:
+            raise
+        return effective, f"{exc}; checking {effective!r}."
+    if requested == "auto" or requested == effective:
+        return effective, None
+    status = engines.statuses.get(requested)
+    reason = (
+        "; ".join(status.problems)
+        if status is not None and status.problems
+        else "the engine is not ready"
+    )
+    return effective, (
+        f"Configured engine {requested!r} is unavailable ({reason}); using {effective!r}."
+    )
 
 
 @handle_errors
@@ -27,8 +53,14 @@ def init(
     Nothing is committed; commit the listed files if you want them shared.
     """
     with open_store() as (home, db):
-        name = engine or load_config(home).defaults.engine
-        report = init_repo(db, home, path, default_registry(), name)
+        config = load_config(home)
+        engines = default_registry()
+        if engine is None:
+            engines.refresh()
+        name, notice = _configured_engine(engines, config.defaults.engine, engine)
+        report = init_repo(db, home, path, engines, name)
+    if notice:
+        err_console.print(f"warning: {notice}", highlight=False)
     files = report.to_commit()
     if as_json:
         print_json(
@@ -47,7 +79,7 @@ def init(
             console.print(f"  {name}", highlight=False)
     else:
         console.print("Everything was already in place.")
-    if notify.enabled(load_config(home).notifications.enabled):
+    if notify.enabled(config.notifications.enabled):
         console.print(notify.setup_hint(), highlight=False)
     console.print("Next: [bold]sted check[/bold], then try [bold]/stedra-specify[/bold].")
 
@@ -59,8 +91,14 @@ def check(
 ) -> None:
     """Check prerequisites: git, the engine, and the current repository."""
     with open_store() as (home, db):
-        name = engine or load_config(home).defaults.engine
-        items = check_all(db, Path.cwd(), default_registry(), name)
+        config = load_config(home)
+        engines = default_registry()
+        if engine is None:
+            engines.refresh()
+        name, notice = _configured_engine(engines, config.defaults.engine, engine)
+        items = check_all(db, Path.cwd(), engines, name)
+    if notice:
+        err_console.print(f"warning: {notice}", highlight=False)
     failed = [i for i in items if not i.ok and i.required]
     if as_json:
         print_json({"ok": not failed, "checks": [i.to_json() for i in items]})

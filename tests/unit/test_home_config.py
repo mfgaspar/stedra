@@ -31,7 +31,9 @@ def test_config_defaults(home: Home) -> None:
     assert config.server.host == "127.0.0.1"
     assert config.server.port == 8765
     assert config.server.token is None
-    assert config.defaults.engine == "claude"
+    assert config.defaults.engine == "auto"
+    assert config.defaults.model == "auto"
+    assert config.agent_discovery.refresh_interval_seconds == 300
     assert config.notifications.enabled is True
 
 
@@ -78,6 +80,8 @@ def test_config_rejects_retired_server_backlog_hooks_with_reconfiguration_guidan
         ("server:\n  prot: 1\n", "server.prot"),
         ("server:\n  port: 70000\n", "server.port"),
         ("notifications:\n  sound: true\n", "notifications.sound"),
+        ("agent_discovery:\n  refresh_interval_seconds: 0\n", "refresh_interval_seconds"),
+        ("agent_discovery:\n  refresh_interval_seconds: -1\n", "refresh_interval_seconds"),
     ],
 )
 def test_config_errors(home: Home, content: str, expected: str) -> None:

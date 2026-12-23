@@ -7,10 +7,13 @@ import httpx
 import pytest
 
 from stedra.core import store
+from stedra.core.config import Config, DefaultsConfig
 from stedra.core.models import ExecStatus, Feature, RunStatus
 from stedra.engines.base import Usage
 from stedra.engines.fake import Act, Script, edit
+from stedra.engines.registry import EngineRegistry
 from stedra.runner.errors import InputError, RunError
+from stedra.runner.runner import Runner
 from stedra.runner.state import (
     ALLOWED_TRANSITIONS,
     RunState,
@@ -166,6 +169,42 @@ async def test_engine_settings_precedence(env: Env) -> None:
     models = [c[2].model for c in env.fake.calls]
     assert models == ["wf-model", "step-model"]
     assert env.fake.calls[1][2].engine_options == {"a": 1, "b": 2}
+
+
+async def test_engine_and_unknown_model_fallbacks_are_visible(env: Env) -> None:
+    unavailable = env.fake
+    unavailable.name = "claude"
+    unavailable.check = lambda: ["Claude Code is not signed in"]  # type: ignore[method-assign]
+    copilot = type(env.fake)(name="copilot", models=frozenset({"supported"}))
+    engines = EngineRegistry({"claude": unavailable, "copilot": copilot})
+    engines.refresh()
+    events: list[dict[str, object]] = []
+    runner = Runner(
+        env.db,
+        env.home,
+        engines=engines,
+        config=Config(defaults=DefaultsConfig(engine="claude", model="not-listed")),
+        on_event=events.append,
+    )
+    workflow = env.workflow(
+        """
+        workflow: {id: fallbacks, name: Fallbacks}
+        steps:
+          - {id: default, prompt: default}
+          - {id: build, prompt: build, engine: claude, model: unsupported}
+        """
+    )
+
+    run = await runner.start(env.repo, workflow)
+
+    assert run.status is RunStatus.COMPLETED, run.error
+    assert [call[2].model for call in copilot.calls] == [None, None]
+    notices = [str(event.get("message")) for event in events if event.get("type") == "notice"]
+    assert any(
+        "Claude Code is not signed in" in message and "copilot" in message for message in notices
+    )
+    assert any("not-listed" in message and "auto" in message for message in notices)
+    assert any("unsupported" in message and "auto" in message for message in notices)
 
 
 async def test_config_engine_defaults_sit_under_workflow_options(env: Env) -> None:

@@ -202,10 +202,11 @@ configuration fields and legacy-hook migration details.
 
 ```yaml
 defaults:
-  engine: claude             # or copilot, cursor, codex, antigravity: every step without its own or its workflow's `engine`;
-                             # init and check use it when --engine is not given
-  model: claude-sonnet-5-5   # used when a workflow or step names none
+  engine: auto               # choose a ready engine; every step without its own or its workflow's `engine`
+  model: auto                # let the selected engine choose unless a workflow or step names a model
   workflow: automated        # what sted run and sted build start when none is named
+agent_discovery:
+  refresh_interval_seconds: 300 # positive number of seconds
 features:
   merge: true                # a completed feature run fast-forwards the default branch to it
 notifications:
@@ -233,6 +234,11 @@ engines:                     # default engine_options per engine
   copilot:
     permission_mode: allow-all  # allow-all (default), assisted or rules
 ```
+
+Configured defaults are resolved against the available coding engines. An explicitly configured
+engine that is unavailable falls back to another ready engine, and an unverified model falls back
+to the engine's automatic model selection. An explicit `sted init --engine` or `sted check --engine`
+is checked as named and is not silently replaced.
 
 Inside a run, steps and hooks see `STEDRA_RUN_ID`, `STEDRA_REPO`, `STEDRA_SCOPE`
 (`feature` or `repo`), `STEDRA_FEATURE` (feature runs only) and

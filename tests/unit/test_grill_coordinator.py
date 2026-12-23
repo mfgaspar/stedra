@@ -770,13 +770,14 @@ def test_stopped_turn_resumes_the_same_sdk_session(
     assert completed is not None
     assert completed.status is GrillTurnStatus.COMPLETED
     assert engine.calls[1][2].resume_session == "fake-session"
+    assert engine.calls[1][2].model is None
 
 
 def test_changed_configuration_fails_instead_of_switching_engines(
     db: Database, home: Home, git_repo: Path
 ) -> None:
     repo = registry.add_repo(db, home, str(git_repo))
-    engine = FakeEngine()
+    engine = FakeEngine(models=frozenset({"different-model"}))
     from stedra.api.app import Server
 
     server = Server(

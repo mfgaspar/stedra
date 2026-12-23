@@ -73,9 +73,13 @@ class AuthConfig(_Section):
 
 
 class DefaultsConfig(_Section):
-    engine: str = "claude"
-    model: str | None = None
+    engine: str = "auto"
+    model: str = "auto"
     workflow: str = "automated"  # what sted run starts when no workflow is named
+
+
+class AgentDiscoveryConfig(_Section):
+    refresh_interval_seconds: int = Field(default=300, gt=0)
 
 
 class FeaturesConfig(_Section):
@@ -98,6 +102,7 @@ class Config(_Section):
     server: ServerConfig = Field(default_factory=ServerConfig)
     auth: AuthConfig = Field(default_factory=AuthConfig)
     defaults: DefaultsConfig = Field(default_factory=DefaultsConfig)
+    agent_discovery: AgentDiscoveryConfig = Field(default_factory=AgentDiscoveryConfig)
     features: FeaturesConfig = Field(default_factory=FeaturesConfig)
     notifications: NotificationsConfig = Field(default_factory=NotificationsConfig)
     telemetry: TelemetryConfig = Field(default_factory=TelemetryConfig)

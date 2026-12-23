@@ -182,6 +182,7 @@ class RunContext:
         self.results: dict[str, dict[str, Any]] = {}
         self.fan_results: dict[str, list[Any]] = {}
         self._seq = files.action_count()
+        self._selection_notices: set[tuple[str, str, str]] = set()
 
     # ------------------------------------------------------------------ helpers
 
@@ -254,13 +255,33 @@ class RunContext:
     def default_engine(self) -> str:
         """The engine of a step that names none: the workflow's, the run's, else the default."""
         meta = self.definition.workflow
-        return meta.engine or self.run.engine or self.runner.config.defaults.engine
+        requested = meta.engine or self.run.engine or self.runner.config.defaults.engine
+        try:
+            return self.runner.engines.resolve_engine(requested)
+        except EngineError:
+            return requested
 
     def engine_settings(self, step: EngineSettings, scope: Scope | None = None) -> EngineChoice:
         meta = self.definition.workflow
         config = self.runner.config
         defaults = config.defaults
-        engine = step.engine or self.default_engine
+        requested_engine = step.engine or meta.engine or self.run.engine or defaults.engine
+        engine = self.runner.engines.resolve_engine(requested_engine)
+        if requested_engine != "auto" and engine != requested_engine:
+            status = self.runner.engines.statuses.get(requested_engine)
+            if status is None:
+                reason = "availability has not been discovered"
+            elif status.problems:
+                reason = "; ".join(status.problems)
+            else:
+                reason = "the engine is not ready"
+            self._selection_notice(
+                "engine",
+                requested_engine,
+                engine,
+                f"Configured engine {requested_engine!r} is unavailable ({reason}); "
+                f"using {engine!r}.",
+            )
         # workflow-level options apply to every engine, so ones only Claude Code takes
         # (the transport) are left out for another engine instead of failing its step
         shared = {
@@ -270,15 +291,28 @@ class RunContext:
         }
         options = {**config.engines.get(engine, {}), **shared, **step.engine_options}
         scope = scope or Scope()
+        requested_model = (
+            self._render_setting(step.model, scope)
+            or self._render_setting(meta.model, scope)
+            or defaults.model
+        )
+        model, model_reason = self.runner.engines.resolve_model(engine, requested_model)
+        if model_reason:
+            self._selection_notice("model", engine, requested_model or "auto", model_reason)
         return EngineChoice(
             engine=engine,
-            model=self._render_setting(step.model, scope)
-            or self._render_setting(meta.model, scope)
-            or defaults.model,
+            model=model,
             reasoning_effort=self._render_setting(step.reasoning_effort, scope)
             or self._render_setting(meta.reasoning_effort, scope),
             engine_options={k: self._render_option(v, scope) for k, v in options.items()},
         )
+
+    def _selection_notice(self, kind: str, requested: str, effective: str, message: str) -> None:
+        key = (kind, requested, effective)
+        if key in self._selection_notices:
+            return
+        self._selection_notices.add(key)
+        self.emit("notice", message=message)
 
     def _render_setting(self, value: str | None, scope: Scope) -> str | None:
         """A model or reasoning effort; one that renders empty falls back to the next level."""
@@ -946,13 +980,21 @@ class Runner:
             for hook in hooks_list:
                 if hook.kind != "run":
                     names.add(hook.engine or default)
-        return sorted(names)
+        resolved: set[str] = set()
+        for name in names:
+            try:
+                resolved.add(self.engines.resolve_engine(name))
+            except EngineError:
+                resolved.add(name)  # an unresolved selection is handled by the step that needs it
+        return sorted(resolved)
 
     def _install_engines(
         self, definition: Workflow, worktree: Path, run_engine: str | None = None
     ) -> None:
         """Make each engine's skills available in the run worktree, hidden from git."""
         for name in self.engines_used(definition, run_engine):
+            if name == "auto":
+                continue
             try:
                 engine = self.engines.get(name)
             except EngineError:

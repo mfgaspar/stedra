@@ -199,11 +199,12 @@ async def assess_backlog_item(
     server: Server, repo: Repo, item: BacklogReviewItem
 ) -> BacklogAssessment:
     """Assess one complete upstream item using the configured read-only drafting engine."""
-    engine_name = server.config.defaults.engine
     try:
+        engine_name = server.engines.resolve_engine(server.config.defaults.engine)
         engine = server.engines.get(engine_name)
     except EngineError as exc:
         raise DraftError(str(exc)) from exc
+    model, _ = server.engines.resolve_model(engine_name, server.config.defaults.model)
     if getattr(engine, "drafts_read_only", True) is False:
         raise DraftError(
             f"Readiness assessment needs the claude or copilot engine; the server's default"
@@ -256,7 +257,7 @@ async def assess_backlog_item(
                 EngineTask.prompt(prompt),
                 cwd,
                 EngineOptions(
-                    model=server.config.defaults.model,
+                    model=model,
                     max_turns=3,
                     engine_options=options,
                     env={"STEDRA_REPO": repo.name},
@@ -294,8 +295,9 @@ async def draft_turn(
     if sum(len(entry["text"]) for entry in history) > _MAX_HISTORY:
         raise DraftError("This conversation is too long. Start a new idea.")
     validated_attachments = validate_uploads(attachments) if attachments else []
-    engine_name = server.config.defaults.engine
+    engine_name = server.engines.resolve_engine(server.config.defaults.engine)
     engine = server.engines.get(engine_name)
+    model, _ = server.engines.resolve_model(engine_name, server.config.defaults.model)
     if getattr(engine, "drafts_read_only", True) is False:
         # drafting promises the agent reads only the attachments; this engine can't keep it
         raise DraftError(
@@ -378,7 +380,7 @@ async def draft_turn(
             EngineTask.prompt(prompt),
             cwd,
             EngineOptions(
-                model=server.config.defaults.model,
+                model=model,
                 max_turns=3,
                 engine_options=options,
             ),

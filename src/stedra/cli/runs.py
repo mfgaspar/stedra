@@ -577,6 +577,9 @@ class Progress:
             self._engine_event(event)
         elif kind == "engine_started":
             self._engine_started(event)
+        elif kind == "notice":
+            self.pause()
+            self._print(f"[yellow]warning:[/yellow] {escape(str(event.get('message') or ''))}")
         elif kind == "gate_waiting":
             self.pause()
             options = "/".join(event.get("options") or [])
@@ -609,6 +612,8 @@ def _make_runner(
 ) -> Runner:
     recover_stale_runs(db, home)
     config = load_config(home)
+    engines = engine_registry()
+    engines.refresh()
 
     def on_event(event: dict[str, Any]) -> None:
         if progress is not None:
@@ -617,7 +622,7 @@ def _make_runner(
     return Runner(
         db,
         home,
-        engines=engine_registry(),
+        engines=engines,
         interaction=_interaction(
             interactive,
             progress,
@@ -980,7 +985,9 @@ def resume(
 def execute(run_id: str = typer.Argument(...)) -> None:
     """Execute a created, paused or failed run (used by --detach)."""
     with open_store() as (home, db):
-        runner = Runner(db, home, engines=engine_registry())
+        engines = engine_registry()
+        engines.refresh()
+        runner = Runner(db, home, engines=engines)
         finished = asyncio.run(runner.execute(run_id))
         raise typer.Exit(EXIT_CODES.get(finished.status, 0))
 

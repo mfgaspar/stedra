@@ -32,10 +32,12 @@ class Env:
     repo: Any
 
     def runner(self, **kwargs: Any) -> Runner:
+        engines = EngineRegistry({"fake": self.fake})
+        engines.refresh()
         return Runner(
             self.db,
             self.home,
-            engines=EngineRegistry({"fake": self.fake}),
+            engines=engines,
             config=Config(defaults=DefaultsConfig(engine="fake", model="default-model")),
             on_event=self.events.append,
             **kwargs,

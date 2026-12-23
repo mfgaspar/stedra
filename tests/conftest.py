@@ -94,4 +94,12 @@ def env(db: Database, home: Home, git_repo: Path, tmp_path: Path) -> object:
     from tests.unit.runner_helpers import Env
 
     repo = registry.add_repo(db, home, str(git_repo))
-    return Env(db, home, git_repo, tmp_path, FakeEngine(), [], repo)
+    return Env(
+        db,
+        home,
+        git_repo,
+        tmp_path,
+        FakeEngine(models=frozenset({"default-model", "wf-model", "step-model"})),
+        [],
+        repo,
+    )

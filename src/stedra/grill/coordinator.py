@@ -221,6 +221,28 @@ class GrillCoordinator:
         self.running: dict[str, EngineRun] = {}
         self._last_notice: dict[tuple[str, str], tuple[str, str, str]] = {}
 
+    def _resolved_defaults(self) -> tuple[str, str | None, list[str]]:
+        requested_engine = self.server.config.defaults.engine
+        engine_name = self.server.engines.resolve_engine(requested_engine)
+        notices: list[str] = []
+        if requested_engine != "auto" and engine_name != requested_engine:
+            status = self.server.engines.statuses.get(requested_engine)
+            reason = (
+                "; ".join(status.problems)
+                if status is not None and status.problems
+                else "the engine is not ready"
+            )
+            notices.append(
+                f"Configured engine {requested_engine!r} is unavailable ({reason}); "
+                f"using {engine_name!r}."
+            )
+        model, model_notice = self.server.engines.resolve_model(
+            engine_name, self.server.config.defaults.model
+        )
+        if model_notice:
+            notices.append(model_notice)
+        return engine_name, model, notices
+
     def create_session(
         self,
         repo: Repo,
@@ -241,7 +263,7 @@ class GrillCoordinator:
         prior_sessions = store.sessions(self.server.db, repo.id)
         document_source = prior_sessions[0] if prior_sessions else None
 
-        engine_name = self.server.config.defaults.engine
+        engine_name, model, notices = self._resolved_defaults()
         engine = self.server.engines.get(engine_name)
         if not engine.resumes_sessions:
             raise ValueError(f"{engine_name} does not support resumable Grill sessions")
@@ -270,10 +292,23 @@ class GrillCoordinator:
                 custom_document_paths=custom_document_paths,
                 coverage_mode=coverage_mode,
                 engine=engine_name,
-                model=self.server.config.defaults.model,
+                model=model,
                 branch=branch,
                 worktree_path=str(worktree),
             )
+            for notice in notices:
+                store.append_event(
+                    self.server.db,
+                    session,
+                    GrillEventKind.PROGRESS,
+                    {
+                        "stage": "notice",
+                        "category": "engine",
+                        "severity": "warning",
+                        "label": notice,
+                    },
+                    by=by,
+                )
         except Exception:
             self._remove_new_worktree(repo_root, worktree, branch)
             raise
@@ -456,10 +491,8 @@ class GrillCoordinator:
 
     async def _execute(self, repo: Repo, session: GrillSession, turn: GrillTurn) -> GrillTurnStatus:
         db = self.server.db
-        if (
-            self.server.config.defaults.engine != session.engine
-            or self.server.config.defaults.model != session.model
-        ):
+        current_engine, current_model, _ = self._resolved_defaults()
+        if current_engine != session.engine or current_model != session.model:
             raise RuntimeError(
                 "The configured engine or model changed after this Grill session started; "
                 "start a new session to use the current configuration."
