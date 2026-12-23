@@ -2,9 +2,49 @@ import { render, screen, within } from '@testing-library/react'
 import type { RunEvent } from '@/api/types'
 import { fixtures } from '@/test/msw/handlers'
 import { StepLog } from '../StepLog'
-import type { StepCard } from '../pipeline'
+import { allCards, buildPipeline, type StepCard } from '../pipeline'
 
 describe('StepLog', () => {
+  it('does not substitute configured model for missing execution model', () => {
+    const source = fixtures.runCompleted.steps.find((step) => step.step_id === 'specify')!
+    const execution = { ...source, engine: 'copilot', model: null }
+    const definition = fixtures.workflowAutomated.definition
+    const configuredDefinition = {
+      ...definition,
+      workflow: {
+        ...definition.workflow,
+        engine: 'configured-engine',
+        model: 'configured-model',
+      },
+      steps: definition.steps.map((step) =>
+        step.id === 'specify'
+          ? { ...step, engine: 'configured-engine', model: 'configured-model' }
+          : step,
+      ),
+    }
+    const card = allCards(buildPipeline(configuredDefinition, [execution])).find(
+      (step) => step.id === 'specify',
+    )!
+    const events: RunEvent[] = [{
+      seq: 1,
+      ts: '2026-12-23T12:04:05',
+      run_id: execution.run_id,
+      type: 'engine_started',
+      exec_id: execution.exec_id,
+      hook_exec_id: null,
+      task: 'run step',
+      engine: 'copilot',
+      model: 'configured-model',
+    }]
+
+    render(<StepLog card={card} events={events} live={false} loading={false} onClose={() => {}} />)
+
+    const log = screen.getByRole('log', { name: 'Log of specify' })
+    expect(log).toHaveTextContent('Agent: copilot')
+    expect(log).toHaveTextContent('Model: Unavailable')
+    expect(log).not.toHaveTextContent('configured-model')
+  })
+
   it('renders Markdown only for agent message and reasoning lines', () => {
     const execution = fixtures.runCompleted.steps.find((step) => step.step_id === 'specify')!
     const card: StepCard = {

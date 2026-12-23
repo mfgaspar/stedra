@@ -41,7 +41,7 @@ export function StepLog({
     return [...events].reverse().find((e) => e.type === 'engine_started' && ids.has(e.exec_id))
   }, [events, execIds])
   const engine = card.engine ?? (started?.type === 'engine_started' ? started.engine : null)
-  const model = card.model ?? (started?.type === 'engine_started' ? started.model : null)
+  const model = card.model
 
   return (
     <Panel
@@ -97,8 +97,10 @@ export function StepLog({
             <div className="flex min-w-0 items-center gap-3 font-semibold">
               <span className="truncate text-term-text">{title}</span>
               {card.command && <span className="truncate text-term-system">{card.id}</span>}
-              <span className="truncate text-term-system">model {model ?? 'default'}</span>
-              <span className="truncate text-term-system">agent {engine ?? '—'}</span>
+              <span className="truncate text-term-system">
+                Model: {model ?? (card.execs.length ? 'Unavailable' : 'default')}
+              </span>
+              <span className="truncate text-term-system">Agent: {engine ?? '—'}</span>
             </div>
           }
         />
