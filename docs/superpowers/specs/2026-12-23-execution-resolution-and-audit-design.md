@@ -8,8 +8,9 @@ trail. This is for Stedra users reviewing how a run was executed and why.
 
 ## Current behavior
 
-- Engine resolution is step → workflow → work-item `Run.engine` → `config.yml` →
-  discovery `auto`. The work-item selection currently overrides the workflow.
+- Engine resolution is step → workflow → per-work-item choice or project default →
+  `config.yml` → discovery `auto`. The per-item/project settings are the config layer
+  and are below the workflow setting.
 - Model resolution is step → workflow → `config.yml` → `auto`; `auto` leaves model
   selection to the agent.
 - Engine/model and usage metrics are stored on step and hook execution records. Engine
@@ -21,9 +22,8 @@ trail. This is for Stedra users reviewing how a run was executed and why.
 ## Goals
 
 - Apply the agreed priority to both engine and model: step → workflow → config → auto.
-- Treat the work-item/run engine setting as part of the config layer, so a workflow
-  setting wins over it. Within the config layer, the work-item selection takes precedence
-  over the global `config.yml` default.
+- Preserve and test that per-work-item engine choice and project default are part of the
+  config layer, below workflow settings and above the global `config.yml` default.
 - Keep unavailable explicit choices on the existing fallback-to-auto path; `auto` for a
   model continues to omit a model choice so the selected agent decides.
 - Persist engine, reported model, and usage/cost metrics against the execution that
@@ -54,11 +54,11 @@ trail. This is for Stedra users reviewing how a run was executed and why.
 
 ### Resolution precedence
 
-1. Keep the explicit work-item engine above the workflow. This preserves current behavior
-   but conflicts with the user's requested order.
-2. Treat the work-item engine as part of the config layer, below workflow settings and
-   above the global `config.yml` defaults. **Chosen:** this honors the requested order
-   while preserving the existing work-item setting as a more specific config value.
+1. Keep the current resolver: work-item engine below workflow and above global
+   `config.yml` defaults. **Chosen:** this is already the requested config-layer
+   interpretation and will be pinned with regression tests.
+2. Move the work-item engine above the workflow. This would conflict with the requested
+   order and is not chosen.
 
 ### Fallback audit attribution and visibility
 
@@ -80,10 +80,12 @@ Resolve engine and model independently using these tiers:
 3. Config layer.
 4. Automatic selection.
 
-For engine config, the config layer consists of the work-item/run engine selection, then
-the global `config.yml` engine default. If both are unset/`auto`, use discovery's
-established agent order. For model config, use the global `config.yml` model default;
-`auto` means pass no explicit model and let the selected agent choose.
+For engine config, the config layer consists of the explicit work-item engine choice,
+then the project default engine, then the global `config.yml` engine default. An
+`auto`/unset work-item or project value falls through to the next config value. If all
+are unset/`auto`, use discovery's established agent order. For model config, use the
+global `config.yml` model default; `auto` means pass no explicit model and let the
+selected agent choose.
 
 An unavailable explicit engine or unverifiable/unavailable explicit model follows the
 existing automatic fallback behavior and produces a run notice. The configured
