@@ -233,7 +233,7 @@ a host or cloud firewall, so a single misconfiguration does not open the system.
     ACL -.-&gt;|&quot;policy&quot;| AgentZone
     ACL -.-&gt;|&quot;policy&quot;| Users
 </code></pre>
-<p class="diagram-link"><a href="https://github.com/mfgaspar/stedra/blob/6f9c39660275207d5e35e57f560ce3e5c1e4554f/docs/secure-environment.md#3-architecture-overview">View the rendered diagram on GitHub</a></p>
+<p class="diagram-link"><a href="https://github.com/mfgaspar/stedra/blob/main/docs/secure-environment.md#3-architecture-overview">View the rendered diagram on GitHub</a></p>
 <p><code>tailscale serve</code> on the server host terminates TLS with the tailnet's certificate for
 <code>stedra.&lt;tailnet&gt;.ts.net</code> and routes paths to local services: <code>/</code> and the API to the Stedra
 API, <code>/dex</code> to Dex, <code>/llm/</code> to the model gateway, <code>/pkg/</code> to the package proxy, <code>/git/</code> to the
@@ -559,7 +559,7 @@ like a self-hosted CI runner, and starts one sandbox per job.</p>
     S-&gt;&gt;U: Gate: review changes, evidence and cost
     U-&gt;&gt;S: Approve or reject (OIDC session)
 </code></pre>
-<p class="diagram-link"><a href="https://github.com/mfgaspar/stedra/blob/6f9c39660275207d5e35e57f560ce3e5c1e4554f/docs/secure-environment.md#runner-and-job-lifecycle">View the rendered diagram on GitHub</a></p>
+<p class="diagram-link"><a href="https://github.com/mfgaspar/stedra/blob/main/docs/secure-environment.md#runner-and-job-lifecycle">View the rendered diagram on GitHub</a></p>
 <p>The job token is minted by the server for one step execution: it names the run, the repository
 and the branch it may push, the gateways it may use and a spend budget, and it expires when the
 step's time limit does. The server revokes it when the step ends, fails or is aborted. A token
@@ -840,7 +840,7 @@ depends on that host and on tested backups.</li>
 <li>[ ] <code>/data</code> encrypted, backed up, restore tested.</li>
 <li>[ ] Quarterly: review tailnet members, Stedra roles and admin groups; rotate secrets.</li>
 </ul>
-</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/6f9c39660275207d5e35e57f560ce3e5c1e4554f/docs/secure-environment.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/main/docs/secure-environment.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">
