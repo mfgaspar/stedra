@@ -19,12 +19,14 @@ interface DraftMessage {
   role: 'user' | 'assistant'
   text: string
   proposal?: DraftProposal | null
+  notices?: string[]
   hidden?: boolean
 }
 
 interface DraftTurn {
   reply: string
   proposal: DraftProposal | null
+  notices?: string[]
 }
 
 interface DraftRequest {
@@ -151,7 +153,12 @@ export function WorkItemDraft({
       setMessages([
         ...previous,
         userMessage,
-        { role: 'assistant', text: result.reply, proposal: result.proposal },
+        {
+          role: 'assistant',
+          text: result.reply,
+          proposal: result.proposal,
+          notices: result.notices ?? [],
+        },
       ])
       setProposal(result.proposal)
       if (text === draft) setDraft('')
@@ -240,25 +247,36 @@ export function WorkItemDraft({
                   {entry.role === 'user' ? (
                     <div className="rounded-sm bg-neutral-tint px-3 py-2 text-sm whitespace-pre-wrap">{entry.text}</div>
                   ) : (
-                    parts.map((part, partIndex) =>
-                      part.kind === 'text' ? (
-                        <MarkdownContent key={partIndex} text={part.text} className="text-sm" />
-                      ) : (
-                        <GrillQuestionCard
-                          key={partIndex}
-                          question={part.question}
-                          disabled={
-                            turn.isPending ||
-                            confirming ||
-                            confirmationFailed ||
-                            index !== messages.length - 1 ||
-                            confirmed ||
-                            !attachmentsValid
-                          }
-                          onAnswer={(question, answer) => send(`Question: ${question}\nAnswer: ${answer}`)}
-                        />
-                      ),
-                    )
+                    <>
+                      {entry.notices?.map((notice, noticeIndex) => (
+                        <p
+                          key={`notice-${noticeIndex}`}
+                          role="status"
+                          className="rounded-sm border border-attention-ink/30 bg-attention-tint px-3 py-2 text-sm text-attention-ink"
+                        >
+                          Fallback notice: {notice}
+                        </p>
+                      ))}
+                      {parts.map((part, partIndex) =>
+                        part.kind === 'text' ? (
+                          <MarkdownContent key={partIndex} text={part.text} className="text-sm" />
+                        ) : (
+                          <GrillQuestionCard
+                            key={partIndex}
+                            question={part.question}
+                            disabled={
+                              turn.isPending ||
+                              confirming ||
+                              confirmationFailed ||
+                              index !== messages.length - 1 ||
+                              confirmed ||
+                              !attachmentsValid
+                            }
+                            onAnswer={(question, answer) => send(`Question: ${question}\nAnswer: ${answer}`)}
+                          />
+                        ),
+                      )}
+                    </>
                   )}
                 </div>
               )

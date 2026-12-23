@@ -360,8 +360,8 @@ export interface ImportReviewRequest {
 }
 
 export type ImportReviewResult =
-  | { status: 'imported'; item: WorkItem }
-  | { status: 'needs_discussion'; reason: string }
+  | { status: 'imported'; item: WorkItem; notices?: string[] }
+  | { status: 'needs_discussion'; reason: string; notices?: string[] }
 
 export interface ImportSourceContext {
   provider: BacklogProvider

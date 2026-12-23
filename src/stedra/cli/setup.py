@@ -19,6 +19,8 @@ def _configured_engine(
 ) -> tuple[str, str | None]:
     if explicit is not None:
         return explicit, None
+    if requested != "auto":
+        engines.get(requested)
     try:
         effective = engines.resolve_engine(requested)
     except EngineError as exc:

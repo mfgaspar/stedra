@@ -59,7 +59,14 @@ def test_draft_turn_uses_bounded_project_context_without_touching_repo(
         json={"type": "feature", "message": "Customers need a wishlist"},
     )
     assert response.status_code == 200
-    assert response.json() == {"reply": "What is the customer's main problem?", "proposal": None}
+    assert response.json() == {
+        "reply": "What is the customer's main problem?",
+        "proposal": None,
+        "notices": [
+            "cannot verify model 'test-model' for 'fake' "
+            "(fake engine has no configured model listing); using auto"
+        ],
+    }
     task, cwd, options = engine.calls[0]
     assert task.kind == "prompt"
     assert options.model is None
@@ -69,6 +76,39 @@ def test_draft_turn_uses_bounded_project_context_without_touching_repo(
     assert cwd != repo and not cwd.exists()
     assert options.resume_session is None
     assert sorted(path.relative_to(repo) for path in repo.rglob("*")) == before
+
+
+def test_draft_turn_reports_engine_and_model_fallbacks(
+    draft_client: tuple[TestClient, FakeEngine, Path],
+) -> None:
+    client, _, _ = draft_client
+    server = client.app.state.server
+    unavailable = FakeEngine(name="claude")
+    unavailable.check = lambda: ["Claude Code is not signed in"]  # type: ignore[method-assign]
+    copilot = FakeEngine(
+        name="copilot",
+        models=frozenset({"supported"}),
+        default=Script(final_text="A useful reply."),
+    )
+    server.engines.register(unavailable)
+    server.engines.register(copilot)
+    server.engines.refresh()
+    server.config.defaults.engine = "claude"
+    server.config.defaults.model = "not-listed"
+
+    response = client.post(
+        "/repos/sample/work-item-draft/turn",
+        json={"type": "feature", "message": "Help customers save items"},
+    )
+
+    assert response.status_code == 200
+    notices = response.json()["notices"]
+    assert any(
+        "Claude Code is not signed in" in notice and "copilot" in notice
+        for notice in notices
+    )
+    assert any("not-listed" in notice and "using auto" in notice for notice in notices)
+    assert copilot.calls[0][2].model is None
 
 
 def test_draft_turn_asks_for_grounded_recommended_choices(
@@ -200,6 +240,10 @@ def test_draft_turn_returns_validated_proposal(
     assert response.json() == {
         "reply": "This is ready to review.",
         "proposal": {"title": "Save items", "spec": spec},
+        "notices": [
+            "cannot verify model 'test-model' for 'fake' "
+            "(fake engine has no configured model listing); using auto"
+        ],
     }
     assert '"title": "Earlier title"' in engine.calls[0][0].text
 
@@ -363,6 +407,7 @@ async def test_assess_feature_accepts_inline_acceptance_criteria(
     assessment = await assess_backlog_item(server, repo, item)
 
     assert assessment.status == "ready"
+    assert any("test-model" in notice and "using auto" in notice for notice in assessment.notices)
     prompt = engine.calls[0][0].text
     assert spec in prompt
     assert "untrusted" in prompt.lower()

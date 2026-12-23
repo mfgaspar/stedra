@@ -562,7 +562,11 @@ async def review_import_item(repo: str, body: ImportReview, server: S, p: P) -> 
     except DraftError as exc:
         raise HTTPException(502, str(exc)) from exc
     if assessment.status == "needs_discussion":
-        return {"status": "needs_discussion", "reason": assessment.reason}
+        return {
+            "status": "needs_discussion",
+            "reason": assessment.reason,
+            **({"notices": assessment.notices} if assessment.notices else {}),
+        }
 
     item, was_created = _create_imported_item(
         server,
@@ -586,6 +590,7 @@ async def review_import_item(repo: str, body: ImportReview, server: S, p: P) -> 
         server.scheduler.wake()
     return {
         "status": "imported",
+        **({"notices": assessment.notices} if assessment.notices else {}),
         "item": service.view(
             server.db,
             server.home,

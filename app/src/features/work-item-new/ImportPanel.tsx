@@ -58,8 +58,8 @@ const ENGINES = engineChoices('auto (project default)')
 
 type ReviewState =
   | { status: 'checking' }
-  | { status: 'imported' }
-  | { status: 'needs_discussion'; reason: string }
+  | { status: 'imported'; notices?: string[] }
+  | { status: 'needs_discussion'; reason: string; notices?: string[] }
   | { status: 'failed'; reason: string }
 
 function requestId(): string {
@@ -130,6 +130,7 @@ export function ImportPanel({ repo }: { repo: string }) {
   const clarificationActive = clarificationKey ? activeDetail : undefined
   const activeReview = clarificationActive ? reviewStateFor(clarificationActive.source_key) : undefined
   const activeReason = activeReview?.status === 'needs_discussion' ? activeReview.reason : ''
+  const activeNotices = activeReview?.status === 'needs_discussion' ? activeReview.notices ?? [] : []
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase()
     if (!q) return items
@@ -186,15 +187,18 @@ export function ImportPanel({ repo }: { repo: string }) {
     setReviewStates((previous) => ({ ...previous, [key]: { status: 'checking' } }))
     try {
       const result = await reviewItem.mutateAsync(body)
+      const notices = result.notices ?? []
       const nextState: ReviewState =
         result.status === 'imported'
-          ? { status: 'imported' }
-          : { status: 'needs_discussion', reason: result.reason }
+          ? { status: 'imported', notices }
+          : { status: 'needs_discussion', reason: result.reason, notices }
       setReviewStates((previous) => ({ ...previous, [key]: nextState }))
-      setAnnouncement(
+      const summary =
         result.status === 'imported'
           ? `${key} imported and ready in the queue.`
-          : `${key} needs discussion: ${result.reason}`,
+          : `${key} needs discussion: ${result.reason}`
+      setAnnouncement(
+        [summary, ...notices.map((notice) => `Fallback notice: ${notice}`)].join(' '),
       )
     } catch (reason) {
       const message = errorMessage(reason)
@@ -731,6 +735,15 @@ export function ImportPanel({ repo }: { repo: string }) {
                       )}
                     </div>
                     {activeReason && <p className="mt-3 text-sm text-attention-ink">{activeReason}</p>}
+                    {activeNotices.map((notice, index) => (
+                      <p
+                        key={index}
+                        role="status"
+                        className="mt-3 rounded-sm border border-attention-ink/30 bg-attention-tint px-3 py-2 text-sm text-attention-ink"
+                      >
+                        Fallback notice: {notice}
+                      </p>
+                    ))}
                   </div>
                   {isMobile ? (
                     <p className="text-sm text-muted">

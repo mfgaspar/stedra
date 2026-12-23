@@ -20,7 +20,7 @@ from pydantic import (
     model_validator,
 )
 
-from stedra.engines.base import EngineOptions, EngineTask, ToolCallEvent
+from stedra.engines.base import Engine, EngineOptions, EngineTask, ToolCallEvent
 from stedra.engines.draft_permissions import is_attachment_path_allowed
 from stedra.engines.registry import EngineError
 from stedra.foundation_context import read_foundation_context
@@ -79,6 +79,7 @@ class BacklogAssessment(BaseModel):
 
     status: Literal["ready", "needs_discussion"]
     reason: str = ""
+    notices: list[str] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def require_discussion_reason(self) -> BacklogAssessment:
@@ -95,6 +96,7 @@ def parse_assessment_reply(text: str) -> BacklogAssessment:
         payload = json.loads(text)
         if not isinstance(payload, dict):
             raise ValueError("assessment must be a JSON object")
+        payload.pop("notices", None)
         return BacklogAssessment.model_validate(payload)
     except (json.JSONDecodeError, ValueError) as exc:
         raise DraftError("The readiness agent returned an invalid assessment. Try again.") from exc
@@ -105,6 +107,34 @@ def _is_attachment_read(event: ToolCallEvent, cwd: Path) -> bool:
         return False
     path = event.input.get("file_path") or event.input.get("path")
     return isinstance(path, str) and is_attachment_path_allowed(path, cwd)
+
+
+def _resolve_drafting_settings(
+    server: Server,
+) -> tuple[str, Engine, str | None, list[str]]:
+    requested_engine = server.config.defaults.engine
+    try:
+        engine_name = server.engines.resolve_engine(requested_engine)
+        engine = server.engines.get(engine_name)
+    except EngineError as exc:
+        raise DraftError(str(exc)) from exc
+
+    notices: list[str] = []
+    if requested_engine != "auto" and engine_name != requested_engine:
+        status = server.engines.statuses.get(requested_engine)
+        reason = (
+            "; ".join(status.problems)
+            if status is not None and status.problems
+            else "the engine is not ready"
+        )
+        notices.append(
+            f"Configured engine {requested_engine!r} is unavailable ({reason}); "
+            f"using {engine_name!r}."
+        )
+    model, model_notice = server.engines.resolve_model(engine_name, server.config.defaults.model)
+    if model_notice:
+        notices.append(model_notice)
+    return engine_name, engine, model, notices
 
 
 def parse_reply(text: str, kind: ItemKind) -> dict[str, object]:
@@ -199,12 +229,7 @@ async def assess_backlog_item(
     server: Server, repo: Repo, item: BacklogReviewItem
 ) -> BacklogAssessment:
     """Assess one complete upstream item using the configured read-only drafting engine."""
-    try:
-        engine_name = server.engines.resolve_engine(server.config.defaults.engine)
-        engine = server.engines.get(engine_name)
-    except EngineError as exc:
-        raise DraftError(str(exc)) from exc
-    model, _ = server.engines.resolve_model(engine_name, server.config.defaults.model)
+    engine_name, engine, model, notices = _resolve_drafting_settings(server)
     if getattr(engine, "drafts_read_only", True) is False:
         raise DraftError(
             f"Readiness assessment needs the claude or copilot engine; the server's default"
@@ -279,7 +304,8 @@ async def assess_backlog_item(
         result = run.result
     if result.status != "completed":
         raise DraftError(result.error or "The readiness agent did not complete its assessment.")
-    return parse_assessment_reply(result.final_text)
+    assessment = parse_assessment_reply(result.final_text)
+    return assessment.model_copy(update={"notices": notices})
 
 
 async def draft_turn(
@@ -295,9 +321,7 @@ async def draft_turn(
     if sum(len(entry["text"]) for entry in history) > _MAX_HISTORY:
         raise DraftError("This conversation is too long. Start a new idea.")
     validated_attachments = validate_uploads(attachments) if attachments else []
-    engine_name = server.engines.resolve_engine(server.config.defaults.engine)
-    engine = server.engines.get(engine_name)
-    model, _ = server.engines.resolve_model(engine_name, server.config.defaults.model)
+    engine_name, engine, model, notices = _resolve_drafting_settings(server)
     if getattr(engine, "drafts_read_only", True) is False:
         # drafting promises the agent reads only the attachments; this engine can't keep it
         raise DraftError(
@@ -399,4 +423,6 @@ async def draft_turn(
         result = run.result
     if result.status != "completed":
         raise DraftError(result.error or "The drafting agent did not complete its response.")
-    return parse_reply(result.final_text, kind)
+    response = parse_reply(result.final_text, kind)
+    response["notices"] = notices
+    return response
