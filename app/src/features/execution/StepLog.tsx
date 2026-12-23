@@ -40,9 +40,7 @@ export function StepLog({
     const ids = new Set(execIds)
     return [...events].reverse().find((e) => e.type === 'engine_started' && ids.has(e.exec_id))
   }, [events, execIds])
-  const engine = card.execs.length
-    ? card.engine
-    : (started?.type === 'engine_started' ? started.engine : card.engine)
+  const engine = card.engine ?? (started?.type === 'engine_started' ? started.engine : null)
   const model = card.model
 
   return (

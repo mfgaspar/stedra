@@ -80,6 +80,48 @@ describe('StepLog', () => {
     )
   })
 
+  it('uses the started event engine when a running execution has no recorded engine', () => {
+    const source = fixtures.runCompleted.steps.find((step) => step.step_id === 'specify')!
+    const execution = { ...source, status: 'running' as const, engine: null, model: null }
+    const definition = fixtures.workflowAutomated.definition
+    const configuredDefinition = {
+      ...definition,
+      workflow: {
+        ...definition.workflow,
+        engine: 'configured-engine',
+        model: 'configured-model',
+      },
+      steps: definition.steps.map((step) =>
+        step.id === 'specify'
+          ? { ...step, engine: 'configured-engine', model: 'configured-model' }
+          : step,
+      ),
+    }
+    const card = allCards(buildPipeline(configuredDefinition, [execution])).find(
+      (step) => step.id === 'specify',
+    )!
+    const events: RunEvent[] = [{
+      seq: 1,
+      ts: '2026-12-23T12:04:05',
+      run_id: execution.run_id,
+      type: 'engine_started',
+      exec_id: execution.exec_id,
+      hook_exec_id: null,
+      task: 'run step',
+      engine: 'copilot',
+      model: 'configured-model',
+    }]
+
+    render(<StepLog card={card} events={events} live onClose={() => {}} loading={false} />)
+
+    const log = screen.getByRole('region', { name: 'Step log: specify' })
+    expect(log).toHaveTextContent('Agent: copilot')
+    expect(log).toHaveTextContent('Model: Unavailable')
+    expect(within(log).getByText('Model: Unavailable').parentElement).not.toHaveTextContent(
+      'configured-model',
+    )
+  })
+
   it('renders Markdown only for agent message and reasoning lines', () => {
     const execution = fixtures.runCompleted.steps.find((step) => step.step_id === 'specify')!
     const card: StepCard = {
