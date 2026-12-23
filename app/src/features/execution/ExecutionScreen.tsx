@@ -168,7 +168,7 @@ function Desktop({ repo, x }: { repo: string; x: Execution }) {
         onTrace={x.runId ? () => setTraceOpen(true) : undefined}
       />
       <RunHistory x={x} />
-      <RunNotices events={x.events} />
+      <RunNotices events={x.runNoticeEvents} />
       <ExecutionSplitPane
         repo={repo}
         contextVisible={contextVisible}

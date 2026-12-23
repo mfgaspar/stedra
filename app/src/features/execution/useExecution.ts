@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useChangeAssessment, useChanges, useRun, useRunEventLog, useWorkflow, useWorkItem } from '@/api/queries'
+import { useChangeAssessment, useChanges, useRun, useRunEventLog, useRunNotices, useWorkflow, useWorkItem } from '@/api/queries'
 import { useRunEvents } from '@/api/sse'
 import type { RunEvent, StepChanges } from '@/api/types'
 import { buildPipeline } from './pipeline'
@@ -30,6 +30,7 @@ export function useExecution(
 
   const stream = useRunEvents(latestRunId, { enabled: latestLive && streamOn })
   const log = useRunEventLog(runId, { enabled: !!run.data && !live })
+  const noticeLog = useRunNotices(runId, { enabled: !streamOn && live, live: !streamOn && live })
   const changes = useChanges(runId)
   const selectRun = (id: string) => {
     if (runIds.includes(id)) setSelection({ itemKey, runId: id })
@@ -54,6 +55,7 @@ export function useExecution(
   const events: RunEvent[] = live && runId === latestRunId
     ? stream.events
     : (log.data ?? (runId === latestRunId ? stream.events : []))
+  const runNoticeEvents = !streamOn && live ? noticeLog.data?.notices ?? [] : events
   const definition = workflow.data?.id === run.data?.workflow_id || (runId === latestRunId && !run.data)
     ? workflow.data?.definition
     : undefined
@@ -79,6 +81,7 @@ export function useExecution(
     live,
     stream,
     events,
+    runNoticeEvents,
     eventsLoading: !live && !!runId && log.isPending && !run.error,
     eventsError: run.error ?? (live && runId === latestRunId ? stream.error : log.error),
     groups,

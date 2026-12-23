@@ -1397,8 +1397,11 @@ describe('ExecutionScreen: mobile', () => {
         HttpResponse.json({ ...fixtures.runCompleted, id: started.run_id, status: 'running', ended_at: null }),
       ),
       http.get(`${DEMO_URL}/runs/:run/events`, ({ request }) => {
-        if (request.headers.get('Accept')?.includes('text/event-stream')) streams.push(request.url)
-        return new HttpResponse(null, { status: 204 })
+        if (request.headers.get('Accept')?.includes('text/event-stream')) {
+          streams.push(request.url)
+          return new HttpResponse(null, { status: 204 })
+        }
+        return HttpResponse.json({ run_id: started.run_id, events: [], next: 0 })
       }),
     )
     mockViewport(true)
@@ -1408,6 +1411,60 @@ describe('ExecutionScreen: mobile', () => {
     await new Promise((r) => setTimeout(r, 50))
     expect(streams).toEqual([])
   })
+
+  it('polls run notices during an active mobile run without opening SSE', async () => {
+    const started = fixtures.items.started
+    const startEvent: RunEvent = {
+      seq: 1,
+      ts: '2026-12-23T11:00:00Z',
+      run_id: started.run_id!,
+      type: 'run_started',
+      workflow: 'automated',
+    }
+    const notice: RunEvent = {
+      seq: 2,
+      ts: '2026-12-23T11:00:05Z',
+      run_id: started.run_id!,
+      type: 'notice',
+      message: "Configured engine 'claude' is unavailable; using 'copilot'.",
+    }
+    let afterOneRequests = 0
+    const streams: string[] = []
+    server.use(
+      http.get(`${DEMO_URL}/runs/${started.run_id}`, () =>
+        HttpResponse.json({ ...fixtures.runCompleted, id: started.run_id, status: 'running', ended_at: null }),
+      ),
+      http.get(`${DEMO_URL}/runs/${started.run_id}/events`, ({ request }) => {
+        if (request.headers.get('Accept')?.includes('text/event-stream')) {
+          streams.push(request.url)
+          return new HttpResponse(null, { status: 204 })
+        }
+        const after = Number(new URL(request.url).searchParams.get('after') ?? 0)
+        if (after === 0) {
+          return HttpResponse.json({ run_id: started.run_id, events: [startEvent], next: 1 })
+        }
+        afterOneRequests += 1
+        if (afterOneRequests === 1) {
+          return HttpResponse.json({ run_id: started.run_id, events: [], next: after })
+        }
+        if (after === 1) {
+          return HttpResponse.json({ run_id: started.run_id, events: [notice], next: 2 })
+        }
+        return HttpResponse.json({ run_id: started.run_id, events: [], next: after })
+      }),
+    )
+    mockViewport(true)
+    open(started.key)
+
+    await screen.findByRole('heading', { name: 'Timeline' })
+    await waitFor(() => expect(afterOneRequests).toBe(1))
+    expect(screen.queryByRole('log', { name: 'Run notices' })).not.toBeInTheDocument()
+
+    await new Promise((resolve) => setTimeout(resolve, 5_200))
+    const runNotices = await screen.findByRole('log', { name: 'Run notices' }, { timeout: 2_000 })
+    expect(within(runNotices).getByText(`Run notice: ${notice.message}`)).toBeVisible()
+    expect(streams).toEqual([])
+  }, 12_000)
 
   it('shows the sample test matrix and current assessment on mobile', async () => {
     mockViewport(true)

@@ -54,7 +54,7 @@ export function MobileExecution({ repo, x }: { repo: string; x: Execution }) {
       </header>
       <h1 className="text-heading font-semibold break-words">{item.title}</h1>
       <RunHistory x={x} />
-      <RunNotices events={x.events} />
+      <RunNotices events={x.runNoticeEvents} />
       <dl className="grid grid-cols-3 gap-3 font-mono text-xs">
         <div>
           <dt className="text-muted">agent</dt>
