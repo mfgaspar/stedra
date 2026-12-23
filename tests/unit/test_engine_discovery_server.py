@@ -78,3 +78,61 @@ def test_server_cancels_discovery_refresh_on_shutdown(home, stedra_home) -> None
 
     time.sleep(1.1)
     assert len(engine.probe_threads) == 1
+
+
+def test_shutdown_waits_for_inflight_discovery_probe(home, stedra_home, monkeypatch) -> None:
+    (stedra_home / "config.yml").write_text("agent_discovery:\n  refresh_interval_seconds: 1\n")
+    probe_started = threading.Event()
+    release_probe = threading.Event()
+
+    class BlockingEngine(TrackingEngine):
+        def check(self) -> list[str]:
+            self.probe_threads.append(threading.get_ident())
+            if len(self.probe_threads) > 1:
+                probe_started.set()
+                if not release_probe.wait(5):
+                    raise TimeoutError("test probe was not released")
+            return []
+
+    engine = BlockingEngine()
+    shutdown_requested = threading.Event()
+    shutdown_initiated = threading.Event()
+    shutdown_complete = threading.Event()
+    app_stopped = threading.Event()
+    errors: list[BaseException] = []
+    shutdown = api.Server.shutdown
+
+    async def record_shutdown(server) -> None:
+        await shutdown(server)
+        shutdown_complete.set()
+
+    monkeypatch.setattr(api.Server, "shutdown", record_shutdown)
+
+    def serve() -> None:
+        try:
+            with TestClient(create_app(home, engines=EngineRegistry({"fake": engine}))):
+                if not shutdown_requested.wait(5):
+                    raise TimeoutError("test shutdown was not requested")
+                shutdown_initiated.set()
+        except BaseException as exc:
+            errors.append(exc)
+        finally:
+            app_stopped.set()
+
+    server_thread = threading.Thread(target=serve)
+    server_thread.start()
+    try:
+        assert _wait_for_probes(engine, 1)
+        assert probe_started.wait(3)
+        shutdown_requested.set()
+        assert shutdown_initiated.wait(3)
+        assert not shutdown_complete.wait(0.1)
+    finally:
+        shutdown_requested.set()
+        release_probe.set()
+        assert shutdown_complete.wait(3)
+        server_thread.join(3)
+
+    assert app_stopped.is_set()
+    assert not server_thread.is_alive()
+    assert not errors

@@ -269,8 +269,15 @@ async def _refresh_engine_registry(engines: EngineRegistry, interval_seconds: in
     """Refresh engine capabilities periodically without blocking the server event loop."""
     while True:
         await asyncio.sleep(interval_seconds)
+        worker = asyncio.create_task(asyncio.to_thread(engines.refresh))
         try:
-            await asyncio.to_thread(engines.refresh)
+            # Cancelling a to_thread await does not stop its thread; join the probe before
+            # allowing lifespan shutdown to close the server and database.
+            await asyncio.shield(worker)
+        except asyncio.CancelledError:
+            with suppress(Exception):
+                await worker
+            raise
         except Exception:
             log.exception("failed to refresh coding engine capabilities")
 
