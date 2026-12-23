@@ -262,7 +262,7 @@ A new session can be started when no turn is queued or running; it archives the 
 session. Each session runs on an
 isolated <code>intention-foundation/grill-…</code> branch and does not merge or publish documents
 automatically. Message alignment, activity grouping and what activity may show are defined once in
-<a href="https://github.com/mfgaspar/stedra/blob/main/design/patterns/grill.md">Grill patterns</a>.
+<a href="https://github.com/mfgaspar/stedra/blob/e765086a6b1e47bdb9c868d07e91a3a8a81f1488/design/patterns/grill.md">Grill patterns</a>.
 Uploaded files are read-only context for the agent. A new session starts from the default branch
 and carries forward the latest prior Grill worktree's <code>.intention/</code> documents only; unrelated
 workspace changes remain in the previous session.</p>
@@ -612,7 +612,7 @@ review instead of providing a quick install. Other gates keep their existing rev
 </figure>
 <p>The gate review follows the gate being answered. <code>clarify-gate</code> shows &quot;Clarifications &amp; proposed resolutions&quot; (the step's Q&amp;A) beside its diff; <code>review-spec</code>, <code>review-plan</code> and <code>review-assessment</code> lead with a button that opens the reviewed document (<code>spec.md</code>, <code>plan.md</code>, <code>assessment.md</code>) when available, the step's closing summary, and its changed files. Step summaries render Markdown. The review stacks Step summary, Changed files, and Decision effects in that order. Changed-file links and the reviewed-document button open the existing in-app file viewer. Other gates fall back to a neutral &quot;Step output&quot; review. Both the execution review and dashboard quick review describe approval as continuing the run, naming a next step only when it is a direct, unconditional successor. Rejection describes only a configured abort, skip, or retry effect. Explicit unanswered handoff questions appear only when configured; an approver is named only when supplied. Missing evidence and unconfigured handoffs are omitted rather than inferred. See <code>app/src/features/execution/gateKind.ts</code>.</p>
 <p><strong>Diagrams.</strong> A <code>```mermaid</code> block in any rendered markdown (Foundation documents, the Grill chat) is drawn as a diagram in the app's colours, in light and dark. The library loads only when a diagram is present, runs in strict mode, and a diagram that does not parse shows its source with a note.</p>
-</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/main/docs/app.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/e765086a6b1e47bdb9c868d07e91a3a8a81f1488/docs/app.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">

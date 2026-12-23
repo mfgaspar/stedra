@@ -176,64 +176,7 @@ connection into the agent zone, so the agent zone has no listening service eithe
 a host or cloud firewall, so a single misconfiguration does not open the system.</li>
 </ol>
 <h2 id="3-architecture-overview">3. Architecture overview</h2>
-<pre><code class="language-mermaid">flowchart LR
-    subgraph Users[&quot;User devices (tailnet: group:stedra-users)&quot;]
-        Web[&quot;Browser: Stedra web app&quot;]
-        Desk[&quot;Stedra desktop app&quot;]
-    end
-
-    subgraph TS[&quot;Tailscale control plane&quot;]
-        ACL[&quot;ACL / grants policy&lt;br/&gt;Device approval, tailnet lock&quot;]
-    end
-
-    subgraph ServerZone[&quot;Server zone (tag:stedra-server)&quot;]
-        Serve[&quot;tailscale serve :443&lt;br/&gt;(TLS, tailnet only)&quot;]
-        API[&quot;Stedra API + scheduler&lt;br/&gt;127.0.0.1:8765&quot;]
-        Dex[&quot;Dex OIDC&lt;br/&gt;127.0.0.1:5556&quot;]
-        Store[(&quot;Store /data&lt;br/&gt;SQLite, repos, transcripts&quot;)]
-        GitSrv[&quot;Git endpoint&lt;br/&gt;(per-job scoped)&quot;]
-        LLM[&quot;Model gateway&lt;br/&gt;(injects provider keys)&quot;]
-        Pkg[&quot;Package proxy / mirror&lt;br/&gt;(allow-listed registries)&quot;]
-        Secrets[&quot;Secrets&lt;br/&gt;(provider keys, GH_TOKEN,&lt;br/&gt;API token)&quot;]
-        LocalCLI[&quot;Optional provider CLI sessions&lt;br/&gt;(local server host only)&quot;]
-        Serve --&gt; API
-        Serve --&gt; Dex
-        API --&gt; Store
-        API --&gt; GitSrv
-        LLM --&gt; Secrets
-        API --&gt; Secrets
-        API -. &quot;local CLI auth only&quot; .-&gt; LocalCLI
-    end
-
-    subgraph AgentZone[&quot;Agent zone (tag:stedra-agent)&quot;]
-        Runner[&quot;Runner&lt;br/&gt;(outbound only)&quot;]
-        subgraph Sandbox[&quot;Per-run microVM / sandbox&quot;]
-            Engine[&quot;Coding engine CLI&lt;br/&gt;Claude, Copilot, Codex, Cursor, Antigravity&quot;]
-            Shell[&quot;Shell steps, hooks, tests&quot;]
-            WT[&quot;Run worktree&quot;]
-        end
-        Runner --&gt; Sandbox
-    end
-
-    IdP[&quot;Company IdP&lt;br/&gt;(Entra ID, MFA)&quot;]
-    Providers[&quot;Model providers&quot;]
-    Registries[&quot;npm, PyPI, ...&quot;]
-    GitHost[&quot;Git host&quot;]
-
-    Web --&gt;|&quot;WireGuard via tailnet&quot;| Serve
-    Desk --&gt;|&quot;WireGuard via tailnet&quot;| Serve
-    Runner --&gt;|&quot;claim jobs, stream events&quot;| Serve
-    Engine --&gt;|&quot;model calls&quot;| Serve
-    Shell --&gt;|&quot;packages&quot;| Serve
-    Dex --&gt;|&quot;OIDC&quot;| IdP
-    LLM --&gt;|&quot;HTTPS&quot;| Providers
-    Pkg --&gt;|&quot;HTTPS&quot;| Registries
-    API --&gt;|&quot;clone, fetch, push, PRs&quot;| GitHost
-    ACL -.-&gt;|&quot;policy&quot;| ServerZone
-    ACL -.-&gt;|&quot;policy&quot;| AgentZone
-    ACL -.-&gt;|&quot;policy&quot;| Users
-</code></pre>
-<p class="diagram-link"><a href="https://github.com/mfgaspar/stedra/blob/main/docs/secure-environment.md#3-architecture-overview">View the rendered diagram on GitHub</a></p>
+<figure class="docs-diagram"><img src="../assets/diagrams/secure-environment-d0013e095c2eafa2.svg" alt="3. Architecture overview diagram" loading="lazy" decoding="async"><figcaption>3. Architecture overview</figcaption></figure>
 <p><code>tailscale serve</code> on the server host terminates TLS with the tailnet's certificate for
 <code>stedra.&lt;tailnet&gt;.ts.net</code> and routes paths to local services: <code>/</code> and the API to the Stedra
 API, <code>/dex</code> to Dex, <code>/llm/</code> to the model gateway, <code>/pkg/</code> to the package proxy, <code>/git/</code> to the
@@ -533,33 +476,7 @@ Tailscale flow logs to one place, alongside Stedra's own audit trail.</li>
 <h3 id="runner-and-job-lifecycle">Runner and job lifecycle</h3>
 <p>The runner is a small, unprivileged daemon on each agent host. It makes outbound calls only,
 like a self-hosted CI runner, and starts one sandbox per job.</p>
-<pre><code class="language-mermaid">sequenceDiagram
-    autonumber
-    participant U as Reviewer
-    participant S as Stedra server
-    participant R as Runner (agent host)
-    participant X as Run sandbox
-    participant G as Model gateway (server zone)
-
-    R-&gt;&gt;S: Register once (one-time registration token, tailnet identity tag:stedra-agent)
-    S--&gt;&gt;R: Runner credential (bound to the node)
-    loop Long poll
-        R-&gt;&gt;S: Claim job (runner credential)
-    end
-    S--&gt;&gt;R: Job: step spec, base commit, engine, limits, job token (expires, one run)
-    R-&gt;&gt;X: Create fresh microVM, inject job token and gateway URLs only
-    X-&gt;&gt;S: git fetch base (job token)
-    X-&gt;&gt;G: Model calls (job token; gateway adds provider key)
-    X-&gt;&gt;S: Packages via /pkg (job token)
-    X-&gt;&gt;S: Stream engine events and transcript
-    X-&gt;&gt;S: git push run branch (job token, branch-scoped)
-    X--&gt;&gt;R: Exit status
-    R-&gt;&gt;S: Report result, release job
-    R-&gt;&gt;X: Destroy sandbox and its disk
-    S-&gt;&gt;U: Gate: review changes, evidence and cost
-    U-&gt;&gt;S: Approve or reject (OIDC session)
-</code></pre>
-<p class="diagram-link"><a href="https://github.com/mfgaspar/stedra/blob/main/docs/secure-environment.md#runner-and-job-lifecycle">View the rendered diagram on GitHub</a></p>
+<figure class="docs-diagram"><img src="../assets/diagrams/secure-environment-4280d0ebd7a26178.svg" alt="Runner and job lifecycle diagram" loading="lazy" decoding="async"><figcaption>Runner and job lifecycle</figcaption></figure>
 <p>The job token is minted by the server for one step execution: it names the run, the repository
 and the branch it may push, the gateways it may use and a spend budget, and it expires when the
 step's time limit does. The server revokes it when the step ends, fails or is aborted. A token
@@ -840,7 +757,7 @@ depends on that host and on tested backups.</li>
 <li>[ ] <code>/data</code> encrypted, backed up, restore tested.</li>
 <li>[ ] Quarterly: review tailnet members, Stedra roles and admin groups; rotate secrets.</li>
 </ul>
-</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/main/docs/secure-environment.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/e765086a6b1e47bdb9c868d07e91a3a8a81f1488/docs/secure-environment.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">
