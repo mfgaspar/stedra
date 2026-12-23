@@ -6,7 +6,7 @@ import { buildPipeline } from './pipeline'
 
 /**
  * The item's latest run remains live for actions; the selected run supplies its own pipeline,
- * events and changes. `stream: false` (mobile: no log is shown) never opens the event stream.
+ * events and changes. `stream: false` (mobile: no live stream) never opens the event stream.
  */
 export function useExecution(
   repo: string | undefined,

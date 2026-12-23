@@ -114,7 +114,8 @@ text-only and raw HTML stays inert. Other operational lines remain plain. The lo
 engine-reported reasoning text, the agent's plan, notices (model, MCP, permission denials, limits),
 and background tasks (started once, then finished or failed). Reasoning text appears only when the
 engine reports it; Claude Code run through the `cli` transport does not report it, the `sdk`
-transport does. The traceability JSON is unchanged.
+transport does. Run-level engine/model fallback notices appear in a separate **Run notices** area,
+outside the selected step log, on desktop and the responsive mobile companion. The traceability JSON is unchanged.
 While an agent is writing a reply, the text appears in a provisional "Agent message (writing)" card
 in pieces of roughly 120 characters; the finished message replaces it. The run transcript
 (`transcript.jsonl`) keeps every raw event, including each text delta, as complete JSON.

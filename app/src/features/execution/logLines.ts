@@ -189,9 +189,9 @@ function planText(items: Extract<EngineEventBody, { kind: 'plan' }>['items']): s
 }
 
 /**
- * One event as a line of the step's feed, or null for events the log doesn't show: what the
- * agent says and does in plain words; raw tool output, token counts and timings stay out
- * (a failed tool call still shows what went wrong).
+ * One event as a line in a run or execution feed, or null for events not shown: what the agent
+ * says and does in plain words; raw tool output, token counts and timings stay out (a failed
+ * tool call still shows what went wrong).
  */
 export function eventToLine(e: RunEvent, ctx?: LogContext): TerminalLine | null {
   const base = { id: e.seq, time: clock(e.ts) }
@@ -272,6 +272,15 @@ export function eventToLine(e: RunEvent, ctx?: LogContext): TerminalLine | null 
   }
 }
 
+/** Run-scoped notices shown outside step logs. */
+export function runNoticesFor(events: RunEvent[]): TerminalLine[] {
+  return events.flatMap((event) => {
+    if (event.type !== 'notice') return []
+    const line = eventToLine(event)
+    return line ? [line] : []
+  })
+}
+
 /** The log lines of the executions `execIds` (a step's iterations and attempts). */
 export function linesFor(events: RunEvent[], execIds: string[]): TerminalLine[] {
   const ids = new Set(execIds)
@@ -291,13 +300,7 @@ export function linesFor(events: RunEvent[], execIds: string[]): TerminalLine[] 
   }
   for (const e of events) {
     const exec = (e as { exec_id?: unknown }).exec_id
-    if (typeof exec !== 'string' || !ids.has(exec)) {
-      if (e.type === 'notice') {
-        const line = eventToLine(e)
-        if (line) out.push(line)
-      }
-      continue
-    }
+    if (typeof exec !== 'string' || !ids.has(exec)) continue
     if (e.type === 'engine_event' && e.event.kind === 'tool_call') {
       const entry = activities.get(`run-${e.seq}`)
       if (entry) {

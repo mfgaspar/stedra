@@ -5,7 +5,7 @@ import { StepLog } from '../StepLog'
 import type { StepCard } from '../pipeline'
 
 describe('StepLog', () => {
-  it('renders a run-level fallback notice without an execution ID', () => {
+  it('does not display run-level notices in a step log', () => {
     const execution = fixtures.runCompleted.steps[0]!
     const card: StepCard = {
       id: execution.step_id,
@@ -35,7 +35,7 @@ describe('StepLog', () => {
     render(<StepLog card={card} events={[notice]} live={false} loading={false} onClose={() => {}} />)
 
     const log = screen.getByRole('log', { name: `Log of ${card.id}` })
-    expect(within(log).getByText(`Run notice: ${notice.message}`)).toBeVisible()
+    expect(within(log).queryByText(`Run notice: ${notice.message}`)).not.toBeInTheDocument()
   })
 
   it('renders Markdown only for agent message and reasoning lines', () => {
