@@ -28,3 +28,4 @@ skills-lock.json
 /.superpowers
 /docs/superpowers
 *.af~lock~
+/node_modules
