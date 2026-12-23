@@ -93,6 +93,31 @@ async function switchType(user: ReturnType<typeof userEvent.setup>, type: 'Featu
 }
 
 describe('Create tab', () => {
+  it('shows drafting engine and model fallback notices beside the assistant reply', async () => {
+    const user = userEvent.setup()
+    server.use(
+      http.post(`${DEMO_URL}/repos/:repo/work-item-draft/turn`, () =>
+        HttpResponse.json({
+          reply: 'How should this work?',
+          proposal: null,
+          notices: [
+            "Configured engine 'claude' is unavailable; using 'copilot'.",
+            "Model 'unknown-model' is not verified; using auto.",
+          ],
+        }),
+      ),
+    )
+    renderApp(null, { route: NEW })
+
+    const message = await screen.findByRole('textbox', { name: 'Message' })
+    await waitFor(() => expect(message).toBeEnabled())
+    await user.type(message, 'Help customers save items')
+    await user.click(screen.getByRole('button', { name: 'Send' }))
+
+    expect(await screen.findByText(/Fallback notice: Configured engine 'claude'/)).toBeVisible()
+    expect(screen.getByText(/Fallback notice: Model 'unknown-model'/)).toBeVisible()
+  })
+
   it('follows the latest turn and offers a jump action with a new-message warning when scrolled up', async () => {
     const user = userEvent.setup()
     let turn = 0
@@ -861,7 +886,11 @@ describe('Import tab', () => {
                     status: 'imported',
                     item: { ...fixtures.items.pending, source_key: item.source_key },
                   })
-                : HttpResponse.json({ status: 'needs_discussion', reason: 'Clarify the expected result.' }),
+                : HttpResponse.json({
+                    status: 'needs_discussion',
+                    reason: 'Clarify the expected result.',
+                    notices: ['The requested model is not verified; using auto.'],
+                  }),
             ),
           )
         })
@@ -891,6 +920,7 @@ describe('Import tab', () => {
     release.get(items[1].source_key)?.()
     expect(await screen.findByText('Needs discussion')).toBeInTheDocument()
     expect(await screen.findByText('Clarify the expected result.')).toBeInTheDocument()
+    expect(await screen.findByText(/Fallback notice: The requested model is not verified/)).toBeVisible()
     expect(reviews).toHaveLength(2)
     expect(reviews).toEqual(
       expect.arrayContaining([

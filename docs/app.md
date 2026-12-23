@@ -74,6 +74,22 @@ at `/p/:repo/foundation`. From there, continue to backlog sync after setting up 
 project-owned connections, the project default coding agent, Feature/Bug workflows, and any
 per-item import overrides.
 
+## Screens at a glance
+
+| Screen | Route | What it does |
+|---|---|---|
+| Connect | `/connect` | the server list: add a server by URL, sign in, pick the active one |
+| Projects | `/` | the server's projects; a full-width overview above the project cards summarizes projects, action needed, running and completed work, and test failures for the selected date range, alongside a horizontal Features/Bugs activity heatmap with bucket counts (daily squares through 14 days, weekly totals through 84 days, then up to 7 longer-range periods; it does not show Git commits); each project card has its own **For you**, expanded by default to compact rows (the item, what to do, how long it has waited, Show me and the action), then how many are not started yet or waiting on others; spend remains on each project card; a **+** button opens that project's New work item screen |
+| New project | `/new-project`, then `/p/:repo/foundation` | register a repo and start Intention & Foundation; continue to backlog sync from complete project-owned connections, project default coding-agent and Feature/Bug workflow settings, and per-item import overrides |
+| Dashboard | `/p/:repo` | Independent status toggles (All selects active statuses; Completed and Archived are off initially), the queue (items that need you first by default; a sortable Priority column and per-status actions (Start, Pause, Review Plan, Answer, Retry, Resume, Relaunch, View), **Mark Completed** in More actions for blocked items (requires a reason and preserves verification evidence), Archive/Unarchive for Pending or Stopped items, and per-row Guide me tours in the row menu where available), an Action needed filter with a count, search, date range and project spend; the spend summary starts collapsed and expands to show Intention & Foundation, work items, and other project activity; each row's Diff sums change activity across the item's runs and steps |
+| Intention & Foundation | `/p/:repo/foundation` | start or continue a shared Grill conversation with the server's coding agent; choose document guidance and Optional/Mandatory question coverage before starting, discuss the project, inspect Workspace documents in the side panel, and review guidance in the sliding sheet |
+| New work item | `/p/:repo/new` | discuss a feature or bug idea in a temporary chat with type-specific opening guidance; its workflow selector offers only workflows declared for that type, with the project setting as the default, and switching Feature/Bug confirms only when it would discard chat activity, selected attachments, or a custom workflow choice; attach files or folders for context and review and confirm the proposed work item. Drafting engine and model fallback reasons appear beside the assistant reply. Both work-item chats follow new replies when at the latest message and show Jump to latest/New messages feedback when scrolled up; choice questions identify a recommended option when supported by context. Backlog imports assess each selected issue independently, importing Ready issues immediately and offering Needs discussion issues in a sequential temporary clarification queue; fallback notices appear with review results; mobile can import Ready issues but defers clarification to desktop |
+| Work item | `/p/:repo/items/:key` | ordered run history for retries (latest selected by default; each run shows its verification result when available, otherwise execution status, and has its own workflow, pipeline, events, changes and traceability), stepper, streaming step log, gate review and actions for the latest run; selecting the paused step waiting at a gate brings its review into view; Total diff matches the dashboard's cumulative run/step change activity. On wide desktop, the Pipeline and context rail are resizable around the flexible center; the context rail can be widened to 720 px and hidden or shown using the divider control, retaining its width. The rail shows current-branch assessment, the placeholder test execution matrix for completed items with sample scores, Activity with expandable audit context, and item-wide Changed files at the bottom (the current net branch/worktree files, clickable for read-only preview); the center shows selected-step files and execution details at the bottom. Step cards show workflow names, descriptions and status; details show selected-run totals by default or selected-step executions. Each execution row uses its recorded engine, reported model, duration, cost and token metrics; an unreported model is shown as unavailable, not substituted from workflow or config. Configured engine/model values remain available for steps that have not executed. Known USD-per-million rates are shown where available (unknown rates are unavailable and distinct from reported cost). Narrower layouts reflow without resize handles and keep the context control at the rail's top right; the separate mobile companion keeps its single-column reflow |
+| Workflows | `/workflows` | server-wide workflows (Manage → Workflows): Admins edit YAML in Split or YAML Editor, preview server-validated changes in a read-only graph (including webhook POST steps) and publish installed workflows or named copies of built-ins; Visual Builder is disabled. The three-dots menu beside Save deletes server-installed workflows after confirmation, but never built-ins or workflows used as a project Feature/Bug default (or the server default). On wide screens, the Graph/YAML and YAML/inspector dividers are resizable by pointer or keyboard, widths are remembered, and the Step inspector/Inputs/Hooks rail can be hidden and shown; narrower screens stack the panels. A project picks which workflow its features and bugs run in its settings. See the [YAML specification](workflow-reference.md#yaml-specification-at-a-glance) |
+| Audit | `/audit` | who did what: filters, paging, CSV export; every project is in the filter. Admins see all entries; others see their own and all entries in projects where they're Superuser, plus only Stedra execution-fallback entries linked to runs they can read (the run-access exception doesn't expose other repo-wide rows); fallback details show requested/effective values and the reason |
+| Settings | `/settings`, `/p/:repo/settings` | server capacity; project members and roles; project settings (test command, tools, engine, feature and bug workflows); and project-owned backlog integrations (Jira, Azure DevOps, GitHub, and webhook connections), managed independently per connection |
+| Documentation | `/documentation` | the in-app handbook: a first-work-item quickstart and detailed guides for connection, projects, Foundation, work items, runs, review, settings, and troubleshooting; topics use `?section=` links and a compact selector on mobile |
+
 The Intention & Foundation screen is one shared, resumable SDK conversation per project, not a
 workflow run. In the **Document guidance** section, choose **Lean**, **Minimum**, **Shipped
 defaults**, or **All**, and choose **Optional** or **Mandatory** question coverage before
@@ -188,7 +204,10 @@ text-only and raw HTML stays inert. Other operational lines remain plain. The lo
 engine-reported reasoning text, the agent's plan, notices (model, MCP, permission denials, limits),
 and background tasks (started once, then finished or failed). Reasoning text appears only when the
 engine reports it; Claude Code run through the `cli` transport does not report it, the `sdk`
-transport does. The traceability JSON is unchanged.
+transport does. Run-level engine/model fallback notices appear in a separate **Run notices** area,
+outside the selected step log, on desktop and the responsive mobile companion. While a mobile run is
+active, this notice area refreshes on the five-second query cadence without opening an event stream.
+The traceability JSON is unchanged.
 While an agent is writing a reply, the text appears in a provisional "Agent message (writing)" card
 in pieces of roughly 120 characters; the finished message replaces it. The run transcript
 (`transcript.jsonl`) keeps every raw event, including each text delta, as complete JSON.
@@ -226,7 +245,15 @@ The workflow selector offers only workflows whose `scope` includes the selected 
 Feature/Bug settings likewise offer only compatible workflows. A
 previously saved default that becomes incompatible resets to that type's built-in default.
 Coding agent (auto, Claude Code, GitHub Copilot, Cursor, OpenAI Codex or Google Antigravity),
-priority, and applicable pipeline switches remain available. Drafting in the
+priority, and applicable pipeline switches remain available. `auto` selects a ready engine on
+the server in the order Claude, Copilot, Cursor, Codex, Antigravity; unavailable engine or
+model selections fall back with a visible notice, and `model: auto` lets the selected engine
+choose its model by passing no model argument. For work-item runs, the explicit item engine
+overrides the project default; an item set to `auto` uses the project default. Workflow and
+step engine settings override both item and project values, which take precedence over the
+global `defaults.engine` setting. Execution details on the Work item screen use the engine,
+reported model and metrics stored for each execution; an execution with no reported model
+shows **Unavailable** rather than its configured model. Drafting in the
 chat needs Claude Code or Copilot as the server's default engine; with another default the
 chat reports that and Edit mode remains available. Edit mode
 still uses the title and specification form. Use **Add files** or **Add folder** to provide
@@ -295,7 +322,10 @@ run in its settings. See the [YAML specification](workflow-reference.md#yaml-spe
 ## Audit and settings
 
 Audit is at `/audit` and shows who did what, with filters, paging, and CSV export. Every project
-is available in the filter; if you are not a Superuser, the view shows only your own entries.
+is available in the filter. Admins see all entries; others see their own and all entries in
+projects where they're Superuser, plus only Stedra execution-fallback entries linked to runs they
+can read. This exception does not expose unrelated repository-wide rows; fallback details include
+the requested and effective values and the reason.
 
 Server settings at `/settings` cover server capacity. Project settings at `/p/:repo/settings`
 cover members and roles, test command, tools, coding agent, Feature/Bug workflows, and
@@ -388,6 +418,10 @@ Adding a server reads `GET /server`. When the server has no `auth.issuer`, the a
 without sign-in (every request acts as `local`, an Admin). Otherwise people sign in to the
 server's Dex with authorization code and PKCE (scopes `openid profile email groups
 offline_access`); the app sends the id token as the bearer and renews it with the refresh token.
+Coding engines are discovered by the server, not by the desktop or web app. A `sted serve`
+process scans before scheduling work and refreshes every
+`agent_discovery.refresh_interval_seconds` seconds (default `300`, configured in
+`~/.stedra/config.yml`); standalone CLI runs scan once per process.
 
 Dex needs two public clients, and the server must accept both as token audiences:
 

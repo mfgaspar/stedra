@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { qk } from '@/api/queries'
-import type { AuditEntry, RunDetail } from '@/api/types'
+import type { AuditEntry, RunDetail, RunEvent } from '@/api/types'
 import { formatUsd } from '@/shell/format'
 import { DEMO_URL, fixtures } from '@/test/msw/handlers'
 import { server } from '@/test/msw/server'
@@ -142,6 +142,29 @@ function serveRun(run: RunDetail) {
   server.use(http.get(`${DEMO_URL}/runs/${run.id}`, () => HttpResponse.json(run)))
 }
 
+function serveRunNotice() {
+  const notice: RunEvent = {
+    seq: Math.max(...fixtures.events.events.map((event) => event.seq)) + 1,
+    ts: '2026-12-23T11:00:00Z',
+    run_id: fixtures.runCompleted.id,
+    type: 'notice',
+    message: "Configured engine 'claude' is unavailable; using 'copilot'.",
+  }
+  const events = [...fixtures.events.events, notice]
+  server.use(
+    http.get(`${DEMO_URL}/runs/${fixtures.runCompleted.id}/events`, ({ request }) => {
+      const after = Number(new URL(request.url).searchParams.get('after') ?? 0)
+      const page = events.filter((event) => event.seq > after)
+      return HttpResponse.json({
+        run_id: fixtures.runCompleted.id,
+        events: page,
+        next: page.at(-1)?.seq ?? after,
+      })
+    }),
+  )
+  return notice
+}
+
 function captureGate() {
   const bodies: unknown[] = []
   server.use(
@@ -216,6 +239,24 @@ afterEach(() => {
 })
 
 describe('ExecutionScreen: completed', () => {
+  it.each([false, true])('shows run-level notices outside step logs (mobile: %s)', async (mobile) => {
+    mockViewport(mobile)
+    const notice = serveRunNotice()
+    open('CB-1')
+
+    const runNotices = await screen.findByRole('log', { name: 'Run notices' })
+    expect(within(runNotices).getByText(`Run notice: ${notice.message}`)).toBeVisible()
+
+    if (!mobile) {
+      const user = userEvent.setup()
+      await user.click(await screen.findByRole('button', { name: /1\. specify & clarify/ }))
+      await user.click(await screen.findByRole('button', { name: 'specify, completed' }))
+      const stepLog = await screen.findByRole('log', { name: 'Log of specify' })
+      expect(within(stepLog).queryByText(`Run notice: ${notice.message}`)).not.toBeInTheDocument()
+      expect(runNotices).not.toContainElement(stepLog)
+    }
+  })
+
   it('hides and restores the context rail without losing its width', async () => {
     const user = userEvent.setup()
     open('CB-1')
@@ -684,7 +725,9 @@ describe('ExecutionScreen: completed', () => {
     const stepLog = await screen.findByRole('region', { name: 'Step log: specify' })
     expect(stepLog).toHaveTextContent('Agent: copilot')
     expect(stepLog).toHaveTextContent('Model: Unavailable')
-    expect(stepLog).not.toHaveTextContent('configured-step-model')
+    expect(within(stepLog).getByText('Model: Unavailable').parentElement).not.toHaveTextContent(
+      'configured-step-model',
+    )
   })
 
   it('shows a loading state while the selected run is pending', async () => {
@@ -1419,8 +1462,11 @@ describe('ExecutionScreen: mobile', () => {
         HttpResponse.json({ ...fixtures.runCompleted, id: started.run_id, status: 'running', ended_at: null }),
       ),
       http.get(`${DEMO_URL}/runs/:run/events`, ({ request }) => {
-        if (request.headers.get('Accept')?.includes('text/event-stream')) streams.push(request.url)
-        return new HttpResponse(null, { status: 204 })
+        if (request.headers.get('Accept')?.includes('text/event-stream')) {
+          streams.push(request.url)
+          return new HttpResponse(null, { status: 204 })
+        }
+        return HttpResponse.json({ run_id: started.run_id, events: [], next: 0 })
       }),
     )
     mockViewport(true)
@@ -1430,6 +1476,60 @@ describe('ExecutionScreen: mobile', () => {
     await new Promise((r) => setTimeout(r, 50))
     expect(streams).toEqual([])
   })
+
+  it('polls run notices during an active mobile run without opening SSE', async () => {
+    const started = fixtures.items.started
+    const startEvent: RunEvent = {
+      seq: 1,
+      ts: '2026-12-23T11:00:00Z',
+      run_id: started.run_id!,
+      type: 'run_started',
+      workflow: 'automated',
+    }
+    const notice: RunEvent = {
+      seq: 2,
+      ts: '2026-12-23T11:00:05Z',
+      run_id: started.run_id!,
+      type: 'notice',
+      message: "Configured engine 'claude' is unavailable; using 'copilot'.",
+    }
+    let afterOneRequests = 0
+    const streams: string[] = []
+    server.use(
+      http.get(`${DEMO_URL}/runs/${started.run_id}`, () =>
+        HttpResponse.json({ ...fixtures.runCompleted, id: started.run_id, status: 'running', ended_at: null }),
+      ),
+      http.get(`${DEMO_URL}/runs/${started.run_id}/events`, ({ request }) => {
+        if (request.headers.get('Accept')?.includes('text/event-stream')) {
+          streams.push(request.url)
+          return new HttpResponse(null, { status: 204 })
+        }
+        const after = Number(new URL(request.url).searchParams.get('after') ?? 0)
+        if (after === 0) {
+          return HttpResponse.json({ run_id: started.run_id, events: [startEvent], next: 1 })
+        }
+        afterOneRequests += 1
+        if (afterOneRequests === 1) {
+          return HttpResponse.json({ run_id: started.run_id, events: [], next: after })
+        }
+        if (after === 1) {
+          return HttpResponse.json({ run_id: started.run_id, events: [notice], next: 2 })
+        }
+        return HttpResponse.json({ run_id: started.run_id, events: [], next: after })
+      }),
+    )
+    mockViewport(true)
+    open(started.key)
+
+    await screen.findByRole('heading', { name: 'Timeline' })
+    await waitFor(() => expect(afterOneRequests).toBe(1))
+    expect(screen.queryByRole('log', { name: 'Run notices' })).not.toBeInTheDocument()
+
+    await new Promise((resolve) => setTimeout(resolve, 5_200))
+    const runNotices = await screen.findByRole('log', { name: 'Run notices' }, { timeout: 2_000 })
+    expect(within(runNotices).getByText(`Run notice: ${notice.message}`)).toBeVisible()
+    expect(streams).toEqual([])
+  }, 12_000)
 
   it('shows the sample test matrix and current assessment on mobile', async () => {
     mockViewport(true)

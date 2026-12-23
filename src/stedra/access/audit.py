@@ -56,12 +56,17 @@ def query(
     limit: int = 100,
     before: str | None = None,
     or_actor_id: str | None = None,
+    or_actor_repo_ids: set[str] | None = None,
+    or_action_actor: tuple[str, str] | None = None,
+    or_action_repo_ids: set[str] | None = None,
+    or_action_linked_run: bool = False,
 ) -> list[AuditEntry]:
     """Entries newest first. ``repo_ids=None`` means every repo; ``before`` is an entry id.
 
     ``or_actor_id`` widens a repo set: an entry matches when it is in one of ``repo_ids`` *or*
     was made by that actor (so an empty set plus an actor is just that actor's entries).
-    The other filters still all apply."""
+    ``or_action_actor`` adds matching actions by an actor in the given repos; optionally those
+    entries must reference a run linked to the same repo. The other filters still all apply."""
     clauses: list[str] = []
     params: list[Any] = []
     if repo_ids is not None:
@@ -70,8 +75,30 @@ def query(
             scope.append(f"repo_id IN ({', '.join('?' for _ in repo_ids)})")
             params.extend(sorted(repo_ids))
         if or_actor_id is not None:
-            scope.append("actor_id = ?")
-            params.append(or_actor_id)
+            actor_scope = "actor_id = ?"
+            if or_actor_repo_ids is not None:
+                if or_actor_repo_ids:
+                    actor_scope += f" AND repo_id IN ({', '.join('?' for _ in or_actor_repo_ids)})"
+                else:
+                    actor_scope = ""
+            if actor_scope:
+                scope.append(actor_scope)
+                params.append(or_actor_id)
+                if or_actor_repo_ids:
+                    params.extend(sorted(or_actor_repo_ids))
+        if or_action_actor is not None and or_action_repo_ids:
+            fallback_actor_id, fallback_action = or_action_actor
+            action_scope = (
+                "actor_id = ? AND action = ? AND repo_id IN "
+                f"({', '.join('?' for _ in or_action_repo_ids)})"
+            )
+            params.extend((fallback_actor_id, fallback_action, *sorted(or_action_repo_ids)))
+            if or_action_linked_run:
+                action_scope += (
+                    " AND run_id IS NOT NULL AND EXISTS (SELECT 1 FROM runs AS linked_run"
+                    " WHERE linked_run.id = audit.run_id AND linked_run.repo_id = audit.repo_id)"
+                )
+            scope.append(action_scope)
         if not scope:
             return []
         clauses.append("(" + " OR ".join(scope) + ")")

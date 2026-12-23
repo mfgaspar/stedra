@@ -240,3 +240,9 @@ class ClaudeEngine:
 
     def check(self) -> list[str]:
         return installer.check()
+
+    def available_models(self) -> tuple[frozenset[str] | None, str | None]:
+        return (
+            None,
+            "Claude Code has no authoritative non-interactive model-list command",
+        )

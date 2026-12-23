@@ -27,6 +27,7 @@ from pathlib import Path
 from stedra.engines import cli_agent
 from stedra.engines.base import EngineOptions, EngineRun, EngineTask, Transcript
 from stedra.engines.cursor.mapping import PRODUCT, CursorMapper
+from stedra.engines.discovery import query_native_models
 from stedra.engines.registry import EngineError
 
 BINARIES = ("cursor-agent", "agent")
@@ -149,3 +150,10 @@ class CursorEngine:
 
     def check(self) -> list[str]:
         return check()
+
+    def available_models(self) -> tuple[frozenset[str] | None, str | None]:
+        return query_native_models(
+            cli_path(),
+            ("models",),
+            product="Cursor CLI",
+        )

@@ -54,6 +54,8 @@ class GrillSession(Record):
     coverage_mode: GrillCoverageMode = GrillCoverageMode.OPTIONAL
     engine: str
     model: str | None = None
+    requested_engine: str | None = None
+    requested_model: str | None = None
     engine_session_id: str | None = None
     branch: str
     worktree_path: str

@@ -6,11 +6,15 @@ from pathlib import Path
 import httpx
 import pytest
 
+from stedra.access import audit
 from stedra.core import store
+from stedra.core.config import Config, DefaultsConfig
 from stedra.core.models import ExecStatus, Feature, RunStatus
 from stedra.engines.base import Usage
 from stedra.engines.fake import Act, Script, edit
+from stedra.engines.registry import EngineRegistry
 from stedra.runner.errors import InputError, RunError
+from stedra.runner.runner import Runner
 from stedra.runner.state import (
     ALLOWED_TRANSITIONS,
     RunState,
@@ -166,6 +170,164 @@ async def test_engine_settings_precedence(env: Env) -> None:
     models = [c[2].model for c in env.fake.calls]
     assert models == ["wf-model", "step-model"]
     assert env.fake.calls[1][2].engine_options == {"a": 1, "b": 2}
+
+
+async def test_engine_and_model_precedence_is_step_workflow_then_config(env: Env) -> None:
+    def engine(name: str, *models: str):
+        return type(env.fake)(name=name, models=frozenset((*models, "global-model")))
+
+    step_engine = engine("step", "step-model")
+    workflow_engine = engine("workflow", "workflow-model")
+    item_engine = engine("item", "item-model")
+    project_engine = engine("project", "project-model")
+    global_engine = engine("global", "global-model")
+    engines = EngineRegistry(
+        {
+            "step": step_engine,
+            "workflow": workflow_engine,
+            "item": item_engine,
+            "project": project_engine,
+            "global": global_engine,
+        }
+    )
+    engines.refresh()
+    runner = Runner(
+        env.db,
+        env.home,
+        engines=engines,
+        config=Config(defaults=DefaultsConfig(engine="global", model="global-model")),
+    )
+
+    configured = env.workflow(
+        """
+        workflow: {id: precedence, name: Precedence, engine: workflow, model: workflow-model}
+        steps:
+          - {id: override, prompt: override, engine: step, model: step-model}
+          - {id: workflow, prompt: workflow}
+        """
+    )
+    configured_run = runner.create_run(env.repo, configured, engine="item")
+    await runner.execute(configured_run.id)
+    assert [call[2].model for call in step_engine.calls] == ["step-model"]
+    assert [call[2].model for call in workflow_engine.calls] == ["workflow-model"]
+
+    item_default = env.workflow(
+        """
+        workflow: {id: item-default, name: Item default}
+        steps: [{id: one, prompt: one, model: auto}]
+        """
+    )
+    item_run = runner.create_run(env.repo, item_default, engine="item")
+    await runner.execute(item_run.id)
+    assert [call[2].model for call in item_engine.calls] == [None]
+
+    project_default = env.workflow(
+        """
+        workflow: {id: project-default, name: Project default}
+        steps: [{id: one, prompt: one}]
+        """
+    )
+    project_run = runner.create_run(env.repo, project_default, engine="project")
+    await runner.execute(project_run.id)
+    assert [call[2].model for call in project_engine.calls] == ["global-model"]
+
+    global_default = runner.create_run(env.repo, project_default)
+    await runner.execute(global_default.id)
+    assert [call[2].model for call in global_engine.calls] == ["global-model"]
+
+
+async def test_engine_and_unknown_model_fallbacks_are_visible(env: Env) -> None:
+    unavailable = env.fake
+    unavailable.name = "claude"
+    unavailable.check = lambda: ["Claude Code is not signed in"]  # type: ignore[method-assign]
+    copilot = type(env.fake)(name="copilot", models=frozenset({"supported"}))
+    engines = EngineRegistry({"claude": unavailable, "copilot": copilot})
+    engines.refresh()
+    events: list[dict[str, object]] = []
+    runner = Runner(
+        env.db,
+        env.home,
+        engines=engines,
+        config=Config(defaults=DefaultsConfig(engine="claude", model="not-listed")),
+        on_event=events.append,
+    )
+    workflow = env.workflow(
+        """
+        workflow: {id: fallbacks, name: Fallbacks}
+        steps:
+          - {id: default, prompt: default}
+          - {id: build, prompt: build, engine: claude, model: unsupported}
+        """
+    )
+
+    run = await runner.start(env.repo, workflow)
+
+    assert run.status is RunStatus.COMPLETED, run.error
+    assert [call[2].model for call in copilot.calls] == [None, None]
+    notices = [str(event.get("message")) for event in events if event.get("type") == "notice"]
+    assert any(
+        "Claude Code is not signed in" in message and "copilot" in message for message in notices
+    )
+    assert any("not-listed" in message and "auto" in message for message in notices)
+    assert any("unsupported" in message and "auto" in message for message in notices)
+
+
+async def test_fallback_audit_records_distinct_selections_once(env: Env) -> None:
+    unavailable = env.fake
+    unavailable.name = "claude"
+    unavailable.check = lambda: ["Claude Code is not signed in"]  # type: ignore[method-assign]
+    copilot = type(env.fake)(name="copilot", models=frozenset({"supported"}))
+    engines = EngineRegistry({"claude": unavailable, "copilot": copilot})
+    engines.refresh()
+    runner = Runner(
+        env.db,
+        env.home,
+        engines=engines,
+        config=Config(defaults=DefaultsConfig(engine="claude", model="not-listed")),
+    )
+    workflow = env.workflow(
+        """
+        workflow: {id: fallback-audit, name: Fallback audit}
+        steps:
+          - {id: first, prompt: first}
+          - {id: repeated, prompt: repeated, engine: claude, model: not-listed}
+        """
+    )
+
+    run = await runner.start(env.repo, workflow)
+
+    rows = audit.query(env.db, repo_ids=None, action="execution_fallback")
+    assert len(rows) == 2
+    by_kind = {row.detail["kind"]: row for row in rows}
+    engine = by_kind["engine"]
+    assert (engine.actor_id, engine.actor_name, engine.repo_id, engine.run_id) == (
+        "stedra",
+        "Stedra",
+        env.repo.id,
+        run.id,
+    )
+    assert engine.detail == {
+        "kind": "engine",
+        "requested": "claude",
+        "effective": "copilot",
+        "reason": "Claude Code is not signed in",
+    }
+
+    model = by_kind["model"]
+    assert (model.actor_id, model.actor_name, model.repo_id, model.run_id) == (
+        "stedra",
+        "Stedra",
+        env.repo.id,
+        run.id,
+    )
+    assert model.detail == {
+        "kind": "model",
+        "engine": "copilot",
+        "requested": "not-listed",
+        "effective": "auto",
+        "reason": "model 'not-listed' is not available for 'copilot' "
+        "(available: supported); using auto",
+    }
 
 
 async def test_config_engine_defaults_sit_under_workflow_options(env: Env) -> None:

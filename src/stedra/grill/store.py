@@ -45,6 +45,8 @@ def create_session(
     coverage_mode: GrillCoverageMode = GrillCoverageMode.OPTIONAL,
     engine: str,
     model: str | None,
+    requested_engine: str | None = None,
+    requested_model: str | None = None,
     branch: str,
     worktree_path: str,
 ) -> GrillSession:
@@ -77,6 +79,8 @@ def create_session(
                 coverage_mode=coverage_mode,
                 engine=engine,
                 model=model,
+                requested_engine=requested_engine,
+                requested_model=requested_model,
                 branch=branch,
                 worktree_path=worktree_path,
                 created_by=by,

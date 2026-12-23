@@ -189,9 +189,9 @@ function planText(items: Extract<EngineEventBody, { kind: 'plan' }>['items']): s
 }
 
 /**
- * One event as a line of the step's feed, or null for events the log doesn't show: what the
- * agent says and does in plain words; raw tool output, token counts and timings stay out
- * (a failed tool call still shows what went wrong).
+ * One event as a line in a run or execution feed, or null for events not shown: what the agent
+ * says and does in plain words; raw tool output, token counts and timings stay out (a failed
+ * tool call still shows what went wrong).
  */
 export function eventToLine(e: RunEvent, ctx?: LogContext): TerminalLine | null {
   const base = { id: e.seq, time: clock(e.ts) }
@@ -265,9 +265,20 @@ export function eventToLine(e: RunEvent, ctx?: LogContext): TerminalLine | null 
       return { ...base, kind: 'system', text: `Waiting for you: ${e.message} (${e.options.join(' or ')})` }
     case 'gate_decided':
       return { ...base, kind: 'system', text: `Decision: ${e.choice}` }
+    case 'notice':
+      return { ...base, kind: 'system', text: `Run notice: ${e.message}` }
     default:
       return null
   }
+}
+
+/** Run-scoped notices shown outside step logs. */
+export function runNoticesFor(events: RunEvent[]): TerminalLine[] {
+  return events.flatMap((event) => {
+    if (event.type !== 'notice') return []
+    const line = eventToLine(event)
+    return line ? [line] : []
+  })
 }
 
 /** The log lines of the executions `execIds` (a step's iterations and attempts). */

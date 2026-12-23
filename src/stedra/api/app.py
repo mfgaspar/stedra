@@ -179,6 +179,8 @@ class Server:
         self.home = home
         self.db = db
         self.engines = engines
+        if not engines.statuses:
+            engines.refresh()
         self.config = config
         self.verifier = verifier  # people sign in when set; see stedra.api.deps
         self.tasks: dict[str, asyncio.Task[None]] = {}
@@ -263,6 +265,23 @@ def _recover(db: Database, home: Home) -> int:
     return len(recover_stale_runs(db, home)) + len(fail_unlaunched_runs(db, home))
 
 
+async def _refresh_engine_registry(engines: EngineRegistry, interval_seconds: int) -> None:
+    """Refresh engine capabilities periodically without blocking the server event loop."""
+    while True:
+        await asyncio.sleep(interval_seconds)
+        worker = asyncio.create_task(asyncio.to_thread(engines.refresh))
+        try:
+            # Cancelling a to_thread await does not stop its thread; join the probe before
+            # allowing lifespan shutdown to close the server and database.
+            await asyncio.shield(worker)
+        except asyncio.CancelledError:
+            with suppress(Exception):
+                await worker
+            raise
+        except Exception:
+            log.exception("failed to refresh coding engine capabilities")
+
+
 def _verifier(config: Config) -> TokenVerifier | None:
     auth = config.auth
     if not auth.issuer:
@@ -299,6 +318,7 @@ def create_app(
         config = load_config(resolved_home)
         if sample_data is not None:
             config.server.sample_data = sample_data
+        await asyncio.to_thread(registry_.refresh)
         server = Server(resolved_home, db, registry_, config, verifier or _verifier(config))
         recovered = _recover(db, resolved_home)
         if recovered:
@@ -311,6 +331,10 @@ def create_app(
             )
         app.state.server = server
         server.scheduler.start()
+        discovery_task = asyncio.create_task(
+            _refresh_engine_registry(registry_, config.agent_discovery.refresh_interval_seconds),
+            name="engine-discovery-refresh",
+        )
         from stedra.grill import store as grill_store
 
         for known in store.select(db, Repo):
@@ -323,6 +347,9 @@ def create_app(
         try:
             yield
         finally:
+            discovery_task.cancel()
+            with suppress(asyncio.CancelledError):
+                await discovery_task
             await server.shutdown()
             db.close()
 

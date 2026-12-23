@@ -691,11 +691,29 @@ When a limit is reached Stedra stops the engine and the step fails with reason
 ## Engines and models
 
 `engine`, `model`, `reasoning_effort` and `engine_options` can be set on the workflow, on
-an engine step, or on a hook. The most specific setting wins; unset values come from the
-workflow, then from `defaults` in `~/.stedra/config.yml`. To switch between `claude`,
-`copilot`, `cursor`, `codex` and `antigravity`, set `engine` at one of those levels (a
-workflow can mix them: name the engine on the steps that differ); the CLI prints `⚙ Engine: <engine> (<model>)` when a step first uses
-one and whenever it changes. `engine_options` are passed to
+an engine step, or on a hook. Engine selection follows this order: step or hook, workflow,
+the run's engine choice, then `defaults.engine` in `~/.stedra/config.yml`; if none names an
+engine, `engine: auto` selects the first ready engine in this order: Claude, Copilot, Cursor,
+Codex, Antigravity. For work-item runs, the run's engine choice is the explicit per-item
+engine, or the project default when the item is set to `auto`. Both are config-layer choices:
+workflow and step settings override them, and they take precedence over the global engine
+default. Model selection follows step or hook, workflow, then `defaults.model`; `model: auto`
+passes no model argument to the adapter so the selected engine chooses. An explicitly
+requested engine that is unavailable falls back to the first ready engine; an explicit model
+that is unavailable or cannot be verified falls back to `auto`. Stedra prints a visible notice
+explaining either fallback. An unknown engine name is an error, not a fallback. `sted init
+--engine` and `sted check --engine` remain strict and check the named engine. The server scans
+engine capabilities before scheduling work, then refreshes every
+`agent_discovery.refresh_interval_seconds` seconds (default `300`); standalone CLI processes
+scan once. To explicitly switch engines, set `engine` at one of those levels (a workflow can
+mix them: name the engine on the steps that differ); the CLI prints `⚙ Engine: <engine>
+(<model>)` when a step first uses one and whenever it changes.
+
+Work-item execution details in the app come from each recorded execution: the effective
+engine, reported model and its own duration, cost and token metrics. A model not reported by
+an execution is shown as **Unavailable**, not inferred from its workflow or configuration. Before
+a step executes, the pipeline can still show its configured engine and model.
+`engine_options` are passed to
 the engine adapter. Their values may contain expressions; in a list, an item that is one
 expression giving a list is spliced in, so tools can come from an input:
 

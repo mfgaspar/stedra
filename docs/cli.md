@@ -220,10 +220,11 @@ configuration fields and legacy-hook migration details.
 
 ```yaml
 defaults:
-  engine: claude             # or copilot, cursor, codex, antigravity: every step without its own or its workflow's `engine`;
-                             # init and check use it when --engine is not given
-  model: claude-sonnet-5-5   # used when a workflow or step names none
+  engine: auto               # choose a ready engine; every step without its own or its workflow's `engine`
+  model: auto                # let the selected engine choose unless a workflow or step names a model
   workflow: automated        # what sted run and sted build start when none is named
+agent_discovery:
+  refresh_interval_seconds: 300 # positive number of seconds
 features:
   merge: true                # a completed feature run fast-forwards the default branch to it
 notifications:
@@ -251,6 +252,15 @@ engines:                     # default engine_options per engine
   copilot:
     permission_mode: allow-all  # allow-all (default), assisted or rules
 ```
+
+`engine: auto` selects the first ready engine in this order: Claude, Copilot, Cursor, Codex,
+Antigravity. `model: auto` omits a model argument and lets that engine choose. An explicitly
+configured unavailable engine falls back to the first ready engine; an unavailable or unverified
+explicit model falls back to `auto`. Stedra prints a visible notice when an engine or model falls
+back. The server scans before scheduling work, then refreshes at the configured interval
+(`agent_discovery.refresh_interval_seconds`, default `300` seconds). Standalone `sted run` and
+`sted build` processes scan once and do not keep a periodic refresh task. An explicit
+`sted init --engine` or `sted check --engine` is checked as named and is not silently replaced.
 
 Inside a run, steps and hooks see `STEDRA_RUN_ID`, `STEDRA_REPO`, `STEDRA_SCOPE`
 (`feature` or `repo`), `STEDRA_FEATURE` (feature runs only) and

@@ -554,9 +554,18 @@ async def test_start_twice_refused(env: Env, server: Server) -> None:
 async def test_engine_from_item_then_repo(env: Env, server: Server) -> None:
     _install(env, GATED)
     settings.save_repo_settings(env.db, RepoSettings(repo_id=env.repo.id, default_engine="fake"))
-    item = await service.start(server, _item(env), by="Ana")
-    run = await _settled(server, item)
-    assert run.engine == "fake"
+    claude = type(env.fake)(name="claude")
+    copilot = type(env.fake)(name="copilot")
+    server.engines = EngineRegistry({"fake": env.fake, "claude": claude, "copilot": copilot})
+    server.config = Config(defaults=DefaultsConfig(engine="copilot", model="default-model"))
+
+    explicit = await service.start(server, _item(env, engine="claude"), by="Ana")
+    explicit_run = await _settled(server, explicit)
+    assert explicit_run.engine == "claude"
+
+    automatic = await service.start(server, _item(env, engine="auto"), by="Ana")
+    automatic_run = await _settled(server, automatic)
+    assert automatic_run.engine == "fake"
 
 
 # ------------------------------------------------------------- edit, view

@@ -36,6 +36,24 @@ const denied: AuditEntry = {
   result: 'denied',
 }
 
+const executionFallback: AuditEntry = {
+  id: 'aud_fallback1',
+  ts: new Date(Date.now() - 5 * 60_000).toISOString(),
+  actor_id: 'stedra',
+  actor_name: 'Stedra',
+  action: 'execution_fallback',
+  repo_id: fixtures.repos[0].id,
+  work_item_id: 'CB-12',
+  run_id: 'run_01M8FKWJ4D0Q47RYR1JR8QNM43',
+  detail: {
+    kind: 'engine',
+    requested: 'claude',
+    effective: 'copilot',
+    reason: 'Claude is unavailable',
+  },
+  result: 'ok',
+}
+
 describe('AuditScreen', () => {
   it('keeps audit results in a desktop scroll region', async () => {
     renderApp(null, { route: '/audit' })
@@ -78,6 +96,31 @@ describe('AuditScreen', () => {
     expect(screen.queryByText(/"provider": "jira"/)).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Show raw JSON' }))
     expect(await screen.findByText(/"provider": "jira"/)).toBeInTheDocument()
+  })
+
+  it('shows Stedra execution fallback records and offers their action filter', async () => {
+    spyAudit(() => HttpResponse.json({ entries: [executionFallback], next: null } satisfies AuditPage))
+    const user = userEvent.setup()
+    render()
+
+    const table = await screen.findByRole('table', { name: 'Audit entries' })
+    const row = within(table.querySelector('tbody') as HTMLElement)
+    expect(row.getByText('Stedra')).toBeInTheDocument()
+    expect(row.getByText('Execution fallback')).toBeInTheDocument()
+    expect(row.getByText('Engine fallback · using Copilot')).toBeInTheDocument()
+
+    await user.click(row.getByRole('button', { name: 'Details of Execution fallback' }))
+    const recorded = await screen.findByRole('region', { name: 'What was recorded' })
+    expect(within(recorded).getByText('Fallback kind')).toBeInTheDocument()
+    expect(within(recorded).getByText('claude')).toBeInTheDocument()
+    expect(within(recorded).getByText('copilot')).toBeInTheDocument()
+    expect(within(recorded).getByText('Claude is unavailable')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('combobox', { name: 'Person' }))
+    await user.click(await screen.findByRole('option', { name: 'Stedra' }))
+
+    await user.click(screen.getByRole('combobox', { name: 'Action' }))
+    expect(await screen.findByRole('option', { name: 'Execution fallback' })).toBeInTheDocument()
   })
 
   it('marks denied rows', async () => {

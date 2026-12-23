@@ -29,6 +29,10 @@ const FIELD_LABEL: Record<string, string> = {
   admin: 'Signed in as',
   source: 'Source',
   source_key: 'Source key',
+  kind: 'Fallback kind',
+  engine: 'Engine',
+  requested: 'Requested',
+  effective: 'Effective',
   import: 'Imported',
   provider: 'Imported from',
   source_keys: 'Items',
@@ -70,7 +74,20 @@ const FIELD_ORDER = Object.keys(FIELD_LABEL)
 /** Text fields people wrote: shown as a quote. */
 const QUOTED = new Set(['note', 'reason', 'message', 'error'])
 /** Values that are commands, ids or names: shown in mono. */
-const CODE = new Set(['feature_workflow', 'bug_workflow', 'test_command', 'source_key', 'user_id', 'session_id', 'step_id', 'workflow', 'member'])
+const CODE = new Set([
+  'feature_workflow',
+  'bug_workflow',
+  'test_command',
+  'source_key',
+  'user_id',
+  'session_id',
+  'step_id',
+  'workflow',
+  'member',
+  'engine',
+  'requested',
+  'effective',
+])
 
 function fieldValue(key: string, value: unknown): DetailField['value'] | null {
   if (value === null || value === undefined || value === '') return null
@@ -78,7 +95,7 @@ function fieldValue(key: string, value: unknown): DetailField['value'] | null {
   if (key === 'admin') return value ? 'Admin' : 'Not an Admin'
   if (key === 'auto') return value ? 'The scheduler (auto start)' : 'A person'
   if (key === 'role' || key === 'needs') return role(value)
-  if (['choice', 'type', 'mode', 'provider', 'source'].includes(key)) return humanize(String(value))
+  if (['choice', 'type', 'mode', 'provider', 'source', 'kind'].includes(key)) return humanize(String(value))
   if (typeof value === 'boolean') return value ? 'Yes' : 'No'
   if (typeof value === 'object') return JSON.stringify(value)
   return String(value)
@@ -171,6 +188,13 @@ export function summary(entry: AuditEntry): string | null {
     case 'work_item_import': {
       const keys = list(d.source_keys)
       return join(keys.length > 0 && plural(keys.length, 'item'), str(d.provider) && `from ${humanize(str(d.provider)!)}`)
+    }
+    case 'execution_fallback': {
+      const kind = str(d.kind)
+      const effective = str(d.effective)
+      if (!kind || !effective) return null
+      const behavior = kind === 'model' && effective === 'auto' ? 'automatic model selection' : humanize(effective)
+      return `${humanize(kind)} fallback · using ${behavior}`
     }
     default:
       if (entry.action.startsWith('denied:')) return role(d.needs) ? `Needs the ${role(d.needs)} role` : null

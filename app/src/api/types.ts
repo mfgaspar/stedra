@@ -360,8 +360,8 @@ export interface ImportReviewRequest {
 }
 
 export type ImportReviewResult =
-  | { status: 'imported'; item: WorkItem }
-  | { status: 'needs_discussion'; reason: string }
+  | { status: 'imported'; item: WorkItem; notices?: string[] }
+  | { status: 'needs_discussion'; reason: string; notices?: string[] }
 
 export interface ImportSourceContext {
   provider: BacklogProvider
@@ -595,6 +595,7 @@ export type EngineEventBody =
     }
 
 export type RunEvent =
+  | (EventBase & { type: 'notice'; message: string })
   | (EventBase & { type: 'run_created'; feature?: string | null; warnings?: string[] })
   | (EventBase & { type: 'run_started'; workflow: string; feature?: string | null; worktree?: string | null })
   | (EventBase & {

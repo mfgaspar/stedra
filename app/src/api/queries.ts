@@ -160,6 +160,7 @@ export const qk = {
   runEvents: (s: string, id: string, after: number | null, limit: number) =>
     ['srv', s, 'run', id, 'events', after, limit] as const,
   runEventLog: (s: string, id: string) => ['srv', s, 'run', id, 'events', 'all'] as const,
+  runNotices: (s: string, id: string) => ['srv', s, 'run', id, 'notices'] as const,
   trace: (s: string, id: string, step?: string) => ['srv', s, 'run', id, 'trace', step ?? null] as const,
   changes: (s: string, id: string, step?: string) => ['srv', s, 'run', id, 'changes', step ?? null] as const,
   step: (s: string, id: string, execId: string) => ['srv', s, 'run', id, 'step', execId] as const,
@@ -610,6 +611,47 @@ export function useRunEventLog(runId: string | undefined, opts: { enabled?: bool
     queryKey: conn && runId ? qk.runEventLog(conn.serverId, runId) : [...NO_SERVER, 'events', runId],
     queryFn: ({ signal }) => (conn && runId ? fetchAllEvents(conn.api, runId, signal) : noConn()),
     enabled: enabled && !!runId && (opts.enabled ?? true),
+  })
+}
+
+type RunNoticeEvent = Extract<RunEvent, { type: 'notice' }>
+interface RunNoticeState {
+  after: number
+  notices: RunNoticeEvent[]
+}
+
+/** Poll only newly appended run notices while a caller needs notices without an event stream. */
+export function useRunNotices(
+  runId: string | undefined,
+  opts: { enabled?: boolean; live?: boolean } = {},
+) {
+  const { conn, enabled } = useConn()
+  const queryClient = useQueryClient()
+  const queryKey = conn && runId ? qk.runNotices(conn.serverId, runId) : [...NO_SERVER, 'run-notices', runId]
+  return useQuery<RunNoticeState>({
+    queryKey,
+    queryFn: async ({ signal }) => {
+      if (!conn || !runId) return noConn()
+      const previous = queryClient.getQueryData<RunNoticeState>(queryKey)
+      let after = previous?.after ?? 0
+      const notices = [...(previous?.notices ?? [])]
+      for (let guard = 0; guard < 1000; guard++) {
+        const page = await conn.api.get<EventsPage>(
+          `/runs/${enc(runId)}/events`,
+          { after, limit: 500 },
+          signal,
+        )
+        if (!page.events.length) break
+        const next = page.next ?? page.events[page.events.length - 1].seq
+        if (next <= after) break
+        notices.push(...page.events.filter((event): event is RunNoticeEvent => event.type === 'notice'))
+        after = next
+      }
+      return { after, notices }
+    },
+    enabled: enabled && !!runId && (opts.enabled ?? true),
+    refetchInterval: opts.live ? LIVE_INTERVAL : false,
+    refetchIntervalInBackground: false,
   })
 }
 

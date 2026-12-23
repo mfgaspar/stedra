@@ -36,10 +36,14 @@ export function StepLog({
   const streaming = live && card.status === 'running'
   const title = card.command ?? card.id
   // A running step has no engine on its record yet: take it from its engine_started event.
-  const started = useMemo(() => {
-    const ids = new Set(execIds)
-    return [...events].reverse().find((e) => e.type === 'engine_started' && ids.has(e.exec_id))
-  }, [events, execIds])
+  const latestExecId = card.execs.at(-1)?.exec_id
+  const started = useMemo(
+    () =>
+      latestExecId
+        ? [...events].reverse().find((e) => e.type === 'engine_started' && e.exec_id === latestExecId)
+        : undefined,
+    [events, latestExecId],
+  )
   const engine = card.engine ?? (started?.type === 'engine_started' ? started.engine : null)
   const model = card.model
 

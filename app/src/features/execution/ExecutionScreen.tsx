@@ -23,6 +23,7 @@ import { ItemActions } from './ItemActions'
 import { gatePassed } from './logLines'
 import { MobileExecution } from './MobileExecution'
 import { RunHistory } from './RunHistory'
+import { RunNotices } from './RunNotices'
 import { ExecutionSplitPane } from './ExecutionSplitPane'
 import { activeCard, allCards } from './pipeline'
 import { StepLog } from './StepLog'
@@ -167,6 +168,7 @@ function Desktop({ repo, x }: { repo: string; x: Execution }) {
         onTrace={x.runId ? () => setTraceOpen(true) : undefined}
       />
       <RunHistory x={x} />
+      <RunNotices events={x.runNoticeEvents} />
       <ExecutionSplitPane
         repo={repo}
         contextVisible={contextVisible}

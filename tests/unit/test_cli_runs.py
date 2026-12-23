@@ -6,10 +6,12 @@ import json
 import subprocess
 import time
 from collections.abc import Callable, Iterator
+from io import StringIO
 from pathlib import Path
 from typing import Any
 
 import pytest
+from rich.console import Console
 from typer.testing import CliRunner, Result
 
 from stedra.cli import runs
@@ -95,6 +97,41 @@ def workflows(tmp_path: Path) -> Iterator[dict[str, Path]]:
 def as_json(result: Result) -> Any:
     assert result.output.strip(), result.output
     return json.loads(result.output)
+
+
+def test_progress_prints_fallback_notices() -> None:
+    output = StringIO()
+    progress = runs.Progress(False, Console(file=output))
+
+    progress({"type": "notice", "message": "Configured engine is unavailable; using copilot."})
+
+    assert "warning:" in output.getvalue()
+    assert "using copilot" in output.getvalue()
+
+
+def test_cli_runner_scans_discovery_once(
+    cli: Callable[..., Result],
+    fake: FakeEngine,
+    repo: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    workflow = tmp_path / "shell.yml"
+    workflow.write_text("workflow: {id: shell, name: Shell}\nsteps: [{id: okay, run: 'true'}]\n")
+    refresh = EngineRegistry.refresh
+    calls = 0
+
+    def scan(registry: EngineRegistry) -> None:
+        nonlocal calls
+        calls += 1
+        refresh(registry)
+
+    monkeypatch.setattr(EngineRegistry, "refresh", scan)
+
+    result = cli("run", str(workflow))
+
+    assert result.exit_code == 0, result.output
+    assert calls == 1
 
 
 def test_legacy_convergence_failure_has_conditional_recovery(

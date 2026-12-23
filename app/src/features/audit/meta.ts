@@ -26,6 +26,7 @@ export const ACTION_LABEL: Record<string, string> = {
   work_item_abort: 'Aborted a work item',
   work_item_gate: 'Decided a work item gate',
   work_item_import: 'Imported work items',
+  execution_fallback: 'Execution fallback',
   document_upload: 'Attached files',
 }
 
@@ -54,12 +55,13 @@ export function actionLabel(action: string): string {
 }
 
 /** Actors that aren't people. */
-export const SYSTEM_ACTORS = ['service', 'local', 'scheduler'] as const
+export const SYSTEM_ACTORS = ['service', 'local', 'scheduler', 'stedra'] as const
 
 export const SYSTEM_ACTOR_LABEL: Record<string, string> = {
   service: 'API token (service)',
   local: 'Local (no sign-in)',
   scheduler: 'Scheduler',
+  stedra: 'Stedra',
 }
 
 export const isSystemActor = (id: string) => (SYSTEM_ACTORS as readonly string[]).includes(id)

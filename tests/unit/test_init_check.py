@@ -84,6 +84,17 @@ def test_init_errors(cli: Callable[..., Result], git_repo: Path, tmp_path: Path)
     assert nested.exit_code == 1 and "run sted init in the main checkout" in nested.output
 
 
+def test_unknown_configured_engine_is_not_replaced(
+    cli: Callable[..., Result], stedra_home: Path
+) -> None:
+    (stedra_home / "config.yml").write_text("defaults: {engine: missing-agent}\n")
+
+    result = cli("check")
+
+    assert result.exit_code == 1
+    assert "Engine 'missing-agent' is not available" in result.output
+
+
 def test_check(cli: Callable[..., Result], git_repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.chdir(git_repo)
     before = cli("check", "--json")
@@ -107,7 +118,7 @@ def test_check_engine_problems(
     monkeypatch.chdir(git_repo)
     cli("init")
     monkeypatch.setattr(installer, "check", lambda: ["Claude Code is not signed in"])
-    result = cli("check", "--json")
+    result = cli("check", "--engine", "claude", "--json")
     assert result.exit_code == 1
     engine = next(c for c in json.loads(result.output)["checks"] if c["name"] == "engine claude")
     assert engine["detail"] == "Claude Code is not signed in"

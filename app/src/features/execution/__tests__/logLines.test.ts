@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { AuditEntry, RunEvent } from '@/api/types'
 import { fixtures } from '@/test/msw/handlers'
-import { describeAudit, describeTool, eventToLine, gatePassed, linesFor, messagesFor, relativeTime, summarizeInput } from '../logLines'
+import { describeAudit, describeTool, eventToLine, gatePassed, linesFor, messagesFor, relativeTime, runNoticesFor, summarizeInput } from '../logLines'
 
 const events = fixtures.events.events
 const base = { seq: 1, ts: '2026-11-27T23:01:43.261720+00:00', run_id: 'r', exec_id: 'e', hook_exec_id: null }
@@ -39,6 +39,26 @@ describe('eventToLine', () => {
       eventToLine({ ...base, type: 'gate_waiting', step_id: 'clarify-gate', message: 'Review', options: ['approve', 'reject'] }),
     ).toMatchObject({ kind: 'system', text: 'Waiting for you: Review (approve or reject)' })
     expect(eventToLine({ ...base, type: 'run_finished', status: 'completed' } as RunEvent)).toBeNull()
+  })
+
+  it('keeps run-level notices out of execution-scoped lines', () => {
+    const notice: RunEvent = {
+      seq: 2,
+      ts: base.ts,
+      run_id: 'r',
+      type: 'notice',
+      message: "Configured engine 'claude' is unavailable; using 'copilot'.",
+    }
+
+    expect(linesFor([notice], ['e'])).toEqual([])
+    expect(runNoticesFor([notice])).toEqual([
+      {
+        id: 2,
+        time: '23:01:43',
+        kind: 'system',
+        text: "Run notice: Configured engine 'claude' is unavailable; using 'copilot'.",
+      },
+    ])
   })
 
   it('summarizes tool input', () => {

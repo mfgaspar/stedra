@@ -235,6 +235,10 @@ class Engine(Protocol):
         """Problems that prevent using this engine (empty when ready)."""
         ...
 
+    def available_models(self) -> tuple[frozenset[str] | None, str | None]:
+        """Return models from authoritative, non-interactive CLI metadata, if supported."""
+        ...
+
 
 STALL_SECONDS = 120.0
 
