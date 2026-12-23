@@ -201,3 +201,10 @@ class CopilotEngine:
 
     def check(self) -> list[str]:
         return installer.check()
+
+    def available_models(self) -> tuple[frozenset[str] | None, str | None]:
+        return (
+            None,
+            "Copilot CLI exposes its model picker only interactively; "
+            "no non-interactive model list is available",
+        )

@@ -31,6 +31,7 @@ from typing import Any
 from stedra.engines import cli_agent
 from stedra.engines.antigravity.mapping import PRODUCT, AntigravityMapper
 from stedra.engines.base import EngineOptions, EngineRun, EngineTask, Transcript
+from stedra.engines.discovery import query_native_models
 from stedra.engines.registry import EngineError
 
 # Stedra's skills locate features through the sted CLI; headless runs can't ask
@@ -198,3 +199,11 @@ class AntigravityEngine:
 
     def check(self) -> list[str]:
         return check()
+
+    def available_models(self) -> tuple[frozenset[str] | None, str | None]:
+        return query_native_models(
+            cli_path(),
+            ("models", "--output-format", "json"),
+            product="Antigravity CLI",
+            json_output=True,
+        )

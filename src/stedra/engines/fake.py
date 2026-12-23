@@ -190,12 +190,16 @@ class FakeEngine:
         default: Script | None = None,
         name: str = "fake",
         resumes_sessions: bool = True,
+        models: frozenset[str] | None = None,
+        model_problem: str | None = "fake engine has no configured model listing",
     ) -> None:
         self.name = name
         self.resumes_sessions = resumes_sessions
         self.scripts = scripts if scripts is not None else {}
         self.default = default or Script()
         self.calls: list[tuple[EngineTask, Path, EngineOptions]] = []
+        self.models = models
+        self.model_problem = model_problem
 
     def start(self, task: EngineTask, cwd: Path, options: EngineOptions) -> FakeRun:
         self.calls.append((task, cwd, options))
@@ -210,3 +214,6 @@ class FakeEngine:
 
     def check(self) -> list[str]:
         return []
+
+    def available_models(self) -> tuple[frozenset[str] | None, str | None]:
+        return self.models, self.model_problem
