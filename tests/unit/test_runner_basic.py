@@ -171,6 +171,70 @@ async def test_engine_settings_precedence(env: Env) -> None:
     assert env.fake.calls[1][2].engine_options == {"a": 1, "b": 2}
 
 
+async def test_engine_and_model_precedence_is_step_workflow_then_config(env: Env) -> None:
+    def engine(name: str, *models: str):
+        return type(env.fake)(name=name, models=frozenset((*models, "global-model")))
+
+    step_engine = engine("step", "step-model")
+    workflow_engine = engine("workflow", "workflow-model")
+    item_engine = engine("item", "item-model")
+    project_engine = engine("project", "project-model")
+    global_engine = engine("global", "global-model")
+    engines = EngineRegistry(
+        {
+            "step": step_engine,
+            "workflow": workflow_engine,
+            "item": item_engine,
+            "project": project_engine,
+            "global": global_engine,
+        }
+    )
+    engines.refresh()
+    runner = Runner(
+        env.db,
+        env.home,
+        engines=engines,
+        config=Config(defaults=DefaultsConfig(engine="global", model="global-model")),
+    )
+
+    configured = env.workflow(
+        """
+        workflow: {id: precedence, name: Precedence, engine: workflow, model: workflow-model}
+        steps:
+          - {id: override, prompt: override, engine: step, model: step-model}
+          - {id: workflow, prompt: workflow}
+        """
+    )
+    configured_run = runner.create_run(env.repo, configured, engine="item")
+    await runner.execute(configured_run.id)
+    assert [call[2].model for call in step_engine.calls] == ["step-model"]
+    assert [call[2].model for call in workflow_engine.calls] == ["workflow-model"]
+
+    item_default = env.workflow(
+        """
+        workflow: {id: item-default, name: Item default}
+        steps: [{id: one, prompt: one, model: auto}]
+        """
+    )
+    item_run = runner.create_run(env.repo, item_default, engine="item")
+    await runner.execute(item_run.id)
+    assert [call[2].model for call in item_engine.calls] == [None]
+
+    project_default = env.workflow(
+        """
+        workflow: {id: project-default, name: Project default}
+        steps: [{id: one, prompt: one}]
+        """
+    )
+    project_run = runner.create_run(env.repo, project_default, engine="project")
+    await runner.execute(project_run.id)
+    assert [call[2].model for call in project_engine.calls] == ["global-model"]
+
+    global_default = runner.create_run(env.repo, project_default)
+    await runner.execute(global_default.id)
+    assert [call[2].model for call in global_engine.calls] == ["global-model"]
+
+
 async def test_engine_and_unknown_model_fallbacks_are_visible(env: Env) -> None:
     unavailable = env.fake
     unavailable.name = "claude"

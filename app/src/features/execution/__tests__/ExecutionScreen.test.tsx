@@ -77,9 +77,20 @@ function serveNamedWorkflow() {
       ...workflow,
       definition: {
         ...workflow.definition,
+        workflow: {
+          ...workflow.definition.workflow,
+          engine: 'configured-workflow-engine',
+          model: 'configured-workflow-model',
+        },
         steps: workflow.definition.steps.map((step) =>
           step.id === 'specify'
-            ? { ...step, name: 'Write specification', description: 'Turn the request into a clear spec.' }
+            ? {
+                ...step,
+                name: 'Write specification',
+                description: 'Turn the request into a clear spec.',
+                engine: 'configured-step-engine',
+                model: 'configured-step-model',
+              }
             : step,
         ),
       },
@@ -663,6 +674,60 @@ describe('ExecutionScreen: completed', () => {
     expect(details).toHaveTextContent('Unavailable')
     const stepLog = screen.getByRole('region', { name: 'Step log: specify' })
     expect(stepLog.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('execution details use stored execution values', async () => {
+    const user = userEvent.setup()
+    serveNamedWorkflow()
+    const run = serveMetricsRun()
+    run.steps = [
+      { ...run.steps[0]!, engine: 'claude', model: 'recorded-model' },
+      { ...run.steps[1]!, engine: 'copilot', model: null },
+    ]
+    serveRun(run)
+    server.use(http.get(`${DEMO_URL}/runs/${run.id}/events`, ({ request }) => {
+      const after = Number(new URL(request.url).searchParams.get('after') ?? 0)
+      const event: RunEvent = {
+        seq: 100,
+        ts: '2026-12-23T11:00:00Z',
+        run_id: run.id,
+        type: 'engine_started',
+        exec_id: run.steps[1]!.exec_id,
+        hook_exec_id: null,
+        task: 'run step',
+        engine: 'copilot',
+        model: 'configured-step-model',
+      }
+      const events = after < event.seq ? [event] : []
+      return HttpResponse.json({ run_id: run.id, events, next: events.at(-1)?.seq ?? after })
+    }))
+    open('CB-1')
+
+    const details = await screen.findByRole('region', { name: 'Execution details' })
+    await user.click(await screen.findByRole('button', { name: /1\. specify & clarify/ }))
+    await user.click(await screen.findByRole('button', { name: 'Write specification (specify), completed' }))
+
+    const first = within(details).getByRole('group', { name: 'Execution specify, attempt 1' })
+    expect(first).toHaveTextContent('claude')
+    expect(first).toHaveTextContent('recorded-model')
+    expect(first).toHaveTextContent('$0.01')
+    expect(first).toHaveTextContent('100')
+    expect(first).not.toHaveTextContent('configured-')
+
+    const second = within(details).getByRole('group', { name: 'Execution specify, attempt 2' })
+    expect(second).toHaveTextContent('copilot')
+    expect(second).toHaveTextContent('Unavailable')
+    expect(second).toHaveTextContent('$0.02')
+    expect(second).toHaveTextContent('50')
+    expect(second).not.toHaveTextContent('configured-workflow-model')
+    expect(second).not.toHaveTextContent('configured-step-model')
+
+    const stepLog = await screen.findByRole('region', { name: 'Step log: specify' })
+    expect(stepLog).toHaveTextContent('Agent: copilot')
+    expect(stepLog).toHaveTextContent('Model: Unavailable')
+    expect(within(stepLog).getByText('Model: Unavailable').parentElement).not.toHaveTextContent(
+      'configured-step-model',
+    )
   })
 
   it('shows a loading state while the selected run is pending', async () => {
