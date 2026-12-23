@@ -82,7 +82,21 @@ describe('StepLog', () => {
 
   it('uses the started event engine when a running execution has no recorded engine', () => {
     const source = fixtures.runCompleted.steps.find((step) => step.step_id === 'specify')!
-    const execution = { ...source, status: 'running' as const, engine: null, model: null }
+    const earlier = {
+      ...source,
+      exec_id: 'exec_specify_earlier',
+      attempt: 1,
+      engine: 'claude',
+      model: 'earlier-model',
+    }
+    const execution = {
+      ...source,
+      exec_id: 'exec_specify_latest',
+      attempt: 2,
+      status: 'running' as const,
+      engine: null,
+      model: null,
+    }
     const definition = fixtures.workflowAutomated.definition
     const configuredDefinition = {
       ...definition,
@@ -97,12 +111,23 @@ describe('StepLog', () => {
           : step,
       ),
     }
-    const card = allCards(buildPipeline(configuredDefinition, [execution])).find(
+    const card = allCards(buildPipeline(configuredDefinition, [earlier, execution])).find(
       (step) => step.id === 'specify',
     )!
     const events: RunEvent[] = [{
       seq: 1,
       ts: '2026-12-23T12:04:05',
+      run_id: earlier.run_id,
+      type: 'engine_started',
+      exec_id: earlier.exec_id,
+      hook_exec_id: null,
+      task: 'run step',
+      engine: 'claude',
+      model: 'earlier-model',
+    }]
+    const latestStarted: RunEvent = {
+      seq: 2,
+      ts: '2026-12-23T12:04:06',
       run_id: execution.run_id,
       type: 'engine_started',
       exec_id: execution.exec_id,
@@ -110,11 +135,22 @@ describe('StepLog', () => {
       task: 'run step',
       engine: 'copilot',
       model: 'configured-model',
-    }]
+    }
 
-    render(<StepLog card={card} events={events} live onClose={() => {}} loading={false} />)
+    const { rerender } = render(
+      <StepLog card={card} events={events} live onClose={() => {}} loading={false} />,
+    )
 
     const log = screen.getByRole('region', { name: 'Step log: specify' })
+    expect(log).toHaveTextContent('Agent: —')
+    expect(log).not.toHaveTextContent('Agent: claude')
+    expect(within(log).getByText('Model: Unavailable').parentElement).not.toHaveTextContent(
+      'earlier-model',
+    )
+
+    rerender(
+      <StepLog card={card} events={[...events, latestStarted]} live onClose={() => {}} loading={false} />,
+    )
     expect(log).toHaveTextContent('Agent: copilot')
     expect(log).toHaveTextContent('Model: Unavailable')
     expect(within(log).getByText('Model: Unavailable').parentElement).not.toHaveTextContent(
