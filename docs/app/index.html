@@ -29,9 +29,10 @@
       <nav class="site-nav" aria-label="Main navigation">
         <a href="../../index.html#workflow">Workflow</a>
         <a href="../../index.html#app">The app</a>
+        <a href="../../index.html#quickstart">Quickstart</a>
         <a href="../../docs/index.html" aria-current="location">Docs</a>
       </nav>
-      <a class="github-link" href="https://github.com/mfgaspar/stedra"><img class="github-mark" src="../../assets/github-mark.svg" alt="" width="16" height="16">GitHub <span aria-hidden="true">↗</span></a>
+      <a class="github-link" href="https://github.com/mfgaspar/stedra"><img class="github-mark" src="../../assets/github-mark.svg" alt="" width="16" height="16">GitHub</a>
     </div>
   </header>
   <div class="wrap docs-layout">
@@ -77,7 +78,7 @@
           </div>
         </div>
       </header>
-      <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li><a href="#how-the-app-connects">How the app connects</a></li><li><a href="#from-work-item-to-review">From work item to review</a></li><li><a href="#start-here">Start here</a></li><li><a href="#projects-and-dashboard">Projects and dashboard</a></li><li><a href="#intention-and-foundation">Intention and Foundation</a></li><li><a href="#run-details">Run details</a></li><li><a href="#mobile-companion">Mobile companion</a></li><li><a href="#new-work-item">New work item</a></li><li><a href="#backlog-import">Backlog import</a></li><li><a href="#navigation-and-desktop-behavior">Navigation and desktop behavior</a></li><li><a href="#workflows">Workflows</a></li><li><a href="#audit-and-settings">Audit and settings</a></li><li><a href="#in-app-documentation">In-app documentation</a></li><li><a href="#run-it">Run it</a></li><li><a href="#servers-and-sign-in">Servers and sign-in</a></li><li><a href="#sample-placeholder-and-not-built">Sample, placeholder and not built</a></li><li><a href="#testing">Testing</a></li><li><a href="#design-system">Design system</a></li><li><a href="#gate-review">Gate review</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>Stedra is the app for teams who drive Stedra without the CLI. It talks to one or more
+      <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li><a href="#how-the-app-connects">How the app connects</a></li><li><a href="#from-work-item-to-review">From work item to review</a></li><li><a href="#start-here">Start here</a></li><li><a href="#projects-and-dashboard">Projects and dashboard</a></li><li><a href="#intention-and-foundation">Intention and Foundation</a></li><li><a href="#screens-at-a-glance">Screens at a glance</a></li><li><a href="#run-details">Run details</a></li><li><a href="#mobile-companion">Mobile companion</a></li><li><a href="#new-work-item">New work item</a></li><li><a href="#backlog-import">Backlog import</a></li><li><a href="#navigation-and-desktop-behavior">Navigation and desktop behavior</a></li><li><a href="#workflows">Workflows</a></li><li><a href="#audit-and-settings">Audit and settings</a></li><li><a href="#in-app-documentation">In-app documentation</a></li><li><a href="#run-it">Run it</a></li><li><a href="#servers-and-sign-in">Servers and sign-in</a></li><li><a href="#sample-placeholder-and-not-built">Sample, placeholder and not built</a></li><li><a href="#testing">Testing</a></li><li><a href="#design-system">Design system</a></li><li><a href="#gate-review">Gate review</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>Stedra is the app for teams who drive Stedra without the CLI. It talks to one or more
 Stedra servers (<code>sted serve</code>, see <a href="../api/index.html">HTTP API</a>) and shows what needs attention and
 everything that was done: the work item queue, live runs, gates to approve, and the audit trail.</p>
 <p>One React codebase in <code>app/</code> builds as a <strong>web app</strong> (static files) and runs inside an
@@ -134,6 +135,73 @@ per-item import overrides.</p>
 </picture>
 <figcaption><strong>Intention Foundation</strong> <span class="docs-figure-label">Demo screenshot</span><br>Discuss project intent in the conversation, and use Workspace to inspect the guidance as it changes. <a href="../assets/stedra/intention-foundation.png" data-image-viewer aria-label="Open full size: Intention Foundation">Open full size</a></figcaption>
 </figure>
+<h2 id="screens-at-a-glance">Screens at a glance</h2>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Screen</th>
+<th>Route</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Connect</td>
+<td><code>/connect</code></td>
+<td>the server list: add a server by URL, sign in, pick the active one</td>
+</tr>
+<tr>
+<td>Projects</td>
+<td><code>/</code></td>
+<td>the server's projects; a full-width overview above the project cards summarizes projects, action needed, running and completed work, and test failures for the selected date range, alongside a horizontal Features/Bugs activity heatmap with bucket counts (daily squares through 14 days, weekly totals through 84 days, then up to 7 longer-range periods; it does not show Git commits); each project card has its own <strong>For you</strong>, expanded by default to compact rows (the item, what to do, how long it has waited, Show me and the action), then how many are not started yet or waiting on others; spend remains on each project card; a <strong>+</strong> button opens that project's New work item screen</td>
+</tr>
+<tr>
+<td>New project</td>
+<td><code>/new-project</code>, then <code>/p/:repo/foundation</code></td>
+<td>register a repo and start Intention &amp; Foundation; continue to backlog sync from complete project-owned connections, project default coding-agent and Feature/Bug workflow settings, and per-item import overrides</td>
+</tr>
+<tr>
+<td>Dashboard</td>
+<td><code>/p/:repo</code></td>
+<td>Independent status toggles (All selects active statuses; Completed and Archived are off initially), the queue (items that need you first by default; a sortable Priority column and per-status actions (Start, Pause, Review Plan, Answer, Retry, Resume, Relaunch, View), <strong>Mark Completed</strong> in More actions for blocked items (requires a reason and preserves verification evidence), Archive/Unarchive for Pending or Stopped items, and per-row Guide me tours in the row menu where available), an Action needed filter with a count, search, date range and project spend; the spend summary starts collapsed and expands to show Intention &amp; Foundation, work items, and other project activity; each row's Diff sums change activity across the item's runs and steps</td>
+</tr>
+<tr>
+<td>Intention &amp; Foundation</td>
+<td><code>/p/:repo/foundation</code></td>
+<td>start or continue a shared Grill conversation with the server's coding agent; choose document guidance and Optional/Mandatory question coverage before starting, discuss the project, inspect Workspace documents in the side panel, and review guidance in the sliding sheet</td>
+</tr>
+<tr>
+<td>New work item</td>
+<td><code>/p/:repo/new</code></td>
+<td>discuss a feature or bug idea in a temporary chat with type-specific opening guidance; its workflow selector offers only workflows declared for that type, with the project setting as the default, and switching Feature/Bug confirms only when it would discard chat activity, selected attachments, or a custom workflow choice; attach files or folders for context and review and confirm the proposed work item. Drafting engine and model fallback reasons appear beside the assistant reply. Both work-item chats follow new replies when at the latest message and show Jump to latest/New messages feedback when scrolled up; choice questions identify a recommended option when supported by context. Backlog imports assess each selected issue independently, importing Ready issues immediately and offering Needs discussion issues in a sequential temporary clarification queue; fallback notices appear with review results; mobile can import Ready issues but defers clarification to desktop</td>
+</tr>
+<tr>
+<td>Work item</td>
+<td><code>/p/:repo/items/:key</code></td>
+<td>ordered run history for retries (latest selected by default; each run shows its verification result when available, otherwise execution status, and has its own workflow, pipeline, events, changes and traceability), stepper, streaming step log, gate review and actions for the latest run; selecting the paused step waiting at a gate brings its review into view; Total diff matches the dashboard's cumulative run/step change activity. On wide desktop, the Pipeline and context rail are resizable around the flexible center; the context rail can be widened to 720 px and hidden or shown using the divider control, retaining its width. The rail shows current-branch assessment, the placeholder test execution matrix for completed items with sample scores, Activity with expandable audit context, and item-wide Changed files at the bottom (the current net branch/worktree files, clickable for read-only preview); the center shows selected-step files and execution details at the bottom. Step cards show workflow names, descriptions and status; details show selected-run totals by default or selected-step executions. Each execution row uses its recorded engine, reported model, duration, cost and token metrics; an unreported model is shown as unavailable, not substituted from workflow or config. Configured engine/model values remain available for steps that have not executed. Known USD-per-million rates are shown where available (unknown rates are unavailable and distinct from reported cost). Narrower layouts reflow without resize handles and keep the context control at the rail's top right; the separate mobile companion keeps its single-column reflow</td>
+</tr>
+<tr>
+<td>Workflows</td>
+<td><code>/workflows</code></td>
+<td>server-wide workflows (Manage → Workflows): Admins edit YAML in Split or YAML Editor, preview server-validated changes in a read-only graph (including webhook POST steps) and publish installed workflows or named copies of built-ins; Visual Builder is disabled. The three-dots menu beside Save deletes server-installed workflows after confirmation, but never built-ins or workflows used as a project Feature/Bug default (or the server default). On wide screens, the Graph/YAML and YAML/inspector dividers are resizable by pointer or keyboard, widths are remembered, and the Step inspector/Inputs/Hooks rail can be hidden and shown; narrower screens stack the panels. A project picks which workflow its features and bugs run in its settings. See the <a href="../workflow-reference/index.html#yaml-specification-at-a-glance">YAML specification</a></td>
+</tr>
+<tr>
+<td>Audit</td>
+<td><code>/audit</code></td>
+<td>who did what: filters, paging, CSV export; every project is in the filter. Admins see all entries; others see their own and all entries in projects where they're Superuser, plus only Stedra execution-fallback entries linked to runs they can read (the run-access exception doesn't expose other repo-wide rows); fallback details show requested/effective values and the reason</td>
+</tr>
+<tr>
+<td>Settings</td>
+<td><code>/settings</code>, <code>/p/:repo/settings</code></td>
+<td>server capacity; project members and roles; project settings (test command, tools, engine, feature and bug workflows); and project-owned backlog integrations (Jira, Azure DevOps, GitHub, and webhook connections), managed independently per connection</td>
+</tr>
+<tr>
+<td>Documentation</td>
+<td><code>/documentation</code></td>
+<td>the in-app handbook: a first-work-item quickstart and detailed guides for connection, projects, Foundation, work items, runs, review, settings, and troubleshooting; topics use <code>?section=</code> links and a compact selector on mobile</td>
+</tr>
+</tbody>
+</table></div>
 <p>The Intention &amp; Foundation screen is one shared, resumable SDK conversation per project, not a
 workflow run. In the <strong>Document guidance</strong> section, choose <strong>Lean</strong>, <strong>Minimum</strong>, <strong>Shipped
 defaults</strong>, or <strong>All</strong>, and choose <strong>Optional</strong> or <strong>Mandatory</strong> question coverage before
@@ -249,7 +317,10 @@ text-only and raw HTML stays inert. Other operational lines remain plain. The lo
 engine-reported reasoning text, the agent's plan, notices (model, MCP, permission denials, limits),
 and background tasks (started once, then finished or failed). Reasoning text appears only when the
 engine reports it; Claude Code run through the <code>cli</code> transport does not report it, the <code>sdk</code>
-transport does. The traceability JSON is unchanged.
+transport does. Run-level engine/model fallback notices appear in a separate <strong>Run notices</strong> area,
+outside the selected step log, on desktop and the responsive mobile companion. While a mobile run is
+active, this notice area refreshes on the five-second query cadence without opening an event stream.
+The traceability JSON is unchanged.
 While an agent is writing a reply, the text appears in a provisional &quot;Agent message (writing)&quot; card
 in pieces of roughly 120 characters; the finished message replaces it. The run transcript
 (<code>transcript.jsonl</code>) keeps every raw event, including each text delta, as complete JSON.</p>
@@ -262,7 +333,7 @@ A new session can be started when no turn is queued or running; it archives the 
 session. Each session runs on an
 isolated <code>intention-foundation/grill-…</code> branch and does not merge or publish documents
 automatically. Message alignment, activity grouping and what activity may show are defined once in
-<a href="https://github.com/mfgaspar/stedra/blob/e765086a6b1e47bdb9c868d07e91a3a8a81f1488/design/patterns/grill.md">Grill patterns</a>.
+<a href="https://github.com/mfgaspar/stedra/blob/13dd6e6716bca8d454733128712963963060f56c/design/patterns/grill.md">Grill patterns</a>.
 Uploaded files are read-only context for the agent. A new session starts from the default branch
 and carries forward the latest prior Grill worktree's <code>.intention/</code> documents only; unrelated
 workspace changes remain in the previous session.</p>
@@ -283,7 +354,15 @@ The workflow selector offers only workflows whose <code>scope</code> includes th
 Feature/Bug settings likewise offer only compatible workflows. A
 previously saved default that becomes incompatible resets to that type's built-in default.
 Coding agent (auto, Claude Code, GitHub Copilot, Cursor, OpenAI Codex or Google Antigravity),
-priority, and applicable pipeline switches remain available. Drafting in the
+priority, and applicable pipeline switches remain available. <code>auto</code> selects a ready engine on
+the server in the order Claude, Copilot, Cursor, Codex, Antigravity; unavailable engine or
+model selections fall back with a visible notice, and <code>model: auto</code> lets the selected engine
+choose its model by passing no model argument. For work-item runs, the explicit item engine
+overrides the project default; an item set to <code>auto</code> uses the project default. Workflow and
+step engine settings override both item and project values, which take precedence over the
+global <code>defaults.engine</code> setting. Execution details on the Work item screen use the engine,
+reported model and metrics stored for each execution; an execution with no reported model
+shows <strong>Unavailable</strong> rather than its configured model. Drafting in the
 chat needs Claude Code or Copilot as the server's default engine; with another default the
 chat reports that and Edit mode remains available. Edit mode
 still uses the title and specification form. Use <strong>Add files</strong> or <strong>Add folder</strong> to provide
@@ -363,7 +442,10 @@ shown; narrower screens stack the panels. A project picks which workflow its Fea
 run in its settings. See the <a href="../workflow-reference/index.html#yaml-specification-at-a-glance">YAML specification</a>.</p>
 <h2 id="audit-and-settings">Audit and settings</h2>
 <p>Audit is at <code>/audit</code> and shows who did what, with filters, paging, and CSV export. Every project
-is available in the filter; if you are not a Superuser, the view shows only your own entries.</p>
+is available in the filter. Admins see all entries; others see their own and all entries in
+projects where they're Superuser, plus only Stedra execution-fallback entries linked to runs they
+can read. This exception does not expose unrelated repository-wide rows; fallback details include
+the requested and effective values and the reason.</p>
 <p>Server settings at <code>/settings</code> cover server capacity. Project settings at <code>/p/:repo/settings</code>
 cover members and roles, test command, tools, coding agent, Feature/Bug workflows, and
 project-owned backlog integrations. Jira, Azure DevOps, GitHub, and webhook connections are
@@ -468,7 +550,11 @@ encrypted (Electron <code>safeStorage</code>); the web app keeps the list in
 <code>localStorage</code> and the tokens in <code>sessionStorage</code> (gone when the tab closes).</p>
 <p>Adding a server reads <code>GET /server</code>. When the server has no <code>auth.issuer</code>, the app uses it
 without sign-in (every request acts as <code>local</code>, an Admin). Otherwise people sign in to the
-server's Dex with authorization code and PKCE (scopes <code>openid profile email groups offline_access</code>); the app sends the id token as the bearer and renews it with the refresh token.</p>
+server's Dex with authorization code and PKCE (scopes <code>openid profile email groups offline_access</code>); the app sends the id token as the bearer and renews it with the refresh token.
+Coding engines are discovered by the server, not by the desktop or web app. A <code>sted serve</code>
+process scans before scheduling work and refreshes every
+<code>agent_discovery.refresh_interval_seconds</code> seconds (default <code>300</code>, configured in
+<code>~/.stedra/config.yml</code>); standalone CLI runs scan once per process.</p>
 <p>Dex needs two public clients, and the server must accept both as token audiences:</p>
 <pre><code class="language-yaml"># dex.yml
 web:
@@ -612,7 +698,7 @@ review instead of providing a quick install. Other gates keep their existing rev
 </figure>
 <p>The gate review follows the gate being answered. <code>clarify-gate</code> shows &quot;Clarifications &amp; proposed resolutions&quot; (the step's Q&amp;A) beside its diff; <code>review-spec</code>, <code>review-plan</code> and <code>review-assessment</code> lead with a button that opens the reviewed document (<code>spec.md</code>, <code>plan.md</code>, <code>assessment.md</code>) when available, the step's closing summary, and its changed files. Step summaries render Markdown. The review stacks Step summary, Changed files, and Decision effects in that order. Changed-file links and the reviewed-document button open the existing in-app file viewer. Other gates fall back to a neutral &quot;Step output&quot; review. Both the execution review and dashboard quick review describe approval as continuing the run, naming a next step only when it is a direct, unconditional successor. Rejection describes only a configured abort, skip, or retry effect. Explicit unanswered handoff questions appear only when configured; an approver is named only when supplied. Missing evidence and unconfigured handoffs are omitted rather than inferred. See <code>app/src/features/execution/gateKind.ts</code>.</p>
 <p><strong>Diagrams.</strong> A <code>```mermaid</code> block in any rendered markdown (Foundation documents, the Grill chat) is drawn as a diagram in the app's colours, in light and dark. The library loads only when a diagram is present, runs in strict mode, and a diagram that does not parse shows its source with a note.</p>
-</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/e765086a6b1e47bdb9c868d07e91a3a8a81f1488/docs/app.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/13dd6e6716bca8d454733128712963963060f56c/docs/app.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">
@@ -620,7 +706,7 @@ review instead of providing a quick install. Other gates keep their existing rev
       <p>Stedra · From intention to reliable results.</p>
       <nav aria-label="Resources">
         <a href="../../index.html">Stedra home</a>
-        <a href="https://github.com/mfgaspar/stedra/issues"><img class="github-mark" src="../../assets/github-mark.svg" alt="" width="16" height="16">Report a problem <span aria-hidden="true">↗</span></a>
+        <a href="https://github.com/mfgaspar/stedra/issues"><img class="github-mark" src="../../assets/github-mark.svg" alt="" width="16" height="16">Report a problem</a>
       </nav>
     </div>
   </footer>

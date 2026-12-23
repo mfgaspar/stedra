@@ -29,9 +29,10 @@
       <nav class="site-nav" aria-label="Main navigation">
         <a href="../../index.html#workflow">Workflow</a>
         <a href="../../index.html#app">The app</a>
+        <a href="../../index.html#quickstart">Quickstart</a>
         <a href="../../docs/index.html" aria-current="location">Docs</a>
       </nav>
-      <a class="github-link" href="https://github.com/mfgaspar/stedra"><img class="github-mark" src="../../assets/github-mark.svg" alt="" width="16" height="16">GitHub <span aria-hidden="true">↗</span></a>
+      <a class="github-link" href="https://github.com/mfgaspar/stedra"><img class="github-mark" src="../../assets/github-mark.svg" alt="" width="16" height="16">GitHub</a>
     </div>
   </header>
   <div class="wrap docs-layout">
@@ -765,8 +766,10 @@ check CI, reviews, service topology, deployments, or production health.</p>
 <h2 id="audit">Audit</h2>
 <p><code>GET /audit</code> returns the audit trail, newest first.</p>
 <p>Who sees what: an <strong>Admin</strong> sees every entry. Anyone else sees their own entries (in any
-repo) plus every entry of the repos where they are <strong>Superuser</strong>. Entries with no repo
-(<code>sign_in</code>, <code>server_settings</code>) are therefore visible to Admins and to the person who made them.</p>
+repo) plus every entry of the repos where they are <strong>Superuser</strong>. As a narrow exception,
+<code>execution_fallback</code> entries are also visible to callers allowed to read the linked run; this
+does not expose other system-authored entries. Entries with no repo (<code>sign_in</code>,
+<code>server_settings</code>) are therefore visible to Admins and to the person who made them.</p>
 <div class="docs-table" tabindex="0"><table>
 <thead>
 <tr>
@@ -777,11 +780,11 @@ repo) plus every entry of the repos where they are <strong>Superuser</strong>. E
 <tbody>
 <tr>
 <td><code>repo</code></td>
-<td>one repo (id or name): all of its entries for an Admin or a Superuser there, only the caller's own entries in it for anyone else</td>
+<td>one repo (id or name): all entries for an Admin or Superuser there; otherwise the caller's own and linked-run fallback entries</td>
 </tr>
 <tr>
 <td><code>user</code></td>
-<td>actor id (a person's id, <code>service</code>, <code>local</code> or <code>scheduler</code>)</td>
+<td>actor id (a person's id, <code>stedra</code>, <code>service</code>, <code>local</code> or <code>scheduler</code>)</td>
 </tr>
 <tr>
 <td><code>action</code></td>
@@ -818,13 +821,19 @@ repo) plus every entry of the repos where they are <strong>Superuser</strong>. E
 <code>format=csv</code> the same cursor is the <code>X-Next-Before</code> response header (absent on the last page), so
 an export of any size is read page by page with <code>before</code>; the page is sent as <code>text/csv</code> with <code>Content-Disposition: attachment; filename=&quot;stedra-audit.csv&quot;</code> (columns <code>id, ts, actor_id, actor_name, action, repo_id, work_item_id, run_id, result, detail</code>); cells that start with <code>=</code>, <code>+</code>, <code>-</code>, <code>@</code>, a tab or a
 carriage return get a leading <code>'</code> so spreadsheets do not read them as formulas.</p>
+<p>When an engine or model request falls back, <code>execution_fallback</code> is recorded as actor
+<code>stedra</code> (<code>Stedra</code>) with the run and repo ids and the associated work-item id when present.
+Its detail contains <code>kind</code>, <code>requested</code>, <code>effective</code> and <code>reason</code>; model fallbacks also include
+<code>engine</code>, and report <code>effective: &quot;auto&quot;</code> at selection time, before the engine chooses a model.
+The ordinary action, work-item, date and pagination filters apply to these rows, as does an
+explicit <code>user=stedra</code> filter.</p>
 <p>Audited actions: <code>sign_in</code> (first sign-in each UTC day), <code>add_repo</code>, <code>remove_repo</code>,
 <code>server_settings</code>, <code>repo_settings</code>, <code>member_set</code>, <code>member_remove</code>, <code>start_run</code>, <code>resume_run</code>,
 <code>abort_run</code>, <code>decide_gate</code>, <code>grill_start</code>, <code>grill_change_preset</code>, <code>grill_attachment_upload</code>,
 <code>start_build</code>, <code>work_item_create</code>,
 <code>work_item_edit</code>, <code>work_item_delete</code>, <code>work_item_start</code>, <code>work_item_pause</code>,
 <code>work_item_resume</code>, <code>work_item_retry</code>, <code>work_item_mark_completed</code>, <code>work_item_abort</code>, <code>work_item_gate</code>,
-<code>work_item_import</code>, and <code>denied:&lt;action&gt;</code> (<code>view</code>, <code>work</code>, <code>approve</code>, <code>manage_members</code>,
+<code>work_item_import</code>, <code>execution_fallback</code>, and <code>denied:&lt;action&gt;</code> (<code>view</code>, <code>work</code>, <code>approve</code>, <code>manage_members</code>,
 <code>repo_settings</code>, <code>admin</code>) with <code>result: &quot;denied&quot;</code> for each refusal.</p>
 <h2 id="intention-foundation-grill">Intention Foundation Grill</h2>
 <p>The Grill is one shared, resumable SDK conversation per project. It is separate from workflow
@@ -971,7 +980,7 @@ line is sent every 15 seconds when nothing happens.</li>
 </code></pre>
 <p>Steps of a called workflow (<code>type: workflow</code>) are logged in that child run's own log; its
 id is in <code>children</code> of <code>GET /runs/{run}</code>.</p>
-</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/e765086a6b1e47bdb9c868d07e91a3a8a81f1488/docs/api.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/13dd6e6716bca8d454733128712963963060f56c/docs/api.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">
@@ -979,7 +988,7 @@ id is in <code>children</code> of <code>GET /runs/{run}</code>.</p>
       <p>Stedra · From intention to reliable results.</p>
       <nav aria-label="Resources">
         <a href="../../index.html">Stedra home</a>
-        <a href="https://github.com/mfgaspar/stedra/issues"><img class="github-mark" src="../../assets/github-mark.svg" alt="" width="16" height="16">Report a problem <span aria-hidden="true">↗</span></a>
+        <a href="https://github.com/mfgaspar/stedra/issues"><img class="github-mark" src="../../assets/github-mark.svg" alt="" width="16" height="16">Report a problem</a>
       </nav>
     </div>
   </footer>

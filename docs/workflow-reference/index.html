@@ -29,9 +29,10 @@
       <nav class="site-nav" aria-label="Main navigation">
         <a href="../../index.html#workflow">Workflow</a>
         <a href="../../index.html#app">The app</a>
+        <a href="../../index.html#quickstart">Quickstart</a>
         <a href="../../docs/index.html" aria-current="location">Docs</a>
       </nav>
-      <a class="github-link" href="https://github.com/mfgaspar/stedra"><img class="github-mark" src="../../assets/github-mark.svg" alt="" width="16" height="16">GitHub <span aria-hidden="true">↗</span></a>
+      <a class="github-link" href="https://github.com/mfgaspar/stedra"><img class="github-mark" src="../../assets/github-mark.svg" alt="" width="16" height="16">GitHub</a>
     </div>
   </header>
   <div class="wrap docs-layout">
@@ -569,7 +570,7 @@ so the next resume must give a new answer.</li>
   ask: true                      # default; false only counts
   holding_kinds: [setup, gap, conflict, review]   # default: every kind but approval
 </code></pre>
-<p>The file has the format of <a href="https://github.com/mfgaspar/stedra/blob/e765086a6b1e47bdb9c868d07e91a3a8a81f1488/src/stedra/runner/questionnaire.py">the workflow questionnaire schema</a>.
+<p>The file has the format of <a href="https://github.com/mfgaspar/stedra/blob/13dd6e6716bca8d454733128712963963060f56c/src/stedra/runner/questionnaire.py">the workflow questionnaire schema</a>.
 The step
 looks at its pending questions:</p>
 <ul>
@@ -957,11 +958,26 @@ steps:
 <code>limit_exceeded</code>.</p>
 <h2 id="engines-and-models">Engines and models</h2>
 <p><code>engine</code>, <code>model</code>, <code>reasoning_effort</code> and <code>engine_options</code> can be set on the workflow, on
-an engine step, or on a hook. The most specific setting wins; unset values come from the
-workflow, then from <code>defaults</code> in <code>~/.stedra/config.yml</code>. To switch between <code>claude</code>,
-<code>copilot</code>, <code>cursor</code>, <code>codex</code> and <code>antigravity</code>, set <code>engine</code> at one of those levels (a
-workflow can mix them: name the engine on the steps that differ); the CLI prints <code>⚙ Engine: &lt;engine&gt; (&lt;model&gt;)</code> when a step first uses
-one and whenever it changes. <code>engine_options</code> are passed to
+an engine step, or on a hook. Engine selection follows this order: step or hook, workflow,
+the run's engine choice, then <code>defaults.engine</code> in <code>~/.stedra/config.yml</code>; if none names an
+engine, <code>engine: auto</code> selects the first ready engine in this order: Claude, Copilot, Cursor,
+Codex, Antigravity. For work-item runs, the run's engine choice is the explicit per-item
+engine, or the project default when the item is set to <code>auto</code>. Both are config-layer choices:
+workflow and step settings override them, and they take precedence over the global engine
+default. Model selection follows step or hook, workflow, then <code>defaults.model</code>; <code>model: auto</code>
+passes no model argument to the adapter so the selected engine chooses. An explicitly
+requested engine that is unavailable falls back to the first ready engine; an explicit model
+that is unavailable or cannot be verified falls back to <code>auto</code>. Stedra prints a visible notice
+explaining either fallback. An unknown engine name is an error, not a fallback. <code>sted init --engine</code> and <code>sted check --engine</code> remain strict and check the named engine. The server scans
+engine capabilities before scheduling work, then refreshes every
+<code>agent_discovery.refresh_interval_seconds</code> seconds (default <code>300</code>); standalone CLI processes
+scan once. To explicitly switch engines, set <code>engine</code> at one of those levels (a workflow can
+mix them: name the engine on the steps that differ); the CLI prints <code>⚙ Engine: &lt;engine&gt; (&lt;model&gt;)</code> when a step first uses one and whenever it changes.</p>
+<p>Work-item execution details in the app come from each recorded execution: the effective
+engine, reported model and its own duration, cost and token metrics. A model not reported by
+an execution is shown as <strong>Unavailable</strong>, not inferred from its workflow or configuration. Before
+a step executes, the pipeline can still show its configured engine and model.
+<code>engine_options</code> are passed to
 the engine adapter. Their values may contain expressions; in a list, an item that is one
 expression giving a list is spliced in, so tools can come from an input:</p>
 <pre><code class="language-yaml">steps:
@@ -1623,7 +1639,7 @@ resumable through it, and the other way round.</p>
 <code>{&quot;detail&quot;: ...}</code>: 404 for an unknown repo, run or feature, 409 for a busy feature or a run
 in the wrong state, 422 for bad inputs or workflows. Stopping the server marks the runs it
 was executing <code>failed</code>, so they can be resumed.</p>
-</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/e765086a6b1e47bdb9c868d07e91a3a8a81f1488/docs/workflow-reference.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/13dd6e6716bca8d454733128712963963060f56c/docs/workflow-reference.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">
@@ -1631,7 +1647,7 @@ was executing <code>failed</code>, so they can be resumed.</p>
       <p>Stedra · From intention to reliable results.</p>
       <nav aria-label="Resources">
         <a href="../../index.html">Stedra home</a>
-        <a href="https://github.com/mfgaspar/stedra/issues"><img class="github-mark" src="../../assets/github-mark.svg" alt="" width="16" height="16">Report a problem <span aria-hidden="true">↗</span></a>
+        <a href="https://github.com/mfgaspar/stedra/issues"><img class="github-mark" src="../../assets/github-mark.svg" alt="" width="16" height="16">Report a problem</a>
       </nav>
     </div>
   </footer>

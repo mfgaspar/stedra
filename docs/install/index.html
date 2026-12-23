@@ -29,9 +29,10 @@
       <nav class="site-nav" aria-label="Main navigation">
         <a href="../../index.html#workflow">Workflow</a>
         <a href="../../index.html#app">The app</a>
+        <a href="../../index.html#quickstart">Quickstart</a>
         <a href="../../docs/index.html" aria-current="location">Docs</a>
       </nav>
-      <a class="github-link" href="https://github.com/mfgaspar/stedra"><img class="github-mark" src="../../assets/github-mark.svg" alt="" width="16" height="16">GitHub <span aria-hidden="true">↗</span></a>
+      <a class="github-link" href="https://github.com/mfgaspar/stedra"><img class="github-mark" src="../../assets/github-mark.svg" alt="" width="16" height="16">GitHub</a>
     </div>
   </header>
   <div class="wrap docs-layout">
@@ -137,7 +138,9 @@ See the <a href="../app/index.html">Desktop and web app guide</a> for screens, s
 </div>
 <h2 id="install">Install</h2>
 <p>You need Python 3.11+, <a href="https://docs.astral.sh/uv/">uv</a>, git, and one coding engine.
-For Claude Code (the default), sign in with <code>claude auth login</code> or set <code>ANTHROPIC_API_KEY</code>.
+By default, Stedra discovers ready engines and selects one automatically; Claude Code is
+first in its preference order, followed by Copilot, Cursor, Codex and Antigravity. Sign in
+to Claude Code with <code>claude auth login</code> or set <code>ANTHROPIC_API_KEY</code>.
 Stedra invokes <code>claude</code> from your PATH
 (<code>claude -p --output-format stream-json</code>), or the copy bundled with the Claude Agent SDK
 when there is none. To drive Claude Code through the SDK instead, set
@@ -155,10 +158,16 @@ same way: install the CLI (<code>cursor-agent</code>, <code>codex</code> or <cod
 differently.</p>
 <p>The same skills and workflows run on every engine. <strong>Switching engines</strong>: the most specific
 setting wins, in this order: <code>engine:</code> on a step, <code>engine:</code> on the workflow, then
-<code>defaults.engine</code> in the config (<code>claude</code> when none is set). <code>sted init</code> and
+<code>defaults.engine</code> in the config (<code>auto</code> when none is set). <code>model</code> also defaults to <code>auto</code>,
+which lets the selected engine choose its model. A selected engine that is unavailable falls
+back to the first ready engine in the preference order; a model that cannot be verified falls
+back to engine-selected model choice. Stedra reports these fallbacks visibly. <code>sted init</code> and
 <code>sted check</code> also take <code>--engine</code>; <code>sted build</code> and <code>sted run</code> don't, so to switch
 one build, change the config or the workflow. The foreground CLI prints
 <code>⚙ Engine: &lt;engine&gt; (&lt;model&gt;)</code> when a step first uses an engine and whenever it changes.
+The server scans before scheduling work and refreshes every 300 seconds by default; standalone
+CLI runs scan once per process. An explicit <code>sted init --engine</code> or <code>sted check --engine</code> is
+checked as named and is not silently replaced.
 See <a href="../workflow-reference/index.html#engines-and-models">Engines and models</a>
 for what differs.</p>
 <p>From a checkout, the install scripts set everything up: they check git, install
@@ -347,7 +356,7 @@ uv run pytest                 # unit tests (fake engine; no network)
 uv run pytest -m live         # live tests on Claude Code (spends a few cents)
 uv run ruff check &amp;&amp; uv run ruff format --check &amp;&amp; uv run mypy
 </code></pre>
-</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/e765086a6b1e47bdb9c868d07e91a3a8a81f1488/README.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/13dd6e6716bca8d454733128712963963060f56c/README.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">
@@ -355,7 +364,7 @@ uv run ruff check &amp;&amp; uv run ruff format --check &amp;&amp; uv run mypy
       <p>Stedra · From intention to reliable results.</p>
       <nav aria-label="Resources">
         <a href="../../index.html">Stedra home</a>
-        <a href="https://github.com/mfgaspar/stedra/issues"><img class="github-mark" src="../../assets/github-mark.svg" alt="" width="16" height="16">Report a problem <span aria-hidden="true">↗</span></a>
+        <a href="https://github.com/mfgaspar/stedra/issues"><img class="github-mark" src="../../assets/github-mark.svg" alt="" width="16" height="16">Report a problem</a>
       </nav>
     </div>
   </footer>

@@ -29,9 +29,10 @@
       <nav class="site-nav" aria-label="Main navigation">
         <a href="../../index.html#workflow">Workflow</a>
         <a href="../../index.html#app">The app</a>
+        <a href="../../index.html#quickstart">Quickstart</a>
         <a href="../../docs/index.html" aria-current="location">Docs</a>
       </nav>
-      <a class="github-link" href="https://github.com/mfgaspar/stedra"><img class="github-mark" src="../../assets/github-mark.svg" alt="" width="16" height="16">GitHub <span aria-hidden="true">↗</span></a>
+      <a class="github-link" href="https://github.com/mfgaspar/stedra"><img class="github-mark" src="../../assets/github-mark.svg" alt="" width="16" height="16">GitHub</a>
     </div>
   </header>
   <div class="wrap docs-layout">
@@ -366,10 +367,11 @@ configuration fields and legacy-hook migration details.</p>
 <h2 id="configuration">Configuration</h2>
 <p><code>~/.stedra/config.yml</code> (or <code>$STEDRA_HOME/config.yml</code>), all optional:</p>
 <pre><code class="language-yaml">defaults:
-  engine: claude             # or copilot, cursor, codex, antigravity: every step without its own or its workflow's `engine`;
-                             # init and check use it when --engine is not given
-  model: claude-sonnet-5-5   # used when a workflow or step names none
+  engine: auto               # choose a ready engine; every step without its own or its workflow's `engine`
+  model: auto                # let the selected engine choose unless a workflow or step names a model
   workflow: automated        # what sted run and sted build start when none is named
+agent_discovery:
+  refresh_interval_seconds: 300 # positive number of seconds
 features:
   merge: true                # a completed feature run fast-forwards the default branch to it
 notifications:
@@ -397,6 +399,14 @@ engines:                     # default engine_options per engine
   copilot:
     permission_mode: allow-all  # allow-all (default), assisted or rules
 </code></pre>
+<p><code>engine: auto</code> selects the first ready engine in this order: Claude, Copilot, Cursor, Codex,
+Antigravity. <code>model: auto</code> omits a model argument and lets that engine choose. An explicitly
+configured unavailable engine falls back to the first ready engine; an unavailable or unverified
+explicit model falls back to <code>auto</code>. Stedra prints a visible notice when an engine or model falls
+back. The server scans before scheduling work, then refreshes at the configured interval
+(<code>agent_discovery.refresh_interval_seconds</code>, default <code>300</code> seconds). Standalone <code>sted run</code> and
+<code>sted build</code> processes scan once and do not keep a periodic refresh task. An explicit
+<code>sted init --engine</code> or <code>sted check --engine</code> is checked as named and is not silently replaced.</p>
 <p>Inside a run, steps and hooks see <code>STEDRA_RUN_ID</code>, <code>STEDRA_REPO</code>, <code>STEDRA_SCOPE</code>
 (<code>feature</code> or <code>repo</code>), <code>STEDRA_FEATURE</code> (feature runs only) and
 <code>STEDRA_WORKFLOW_DIR</code>.</p>
@@ -418,7 +428,7 @@ and runs have error status. Hooks are not exported yet.</li>
 <code>stedra.steps</code> and <code>stedra.runs</code>, by workflow, repo, engine, model and user.</li>
 <li>Prompts, tool calls and file contents are never exported.</li>
 </ul>
-</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/e765086a6b1e47bdb9c868d07e91a3a8a81f1488/docs/cli.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/13dd6e6716bca8d454733128712963963060f56c/docs/cli.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">
@@ -426,7 +436,7 @@ and runs have error status. Hooks are not exported yet.</li>
       <p>Stedra · From intention to reliable results.</p>
       <nav aria-label="Resources">
         <a href="../../index.html">Stedra home</a>
-        <a href="https://github.com/mfgaspar/stedra/issues"><img class="github-mark" src="../../assets/github-mark.svg" alt="" width="16" height="16">Report a problem <span aria-hidden="true">↗</span></a>
+        <a href="https://github.com/mfgaspar/stedra/issues"><img class="github-mark" src="../../assets/github-mark.svg" alt="" width="16" height="16">Report a problem</a>
       </nav>
     </div>
   </footer>
