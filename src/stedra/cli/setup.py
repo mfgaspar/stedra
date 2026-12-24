@@ -98,7 +98,7 @@ def check(
         if engine is None:
             engines.refresh()
         name, notice = _configured_engine(engines, config.defaults.engine, engine)
-        items = check_all(db, Path.cwd(), engines, name)
+        items = check_all(db, Path.cwd(), engines, name, all_engines=engine is None)
     if notice:
         err_console.print(f"warning: {notice}", highlight=False)
     failed = [i for i in items if not i.ok and i.required]

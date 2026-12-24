@@ -9,6 +9,7 @@ import pytest
 from typer.testing import Result
 
 from stedra.engines.claude import install as installer
+from stedra.engines.copilot import install as copilot_installer
 
 
 @pytest.fixture(autouse=True)
@@ -108,8 +109,34 @@ def test_check(cli: Callable[..., Result], git_repo: Path, monkeypatch: pytest.M
     assert cli("init").exit_code == 0
     after = cli("check", "--json")
     assert after.exit_code == 0, after.output
-    assert all(c["ok"] for c in json.loads(after.output)["checks"])
-    assert "repository initialized" in cli("check").output
+    assert all(c["ok"] for c in json.loads(after.output)["checks"] if c["required"])
+    assert "initialized" in cli("check").output
+
+
+def test_check_reports_all_engines_but_only_requires_effective_engine(
+    cli: Callable[..., Result], git_repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(git_repo)
+    assert cli("init").exit_code == 0
+    monkeypatch.setattr(copilot_installer, "check", lambda: ["Copilot is not signed in"])
+
+    result = cli("check", "--json")
+
+    assert result.exit_code == 0, result.output
+    checks = json.loads(result.output)["checks"]
+    engine_checks = {c["name"]: c for c in checks if c["name"].startswith("engine ")}
+    assert set(engine_checks) == {
+        "engine antigravity",
+        "engine claude",
+        "engine codex",
+        "engine copilot",
+        "engine cursor",
+    }
+    assert {name for name, item in engine_checks.items() if item["required"]} == {
+        "engine claude"
+    }
+    assert not engine_checks["engine copilot"]["ok"]
+    assert not engine_checks["engine copilot"]["required"]
 
 
 def test_check_engine_problems(
@@ -120,8 +147,11 @@ def test_check_engine_problems(
     monkeypatch.setattr(installer, "check", lambda: ["Claude Code is not signed in"])
     result = cli("check", "--engine", "claude", "--json")
     assert result.exit_code == 1
-    engine = next(c for c in json.loads(result.output)["checks"] if c["name"] == "engine claude")
+    checks = json.loads(result.output)["checks"]
+    assert not any(c["name"].startswith("engine ") and c["name"] != "engine claude" for c in checks)
+    engine = next(c for c in checks if c["name"] == "engine claude")
     assert engine["detail"] == "Claude Code is not signed in"
+    assert engine["fix"] == "see the detail in this row"
     assert cli("check", "--engine", "nope").exit_code == 1
 
 

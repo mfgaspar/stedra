@@ -9,7 +9,7 @@ current directory. `sted <command> --help` shows the same options.
 | command | what it does |
 |---|---|
 | `sted init [--engine claude\|copilot\|cursor\|codex\|antigravity] [--path .]` | install skills and templates (`.claude/skills/` for Claude Code, `.github/skills/` for Copilot, `.agents/skills/` for Cursor, Codex and Antigravity), add a starter constitution and `.gitignore` entries, register the repo. Safe to run again; commits nothing |
-| `sted check [--engine claude\|copilot\|cursor\|codex\|antigravity]` | check git, the engine (installed; for every engine but Copilot also signed in) and the current repo; exits 1 if something required is missing, with how to fix it |
+| `sted check [--engine claude\|copilot\|cursor\|codex\|antigravity]` | check git, the engine (installed; for every engine but Copilot also signed in) and the current repo; without `--engine`, shows all engines and only the effective engine affects the exit status; exits 1 if something required is missing, with how to fix it |
 
 ## Repos
 

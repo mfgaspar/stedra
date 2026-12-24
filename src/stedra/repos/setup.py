@@ -90,7 +90,14 @@ class CheckItem:
         }
 
 
-def check_all(db: Database, cwd: Path, engines: EngineRegistry, engine: str) -> list[CheckItem]:
+def check_all(
+    db: Database,
+    cwd: Path,
+    engines: EngineRegistry,
+    engine: str,
+    *,
+    all_engines: bool = False,
+) -> list[CheckItem]:
     """Everything Stedra needs, each with how to fix it."""
     items: list[CheckItem] = []
     git_path = shutil.which("git")
@@ -100,19 +107,23 @@ def check_all(db: Database, cwd: Path, engines: EngineRegistry, engine: str) -> 
         version = git.run_git(cwd, "--version", check=False).stdout.strip()
         items.append(CheckItem("git", True, version or git_path))
 
-    try:
-        adapter = engines.get(engine)
-    except Exception as exc:  # unknown engine name
-        fix = f"use --engine {' or '.join(engines.names())}"
-        items.append(CheckItem(f"engine {engine}", False, str(exc), fix))
-    else:
+    engine_names = engines.names() if all_engines else [engine]
+    for name in engine_names:
+        required = name == engine
+        try:
+            adapter = engines.get(name)
+        except Exception as exc:  # unknown engine name
+            fix = f"use --engine {' or '.join(engines.names())}"
+            items.append(CheckItem(f"engine {name}", False, str(exc), fix, required))
+            continue
         problems = adapter.check()
         items.append(
             CheckItem(
-                f"engine {engine}",
+                f"engine {name}",
                 not problems,
                 "; ".join(problems) or "ready",
-                None if not problems else "see the message above",
+                None if not problems else "see the detail in this row",
+                required,
             )
         )
 
