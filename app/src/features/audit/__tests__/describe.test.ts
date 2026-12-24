@@ -84,4 +84,37 @@ describe('detailFields', () => {
       ['Reason', 'Claude is unavailable'],
     ])
   })
+
+  it('labels illustrative audit samples without changing real fallback details', () => {
+    const sample = detailFields(
+      entry('execution_fallback', {
+        kind: 'engine',
+        requested: 'claude',
+        effective: 'copilot',
+        reason: 'Claude is unavailable',
+        demo_sample: true,
+      }),
+    )
+    expect(sample.map(({ label, value }) => [label, value])).toEqual([
+      ['Fallback kind', 'Engine'],
+      ['Requested', 'claude'],
+      ['Effective', 'copilot'],
+      ['Reason', 'Claude is unavailable'],
+      ['Illustrative sample', 'Yes'],
+    ])
+
+    const realFallback = detailFields(
+      entry('execution_fallback', {
+        kind: 'engine',
+        requested: 'claude',
+        effective: 'copilot',
+        reason: 'Claude is unavailable',
+      }),
+    )
+    expect(realFallback.map(({ label }) => label)).not.toContain('Illustrative sample')
+
+    expect(detailFields(entry('work_item_start', { auto: true })).map(({ label }) => label)).not.toContain(
+      'Illustrative sample',
+    )
+  })
 })

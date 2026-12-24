@@ -67,6 +67,7 @@ const FIELD_LABEL: Record<string, string> = {
   auto: 'Started by',
   needs: 'Needed role',
   paths: 'Files',
+  demo_sample: 'Illustrative sample',
 }
 
 const FIELD_ORDER = Object.keys(FIELD_LABEL)
