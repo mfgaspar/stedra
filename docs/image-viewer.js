@@ -56,14 +56,11 @@ function startImageViewer(dialog) {
     const link = event.target.closest("a[data-image-viewer]");
     if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 
-    const picture = link.querySelector("img");
-    if (!picture) return;
-
     event.preventDefault();
     opener = link;
     zoom = 1;
     image.src = link.href;
-    image.alt = picture.alt;
+    image.alt = link.querySelector("img")?.alt ?? link.dataset.alt ?? "";
     dialog.showModal();
     draw();
     closeButton.focus();
