@@ -1,9 +1,8 @@
-import { InfoCircledIcon } from '@radix-ui/react-icons'
 import type { ReviewScores } from '@/api/types'
 import type { WorkItem } from '@/api/types'
 import { cn } from '@/lib/cn'
 import { formatUsd } from '@/shell/format'
-import { Badge, IconButton, Progress, STATUS_META, Tip } from '@/ui'
+import { Badge, Progress, STATUS_META, Tip } from '@/ui'
 
 /** `P0` in critical ink as text only (never a red fill); P1/P2 neutral outline. */
 export function PriorityBadge({ priority }: { priority: WorkItem['priority'] }) {
@@ -67,34 +66,38 @@ const REVIEW_SCORE_METRICS = [
   {
     key: 'code_quality',
     label: 'Quality',
-    buttonLabel: 'Code quality score description',
+    detailLabel: 'Code quality',
+    initial: 'Q',
     description: 'Overall quality across correctness, readability, architecture, security, and performance. Higher is better.',
     higherIsBetter: true,
   },
   {
     key: 'overall_risk',
     label: 'Risk',
-    buttonLabel: 'Overall risk score description',
+    detailLabel: 'Overall risk',
+    initial: 'R',
     description: 'Likelihood and impact of material defects in the reviewed change. Higher is worse.',
     higherIsBetter: false,
   },
   {
     key: 'blast_radius',
     label: 'Blast',
-    buttonLabel: 'Blast radius score description',
+    detailLabel: 'Blast radius',
+    initial: 'B',
     description: 'Plausible scope of consumers, data, or services affected if the change fails. Higher is worse.',
     higherIsBetter: false,
   },
   {
     key: 'production_disruption',
     label: 'Disruption',
-    buttonLabel: 'Production disruption score description',
+    detailLabel: 'Production disruption',
+    initial: 'D',
     description: 'Plausible likelihood and severity of operational disruption if the change is released. Higher is worse.',
     higherIsBetter: false,
   },
 ] as const
 
-function reviewScoreTone(score: number, higherIsBetter: boolean): string {
+export function reviewScoreTone(score: number, higherIsBetter: boolean): string {
   if (higherIsBetter) {
     return score < 40 ? 'text-critical-ink' : score < 60 ? 'text-attention-ink' : 'text-positive-ink'
   }
@@ -120,25 +123,43 @@ export function ReviewScoresInline({
     <div
       role="group"
       aria-label={`Review scores for ${itemKey}`}
-      className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5"
+      className="mt-1 flex flex-nowrap items-center gap-1"
     >
-      {available.map((metric) => (
-        <span key={metric.key} className="inline-flex items-center gap-0.5">
-          <span className={cn('font-mono text-xs tabular-nums', reviewScoreTone(metric.score, metric.higherIsBetter))}>
-            {metric.label} {metric.score}
-          </span>
-          <Tip content={metric.description}>
-            <IconButton
-              variant="ghost"
-              size="sm"
-              aria-label={metric.buttonLabel}
-              className="text-muted hover:text-ink"
+      {available.map((metric) => {
+        const tone = reviewScoreTone(metric.score, metric.higherIsBetter)
+        const surface =
+          tone === 'text-positive-ink'
+            ? 'bg-positive-tint'
+            : tone === 'text-attention-ink'
+              ? 'bg-attention-tint'
+              : 'bg-critical-surface'
+
+        return (
+          <Tip
+            key={metric.key}
+            content={
+              <>
+                <strong>{metric.detailLabel} · {metric.score}</strong>
+                <br />
+                {metric.description}
+              </>
+            }
+          >
+            <button
+              type="button"
+              aria-label={`${metric.detailLabel} score ${metric.score}`}
+              className={cn(
+                'inline-flex min-h-8 items-center gap-1 whitespace-nowrap rounded-control px-1.5 font-mono text-xs font-medium tabular-nums transition-tone pointer-coarse:min-h-11 pointer-coarse:min-w-11',
+                tone,
+                surface,
+              )}
             >
-              <InfoCircledIcon aria-hidden />
-            </IconButton>
+              <span aria-hidden="true">{metric.initial}</span>
+              <span>{metric.score}</span>
+            </button>
           </Tip>
-        </span>
-      ))}
+        )
+      })}
     </div>
   )
 }

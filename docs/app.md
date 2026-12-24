@@ -145,9 +145,10 @@ A project's dashboard (`/p/:repo`) is its queue. Items that need you come first.
 - **Spend** expands into Intention & Foundation, work items, and other activity.
 - **Diff** adds up the changes made across an item's runs and steps.
 - Completed Features show available review scores from their latest successfully completed run
-  below the title. The colored scores are estimates, distinct from the sample test matrix; hover
-  or focus an info button for each metric's description. Bugs and Features without captured
-  scores do not show a score group.
+  in the Review Scores column after Work Item, as compact initials-and-score heatmap cells. The
+  color follows each metric's direction and score band; hover or focus a cell for its full name
+  and description. Scores are estimates, distinct from the sample test matrix. Bugs and Features
+  without captured scores do not show a score group.
 
 What each status means, and what moves an item on:
 
@@ -319,7 +320,7 @@ middle, and context on the right.
 
 | Area | What it shows |
 |---|---|
-| Pipeline | every step, its status, time and cost |
+| Pipeline | every step, its status, time and cost; per-group outcome bars when the workflow definition is available |
 | Center | the selected step's log, changed files and execution details; the gate review when a decision is waiting |
 | Context | current branch assessment, activity, and all files changed by the item |
 
@@ -327,16 +328,25 @@ Retries are kept in order in the run history, with the latest selected. Each run
 pipeline, events, changes and result. On a wide screen you can resize the side panels and hide the
 right one.
 
+On desktop and web, each segmented group outcome bar counts workflow steps once by their latest status:
+completed and skipped steps are counted with **executed** work; running, paused and aborted steps
+also count as executed once started. Pending steps are **missing**; failed steps are **failed**,
+including tolerated failures. Each small bar segment is colored by its step status: completed is
+positive, skipped and aborted are subdued, running is informational, paused is attention, failed
+is critical, and pending is neutral. The bars are omitted when the workflow definition is unavailable,
+because Stedra cannot determine the missing-step total. The mobile companion keeps its existing
+timeline instead of showing the pipeline bars.
+
 Execution details use what each execution recorded: agent, model, duration, cost and tokens. When
 an agent doesn't report a value it says **Unavailable**; Stedra doesn't guess it from the settings.
 
 For a selected run with captured review scores, the assessment panel shows Code quality, Overall
-risk, Blast radius, and Production disruption as directional score bars with descriptions on
-hover or keyboard focus. Quality runs red-to-green (higher is better); the risk scores run
-green-to-red (higher is worse). Scores are tied to the selected run and are separate from the
-current-branch assessment.
+risk, Blast radius, and Production disruption as score bars. Hover or focus the info
+button beside a score for its description. Each score has a word as well as a colour: Poor, Fair or Good for quality (higher
+is better), and Low, Medium or High for the three risk scores (lower is better). Scores are tied
+to the selected run and are separate from the current-branch assessment.
 
-The completed-item test matrix is sample data marked **Placeholder**, not measured results.
+The completed-item test matrix shows sample counts, not measured results.
 Each test-group row opens selected-run results built from captured test, security, and lint
 command output. Groups are inferred from step names, commands, and test paths; unlabeled test
 commands appear under Unit tests. Individual test names and outcomes appear when the runner
@@ -366,10 +376,11 @@ The full record, including every raw event, is in the run's `transcript.jsonl`.
 
 This panel compares the item's branch with the default branch **now**: whether it can
 fast-forward, or what a trial merge would conflict on. The trial changes nothing. It names the
-commits it compared and any uncommitted changes it left out.
+commits it compared (hover or focus a short commit ID for the full one) and any uncommitted
+changes it left out.
 
-It does not certify CI, review or deployment safety. **Blast radius** and **Production disruption**
-stay *Unknown* until a deployment map and production telemetry are connected.
+It does not certify CI, review or deployment safety. It does not measure service blast radius or
+production disruption; that needs a deployment map and production telemetry.
 
 ## Gate review
 

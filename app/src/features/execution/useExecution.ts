@@ -84,6 +84,7 @@ export function useExecution(
     runNoticeEvents,
     eventsLoading: !live && !!runId && log.isPending && !run.error,
     eventsError: run.error ?? (live && runId === latestRunId ? stream.error : log.error),
+    hasWorkflowDefinition: !!definition,
     groups,
     changesByExec,
     changes,

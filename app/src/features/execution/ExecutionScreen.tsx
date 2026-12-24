@@ -205,6 +205,7 @@ function Desktop({ repo, x }: { repo: string; x: Execution }) {
                 groups={x.groups}
                 selectedId={shown?.id ?? null}
                 waitingStep={waitingStep}
+                hasWorkflowDefinition={x.hasWorkflowDefinition}
                 onSelect={(c) => {
                   setSelectedId(c.id)
                   setClosed(false)

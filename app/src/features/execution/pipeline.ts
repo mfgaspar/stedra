@@ -185,6 +185,37 @@ export function stageStatus(group: StepGroup, tolerated: Set<string> = new Set()
   return 'running'
 }
 
+export interface StepProgressSummary {
+  executed: number
+  missing: number
+  failed: number
+  total: number
+}
+
+/** Counts each workflow leaf once by its current status, not by its execution attempts. */
+export function stepProgress(cards: StepCard[]): StepProgressSummary {
+  const summary = { executed: 0, missing: 0, failed: 0, total: 0 }
+  for (const card of cards) {
+    switch (card.status) {
+      case 'completed':
+      case 'running':
+      case 'paused':
+      case 'aborted':
+      case 'skipped':
+        summary.executed++
+        break
+      case 'pending':
+        summary.missing++
+        break
+      case 'failed':
+        summary.failed++
+        break
+    }
+  }
+  summary.total = summary.executed + summary.missing + summary.failed
+  return summary
+}
+
 /** Summed time and cost of a stage's cards, and how many steps ran. */
 export function stageTotals(group: StepGroup): { durationMs: number | null; costUsd: number; ran: number } {
   const ran = group.cards.filter((c) => c.durationMs !== null)

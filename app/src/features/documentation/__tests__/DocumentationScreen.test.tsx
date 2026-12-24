@@ -29,7 +29,7 @@ describe('DocumentationScreen', () => {
     expect(await screen.findByRole('heading', { level: 2, name: 'Getting started' })).toBeInTheDocument()
 
     const topics = screen.getByRole('navigation', { name: 'Documentation topics' })
-    expect(within(topics).getAllByRole('link')).toHaveLength(14)
+    expect(within(topics).getAllByRole('link')).toHaveLength(16)
     const connect = within(topics).getByRole('link', { name: /Connect to a server/ })
     expect(within(connect).getByText('Add a Stedra server, sign in, and choose where to work.')).toBeInTheDocument()
     expect(within(topics).getByRole('heading', { name: 'Project setup' })).toBeInTheDocument()
@@ -125,6 +125,17 @@ describe('DocumentationScreen', () => {
 
     expect(await screen.findByRole('heading', { level: 3, name: 'Get notified when work needs you' })).toBeInTheDocument()
     expect(screen.getByText(/The web app keeps the Needs your attention list but does not send operating system notifications\./)).toBeInTheDocument()
+  })
+
+  it('covers coding agent setup and where finished work goes', async () => {
+    const user = userEvent.setup()
+    renderApp(<DocumentationScreen />, { route: '/documentation?section=coding-agents' })
+
+    const agents = await screen.findByRole('table', { name: 'Supported coding agents' })
+    expect(within(agents).getAllByRole('row')).toHaveLength(6)
+
+    await user.click(screen.getByRole('link', { name: /^Review and merge results/ }))
+    expect(await screen.findByRole('heading', { level: 3, name: 'Get your changes' })).toBeInTheDocument()
   })
 
   it('links to the active server API docs and OpenAPI specification', async () => {

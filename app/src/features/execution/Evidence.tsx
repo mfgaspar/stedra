@@ -1,19 +1,8 @@
+import { ListBulletIcon } from '@radix-ui/react-icons'
 import type { PassCount, Scores } from '@/api/types'
 import { cn } from '@/lib/cn'
-import { Badge, Button, Panel, Tip } from '@/ui'
+import { Badge, IconButton, Panel } from '@/ui'
 import type { TestGroup } from './testResults'
-
-const PLACEHOLDER_TIP = 'Made-up numbers until real scoring exists'
-
-export function PlaceholderBadge() {
-  return (
-    <Tip content={PLACEHOLDER_TIP}>
-      <Badge variant="outline" tabIndex={0} aria-label={`Placeholder: ${PLACEHOLDER_TIP}`}>
-        Placeholder
-      </Badge>
-    </Tip>
-  )
-}
 
 function Row({
   group,
@@ -29,28 +18,29 @@ function Row({
   const ok = passed === total
   return (
     <tr className="border-b border-line last:border-0">
-      <th scope="row" className="py-2 text-left font-normal">
-        <Button
-          size="sm"
-          variant="ghost"
-          className="px-0 text-left font-normal"
-          aria-label={`View ${label} results`}
-          onClick={() => onViewTests(group)}
-        >
-          {label}
-        </Button>
-      </th>
+      <th scope="row" className="py-2 text-left font-normal">{label}</th>
       <td className="py-2 text-right tabular-nums">
         {passed} / {total}
       </td>
       <td className="py-2 pl-3 text-right">
         <Badge variant={ok ? 'positive' : 'critical'}>{ok ? 'passed' : `${total - passed} failed`}</Badge>
       </td>
+      <td className="py-1 pl-2 text-right">
+        <IconButton
+          size="sm"
+          variant="ghost"
+          className="size-6 rounded-full border-control-edge pointer-coarse:size-11 [&_svg]:size-4"
+          aria-label={`View ${label} results`}
+          onClick={() => onViewTests(group)}
+        >
+          <ListBulletIcon aria-hidden />
+        </IconButton>
+      </td>
     </tr>
   )
 }
 
-/** Demo test counts remain visibly marked as placeholders, not actual run evidence. */
+/** Demo test counts are sample data, not actual run evidence. */
 export function Evidence({
   scores,
   className,
@@ -63,10 +53,8 @@ export function Evidence({
   const t = scores.tests
   return (
     <div className={cn('flex flex-col gap-4', className)}>
-      <Panel
-        title="Test execution matrix"
-        actions={<PlaceholderBadge />}
-      >
+      <Panel title="Test execution matrix">
+        <p className="mb-2 text-xs text-muted">Sample counts, not actual run results.</p>
         <table className="w-full font-mono text-xs">
           <tbody>
             <Row group="unit" label="Unit tests" onViewTests={onViewTests} {...t.unit} />

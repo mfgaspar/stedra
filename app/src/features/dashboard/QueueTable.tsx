@@ -101,7 +101,8 @@ export function QueueTable({
     >
       <THead className="sticky top-0 z-10 bg-card">
         <tr>
-          {sortableHeader('title', 'Work Item', 'w-[38%] min-w-64')}
+          {sortableHeader('title', 'Work Item', 'w-[34%] min-w-64')}
+          <Th>Review Scores</Th>
           {sortableHeader('priority', 'Priority')}
           {sortableHeader('status', 'Status')}
           {sortableHeader('stage', 'Workflow Stage', 'w-44')}
@@ -114,8 +115,8 @@ export function QueueTable({
         {!items &&
           Array.from({ length: 5 }, (_, i) => (
             <Tr key={`s${i}`}>
-              {Array.from({ length: 7 }, (_, j) => (
-                <Td key={j} className={j === 5 ? 'hidden 2xl:table-cell' : undefined}>
+              {Array.from({ length: 8 }, (_, j) => (
+                <Td key={j} className={j === 6 ? 'hidden 2xl:table-cell' : undefined}>
                   <Skeleton className={j === 0 ? 'h-4 w-56' : 'h-4 w-16'} />
                 </Td>
               ))}
@@ -148,10 +149,12 @@ export function QueueTable({
                     >
                       {item.title}
                     </Link>
-                    {item.type === 'feature' && item.status === 'completed' && item.review_scores && (
-                      <ReviewScoresInline itemKey={item.key} scores={item.review_scores} />
-                    )}
                   </div>
+                </Td>
+                <Td>
+                  {item.type === 'feature' && item.status === 'completed' && item.review_scores && (
+                    <ReviewScoresInline itemKey={item.key} scores={item.review_scores} />
+                  )}
                 </Td>
                 <Td>
                   <PriorityBadge priority={item.priority} />

@@ -1,14 +1,16 @@
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { act, render as renderComponent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { groupSuggestions } from '@/features/advisory/lists'
 import { formatUsd } from '@/shell/format'
+import { TooltipProvider } from '@/ui'
 import { DEMO_URL, fixtures } from '@/test/msw/handlers'
 import { server } from '@/test/msw/server'
 import { renderApp } from '@/test/render'
 import { TourProvider } from '@/features/advisory/tour/TourProvider'
 import DashboardScreen from '../DashboardScreen'
+import { ReviewScoresInline } from '../ItemBits'
 
 const ROUTE = '/p/billing-engine-v2'
 const render = (route = ROUTE) => renderApp(<TourProvider><DashboardScreen /></TourProvider>, { route, path: '/p/:repo' })
@@ -257,7 +259,7 @@ describe('DashboardScreen (desktop)', () => {
     await waitFor(() => expect(within(t).queryByText(completed.title)).not.toBeInTheDocument())
   })
 
-  it('shows compact review scores only for completed Features, not the sample test matrix', async () => {
+  it('shows compact review scores in a dedicated Review Scores column only for completed Features', async () => {
     const items = fixtures.workItems.map((item) => {
       if (item.key === 'CB-1') {
         return {
@@ -297,35 +299,76 @@ describe('DashboardScreen (desktop)', () => {
     render()
     const queue = await table()
     await waitFor(() => expect(queue).not.toHaveAttribute('aria-busy', 'true'))
+    const headers = within(queue).getAllByRole('columnheader').map((header) => header.textContent?.trim())
+    expect(headers.slice(0, 2)).toEqual(['Work Item', 'Review Scores'])
+    expect(within(queue).getByRole('columnheader', { name: 'Review Scores' })).not.toHaveClass('hidden')
 
     const activeFeatureRow = within(queue).getByText('Multi-currency invoices').closest('tr')!
     expect(within(activeFeatureRow).queryByRole('group', { name: /Review scores/ })).not.toBeInTheDocument()
+    expect(within(activeFeatureRow).getAllByRole('cell')[1]).toBeEmptyDOMElement()
 
     await user.click(statusButton('Completed'))
     const featureRow = within(queue).getByText('Prorate plan upgrades mid-cycle').closest('tr')!
     const scores = within(featureRow).getByRole('group', { name: 'Review scores for CB-1' })
-    expect(scores).toHaveTextContent('Quality 39')
-    expect(scores).toHaveTextContent('Risk 40')
-    expect(scores).toHaveTextContent('Blast 59')
-    expect(scores).toHaveTextContent('Disruption 60')
-    expect(within(scores).getByText('Quality 39')).toHaveClass('text-critical-ink')
-    expect(within(scores).getByText('Risk 40')).toHaveClass('text-attention-ink')
-    expect(within(scores).getByText('Blast 59')).toHaveClass('text-attention-ink')
-    expect(within(scores).getByText('Disruption 60')).toHaveClass('text-critical-ink')
+    const featureCells = within(featureRow).getAllByRole('cell')
+    expect(featureCells[1]).toContainElement(scores)
+    expect(featureCells[0]).not.toContainElement(scores)
+    expect(scores).toHaveTextContent('Q39')
+    expect(scores).toHaveTextContent('R40')
+    expect(scores).toHaveTextContent('B59')
+    expect(scores).toHaveTextContent('D60')
+    expect(within(scores).getByRole('button', { name: 'Code quality score 39' })).toHaveClass('text-critical-ink', 'bg-critical-surface')
+    expect(within(scores).getByRole('button', { name: 'Overall risk score 40' })).toHaveClass('text-attention-ink', 'bg-attention-tint')
+    expect(within(scores).getByRole('button', { name: 'Blast radius score 59' })).toHaveClass('text-attention-ink', 'bg-attention-tint')
+    expect(within(scores).getByRole('button', { name: 'Production disruption score 60' })).toHaveClass('text-critical-ink', 'bg-critical-surface')
 
     const betterFeatureRow = within(queue).getByText('Webhook signature verification (HMAC-SHA256)').closest('tr')!
     const betterScores = within(betterFeatureRow).getByRole('group', { name: 'Review scores for CB-3' })
-    expect(within(betterScores).getByText('Quality 60')).toHaveClass('text-positive-ink')
-    expect(within(betterScores).getByText('Risk 39')).toHaveClass('text-positive-ink')
-    expect(within(betterScores).getByText('Blast 0')).toHaveClass('text-positive-ink')
-    expect(within(betterScores).getByText('Disruption 100')).toHaveClass('text-critical-ink')
+    expect(within(betterScores).getByRole('button', { name: 'Code quality score 60' })).toHaveClass('text-positive-ink', 'bg-positive-tint')
+    expect(within(betterScores).getByRole('button', { name: 'Overall risk score 39' })).toHaveClass('text-positive-ink', 'bg-positive-tint')
+    expect(within(betterScores).getByRole('button', { name: 'Blast radius score 0' })).toHaveClass('text-positive-ink', 'bg-positive-tint')
+    expect(within(betterScores).getByRole('button', { name: 'Production disruption score 100' })).toHaveClass('text-critical-ink', 'bg-critical-surface')
     expect(within(betterScores).queryByText('Unit')).not.toBeInTheDocument()
 
     const bugRow = within(queue).getByText('Invoice PDF shows the wrong VAT total for EU customers').closest('tr')!
     expect(within(bugRow).queryByRole('group', { name: /Review scores/ })).not.toBeInTheDocument()
+    expect(within(bugRow).getAllByRole('cell')[1]).toBeEmptyDOMElement()
   })
 
-  it('shows each review score description on info-button hover and focus', async () => {
+  it('omits unavailable metrics from partial review scores', () => {
+    renderComponent(
+      <TooltipProvider>
+        <ReviewScoresInline
+          itemKey="CB-19"
+          scores={{ code_quality: 80, overall_risk: 20 }}
+        />
+      </TooltipProvider>,
+    )
+    const scores = screen.getByRole('group', { name: 'Review scores for CB-19' })
+    expect(scores).toHaveClass('flex-nowrap')
+    expect(within(scores).getByRole('button', { name: 'Code quality score 80' })).toBeInTheDocument()
+    expect(within(scores).getByRole('button', { name: 'Overall risk score 20' })).toBeInTheDocument()
+    expect(within(scores).queryByRole('button', { name: /Blast radius/ })).not.toBeInTheDocument()
+    expect(within(scores).queryByRole('button', { name: /Production disruption/ })).not.toBeInTheDocument()
+  })
+
+  it('keeps all review score cells on one line', () => {
+    renderComponent(
+      <TooltipProvider>
+        <ReviewScoresInline
+          itemKey="CB-19"
+          scores={{ code_quality: 80, overall_risk: 20, blast_radius: 10, production_disruption: 5 }}
+        />
+      </TooltipProvider>,
+    )
+    const scores = screen.getByRole('group', { name: 'Review scores for CB-19' })
+    expect(scores).toHaveClass('flex-nowrap')
+    for (const cell of within(scores).getAllByRole('button')) {
+      expect(cell).toHaveClass('whitespace-nowrap')
+    }
+  })
+
+  it('shows each review score description on score-cell hover and focus', async () => {
     const item = fixtures.workItems.find((candidate) => candidate.key === 'CB-1')!
     server.use(http.get(`${DEMO_URL}/repos/:repo/work-items`, () =>
       HttpResponse.json(fixtures.workItems.map((candidate) =>
@@ -348,30 +391,33 @@ describe('DashboardScreen (desktop)', () => {
     await within(queue).findByText(item.title)
     const row = within(queue).getByText(item.title).closest('tr')!
     const descriptions = [
-      ['Code quality score description', 'Overall quality across correctness, readability, architecture, security, and performance. Higher is better.'],
-      ['Overall risk score description', 'Likelihood and impact of material defects in the reviewed change. Higher is worse.'],
-      ['Blast radius score description', 'Plausible scope of consumers, data, or services affected if the change fails. Higher is worse.'],
-      ['Production disruption score description', 'Plausible likelihood and severity of operational disruption if the change is released. Higher is worse.'],
+      ['Code quality score 86', 'Code quality', 'Overall quality across correctness, readability, architecture, security, and performance. Higher is better.'],
+      ['Overall risk score 22', 'Overall risk', 'Likelihood and impact of material defects in the reviewed change. Higher is worse.'],
+      ['Blast radius score 35', 'Blast radius', 'Plausible scope of consumers, data, or services affected if the change fails. Higher is worse.'],
+      ['Production disruption score 18', 'Production disruption', 'Plausible likelihood and severity of operational disruption if the change is released. Higher is worse.'],
     ] as const
-    const infoButtons = descriptions.map(([name, description]) => {
+    const scoreButtons = descriptions.map(([name, label, description]) => {
       const button = within(row).getByRole('button', { name })
-      expect(button).toHaveClass('size-8', 'pointer-coarse:size-11')
-      return { button, description }
+      expect(button).toHaveClass('pointer-coarse:min-h-11', 'pointer-coarse:min-w-11')
+      return { button, label, description }
     })
-    for (const [index, { button, description }] of infoButtons.entries()) {
+    for (const [index, { button, label, description }] of scoreButtons.entries()) {
       if (index > 0) {
         await user.keyboard('{Escape}')
         await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument())
       }
       await user.hover(button)
-      await waitFor(() => expect(screen.getByRole('tooltip')).toHaveTextContent(description))
+      await waitFor(() => {
+        expect(screen.getByRole('tooltip')).toHaveTextContent(label)
+        expect(screen.getByRole('tooltip')).toHaveTextContent(description)
+      })
     }
 
-    const riskInfo = infoButtons[1]!.button
+    const riskInfo = scoreButtons[1]!.button
     await user.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument())
     await act(async () => riskInfo.focus())
-    await waitFor(() => expect(screen.getByRole('tooltip')).toHaveTextContent(infoButtons[1]!.description))
+    await waitFor(() => expect(screen.getByRole('tooltip')).toHaveTextContent(scoreButtons[1]!.description))
   })
 
   it('archives a pending item, hides it by default, and restores it from the Archived filter', async () => {

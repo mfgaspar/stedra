@@ -18,6 +18,7 @@ import {
   type StepCard,
   type StepGroup,
 } from './pipeline'
+import { PipelineProgress } from './PipelineProgress'
 
 const CARD_SURFACES: Record<CardStatus, string> = {
   completed: 'bg-positive-tint/50 hover:bg-positive-tint/50',
@@ -101,26 +102,44 @@ export function StepCardButton({
   )
 }
 
-function StageHeader({ group, open, status }: { group: StepGroup; open: boolean; status: StageStatus }) {
+function StageHeader({
+  group,
+  open,
+  status,
+  hasWorkflowDefinition,
+}: {
+  group: StepGroup
+  open: boolean
+  status: StageStatus
+  hasWorkflowDefinition: boolean
+}) {
   const t = stageTotals(group)
-  const steps = group.cards.length
+  const metadata = [
+    t.durationMs !== null ? formatDuration(t.durationMs) : null,
+    t.costUsd > 0 ? formatUsd(t.costUsd) : null,
+  ].filter((value): value is string => value !== null)
   return (
-    <span className="flex min-w-0 flex-1 items-center gap-2">
+    <span className="flex min-w-0 flex-1 items-start gap-2">
       <ChevronRightIcon
         aria-hidden
-        className={cn('shrink-0 text-muted transition-transform motion-reduce:transition-none', open && 'rotate-90')}
+        className={cn('mt-0.5 shrink-0 text-muted transition-transform motion-reduce:transition-none', open && 'rotate-90')}
       />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate font-mono text-xs font-semibold tracking-wider text-ink uppercase">
-          {group.label}
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="flex min-w-0 items-center justify-between gap-2">
+          <span className="min-w-0 truncate font-mono text-xs font-semibold tracking-wider text-ink uppercase">
+            {group.label}
+          </span>
+          <StatusBadge status={status === 'paused' ? 'needs_attention' : status} className="shrink-0" />
         </span>
-        <span className="block truncate font-mono text-xs text-muted tabular-nums">
-          {t.ran}/{steps} step{steps === 1 ? '' : 's'}
-          {t.durationMs !== null && ` · ${formatDuration(t.durationMs)}`}
-          {t.costUsd > 0 && ` · ${formatUsd(t.costUsd)}`}
-        </span>
+        {hasWorkflowDefinition && (
+          <PipelineProgress cards={group.cards} label={`Progress for ${group.label}`} />
+        )}
+        {metadata.length > 0 && (
+          <span className="font-mono text-xs text-muted tabular-nums whitespace-nowrap">
+            {metadata.join(' · ')}
+          </span>
+        )}
       </span>
-      <StatusBadge status={status === 'paused' ? 'needs_attention' : status} />
     </span>
   )
 }
@@ -141,10 +160,12 @@ export function Stepper({
   selectedId,
   waitingStep,
   onSelect,
+  hasWorkflowDefinition,
 }: {
   groups: StepGroup[]
   selectedId: string | null
   waitingStep: string | null
+  hasWorkflowDefinition: boolean
   onSelect?: (card: StepCard) => void
 }) {
   const reduce = useReducedMotion()
@@ -193,7 +214,12 @@ export function Stepper({
             >
               <h3>
                 <Collapsible.Trigger className="flex w-full items-center gap-2 rounded-sm px-3 py-2.5 text-left transition-tone hover:bg-paper">
-                  <StageHeader group={g} open={isOpen} status={status} />
+                  <StageHeader
+                    group={g}
+                    open={isOpen}
+                    status={status}
+                    hasWorkflowDefinition={hasWorkflowDefinition}
+                  />
                 </Collapsible.Trigger>
               </h3>
               <Collapsible.Content>

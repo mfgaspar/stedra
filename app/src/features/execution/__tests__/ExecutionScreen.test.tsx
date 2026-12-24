@@ -907,8 +907,9 @@ describe('ExecutionScreen: completed', () => {
     const evidence = within(rail).getByRole('complementary', { name: 'Verification evidence' })
     expect(within(evidence).getByText('Test execution matrix')).toBeInTheDocument()
     expect(screen.getAllByText('Test execution matrix')).toHaveLength(1)
-    expect(within(evidence).getAllByText('Placeholder')).toHaveLength(1)
-    expect(within(evidence).getByRole('button', { name: 'View Unit tests results' })).toBeInTheDocument()
+    expect(within(evidence).getByText('Sample counts, not actual run results.')).toBeInTheDocument()
+    const unitResults = within(evidence).getByRole('button', { name: 'View Unit tests results' })
+    expect(unitResults.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
     expect(within(evidence).getByRole('button', { name: 'View Integration results' })).toBeInTheDocument()
     expect(within(evidence).getByRole('button', { name: 'View E2E tests results' })).toBeInTheDocument()
     expect(within(evidence).getByRole('button', { name: 'View Security / Lint results' })).toBeInTheDocument()
@@ -916,8 +917,6 @@ describe('ExecutionScreen: completed', () => {
     expect(within(evidence).queryByText('Blast radius')).not.toBeInTheDocument()
     const assessment = await screen.findByRole('region', { name: 'Current branch assessment' })
     expect(within(assessment).getByText('Fast-forward eligible (committed snapshot)')).toBeInTheDocument()
-    expect(within(assessment).getByText('No deployable mapping configured')).toBeInTheDocument()
-    expect(within(assessment).getByText('No linked deployment and production telemetry')).toBeInTheDocument()
     // security_lint is a pass count like the other rows
     const lint = fixtures.items.completed.scores!.tests.security_lint
     const row = within(evidence).getByRole('rowheader', { name: 'Security / Lint' }).closest('tr')!
@@ -959,9 +958,13 @@ describe('ExecutionScreen: completed', () => {
       expect(risk).toHaveAttribute('aria-valuetext', `${value} out of 100; higher is worse`)
       expect(risk).toHaveAttribute('data-direction', 'higher-worse')
     }
-    expect(within(assessment).getByText('Blast radius: Unknown')).toBeInTheDocument()
+    expect(within(assessment).getByText('Higher is better')).toBeInTheDocument()
+    expect(within(assessment).getByText('Lower is better')).toBeInTheDocument()
+    // The band is spelled out, so colour is not the only signal.
+    expect(within(assessment).getByText('Good')).toBeInTheDocument()
+    expect(within(assessment).getAllByText('Low')).toHaveLength(3)
 
-    within(assessment).getByText('Code quality', { exact: true }).focus()
+    within(assessment).getByRole('button', { name: 'Code quality score description' }).focus()
     expect(await screen.findByRole('tooltip')).toHaveTextContent(
       'Overall quality across correctness, readability, architecture, security, and performance. Higher is better.',
     )
@@ -1688,7 +1691,7 @@ describe('ExecutionScreen: mobile', () => {
     mockViewport(true)
     const user = userEvent.setup()
     open('CB-1')
-    expect((await screen.findAllByText('Placeholder')).length).toBe(1)
+    expect(await screen.findByText('Sample counts, not actual run results.')).toBeInTheDocument()
     const assessment = await screen.findByRole('region', { name: 'Current branch assessment' })
     expect(assessment).toHaveTextContent('Production disruption')
     expect(await within(assessment).findByRole('progressbar', { name: 'Code quality' }))
@@ -1697,6 +1700,31 @@ describe('ExecutionScreen: mobile', () => {
     await user.click(screen.getByRole('button', { name: 'View Unit tests results' }))
     expect(await screen.findByRole('dialog', { name: 'Unit tests results' })).toBeInTheDocument()
     expect(await screen.findByText('tests/unit/test_invoice.py::test_charge')).toBeInTheDocument()
+  })
+})
+
+describe('ExecutionScreen: pipeline progress', () => {
+  it('keeps the current-step header metric and per-group outcome bars', async () => {
+    open('CB-1')
+
+    const pipeline = await screen.findByRole('navigation', { name: 'Pipeline' })
+    expect(await screen.findByText(/^step \d+ of \d+$/)).toBeInTheDocument()
+    expect(await within(pipeline).findAllByRole('group', { name: /^Progress for / })).not.toHaveLength(0)
+    expect(screen.queryByRole('group', { name: /^Pipeline progress:/ })).not.toBeInTheDocument()
+  })
+
+  it('keeps observed steps but hides outcome summaries without a workflow definition', async () => {
+    serveGateRun()
+    server.use(
+      http.get(`${DEMO_URL}/repos/:repo/workflows/:id`, () =>
+        HttpResponse.json({ ...fixtures.workflowAutomated, definition: null }),
+      ),
+    )
+    open('CB-6')
+
+    const pipeline = await screen.findByRole('navigation', { name: 'Pipeline' })
+    expect(await within(pipeline).findByRole('button', { name: /clarify-run/ })).toBeInTheDocument()
+    expect(within(pipeline).queryByRole('group', { name: /progress/i })).not.toBeInTheDocument()
   })
 })
 

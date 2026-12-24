@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import type { RunStep } from '@/api/types'
 import { fixtures } from '@/test/msw/handlers'
-import { activeCard, allCards, buildPipeline, formatDuration, previousCommand, stagesFor, stageStatus, type StepGroup } from '../pipeline'
+import {
+  activeCard,
+  allCards,
+  buildPipeline,
+  formatDuration,
+  previousCommand,
+  stagesFor,
+  stepProgress,
+  stageStatus,
+  type StepCard,
+  type StepGroup,
+} from '../pipeline'
 
 const def = fixtures.workflowAutomated.definition
 
@@ -130,5 +141,35 @@ describe('stageStatus', () => {
     expect(stageStatus(group('pending', 'pending'))).toBe('pending')
     expect(stageStatus(group('skipped', 'skipped'))).toBe('skipped')
     expect(stageStatus(group('completed', 'skipped'))).toBe('completed')
+  })
+})
+
+describe('stepProgress', () => {
+  const template = allCards(buildPipeline(def, []))[0]
+  const card = (id: string, status: StepCard['status'], execs: RunStep[] = []): StepCard => ({
+    ...template,
+    id,
+    status,
+    execs,
+  })
+
+  it('counts skipped steps with completed/executed work, once by latest status', () => {
+    const execution = fixtures.runCompleted.steps[0]
+    const cards = [
+      card('complete', 'completed'),
+      card('running', 'running'),
+      card('paused', 'paused'),
+      card('aborted', 'aborted'),
+      card('pending', 'pending'),
+      card('skipped', 'skipped'),
+      card('failed', 'failed'),
+      card('retried', 'completed', [execution, { ...execution, exec_id: 'retry' }]),
+    ]
+
+    expect(stepProgress(cards)).toEqual({ executed: 6, missing: 1, failed: 1, total: 8 })
+  })
+
+  it('returns zero counts for an empty group', () => {
+    expect(stepProgress([])).toEqual({ executed: 0, missing: 0, failed: 0, total: 0 })
   })
 })

@@ -36,6 +36,39 @@ function Note({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
+function Table({ label, head, rows }: { label: string; head: string[]; rows: ReactNode[][] }) {
+  return (
+    <div className="overflow-x-auto">
+      <table aria-label={label} className="w-full border-collapse text-left">
+        <thead>
+          <tr className="border-b border-line-strong">
+            {head.map((cell) => (
+              <th key={cell} scope="col" className="py-2 pr-4 font-semibold text-ink">{cell}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, index) => (
+            <tr key={index} className="border-b border-line align-top last:border-0">
+              {row.map((cell, column) => (
+                <td key={column} className="py-2 pr-4">{cell}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+function Command({ children }: { children: string }) {
+  return (
+    <pre className="overflow-x-auto rounded-sm border border-line bg-paper p-3 font-mono text-xs text-ink">
+      <code>{children}</code>
+    </pre>
+  )
+}
+
 const linkClass = 'font-semibold text-ink underline underline-offset-2'
 
 function TopicLink({ id, children }: { id: string; children: ReactNode }) {
@@ -134,6 +167,19 @@ export const DOC_TOPICS: DocumentationTopic[] = [
             appear in the app header.
           </p>
         </Section>
+        <Section title="What happens to a change">
+          <Steps>
+            <li>You describe a feature or bug.</li>
+            <li>The coding agent turns it into a specification, then a plan and tasks. The workflow can pause for you to review.</li>
+            <li>It writes the code and tests on a separate Git branch, in its own folder, so your files stay as they are.</li>
+            <li>The result is checked against the specification, plan and tasks.</li>
+            <li>You get the specification, the code, its tests and a record of each step. See <TopicLink id="review-merge">Review and merge results</TopicLink>.</li>
+          </Steps>
+          <p>
+            Stedra does not replace code review, CI or release approval. Your team still decides
+            what ships.
+          </p>
+        </Section>
         <Section title="From project setup to completed work">
           <Steps>
             <li>Register a repository and use Intention &amp; Foundation to shape its project documents.</li>
@@ -167,6 +213,23 @@ export const DOC_TOPICS: DocumentationTopic[] = [
             <li>Find the new server in the Servers list. If it says Sign-in on, choose Sign in and finish the browser sign-in. If it says Sign-in off, no account is needed.</li>
             <li>Choose Open on that server. The Projects screen now shows repositories from that server, not from other saved servers.</li>
           </Steps>
+        </Section>
+        <Section title="No server yet?">
+          <p>
+            If your team runs a Stedra server, ask for its address. To run one on your own
+            machine, <code>sted serve</code> starts it; leave it running and add{' '}
+            <code>http://127.0.0.1:8765</code> in Server URL.
+          </p>
+          <p>
+            To look around with sample projects first, run the demo server from a downloaded copy
+            of Stedra. It uses a scripted agent, so you need no agent account and nothing is
+            charged. The agent&apos;s work, costs and backlog issues are made up.
+          </p>
+          <Command>uv run python app/dev/demo_server.py</Command>
+          <p>
+            It prints the address to add when it is ready. Press Ctrl+C to stop it; it deletes
+            its sample projects and never touches yours.
+          </p>
         </Section>
         <Section title="Switch, rename, or remove a server">
           <p>
@@ -273,6 +336,56 @@ export const DOC_TOPICS: DocumentationTopic[] = [
     ),
   },
   {
+    id: 'coding-agents',
+    category: 'Project setup',
+    title: 'Coding agents',
+    summary: 'Sign an agent in on the server and choose which one does the work.',
+    content: (
+      <>
+        <Section title="Sign in where the work runs">
+          <p>
+            Agents run on the Stedra server, so install and sign in to them there, not on the
+            computer you use the app from. If you don&apos;t manage the server, ask its
+            administrator to enable the agent you want.
+          </p>
+          <Table
+            label="Supported coding agents"
+            head={['Coding agent', 'Choose as', 'Sign in with', 'Or set']}
+            rows={[
+              ['Claude Code', <code>claude</code>, <code>claude auth login</code>, <code>ANTHROPIC_API_KEY</code>],
+              ['GitHub Copilot', <code>copilot</code>, <code>copilot login</code>, <code>COPILOT_GITHUB_TOKEN</code>],
+              ['Cursor', <code>cursor</code>, <code>cursor-agent login</code>, <code>CURSOR_API_KEY</code>],
+              ['OpenAI Codex', <code>codex</code>, <code>codex login</code>, <code>CODEX_API_KEY</code>],
+              ['Google Antigravity', <code>antigravity</code>, <code>agy login</code>, <code>GEMINI_API_KEY</code>],
+            ]}
+          />
+          <p>
+            Signing in to GitHub in a browser or editor does not sign in the Copilot CLI. Using
+            Antigravity with a Gemini API key also needs{' '}
+            <code>engines.antigravity.model_provider: gemini</code> in the server configuration.
+            Keep tokens and keys out of workflow YAML and Git.
+          </p>
+        </Section>
+        <Section title="Choose the agent">
+          <Steps>
+            <li>For a project, open Manage → Project settings, set Default engine and save. Work items set to auto use it.</li>
+            <li>For one work item, pick a different agent in its Coding Agent field.</li>
+            <li>A workflow or a single step can name its own engine and model, which overrides both.</li>
+          </Steps>
+          <p>
+            With no choice made, auto uses the first ready agent: Claude Code, GitHub Copilot,
+            Cursor, OpenAI Codex, then Google Antigravity.
+          </p>
+        </Section>
+        <Note title="Drafting chat">
+          All five agents can run workflows. The chat that drafts a new work item needs Claude
+          Code or GitHub Copilot as the server&apos;s default engine; a project default alone does
+          not enable it. Without it, use Edit and write the title and specification yourself.
+        </Note>
+      </>
+    ),
+  },
+  {
     id: 'dashboard',
     category: 'Project dashboard',
     title: 'Dashboard and queue',
@@ -347,6 +460,10 @@ export const DOC_TOPICS: DocumentationTopic[] = [
             <li>Check Workflow. It follows the project's default for that item type unless you choose another. Execution parameters include Coding Agent (auto uses the project default), Priority, and any switches declared by the workflow.</li>
             <li>Choose Add only to save a Pending item outside the queue, or Add and start to try starting now and open the item page. A start error leaves the item created and shows why it did not run.</li>
           </Steps>
+          <p>
+            Prefer to write it yourself, or the chat is not available? Switch to Edit for a plain
+            title and specification form. See <TopicLink id="coding-agents">Coding agents</TopicLink>.
+          </p>
         </Section>
         <Section title="After creation">
           <p>
@@ -410,8 +527,8 @@ export const DOC_TOPICS: DocumentationTopic[] = [
             available actions. Pipeline groups workflow steps by stage; select a step to inspect
             its log and changes. The log updates during a live run; Pause stream stops only the
             displayed stream, not the run itself. Changed files and Activity sit below the
-            run details. A work item with a branch shows current Git integration evidence and
-            explicitly unknown blast radius and production disruption. With sample data on,
+            run details. A work item with a branch shows current Git integration evidence.
+            With sample data on,
             completed items may also show a placeholder test matrix.
           </p>
           <p>
@@ -461,6 +578,50 @@ export const DOC_TOPICS: DocumentationTopic[] = [
     ),
   },
   {
+    id: 'review-merge',
+    category: 'Work items and runs',
+    title: 'Review and merge results',
+    summary: 'Judge a review, fix failed checks, and find your finished changes.',
+    content: (
+      <>
+        <Section title="Answer a review">
+          <p>
+            A run at a review waits until someone decides, however long that takes. Before you
+            approve, ask: Is this what I meant? Is anything missing? Is it doing more than I
+            asked? A wrong turn is cheapest to fix at the specification, before any code is
+            written.
+          </p>
+          <p>
+            See <TopicLink id="runs-gates">Follow runs and answer gates</TopicLink> for the
+            controls.
+          </p>
+        </Section>
+        <Section title="When the checks find a problem">
+          <p>
+            Stedra compares the code with the specification before it calls the work done. If
+            something is still open, the work is not merged and the item says why.
+          </p>
+          <Table
+            label="Verification outcomes"
+            head={['Item shows', 'It means', 'What to do']}
+            rows={[
+              ['Buggy', 'A check still fails or a task is unfinished.', 'Read the reason, then choose Retry.'],
+              ['Blocked', 'Something Stedra cannot provide is missing, such as a tool or a manual check.', 'Sort it out, then choose Retry.'],
+            ]}
+          />
+        </Section>
+        <Section title="Get your changes">
+          <p>The finished work is committed on its own branch. Where it goes next depends on the project:</p>
+          <Bullets>
+            <li><strong>Pull request.</strong> With the built-in feature and bug workflows, a project on GitHub whose server has a signed-in <code>gh</code> gets a pull request. Review and merge it as usual.</li>
+            <li><strong>Local merge.</strong> Otherwise Stedra fast-forwards the default branch in the server&apos;s repository. Nothing is pushed.</li>
+            <li><strong>Left on its branch.</strong> If the default branch has moved, files there would be overwritten, or merging is turned off, nothing is merged. The run&apos;s output gives the reason and the commands to review and merge.</li>
+          </Bullets>
+        </Section>
+      </>
+    ),
+  },
+  {
     id: 'files-activity',
     category: 'Work items and runs',
     title: 'Files and activity',
@@ -499,7 +660,7 @@ export const DOC_TOPICS: DocumentationTopic[] = [
       <>
         <Section title="Edit and preview workflow YAML">
           <Steps>
-            <li>Open Config, then Workflows on a desktop or wide browser window. The list belongs to the active server; it can include built-in and server-installed workflows.</li>
+            <li>Open Manage, then Workflows on a desktop or wide browser window. The list belongs to the active server; it can include built-in and server-installed workflows.</li>
             <li>Choose a workflow. Split View shows editable YAML beside a read-only graph preview; YAML Editor gives the source more room. Visual Builder and quick-add editing are not ready yet.</li>
             <li>Admins can edit YAML. After a short pause, the server validates it and updates the graph, inputs, hooks and inspector. Invalid YAML shows a field or line error and leaves the last valid preview labeled as such. Select a graph step to examine its command, inputs, gates and error handling.</li>
             <li>Choose Save &amp; Publish to validate the current text again, see progress, and either publish or read the specific error. An installed workflow updates in place; for a built-in, change both its workflow.id and workflow.name, then choose Save as new workflow. Unpublished changes require confirmation before switching workflows.</li>
@@ -579,7 +740,7 @@ export const DOC_TOPICS: DocumentationTopic[] = [
         </Section>
         <Section title="Project settings">
           <Steps>
-            <li>Open the project's Config menu, then Project settings. Anyone with access can inspect the configuration; editing it needs Superuser or Admin access.</li>
+            <li>Open the Manage menu, then Project settings. Anyone with access can inspect the configuration; editing it needs Superuser or Admin access.</li>
             <li>In Members, review who has which project role. A Superuser can manage project members; assigning a Superuser needs Admin access.</li>
             <li>In Project settings, set the Test command a test-running workflow needs, Allowed tools (empty means the agent defaults), and Default engine used when an item selects auto.</li>
             <li>Where supported, select separate Feature workflow and Bug workflow defaults. Choose Save for changes or Reset to discard unsaved edits; existing items keep their own selected workflow.</li>
@@ -587,7 +748,7 @@ export const DOC_TOPICS: DocumentationTopic[] = [
         </Section>
         <Section title="Server settings">
           <p>
-            Open Config and choose Server settings to review health and run capacity. An Admin
+            Open Manage and choose Server settings to review health and run capacity. An Admin
             can set capacity to a whole number from 1 to 50. This limits concurrent runs;
             it does not force a queued item to start before higher-priority or older work.
             To choose which workflow an item runs, use Project settings or the Create form,
@@ -637,17 +798,20 @@ export const DOC_TOPICS: DocumentationTopic[] = [
       <>
         <Section title="Common problems and fixes">
           <Bullets>
+            <li><strong>The app can&apos;t connect?</strong> Check that the Stedra server is running and that its URL in the server switcher is right. Sign in again if your session expired.</li>
+            <li><strong>The coding agent is not found?</strong> Run <code>sted check</code> on the server, then check the agent&apos;s install and sign-in in <TopicLink id="coding-agents">Coding agents</TopicLink>.</li>
+            <li><strong>Work finished but is not on the default branch?</strong> Look for a pull request or a branch. See <TopicLink id="review-merge">Review and merge results</TopicLink>.</li>
             <li><strong>Can't see a project?</strong> Check the active server in the header, then return to Projects. A new project also needs registration and setup before work can begin.</li>
             <li><strong>Can't take an action?</strong> Focus or hover the disabled control for the role required. On a phone, authoring controls are intentionally absent; use a wider window instead.</li>
             <li><strong>An item was created but will not start?</strong> Read its start error or reason callout. A workflow that runs tests needs a Test command in Project settings; a Superuser can add one. A queued item may also be waiting for capacity.</li>
-            <li><strong>No backlog issues appear?</strong> Check that the selected project connection is complete, change the connection, or clear Search issues. A Superuser can review incomplete connections in Project settings → Integrations.</li>
+            <li><strong>No backlog issues appear?</strong> Check that the selected project connection is complete, change the connection, or clear Search issues. A Superuser can review incomplete connections in Project settings → Integrations. GitHub, Jira and Azure DevOps sign-ins must be on the server host; a sign-in on your computer is not shared with it.</li>
             <li><strong>A run is waiting for input?</strong> Check the latest work-item run for a gate or another waiting state. Intention &amp; Foundation turns are separate from work-item runs.</li>
             <li><strong>A screen failed to load?</strong> Read the displayed error and use Try again when available. If the server is unreachable or sign-in has expired, reconnect or sign in before retrying.</li>
           </Bullets>
         </Section>
         <Section title="What the app does not support yet">
           <Bullets>
-            <li>Workflows can be inspected but not edited or published.</li>
+            <li>The workflow Visual Builder is disabled; edit workflows as YAML.</li>
             <li>Incomplete project backlog connections cannot be used to import issues until their provider settings and required environment-variable reference are available.</li>
             <li>Service blast radius and production disruption cannot be measured without a deployable map and linked production telemetry. The optional test matrix is sample data, not measured test results.</li>
             <li>Stack tags and project descriptions are kept on this device.</li>
