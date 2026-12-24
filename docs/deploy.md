@@ -142,6 +142,49 @@ changed secret value changes the pod template and `helm upgrade` restarts the po
 `dex.config` and `helm upgrade`; if the Dex pod keeps running the old config, restart it with
 `kubectl -n stedra rollout restart deployment/<release>-dex`.
 
+## Sign-in for the app
+
+Dex needs two public clients, and the server must accept both as token audiences:
+
+```yaml
+# dex.yml
+web:
+  allowedOrigins: ["https://stedra.example.com"]    # the web app's origin (token call from the browser)
+staticClients:
+  - id: stedra-desktop        # the desktop app
+    name: Stedra desktop
+    public: true
+    redirectURIs: [http://127.0.0.1:53682/callback, http://localhost:53682/callback]   # exact match
+  - id: stedra-web            # the web app
+    name: Stedra web
+    public: true
+    redirectURIs: [https://stedra.example.com/callback]
+
+# the Stedra server's config.yml
+auth:
+  issuer: https://dex.example.com
+  client_ids: [stedra-desktop, stedra-web]
+  public_client_id: stedra-desktop
+server:
+  cors_origins: [https://stedra.example.com]    # the web app's origin
+```
+
+The ready-made configs in this guide already have both clients, with
+`http://localhost:5173` as the web origin.
+
+The app renews the id token with the refresh token. It asks for the scopes
+`openid profile email groups offline_access`.
+
+| | Desktop app | Web app |
+|---|---|---|
+| Server list | its data folder | `localStorage` |
+| Tokens | encrypted with Electron `safeStorage` | `sessionStorage`, gone when the tab closes |
+| Client id | the one `GET /server` names, `stedra-desktop` by default | `stedra-web`, or `VITE_OIDC_CLIENT_ID` at build time |
+| Comes back to | `http://127.0.0.1:53682/callback` | `<web origin>/callback` |
+| Needs `cors_origins` | no | yes, on every server it talks to |
+
+The desktop port is fixed because Dex matches redirect addresses exactly.
+
 ## Several servers, one Dex
 
 Run one Dex and one server per team or product: a Docker Compose project, or one Helm release

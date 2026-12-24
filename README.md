@@ -149,38 +149,9 @@ here, the tests. Claude Code runs in auto mode, so it can run other project comm
 and blocks risky ones itself.
 
 Stedra creates feature `001-add-csv-export` with its own branch and worktree under
-`~/.stedra/worktrees/`, runs each step there, and prints a line per step.
-
-### Where the work ends up
-
-```mermaid
-flowchart TB
-  Stops["Run completes"] --> PR{"Pull request opened?"}
-  PR -->|Yes| Remote["Review the pull request"]
-  PR -->|No| FF{"Can main fast-forward?"}
-  FF -->|Yes| Main["Merged into your local main"]
-  FF -->|No| Branch["Stays on the branch,<br/>with commands to merge"]
-```
-
-Whatever the outcome, Stedra commits the work on the feature branch when the run stops. Then:
-
-- **Pull request.** When GitHub is configured, the workflow's `pull-request` step pushes the branch
-  and opens or reuses a pull request.
-- **Local merge.** Otherwise a completed run fast-forwards your default branch:
-
-  ```text
-  The work is merged into main, in . (branch 001-add-csv-export).
-  ```
-
-- **Left on the branch.** If the default branch changed meanwhile, your checkout has files in the
-  way, or `features: {merge: false}` is set, Stedra prints what to run:
-
-  ```text
-  The work is on branch 001-add-csv-export (1 commit ahead of main).
-    Files:   ~/.stedra/worktrees/my-app/001-add-csv-export
-    Review:  git -C . diff main...001-add-csv-export
-    Merge:   git -C . merge 001-add-csv-export
-  ```
+`~/.stedra/worktrees/`, runs each step there, and prints a line per step. When it completes, the
+work becomes a pull request or joins your local default branch; see
+[where completed work goes](docs/cli.md#where-completed-work-goes).
 
 ### Workflows
 
@@ -213,22 +184,6 @@ sted resume <run> --choice approve --detach
 
 On a terminal without `--detach`, Stedra asks at the gate instead.
 
-## By hand
-
-Every step is also a skill you can call yourself. The skills work in Claude Code exactly as they do in a workflow, without tracking:
-
-```text
-/stedra-specify Add a CSV export to the reports page
-/stedra-plan React frontend, existing Express API
-/stedra-tasks
-/stedra-implement
-/stedra-converge        # appends what is still missing to tasks.md; implement again
-```
-
-`/stedra-specify` creates the numbered branch and `specs/NNN-name/` folder in your current
-checkout. Or ask Claude Code to "run the quick Stedra workflow for …": the `sted`
-skill starts and follows runs for you, and leaves gate decisions to you.
-
 ## HTTP API
 
 ```bash
@@ -246,41 +201,18 @@ Feature workflows started through the API and CLI share one store. Grill session
 
 ## Documentation
 
-- [CLI reference](docs/cli.md)
+- [CLI reference](docs/cli.md): commands, using the skills by hand, and where files are kept
 - [HTTP API](docs/api.md)
-- [Desktop and web app](docs/app.md): screens, running and packaging it, servers and sign-in
+- [Desktop and web app](docs/app.md): screens, servers and sign-in
+- [Developing the app](app/README.md): running, packaging and testing it
 - [Todo Lite demo](app/dev/README.md): try Stedra with the CLI, desktop app or web app
 - [Deploying the server](docs/deploy.md): Docker Compose, Kubernetes and Helm
 - [Secure environment architecture](docs/secure-environment.md): isolated server and agent
   zones, Tailscale-only access, sign-in and the rollout plan
-- [Stedra: an AI software factory](docs/stedra.md): what it is, architecture and a
-  screenshot walkthrough
+- [Stedra: an AI software factory](docs/stedra.md): what it is and how it is built
 - [Writing workflows and hooks](docs/custom-workflows.md)
 - [Workflow reference](docs/workflow-reference.md): every field and behavior
 - [Intention Foundation](docs/intention.md): Grill sessions, document guidance, and the live document panel
-
-## Where things are kept
-
-| what | where |
-|---|---|
-| database: which runs, steps and hooks exist, their status, timing, tokens, cost and change totals (no logs) | `~/.stedra/stedra.db` |
-| per run: definition, inputs, state, event log, step records | `~/.stedra/runs/<run>/` |
-| everything the agent did in a step: prompt, thinking, messages, every tool call and result | `~/.stedra/runs/<run>/steps/<exec id>.transcript.jsonl` (`sted trace <run> --full`) |
-| what each step did (`steps/<exec id>.actions.jsonl`) and which files it changed (`steps/<exec id>.changes.jsonl`) | `~/.stedra/runs/<run>/steps/` (`sted trace`, `sted changes`) |
-| feature worktrees | `~/.stedra/worktrees/<repo>/<feature>/` |
-| Intention Foundation worktrees | `~/.stedra/worktrees/<repo>/grill/<session-id>/` |
-| repos cloned from URLs | `~/.stedra/repos/` |
-| settings | `~/.stedra/config.yml` |
-
-Set `STEDRA_HOME` to use another folder. Stedra never deletes worktrees; run history
-stays queryable after you remove one.
-
-The database holds only what you need to find and compare runs: ids, status, timing,
-tokens, cost and change totals. Everything detailed (actions, changed files, transcripts,
-events) is in the run folder, so a run is traced from its id: `~/.stedra/runs/<run id>/`.
-Detail files are read and written through one storage interface, so they can move to blob
-storage later. The database is SQLite by default; `STEDRA_DATABASE_URL=<scheme>://…`
-selects another registered backend (only `sqlite` ships today).
 
 ## Development
 

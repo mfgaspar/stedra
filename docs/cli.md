@@ -169,6 +169,22 @@ the [Grill API](api.md#intention-foundation-grill).
 |---|---|
 | `sted build DESCRIPTION` | run the default workflow (or `--workflow`) on a new feature (or `--feature`) with DESCRIPTION as its spec. `-i` sets other inputs, as in `sted run`. `--auto-approve` (`-y`) takes `approve` (or `install`, as at the skills gate) at every gate that has a `reject` option, printing `✓ auto-approved: <gate message> → <choice>` for each, and says yes to hook confirmations. Question steps that require a person's decision still wait for their answer |
 
+## Skills by hand
+
+Every step is also a skill you can call yourself. The skills work in Claude Code exactly as they do in a workflow, without tracking:
+
+```text
+/stedra-specify Add a CSV export to the reports page
+/stedra-plan React frontend, existing Express API
+/stedra-tasks
+/stedra-implement
+/stedra-converge        # appends what is still missing to tasks.md; implement again
+```
+
+`/stedra-specify` creates the numbered branch and `specs/NNN-name/` folder in your current
+checkout. Or ask Claude Code to "run the quick Stedra workflow for …": the `sted`
+skill starts and follows runs for you, and leaves gate decisions to you.
+
 ## Reports
 
 ```bash
@@ -321,3 +337,26 @@ Stedra logs a warning and exports nothing.
 - **Metrics**: counters `stedra.cost` (USD), `stedra.tokens` (by `gen_ai.token.type`),
   `stedra.steps` and `stedra.runs`, by workflow, repo, engine, model and user.
 - Prompts, tool calls and file contents are never exported.
+
+## Where things are kept
+
+| what | where |
+|---|---|
+| database: which runs, steps and hooks exist, their status, timing, tokens, cost and change totals (no logs) | `~/.stedra/stedra.db` |
+| per run: definition, inputs, state, event log, step records | `~/.stedra/runs/<run>/` |
+| everything the agent did in a step: prompt, thinking, messages, every tool call and result | `~/.stedra/runs/<run>/steps/<exec id>.transcript.jsonl` (`sted trace <run> --full`) |
+| what each step did (`steps/<exec id>.actions.jsonl`) and which files it changed (`steps/<exec id>.changes.jsonl`) | `~/.stedra/runs/<run>/steps/` (`sted trace`, `sted changes`) |
+| feature worktrees | `~/.stedra/worktrees/<repo>/<feature>/` |
+| Intention Foundation worktrees | `~/.stedra/worktrees/<repo>/grill/<session-id>/` |
+| repos cloned from URLs | `~/.stedra/repos/` |
+| settings | `~/.stedra/config.yml` |
+
+Set `STEDRA_HOME` to use another folder. Stedra never deletes worktrees; run history
+stays queryable after you remove one.
+
+The database holds only what you need to find and compare runs: ids, status, timing,
+tokens, cost and change totals. Everything detailed (actions, changed files, transcripts,
+events) is in the run folder, so a run is traced from its id: `~/.stedra/runs/<run id>/`.
+Detail files are read and written through one storage interface, so they can move to blob
+storage later. The database is SQLite by default; `STEDRA_DATABASE_URL=<scheme>://…`
+selects another registered backend (only `sqlite` ships today).
