@@ -185,6 +185,8 @@ html:has(.docs-top) { scroll-padding-bottom: 76px; }
 .docs-top[style]:not(.is-shown, :focus-visible) { visibility: hidden; opacity: 0; transform: translateY(12px); }
 .docs-top:hover { transform: translateY(-3px); }
 .docs-top:active { transform: none; }
+/* On wide screens, line up with the right edge of the page instead of the window. */
+@media (min-width: 1150px) { .docs-top { right: max(var(--gutter), (100% - 1240px) / 2); } }
 @media print { .docs-top, .docs-copy { display: none; } }
 
 .docs-toc { margin-bottom: 24px; }
