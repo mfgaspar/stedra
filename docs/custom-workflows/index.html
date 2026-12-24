@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Writing workflows and hooks | Stedra Docs</title>
-  <meta name="description" content="Create, validate, and publish a workflow with YAML examples.">
+  <title>Write your own workflow | Stedra Docs</title>
+  <meta name="description" content="Build a workflow step by step: skills, reviews, hooks and test loops.">
   <meta name="theme-color" content="#f7f6f1">
   <link rel="canonical" href="https://mfgaspar.github.io/stedra/docs/custom-workflows/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Stedra">
-  <meta property="og:title" content="Writing workflows and hooks | Stedra Docs">
-  <meta property="og:description" content="Create, validate, and publish a workflow with YAML examples.">
+  <meta property="og:title" content="Write your own workflow | Stedra Docs">
+  <meta property="og:description" content="Build a workflow step by step: skills, reviews, hooks and test loops.">
   <meta property="og:url" content="https://mfgaspar.github.io/stedra/docs/custom-workflows/">
   <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../../styles.css">
@@ -42,48 +42,28 @@
       <summary>Browse guides</summary>
       <nav class="docs-sidebar" aria-label="Documentation navigation">
         <a class="docs-home" href="../index.html">Documentation home</a>
-        <div><p>Getting started</p><ul><li data-doc-audience="shared"><a href="../install/index.html">Install Stedra and run your first build</a></li><li data-doc-audience="shared"><a href="../coding-agents/index.html">Configure your coding agent</a></li><li data-doc-audience="app"><a href="../app/index.html">Desktop and web app</a></li><li data-doc-audience="shared"><a href="../demo/index.html">Try the demo</a></li></ul></div>
-<div><p>Guides</p><ul><li data-doc-audience="app"><a href="../intention/index.html">Intention Foundation</a></li><li data-doc-audience="shared"><a href="../software-factory/index.html">How Stedra works</a></li><li data-doc-audience="cli"><a href="index.html" aria-current="page">Writing workflows and hooks</a></li></ul></div>
-<div><p>Reference</p><ul><li data-doc-audience="cli"><a href="../cli/index.html">CLI reference</a></li><li data-doc-audience="shared"><a href="../api/index.html">HTTP API reference</a></li><li data-doc-audience="shared"><a href="../workflow-reference/index.html">Workflow reference</a></li></ul></div>
-<div><p>Operations</p><ul><li data-doc-audience="shared"><a href="../deploy/index.html">Deploy the Stedra server</a></li><li data-doc-audience="shared"><a href="../secure-environment/index.html">Secure environment architecture</a></li><li data-doc-audience="shared"><a href="../troubleshooting/index.html">Troubleshooting</a></li></ul></div>
+        <div><p>Get started</p><ul><li><a href="../install/index.html">Install Stedra</a></li><li><a href="../first-build/index.html">Your first build</a></li><li><a href="../review/index.html">Follow, review and merge</a></li><li><a href="../demo/index.html">Try the demo <span class="docs-tag">App</span></a></li><li><a href="../software-factory/index.html">How Stedra works</a></li></ul></div>
+<div><p>Use Stedra</p><ul><li><a href="../app/index.html">Desktop and web app <span class="docs-tag">App</span></a></li><li><a href="../intention/index.html">Intention Foundation <span class="docs-tag">App</span></a></li><li><a href="../coding-agents/index.html">Choose your coding agent</a></li><li><a href="index.html" aria-current="page">Write your own workflow <span class="docs-tag">CLI</span></a></li><li><a href="../troubleshooting/index.html">Troubleshooting</a></li></ul></div>
+<div><p>Reference</p><ul><li><a href="../cli/index.html">CLI reference <span class="docs-tag">CLI</span></a></li><li><a href="../workflow-reference/index.html">Workflow reference</a></li><li><a href="../api/index.html">HTTP API reference</a></li></ul></div>
+<div><p>Run a server</p><ul><li><a href="../deploy/index.html">Deploy the Stedra server</a></li><li><a href="../secure-environment/index.html">Secure environment architecture</a></li></ul></div>
       </nav>
     </details>
-    <main class="docs-main docs-guide" id="main" tabindex="-1">
+    <main class="docs-main docs-guide" id="main" tabindex="-1" data-docs-home="../index.html">
       <header class="docs-intro">
-        <nav class="docs-crumb" aria-label="Breadcrumb"><a href="../index.html">Docs</a><span aria-hidden="true">/</span><span>Guides</span></nav>
-        <h1>Writing workflows and hooks</h1>
+        <nav class="docs-crumb" aria-label="Breadcrumb"><a href="../index.html">Docs</a><span aria-hidden="true">/</span><span>Use Stedra</span></nav>
+        <h1>Write your own workflow</h1>
         <span class="docs-audience">CLI</span>
-        <p class="docs-lead">Create, validate, and publish a workflow with YAML examples.</p>
+        <p class="docs-lead">Build a workflow step by step: skills, reviews, hooks and test loops.</p>
         <div class="docs-tools">
           <form class="docs-search docs-guide-search" role="search" action="../index.html" hidden><label for="docs-query">Search the docs</label><div><input id="docs-query" name="q" type="search" required maxlength="120" placeholder="Search every guide"><button class="button button-primary" type="submit">Search</button></div></form>
 
-          <div class="docs-filters">
-            <fieldset class="docs-view" data-docs-home="../index.html" aria-describedby="docs-view-help" hidden>
-              <legend>Show instructions for</legend>
-              <div>
-                <label><input type="radio" name="docs-view" value="all" checked><span>All</span></label>
-                <label><input type="radio" name="docs-view" value="app"><span>App (UI)</span></label>
-                <label><input type="radio" name="docs-view" value="cli"><span>CLI</span></label>
-              </div>
-              <p id="docs-view-help" class="docs-assistive">Shared guidance stays visible in every view.</p>
-            </fieldset>
-            <fieldset class="docs-os" aria-describedby="docs-os-help" hidden>
-              <legend>Show instructions for OS</legend>
-              <div>
-                <label><input type="radio" name="docs-os" value="all" checked><span>All OS</span></label>
-                <label><input type="radio" name="docs-os" value="windows"><span>Windows</span></label>
-                <label><input type="radio" name="docs-os" value="macos"><span>macOS</span></label>
-                <label><input type="radio" name="docs-os" value="linux"><span>Linux</span></label>
-              </div>
-              <p id="docs-os-help" class="docs-assistive">Shared guidance stays visible in every OS view.</p>
-            </fieldset>
-          </div>
+          
         </div>
       </header>
       <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li><a href="#1-start-from-the-skills">1. Start from the skills</a></li><li><a href="#2-add-a-review-gate-and-a-model">2. Add a review gate and a model</a></li><li><a href="#3-let-implement-run-your-tools">3. Let implement run your tools</a></li><li><a href="#4-add-hooks">4. Add hooks</a></li><li><a href="#5-loop-until-the-tests-pass">5. Loop until the tests pass</a></li><li><a href="#6-see-what-happened">6. See what happened</a></li><li><a href="#tips">Tips</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>A workflow is a YAML file that lists steps for Stedra to run against one feature. This
 guide builds one up step by step; the <a href="../workflow-reference/index.html">workflow reference</a> lists
 every field.</p>
-<figure class="docs-diagram"><a href="../assets/diagrams/custom-workflows-69dc5db7e34a1aec.svg" data-image-viewer aria-label="Enlarge diagram: Writing workflows and hooks"><img src="../assets/diagrams/custom-workflows-69dc5db7e34a1aec.svg" alt="This guide in five steps: chain skills, add a gate, allow your tools, add hooks, and loop until tests pass." width="936" height="88" loading="lazy" decoding="async"></a><figcaption>Writing workflows and hooks</figcaption></figure>
+<figure class="docs-diagram"><a href="../assets/diagrams/custom-workflows-69dc5db7e34a1aec.svg" data-image-viewer aria-label="Enlarge diagram: Write your own workflow"><img src="../assets/diagrams/custom-workflows-69dc5db7e34a1aec.svg" alt="This guide in five steps: chain skills, add a gate, allow your tools, add hooks, and loop until tests pass." width="936" height="88" loading="lazy" decoding="async"></a><figcaption>Write your own workflow</figcaption></figure>
 <h2 id="1-start-from-the-skills">1. Start from the skills</h2>
 <p>Save this as <code>.stedra/workflows/ship-it/workflow.yml</code> in your repo:</p>
 <pre><code class="language-yaml">schema_version: &quot;1.0&quot;
@@ -309,7 +289,7 @@ branch to GitHub. For another per-step commit, add a <code>shell</code> step or 
 <li>Use <code>{{ context.feature.dir }}</code> for the feature's specs folder, and <code>steps.&lt;id&gt;.cost_usd</code>
 or <code>steps.&lt;id&gt;.changes.files</code> to branch on what a step did.</li>
 </ul>
-</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-prev" rel="prev" href="../software-factory/index.html"><span>Previous</span><strong>How Stedra works</strong></a><a class="docs-step docs-step-next" rel="next" href="../cli/index.html"><span>Next</span><strong>CLI reference</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/0c99aeed13c2666e24526c92c7960808557c9cf4/docs/custom-workflows.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-prev" rel="prev" href="../coding-agents/index.html"><span>Previous</span><strong>Choose your coding agent</strong></a><a class="docs-step docs-step-next" rel="next" href="../troubleshooting/index.html"><span>Next</span><strong>Troubleshooting</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/14f42ab233cdb836c89af8b644cafb9fd322fcc3/docs/custom-workflows.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">

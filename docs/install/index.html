@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Install Stedra and run your first build | Stedra Docs</title>
-  <meta name="description" content="Install the sted CLI on macOS, Linux, or Windows and run a workflow in your Git repository.">
+  <title>Install Stedra | Stedra Docs</title>
+  <meta name="description" content="Get Stedra and your coding agent ready on macOS, Linux or Windows.">
   <meta name="theme-color" content="#f7f6f1">
   <link rel="canonical" href="https://mfgaspar.github.io/stedra/docs/install/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Stedra">
-  <meta property="og:title" content="Install Stedra and run your first build | Stedra Docs">
-  <meta property="og:description" content="Install the sted CLI on macOS, Linux, or Windows and run a workflow in your Git repository.">
+  <meta property="og:title" content="Install Stedra | Stedra Docs">
+  <meta property="og:description" content="Get Stedra and your coding agent ready on macOS, Linux or Windows.">
   <meta property="og:url" content="https://mfgaspar.github.io/stedra/docs/install/">
   <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../../styles.css">
@@ -42,326 +42,123 @@
       <summary>Browse guides</summary>
       <nav class="docs-sidebar" aria-label="Documentation navigation">
         <a class="docs-home" href="../index.html">Documentation home</a>
-        <div><p>Getting started</p><ul><li data-doc-audience="shared"><a href="index.html" aria-current="page">Install Stedra and run your first build</a></li><li data-doc-audience="shared"><a href="../coding-agents/index.html">Configure your coding agent</a></li><li data-doc-audience="app"><a href="../app/index.html">Desktop and web app</a></li><li data-doc-audience="shared"><a href="../demo/index.html">Try the demo</a></li></ul></div>
-<div><p>Guides</p><ul><li data-doc-audience="app"><a href="../intention/index.html">Intention Foundation</a></li><li data-doc-audience="shared"><a href="../software-factory/index.html">How Stedra works</a></li><li data-doc-audience="cli"><a href="../custom-workflows/index.html">Writing workflows and hooks</a></li></ul></div>
-<div><p>Reference</p><ul><li data-doc-audience="cli"><a href="../cli/index.html">CLI reference</a></li><li data-doc-audience="shared"><a href="../api/index.html">HTTP API reference</a></li><li data-doc-audience="shared"><a href="../workflow-reference/index.html">Workflow reference</a></li></ul></div>
-<div><p>Operations</p><ul><li data-doc-audience="shared"><a href="../deploy/index.html">Deploy the Stedra server</a></li><li data-doc-audience="shared"><a href="../secure-environment/index.html">Secure environment architecture</a></li><li data-doc-audience="shared"><a href="../troubleshooting/index.html">Troubleshooting</a></li></ul></div>
+        <div><p>Get started</p><ul><li><a href="index.html" aria-current="page">Install Stedra</a></li><li><a href="../first-build/index.html">Your first build</a></li><li><a href="../review/index.html">Follow, review and merge</a></li><li><a href="../demo/index.html">Try the demo <span class="docs-tag">App</span></a></li><li><a href="../software-factory/index.html">How Stedra works</a></li></ul></div>
+<div><p>Use Stedra</p><ul><li><a href="../app/index.html">Desktop and web app <span class="docs-tag">App</span></a></li><li><a href="../intention/index.html">Intention Foundation <span class="docs-tag">App</span></a></li><li><a href="../coding-agents/index.html">Choose your coding agent</a></li><li><a href="../custom-workflows/index.html">Write your own workflow <span class="docs-tag">CLI</span></a></li><li><a href="../troubleshooting/index.html">Troubleshooting</a></li></ul></div>
+<div><p>Reference</p><ul><li><a href="../cli/index.html">CLI reference <span class="docs-tag">CLI</span></a></li><li><a href="../workflow-reference/index.html">Workflow reference</a></li><li><a href="../api/index.html">HTTP API reference</a></li></ul></div>
+<div><p>Run a server</p><ul><li><a href="../deploy/index.html">Deploy the Stedra server</a></li><li><a href="../secure-environment/index.html">Secure environment architecture</a></li></ul></div>
       </nav>
     </details>
-    <main class="docs-main docs-guide" id="main" tabindex="-1">
+    <main class="docs-main docs-guide" id="main" tabindex="-1" data-docs-home="../index.html">
       <header class="docs-intro">
-        <nav class="docs-crumb" aria-label="Breadcrumb"><a href="../index.html">Docs</a><span aria-hidden="true">/</span><span>Getting started</span></nav>
-        <h1>Install Stedra and run your first build</h1>
-        <span class="docs-audience">Shared</span>
-        <p class="docs-lead">Install the sted CLI on macOS, Linux, or Windows and run a workflow in your Git repository.</p>
+        <nav class="docs-crumb" aria-label="Breadcrumb"><a href="../index.html">Docs</a><span aria-hidden="true">/</span><span>Get started</span></nav>
+        <h1>Install Stedra</h1>
+        
+        <p class="docs-lead">Get Stedra and your coding agent ready on macOS, Linux or Windows.</p>
         <div class="docs-tools">
           <form class="docs-search docs-guide-search" role="search" action="../index.html" hidden><label for="docs-query">Search the docs</label><div><input id="docs-query" name="q" type="search" required maxlength="120" placeholder="Search every guide"><button class="button button-primary" type="submit">Search</button></div></form>
 
-          <div class="docs-filters">
-            <fieldset class="docs-view" data-docs-home="../index.html" aria-describedby="docs-view-help" hidden>
-              <legend>Show instructions for</legend>
-              <div>
-                <label><input type="radio" name="docs-view" value="all" checked><span>All</span></label>
-                <label><input type="radio" name="docs-view" value="app"><span>App (UI)</span></label>
-                <label><input type="radio" name="docs-view" value="cli"><span>CLI</span></label>
-              </div>
-              <p id="docs-view-help" class="docs-assistive">Shared guidance stays visible in every view.</p>
-            </fieldset>
-            <fieldset class="docs-os" aria-describedby="docs-os-help" hidden>
-              <legend>Show instructions for OS</legend>
-              <div>
-                <label><input type="radio" name="docs-os" value="all" checked><span>All OS</span></label>
-                <label><input type="radio" name="docs-os" value="windows"><span>Windows</span></label>
-                <label><input type="radio" name="docs-os" value="macos"><span>macOS</span></label>
-                <label><input type="radio" name="docs-os" value="linux"><span>Linux</span></label>
-              </div>
-              <p id="docs-os-help" class="docs-assistive">Shared guidance stays visible in every OS view.</p>
-            </fieldset>
-          </div>
+          <div class="docs-filters"><fieldset class="docs-os" hidden><legend>Your system</legend><div><label><input type="radio" name="docs-os" value="all" checked><span>All</span></label><label><input type="radio" name="docs-os" value="windows"><span>Windows</span></label><label><input type="radio" name="docs-os" value="macos"><span>macOS</span></label><label><input type="radio" name="docs-os" value="linux"><span>Linux</span></label></div></fieldset></div><p class="docs-filter-note" hidden><span role="status"></span> <button type="button">Show all</button></p>
         </div>
       </header>
-      <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li data-doc-audience="app"><a href="#stedra-app">Stedra app</a></li><li data-doc-audience="shared"><a href="#install">Install</a><ul><li data-doc-audience="shared"><a href="#1-sign-in-to-a-coding-agent">1. Sign in to a coding agent</a></li><li data-doc-audience="shared"><a href="#2-install-stedra">2. Install Stedra</a></li><li data-doc-audience="shared"><a href="#3-check-the-setup">3. Check the setup</a></li></ul></li><li data-doc-audience="shared"><a href="#quick-start">Quick start</a><ul><li data-doc-audience="app"><a href="#give-the-project-some-guidance-optional">Give the project some guidance (optional)</a></li><li data-doc-audience="cli"><a href="#build-a-feature">Build a feature</a></li><li data-doc-audience="shared"><a href="#where-the-work-ends-up">Where the work ends up</a></li><li data-doc-audience="cli"><a href="#workflows">Workflows</a></li></ul></li><li data-doc-audience="cli"><a href="#by-hand">By hand</a></li><li data-doc-audience="shared"><a href="#http-api">HTTP API</a></li><li data-doc-audience="shared"><a href="#documentation">Documentation</a></li><li data-doc-audience="shared"><a href="#where-things-are-kept">Where things are kept</a></li><li data-doc-audience="shared"><a href="#development">Development</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>Stedra turns an idea into reviewed, tested work with the coding agent you already use: Claude
-Code, GitHub Copilot, Cursor, OpenAI Codex or Google Antigravity. You describe the change and
-choose where you want a say. Stedra runs the steps in between and records every one.</p>
-<pre><code class="language-bash">sted build &quot;Add a CSV export to the reports page&quot;
-</code></pre>
-<figure class="docs-diagram"><a href="../assets/diagrams/install-31e8d909a2122a0b.svg" data-image-viewer aria-label="Enlarge diagram: Install Stedra and run your first build"><img src="../assets/diagrams/install-31e8d909a2122a0b.svg" alt="A feature or bug is specified, planned, implemented and checked against its spec, repeating while work remains, then becomes a branch or pull request. You can review the spec, plan and result." width="1094" height="176" loading="lazy" decoding="async"></a><figcaption>Install Stedra and run your first build</figcaption></figure>
-<ul>
-<li><strong>You decide at the gates.</strong> A workflow can pause for your review before it goes on.</li>
-<li><strong>Checked against the work.</strong> Convergence compares the code with its spec, plan and tasks; code
-review can stop a run for serious findings.</li>
-<li><strong>A record of each run.</strong> See messages, tool calls, changed files, decisions, tokens and cost.</li>
-<li><strong>Guidance that carries forward.</strong> The <a href="../intention/index.html">Intention Foundation</a> turns goals and
-constraints into documents that later work can use.</li>
-<li><strong>Work stays separate.</strong> Each feature has its own branch and worktree, so runs on different
-features can go in parallel.</li>
-<li><strong>Your workflow.</strong> Use a built-in one (<code>automated</code>, <code>quick</code>, <code>full-cycle</code>, <code>bugfix</code>) or
-<a href="../custom-workflows/index.html">write your own</a>.</li>
-</ul>
-<div class="docs-scoped-section" data-doc-audience="app">
-<h2 id="stedra-app">Stedra app</h2>
-<p class="docs-section-audience"><span class="docs-audience">App (UI)</span></p>
-<p>Prefer a screen to a terminal? The web and desktop app shows project queues, live runs, reviews,
-changes and audit history, and holds the Intention Foundation conversation. The web app also works
-on a phone for following work and answering gates. See the
-<a href="../app/index.html">Desktop and web app guide</a>.</p>
-<figure class="docs-figure">
-<a href="../assets/stedra/projects.png" data-image-viewer aria-label="Open full size: Projects">
-<picture>
-<source type="image/webp" srcset="../assets/stedra/projects-640.webp 640w, ../assets/stedra/projects-960.webp 960w, ../assets/stedra/projects-1600.webp 1600w" sizes="auto, (max-width: 730px) 90vw, (max-width: 1280px) 67vw, 930px">
-<img src="../assets/stedra/projects.png" alt="Projects overview with activity summaries and project cards." width="1600" height="900" loading="lazy" decoding="async">
-</picture>
-</a>
-<figcaption><strong>Projects</strong> <span class="docs-figure-label">Demo screenshot</span><br>Use the overview to scan server activity, then open a project to see its work queue.</figcaption>
-</figure>
+      <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li data-doc-audience="shared"><a href="#before-you-start">Before you start</a></li><li data-doc-audience="shared"><a href="#1-install">1. Install</a></li><li data-doc-audience="shared"><a href="#2-sign-in-to-your-coding-agent">2. Sign in to your coding agent</a></li><li data-doc-audience="shared"><a href="#3-check-that-it-works">3. Check that it works</a></li><li data-doc-audience="app"><a href="#open-the-app">Open the app</a></li><li data-doc-audience="shared"><a href="#update-later">Update later</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>Stedra runs on your computer, beside your code. It drives a coding agent you already use, and you follow along in a terminal or in the app.</p>
+<figure class="docs-diagram"><a href="../assets/diagrams/install-7cd4961ca38ad73a.svg" data-image-viewer aria-label="Enlarge diagram: Install Stedra"><img src="../assets/diagrams/install-7cd4961ca38ad73a.svg" alt="You use the terminal or the Stedra app. Both talk to Stedra, which drives your coding agent in your Git repository." width="936" height="152" loading="lazy" decoding="async"></a><figcaption>Install Stedra</figcaption></figure>
+<p><strong>Does your team already run a Stedra server?</strong> Then you only need <a href="#open-the-app">the app</a> and the server's address.</p>
+<h2 id="before-you-start">Before you start</h2>
+<p>You need <a href="https://git-scm.com/downloads">Git</a> and an account with one coding agent: Claude Code, GitHub Copilot, Cursor, OpenAI Codex or Google Antigravity. To use the app, you also need <a href="https://nodejs.org/">Node.js</a>.</p>
+<div data-doc-os="windows">
+<p>On Windows, use <a href="https://git-scm.com/download/win">Git for Windows</a>. Stedra runs some steps with the shell that comes with it.</p>
 </div>
-<h2 id="install">Install</h2>
-<p>You need Python 3.11+, <a href="https://docs.astral.sh/uv/">uv</a>, git, and one coding agent.</p>
-<h3 id="1-sign-in-to-a-coding-agent">1. Sign in to a coding agent</h3>
+<h2 id="1-install">1. Install</h2>
+<p>Download Stedra and run its installer. It asks before adding anything it needs.</p>
+<div data-doc-os="macos linux">
+<p>On macOS and Linux:</p>
+<pre><code class="language-bash">git clone https://github.com/mfgaspar/stedra.git
+cd stedra
+./install.sh
+</code></pre>
+</div>
+<div data-doc-os="windows">
+<p>On Windows, in PowerShell:</p>
+<pre><code class="language-powershell">git clone https://github.com/mfgaspar/stedra.git
+cd stedra
+.\install.ps1
+</code></pre>
+</div>
+<p>You now have the <code>sted</code> command. If your terminal can't find it, run <code>uv tool update-shell</code> and open a new terminal.</p>
+<h2 id="2-sign-in-to-your-coding-agent">2. Sign in to your coding agent</h2>
+<p>Install your agent's command-line tool if you don't have it, then sign in once:</p>
 <div class="docs-table" tabindex="0"><table>
 <thead>
 <tr>
 <th>Agent</th>
-<th>Command on your PATH</th>
-<th>Sign in</th>
+<th>Sign in with</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Claude Code</td>
-<td><code>claude</code></td>
-<td><code>claude auth login</code>, or <code>ANTHROPIC_API_KEY</code></td>
+<td><code>claude auth login</code></td>
 </tr>
 <tr>
 <td>GitHub Copilot</td>
-<td><code>copilot</code></td>
-<td><code>copilot login</code>, or <code>COPILOT_GITHUB_TOKEN</code></td>
+<td><code>copilot login</code></td>
 </tr>
 <tr>
 <td>Cursor</td>
-<td><code>cursor-agent</code></td>
 <td><code>cursor-agent login</code></td>
 </tr>
 <tr>
 <td>OpenAI Codex</td>
-<td><code>codex</code></td>
 <td><code>codex login</code></td>
 </tr>
 <tr>
 <td>Google Antigravity</td>
-<td><code>agy</code></td>
 <td><code>agy login</code></td>
 </tr>
 </tbody>
 </table></div>
-<p>Stedra uses the first one that is ready, in this order. To choose yourself, set a default:</p>
-<pre><code class="language-yaml"># ~/.stedra/config.yml
-defaults:
-  engine: copilot      # claude, copilot, cursor, codex, antigravity or auto
-</code></pre>
-<p>A workflow or a single step can name its own agent and model; that setting wins over the default.
-If the one you chose is unavailable, Stedra falls back to a ready one and says so. See
-<a href="../workflow-reference/index.html#engines-and-models">Engines and models</a>.</p>
-<h3 id="2-install-stedra">2. Install Stedra</h3>
-<p>From a checkout, the install scripts set everything up: they check git, install
-<a href="https://docs.astral.sh/uv/">uv</a> if it is missing (asking first; <code>--yes</code>/<code>-Yes</code> skips
-the question), install Stedra with the Python it needs, and run <code>sted check</code>.</p>
-<div data-doc-os="linux macos">
-<pre><code class="language-bash">./install.sh                                  # Linux and macOS
-./install.sh --source &lt;path|git-url&gt;          # install another checkout or a git URL
-</code></pre>
-</div>
-<div data-doc-os="windows">
-<pre><code class="language-powershell">.\install.ps1                                 # Windows (PowerShell)
-.\install.ps1 -Source &lt;path|git-url&gt;
-</code></pre>
-<p>On Windows, install <a href="https://git-scm.com/download/win">Git for Windows</a> first: workflow
-shell steps run under its <code>sh</code>.</p>
-</div>
-<p>Or install it yourself with uv, on any system:</p>
-<pre><code class="language-bash">uv tool install --reinstall /path/to/stedra   # a local checkout (--reinstall picks up changes)
-uv tool install git+&lt;repository-url&gt;          # or straight from its git host
-</code></pre>
-<h3 id="3-check-the-setup">3. Check the setup</h3>
-<p><code>sted</code> is now on your PATH. Check that everything it needs is there:</p>
+<p>Have more than one? Stedra uses the first that is ready, in this order. You can <a href="../coding-agents/index.html">choose another</a>.</p>
+<h2 id="3-check-that-it-works">3. Check that it works</h2>
 <pre><code class="language-bash">sted check
 </code></pre>
-<h2 id="quick-start">Quick start</h2>
-<p>Want to try the workflow without using your own repo? Follow the <a href="../demo/index.html">Todo Lite demo</a>.</p>
-<p>In the repository you want to work on:</p>
-<pre><code class="language-bash">sted init
-</code></pre>
-<p>This registers the repository and adds:</p>
-<ul>
-<li>the agent's skills (<code>.claude/skills/</code> for Claude Code, <code>.github/skills/</code> for Copilot,
-<code>.agents/skills/</code> for the others);</li>
-<li>document templates in <code>.stedra/templates/</code>;</li>
-<li>a starter constitution, your project's rules, in <code>.stedra/memory/constitution.md</code>;</li>
-<li><code>.gitignore</code> entries for Stedra's local folders.</li>
-</ul>
-<p>Commit these files so your team gets them too.</p>
+<p>It looks for Git and your agent, and tells you how to fix anything missing. When it passes, you are ready for <a href="../first-build/index.html">your first build</a>.</p>
 <div class="docs-scoped-section" data-doc-audience="app">
-<h3 id="give-the-project-some-guidance-optional">Give the project some guidance (optional)</h3>
-<p class="docs-section-audience"><span class="docs-audience">App (UI)</span></p>
-<p>Open <strong>Intention Foundation</strong> from the project dashboard in the app, describe the project, and
-answer the agent's questions. It writes the documents that fit, and later features use the ones you
-publish. See <a href="../intention/index.html">Intention Foundation</a>.</p>
-</div>
-<div class="docs-scoped-section" data-doc-audience="cli">
-<h3 id="build-a-feature">Build a feature</h3>
-<p class="docs-section-audience"><span class="docs-audience">CLI</span></p>
-<pre><code class="language-bash">sted build &quot;Add a CSV export to the reports page&quot; -i allowed_tools=&quot;Bash(npm test)&quot;
-</code></pre>
-<p>This runs the default <code>automated</code> workflow. <code>allowed_tools</code> always allows the commands it names;
-here, the tests. Claude Code runs in auto mode, so it can run other project commands without asking
-and blocks risky ones itself.</p>
-<p>Stedra creates feature <code>001-add-csv-export</code> with its own branch and worktree under
-<code>~/.stedra/worktrees/</code>, runs each step there, and prints a line per step.</p>
-</div>
-<h3 id="where-the-work-ends-up">Where the work ends up</h3>
-<figure class="docs-diagram"><a href="../assets/diagrams/install-2fbc762695c41222.svg" data-image-viewer aria-label="Enlarge diagram: Where the work ends up"><img src="../assets/diagrams/install-2fbc762695c41222.svg" alt="A completed run opens a pull request when it can; otherwise it fast-forwards local main, or stays on its branch with commands to merge." width="479" height="828" loading="lazy" decoding="async"></a><figcaption>Where the work ends up</figcaption></figure>
-<p>Whatever the outcome, Stedra commits the work on the feature branch when the run stops. Then:</p>
-<ul>
+<h2 id="open-the-app">Open the app</h2>
+<p class="docs-section-audience"><span class="docs-audience">App</span></p>
+<p>Skip this if you prefer the terminal. The app shows the same work on a screen.</p>
+<figure class="docs-figure">
+<a href="../assets/stedra/connect.png" data-image-viewer aria-label="Open full size: Connect">
+<picture>
+<source type="image/webp" srcset="../assets/stedra/connect-640.webp 640w, ../assets/stedra/connect-960.webp 960w, ../assets/stedra/connect-1600.webp 1600w" sizes="auto, (max-width: 730px) 90vw, (max-width: 1280px) 67vw, 930px">
+<img src="../assets/stedra/connect.png" alt="Server list beside the Add server form." width="1600" height="900" loading="lazy" decoding="async">
+</picture>
+</a>
+<figcaption><strong>Connect</strong> <span class="docs-figure-label">Demo screenshot</span><br>Enter the Stedra server URL in Add Server, then select the server before opening a project.</figcaption>
+</figure>
+<ol>
 <li>
-<p><strong>Pull request.</strong> When GitHub is configured, the workflow's <code>pull-request</code> step pushes the branch
-and opens or reuses a pull request.</p>
-</li>
-<li>
-<p><strong>Local merge.</strong> Otherwise a completed run fast-forwards your default branch:</p>
-<pre><code class="language-text">The work is merged into main, in . (branch 001-add-csv-export).
+<p>Start Stedra's server and leave it running:</p>
+<pre><code class="language-bash">sted serve
 </code></pre>
 </li>
 <li>
-<p><strong>Left on the branch.</strong> If the default branch changed meanwhile, your checkout has files in the
-way, or <code>features: {merge: false}</code> is set, Stedra prints what to run:</p>
-<pre><code class="language-text">The work is on branch 001-add-csv-export (1 commit ahead of main).
-  Files:   ~/.stedra/worktrees/my-app/001-add-csv-export
-  Review:  git -C . diff main...001-add-csv-export
-  Merge:   git -C . merge 001-add-csv-export
+<p>In a second terminal, go to the <code>stedra</code> folder you downloaded and build the desktop app:</p>
+<pre><code class="language-bash">cd app
+npm install
+npm run desktop:dist
 </code></pre>
 </li>
-</ul>
-<div class="docs-scoped-section" data-doc-audience="cli">
-<h3 id="workflows">Workflows</h3>
-<p class="docs-section-audience"><span class="docs-audience">CLI</span></p>
-<p><code>sted build</code> is a shortcut. Run any workflow by name, for example <code>quick</code> (specify, plan, tasks,
-implement, converge):</p>
-<pre><code class="language-bash">sted run quick -i spec=&quot;Add a CSV export to the reports page&quot; \
-  -i allowed_tools=&quot;Bash(npm test)&quot;
-</code></pre>
-<p>Follow and inspect runs:</p>
-<pre><code class="language-bash">sted status                       # recent runs
-sted status &lt;run&gt;                 # each step: status, time, cost, tokens, files, lines
-sted trace &lt;run&gt; --step implement # what the engine did
-sted trace &lt;run&gt; --full           # all of it: prompts, thinking, whole tool calls and results
-sted changes &lt;run&gt;                # files and lines per step
-sted cost --by feature            # where the money went
-</code></pre>
-<p><code>full-cycle</code> adds review gates for the spec and the plan. When a run reaches one, it pauses for you:</p>
-<pre><code class="language-bash">sted run full-cycle -i spec=@feature.md --detach   # background; prints the run id
-sted status &lt;run&gt;                                  # &quot;Waiting at gate review-spec ...&quot;
-sted resume &lt;run&gt; --choice approve --detach
-</code></pre>
-<p>On a terminal without <code>--detach</code>, Stedra asks at the gate instead.</p>
+<li>
+<p>Install the app from <code>app/release/</code> and open it.</p>
+</li>
+<li>
+<p>On <strong>Connect</strong>, add <code>http://127.0.0.1:8765</code>. For a team server, use its address and sign in when asked.</p>
+</li>
+</ol>
 </div>
-<div class="docs-scoped-section" data-doc-audience="cli">
-<h2 id="by-hand">By hand</h2>
-<p class="docs-section-audience"><span class="docs-audience">CLI</span></p>
-<p>Every step is also a skill you can call yourself. The skills work in Claude Code exactly as they do in a workflow, without tracking:</p>
-<pre><code class="language-text">/stedra-specify Add a CSV export to the reports page
-/stedra-plan React frontend, existing Express API
-/stedra-tasks
-/stedra-implement
-/stedra-converge        # appends what is still missing to tasks.md; implement again
-</code></pre>
-<p><code>/stedra-specify</code> creates the numbered branch and <code>specs/NNN-name/</code> folder in your current
-checkout. Or ask Claude Code to &quot;run the quick Stedra workflow for …&quot;: the <code>sted</code>
-skill starts and follows runs for you, and leaves gate decisions to you.</p>
-</div>
-<h2 id="http-api">HTTP API</h2>
-<pre><code class="language-bash">sted serve                        # http://127.0.0.1:8765, docs at /docs
-curl -X POST localhost:8765/repos/myrepo/grill/sessions \
-  -H 'content-type: application/json' \
-  -d '{&quot;intention&quot;: &quot;A word count tool for writers&quot;, &quot;preset&quot;: &quot;shipped-defaults&quot;}'
-curl localhost:8765/repos/myrepo/grill | jq '.session'
-curl -X POST localhost:8765/repos/myrepo/builds \
-  -H 'content-type: application/json' -d '{&quot;spec&quot;: &quot;Add a CSV export&quot;}'
-</code></pre>
-<p>Feature workflows started through the API and CLI share one store. Grill sessions use the
-<code>/repos/{repo}/grill</code> routes; see the <a href="../api/index.html">HTTP API</a>.</p>
-<h2 id="documentation">Documentation</h2>
-<ul>
-<li><a href="../cli/index.html">CLI reference</a></li>
-<li><a href="../api/index.html">HTTP API</a></li>
-<li><a href="../app/index.html">Desktop and web app</a>: screens, running and packaging it, servers and sign-in</li>
-<li><a href="../demo/index.html">Todo Lite demo</a>: try Stedra with the CLI, desktop app or web app</li>
-<li><a href="../deploy/index.html">Deploying the server</a>: Docker Compose, Kubernetes and Helm</li>
-<li><a href="../secure-environment/index.html">Secure environment architecture</a>: isolated server and agent
-zones, Tailscale-only access, sign-in and the rollout plan</li>
-<li><a href="../software-factory/index.html">Stedra: an AI software factory</a>: what it is, architecture and a
-screenshot walkthrough</li>
-<li><a href="../custom-workflows/index.html">Writing workflows and hooks</a></li>
-<li><a href="../workflow-reference/index.html">Workflow reference</a>: every field and behavior</li>
-<li><a href="../intention/index.html">Intention Foundation</a>: Grill sessions, document guidance, and the live document panel</li>
-</ul>
-<h2 id="where-things-are-kept">Where things are kept</h2>
-<div class="docs-table" tabindex="0"><table>
-<thead>
-<tr>
-<th>what</th>
-<th>where</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>database: which runs, steps and hooks exist, their status, timing, tokens, cost and change totals (no logs)</td>
-<td><code>~/.stedra/stedra.db</code></td>
-</tr>
-<tr>
-<td>per run: definition, inputs, state, event log, step records</td>
-<td><code>~/.stedra/runs/&lt;run&gt;/</code></td>
-</tr>
-<tr>
-<td>everything the agent did in a step: prompt, thinking, messages, every tool call and result</td>
-<td><code>~/.stedra/runs/&lt;run&gt;/steps/&lt;exec id&gt;.transcript.jsonl</code> (<code>sted trace &lt;run&gt; --full</code>)</td>
-</tr>
-<tr>
-<td>what each step did (<code>steps/&lt;exec id&gt;.actions.jsonl</code>) and which files it changed (<code>steps/&lt;exec id&gt;.changes.jsonl</code>)</td>
-<td><code>~/.stedra/runs/&lt;run&gt;/steps/</code> (<code>sted trace</code>, <code>sted changes</code>)</td>
-</tr>
-<tr>
-<td>feature worktrees</td>
-<td><code>~/.stedra/worktrees/&lt;repo&gt;/&lt;feature&gt;/</code></td>
-</tr>
-<tr>
-<td>Intention Foundation worktrees</td>
-<td><code>~/.stedra/worktrees/&lt;repo&gt;/grill/&lt;session-id&gt;/</code></td>
-</tr>
-<tr>
-<td>repos cloned from URLs</td>
-<td><code>~/.stedra/repos/</code></td>
-</tr>
-<tr>
-<td>settings</td>
-<td><code>~/.stedra/config.yml</code></td>
-</tr>
-</tbody>
-</table></div>
-<p>Set <code>STEDRA_HOME</code> to use another folder. Stedra never deletes worktrees; run history
-stays queryable after you remove one.</p>
-<p>The database holds only what you need to find and compare runs: ids, status, timing,
-tokens, cost and change totals. Everything detailed (actions, changed files, transcripts,
-events) is in the run folder, so a run is traced from its id: <code>~/.stedra/runs/&lt;run id&gt;/</code>.
-Detail files are read and written through one storage interface, so they can move to blob
-storage later. The database is SQLite by default; <code>STEDRA_DATABASE_URL=&lt;scheme&gt;://…</code>
-selects another registered backend (only <code>sqlite</code> ships today).</p>
-<h2 id="development">Development</h2>
-<pre><code class="language-bash">uv sync
-uv run pytest                 # unit tests (fake engine; no network)
-uv run pytest -m live         # live tests on Claude Code (spends a few cents)
-uv run ruff check &amp;&amp; uv run ruff format --check &amp;&amp; uv run mypy
-</code></pre>
-</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-next" rel="next" href="../coding-agents/index.html"><span>Next</span><strong>Configure your coding agent</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/0c99aeed13c2666e24526c92c7960808557c9cf4/README.md">View source on GitHub ↗</a></nav></div>
+<h2 id="update-later">Update later</h2>
+<p>In the <code>stedra</code> folder, run <code>git pull</code>, then the installer again. Your projects and run history stay.</p>
+</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-next" rel="next" href="../first-build/index.html"><span>Next</span><strong>Your first build</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">

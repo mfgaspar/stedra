@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Intention Foundation | Stedra Docs</title>
-  <meta name="description" content="Develop reusable project guidance with a coding agent, choose documents, and carry committed guidance into delivery runs.">
+  <meta name="description" content="Talk your project&#x27;s goals and rules through with an agent, so every later feature follows them.">
   <meta name="theme-color" content="#f7f6f1">
   <link rel="canonical" href="https://mfgaspar.github.io/stedra/docs/intention/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Stedra">
   <meta property="og:title" content="Intention Foundation | Stedra Docs">
-  <meta property="og:description" content="Develop reusable project guidance with a coding agent, choose documents, and carry committed guidance into delivery runs.">
+  <meta property="og:description" content="Talk your project&#x27;s goals and rules through with an agent, so every later feature follows them.">
   <meta property="og:url" content="https://mfgaspar.github.io/stedra/docs/intention/">
   <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../../styles.css">
@@ -42,42 +42,22 @@
       <summary>Browse guides</summary>
       <nav class="docs-sidebar" aria-label="Documentation navigation">
         <a class="docs-home" href="../index.html">Documentation home</a>
-        <div><p>Getting started</p><ul><li data-doc-audience="shared"><a href="../install/index.html">Install Stedra and run your first build</a></li><li data-doc-audience="shared"><a href="../coding-agents/index.html">Configure your coding agent</a></li><li data-doc-audience="app"><a href="../app/index.html">Desktop and web app</a></li><li data-doc-audience="shared"><a href="../demo/index.html">Try the demo</a></li></ul></div>
-<div><p>Guides</p><ul><li data-doc-audience="app"><a href="index.html" aria-current="page">Intention Foundation</a></li><li data-doc-audience="shared"><a href="../software-factory/index.html">How Stedra works</a></li><li data-doc-audience="cli"><a href="../custom-workflows/index.html">Writing workflows and hooks</a></li></ul></div>
-<div><p>Reference</p><ul><li data-doc-audience="cli"><a href="../cli/index.html">CLI reference</a></li><li data-doc-audience="shared"><a href="../api/index.html">HTTP API reference</a></li><li data-doc-audience="shared"><a href="../workflow-reference/index.html">Workflow reference</a></li></ul></div>
-<div><p>Operations</p><ul><li data-doc-audience="shared"><a href="../deploy/index.html">Deploy the Stedra server</a></li><li data-doc-audience="shared"><a href="../secure-environment/index.html">Secure environment architecture</a></li><li data-doc-audience="shared"><a href="../troubleshooting/index.html">Troubleshooting</a></li></ul></div>
+        <div><p>Get started</p><ul><li><a href="../install/index.html">Install Stedra</a></li><li><a href="../first-build/index.html">Your first build</a></li><li><a href="../review/index.html">Follow, review and merge</a></li><li><a href="../demo/index.html">Try the demo <span class="docs-tag">App</span></a></li><li><a href="../software-factory/index.html">How Stedra works</a></li></ul></div>
+<div><p>Use Stedra</p><ul><li><a href="../app/index.html">Desktop and web app <span class="docs-tag">App</span></a></li><li><a href="index.html" aria-current="page">Intention Foundation <span class="docs-tag">App</span></a></li><li><a href="../coding-agents/index.html">Choose your coding agent</a></li><li><a href="../custom-workflows/index.html">Write your own workflow <span class="docs-tag">CLI</span></a></li><li><a href="../troubleshooting/index.html">Troubleshooting</a></li></ul></div>
+<div><p>Reference</p><ul><li><a href="../cli/index.html">CLI reference <span class="docs-tag">CLI</span></a></li><li><a href="../workflow-reference/index.html">Workflow reference</a></li><li><a href="../api/index.html">HTTP API reference</a></li></ul></div>
+<div><p>Run a server</p><ul><li><a href="../deploy/index.html">Deploy the Stedra server</a></li><li><a href="../secure-environment/index.html">Secure environment architecture</a></li></ul></div>
       </nav>
     </details>
-    <main class="docs-main docs-guide" id="main" tabindex="-1">
+    <main class="docs-main docs-guide" id="main" tabindex="-1" data-docs-home="../index.html">
       <header class="docs-intro">
-        <nav class="docs-crumb" aria-label="Breadcrumb"><a href="../index.html">Docs</a><span aria-hidden="true">/</span><span>Guides</span></nav>
+        <nav class="docs-crumb" aria-label="Breadcrumb"><a href="../index.html">Docs</a><span aria-hidden="true">/</span><span>Use Stedra</span></nav>
         <h1>Intention Foundation</h1>
-        <span class="docs-audience">App (UI)</span>
-        <p class="docs-lead">Develop reusable project guidance with a coding agent, choose documents, and carry committed guidance into delivery runs.</p>
+        <span class="docs-audience">App</span>
+        <p class="docs-lead">Talk your project&#x27;s goals and rules through with an agent, so every later feature follows them.</p>
         <div class="docs-tools">
           <form class="docs-search docs-guide-search" role="search" action="../index.html" hidden><label for="docs-query">Search the docs</label><div><input id="docs-query" name="q" type="search" required maxlength="120" placeholder="Search every guide"><button class="button button-primary" type="submit">Search</button></div></form>
 
-          <div class="docs-filters">
-            <fieldset class="docs-view" data-docs-home="../index.html" aria-describedby="docs-view-help" hidden>
-              <legend>Show instructions for</legend>
-              <div>
-                <label><input type="radio" name="docs-view" value="all" checked><span>All</span></label>
-                <label><input type="radio" name="docs-view" value="app"><span>App (UI)</span></label>
-                <label><input type="radio" name="docs-view" value="cli"><span>CLI</span></label>
-              </div>
-              <p id="docs-view-help" class="docs-assistive">Shared guidance stays visible in every view.</p>
-            </fieldset>
-            <fieldset class="docs-os" aria-describedby="docs-os-help" hidden>
-              <legend>Show instructions for OS</legend>
-              <div>
-                <label><input type="radio" name="docs-os" value="all" checked><span>All OS</span></label>
-                <label><input type="radio" name="docs-os" value="windows"><span>Windows</span></label>
-                <label><input type="radio" name="docs-os" value="macos"><span>macOS</span></label>
-                <label><input type="radio" name="docs-os" value="linux"><span>Linux</span></label>
-              </div>
-              <p id="docs-os-help" class="docs-assistive">Shared guidance stays visible in every OS view.</p>
-            </fieldset>
-          </div>
+          
         </div>
       </header>
       <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li><a href="#how-a-session-works">How a session works</a></li><li><a href="#document-guidance">Document guidance</a></li><li><a href="#question-coverage">Question coverage</a></li><li><a href="#publishing">Publishing</a></li><li><a href="#how-later-work-uses-the-documents">How later work uses the documents</a></li><li><a href="#good-to-know">Good to know</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>The Intention Foundation is what your project has already decided: its goals, limits, vocabulary
@@ -336,7 +316,7 @@ server restart is marked for you to check; it is not replayed.</li>
 <li><strong>On a phone,</strong> you can hold the conversation and read the documents in the web app.</li>
 <li><strong>Templates</strong> are in <code>.stedra/templates/intention/</code>. The agent keeps their structure.</li>
 </ul>
-</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-prev" rel="prev" href="../demo/index.html"><span>Previous</span><strong>Try the demo</strong></a><a class="docs-step docs-step-next" rel="next" href="../software-factory/index.html"><span>Next</span><strong>How Stedra works</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/0c99aeed13c2666e24526c92c7960808557c9cf4/docs/intention.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-prev" rel="prev" href="../app/index.html"><span>Previous</span><strong>Desktop and web app</strong></a><a class="docs-step docs-step-next" rel="next" href="../coding-agents/index.html"><span>Next</span><strong>Choose your coding agent</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/14f42ab233cdb836c89af8b644cafb9fd322fcc3/docs/intention.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">

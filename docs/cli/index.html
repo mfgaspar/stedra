@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>CLI reference | Stedra Docs</title>
-  <meta name="description" content="Look up sted commands, configuration, review decisions, scheduling, and telemetry.">
+  <meta name="description" content="Every sted command, its options, and the configuration file.">
   <meta name="theme-color" content="#f7f6f1">
   <link rel="canonical" href="https://mfgaspar.github.io/stedra/docs/cli/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Stedra">
   <meta property="og:title" content="CLI reference | Stedra Docs">
-  <meta property="og:description" content="Look up sted commands, configuration, review decisions, scheduling, and telemetry.">
+  <meta property="og:description" content="Every sted command, its options, and the configuration file.">
   <meta property="og:url" content="https://mfgaspar.github.io/stedra/docs/cli/">
   <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../../styles.css">
@@ -42,45 +42,25 @@
       <summary>Browse guides</summary>
       <nav class="docs-sidebar" aria-label="Documentation navigation">
         <a class="docs-home" href="../index.html">Documentation home</a>
-        <div><p>Getting started</p><ul><li data-doc-audience="shared"><a href="../install/index.html">Install Stedra and run your first build</a></li><li data-doc-audience="shared"><a href="../coding-agents/index.html">Configure your coding agent</a></li><li data-doc-audience="app"><a href="../app/index.html">Desktop and web app</a></li><li data-doc-audience="shared"><a href="../demo/index.html">Try the demo</a></li></ul></div>
-<div><p>Guides</p><ul><li data-doc-audience="app"><a href="../intention/index.html">Intention Foundation</a></li><li data-doc-audience="shared"><a href="../software-factory/index.html">How Stedra works</a></li><li data-doc-audience="cli"><a href="../custom-workflows/index.html">Writing workflows and hooks</a></li></ul></div>
-<div><p>Reference</p><ul><li data-doc-audience="cli"><a href="index.html" aria-current="page">CLI reference</a></li><li data-doc-audience="shared"><a href="../api/index.html">HTTP API reference</a></li><li data-doc-audience="shared"><a href="../workflow-reference/index.html">Workflow reference</a></li></ul></div>
-<div><p>Operations</p><ul><li data-doc-audience="shared"><a href="../deploy/index.html">Deploy the Stedra server</a></li><li data-doc-audience="shared"><a href="../secure-environment/index.html">Secure environment architecture</a></li><li data-doc-audience="shared"><a href="../troubleshooting/index.html">Troubleshooting</a></li></ul></div>
+        <div><p>Get started</p><ul><li><a href="../install/index.html">Install Stedra</a></li><li><a href="../first-build/index.html">Your first build</a></li><li><a href="../review/index.html">Follow, review and merge</a></li><li><a href="../demo/index.html">Try the demo <span class="docs-tag">App</span></a></li><li><a href="../software-factory/index.html">How Stedra works</a></li></ul></div>
+<div><p>Use Stedra</p><ul><li><a href="../app/index.html">Desktop and web app <span class="docs-tag">App</span></a></li><li><a href="../intention/index.html">Intention Foundation <span class="docs-tag">App</span></a></li><li><a href="../coding-agents/index.html">Choose your coding agent</a></li><li><a href="../custom-workflows/index.html">Write your own workflow <span class="docs-tag">CLI</span></a></li><li><a href="../troubleshooting/index.html">Troubleshooting</a></li></ul></div>
+<div><p>Reference</p><ul><li><a href="index.html" aria-current="page">CLI reference <span class="docs-tag">CLI</span></a></li><li><a href="../workflow-reference/index.html">Workflow reference</a></li><li><a href="../api/index.html">HTTP API reference</a></li></ul></div>
+<div><p>Run a server</p><ul><li><a href="../deploy/index.html">Deploy the Stedra server</a></li><li><a href="../secure-environment/index.html">Secure environment architecture</a></li></ul></div>
       </nav>
     </details>
-    <main class="docs-main docs-guide" id="main" tabindex="-1">
+    <main class="docs-main docs-guide" id="main" tabindex="-1" data-docs-home="../index.html">
       <header class="docs-intro">
         <nav class="docs-crumb" aria-label="Breadcrumb"><a href="../index.html">Docs</a><span aria-hidden="true">/</span><span>Reference</span></nav>
         <h1>CLI reference</h1>
         <span class="docs-audience">CLI</span>
-        <p class="docs-lead">Look up sted commands, configuration, review decisions, scheduling, and telemetry.</p>
+        <p class="docs-lead">Every sted command, its options, and the configuration file.</p>
         <div class="docs-tools">
           <form class="docs-search docs-guide-search" role="search" action="../index.html" hidden><label for="docs-query">Search the docs</label><div><input id="docs-query" name="q" type="search" required maxlength="120" placeholder="Search every guide"><button class="button button-primary" type="submit">Search</button></div></form>
 
-          <div class="docs-filters">
-            <fieldset class="docs-view" data-docs-home="../index.html" aria-describedby="docs-view-help" hidden>
-              <legend>Show instructions for</legend>
-              <div>
-                <label><input type="radio" name="docs-view" value="all" checked><span>All</span></label>
-                <label><input type="radio" name="docs-view" value="app"><span>App (UI)</span></label>
-                <label><input type="radio" name="docs-view" value="cli"><span>CLI</span></label>
-              </div>
-              <p id="docs-view-help" class="docs-assistive">Shared guidance stays visible in every view.</p>
-            </fieldset>
-            <fieldset class="docs-os" aria-describedby="docs-os-help" hidden>
-              <legend>Show instructions for OS</legend>
-              <div>
-                <label><input type="radio" name="docs-os" value="all" checked><span>All OS</span></label>
-                <label><input type="radio" name="docs-os" value="windows"><span>Windows</span></label>
-                <label><input type="radio" name="docs-os" value="macos"><span>macOS</span></label>
-                <label><input type="radio" name="docs-os" value="linux"><span>Linux</span></label>
-              </div>
-              <p id="docs-os-help" class="docs-assistive">Shared guidance stays visible in every OS view.</p>
-            </fieldset>
-          </div>
+          <div class="docs-filters"><fieldset class="docs-os" hidden><legend>Your system</legend><div><label><input type="radio" name="docs-os" value="all" checked><span>All</span></label><label><input type="radio" name="docs-os" value="windows"><span>Windows</span></label><label><input type="radio" name="docs-os" value="macos"><span>macOS</span></label><label><input type="radio" name="docs-os" value="linux"><span>Linux</span></label></div></fieldset></div><p class="docs-filter-note" hidden><span role="status"></span> <button type="button">Show all</button></p>
         </div>
       </header>
-      <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li><a href="#setup">Setup</a></li><li><a href="#repos">Repos</a></li><li><a href="#features">Features</a></li><li><a href="#workflows">Workflows</a></li><li><a href="#runs">Runs</a><ul><li><a href="#inputs-and-features">Inputs and features</a></li><li><a href="#foreground-and-background">Foreground and background</a></li><li><a href="#pause-resume-and-stop">Pause, resume and stop</a></li><li><a href="#where-completed-work-goes">Where completed work goes</a></li><li><a href="#notifications">Notifications</a></li></ul></li><li><a href="#intention-foundation-and-build">Intention Foundation and build</a></li><li><a href="#reports">Reports</a></li><li><a href="#server">Server</a><ul><li><a href="#project-backlog-connections">Project backlog connections</a></li></ul></li><li><a href="#configuration">Configuration</a><ul><li><a href="#opentelemetry">OpenTelemetry</a></li></ul></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>Every command that reports something takes <code>--json</code> and prints a stable JSON shape (the
+      <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li><a href="#setup">Setup</a></li><li><a href="#repos">Repos</a></li><li><a href="#features">Features</a></li><li><a href="#workflows">Workflows</a></li><li><a href="#runs">Runs</a><ul><li><a href="#inputs-and-features">Inputs and features</a></li><li><a href="#foreground-and-background">Foreground and background</a></li><li><a href="#pause-resume-and-stop">Pause, resume and stop</a></li><li><a href="#where-completed-work-goes">Where completed work goes</a></li><li><a href="#notifications">Notifications</a></li></ul></li><li><a href="#intention-foundation-and-build">Intention Foundation and build</a></li><li><a href="#skills-by-hand">Skills by hand</a></li><li><a href="#reports">Reports</a></li><li><a href="#server">Server</a><ul><li><a href="#project-backlog-connections">Project backlog connections</a></li></ul></li><li><a href="#configuration">Configuration</a><ul><li><a href="#opentelemetry">OpenTelemetry</a></li></ul></li><li><a href="#where-things-are-kept">Where things are kept</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>Every command that reports something takes <code>--json</code> and prints a stable JSON shape (the
 same as the <a href="../api/index.html">HTTP API</a>). <code>--repo</code> defaults to the registered repo containing the
 current directory. <code>sted &lt;command&gt; --help</code> shows the same options.</p>
 <h2 id="setup">Setup</h2>
@@ -296,6 +276,17 @@ the <a href="../api/index.html#intention-foundation-grill">Grill API</a>.</p>
 </tr>
 </tbody>
 </table></div>
+<h2 id="skills-by-hand">Skills by hand</h2>
+<p>Every step is also a skill you can call yourself. The skills work in Claude Code exactly as they do in a workflow, without tracking:</p>
+<pre><code class="language-text">/stedra-specify Add a CSV export to the reports page
+/stedra-plan React frontend, existing Express API
+/stedra-tasks
+/stedra-implement
+/stedra-converge        # appends what is still missing to tasks.md; implement again
+</code></pre>
+<p><code>/stedra-specify</code> creates the numbered branch and <code>specs/NNN-name/</code> folder in your current
+checkout. Or ask Claude Code to &quot;run the quick Stedra workflow for …&quot;: the <code>sted</code>
+skill starts and follows runs for you, and leaves gate decisions to you.</p>
 <h2 id="reports">Reports</h2>
 <pre><code class="language-bash">sted trace &lt;run&gt; [--step id] [--full]
 sted changes &lt;run&gt; [--step id]
@@ -428,7 +419,58 @@ and runs have error status. Hooks are not exported yet.</li>
 <code>stedra.steps</code> and <code>stedra.runs</code>, by workflow, repo, engine, model and user.</li>
 <li>Prompts, tool calls and file contents are never exported.</li>
 </ul>
-</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-prev" rel="prev" href="../custom-workflows/index.html"><span>Previous</span><strong>Writing workflows and hooks</strong></a><a class="docs-step docs-step-next" rel="next" href="../api/index.html"><span>Next</span><strong>HTTP API reference</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/0c99aeed13c2666e24526c92c7960808557c9cf4/docs/cli.md">View source on GitHub ↗</a></nav></div>
+<h2 id="where-things-are-kept">Where things are kept</h2>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>what</th>
+<th>where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>database: which runs, steps and hooks exist, their status, timing, tokens, cost and change totals (no logs)</td>
+<td><code>~/.stedra/stedra.db</code></td>
+</tr>
+<tr>
+<td>per run: definition, inputs, state, event log, step records</td>
+<td><code>~/.stedra/runs/&lt;run&gt;/</code></td>
+</tr>
+<tr>
+<td>everything the agent did in a step: prompt, thinking, messages, every tool call and result</td>
+<td><code>~/.stedra/runs/&lt;run&gt;/steps/&lt;exec id&gt;.transcript.jsonl</code> (<code>sted trace &lt;run&gt; --full</code>)</td>
+</tr>
+<tr>
+<td>what each step did (<code>steps/&lt;exec id&gt;.actions.jsonl</code>) and which files it changed (<code>steps/&lt;exec id&gt;.changes.jsonl</code>)</td>
+<td><code>~/.stedra/runs/&lt;run&gt;/steps/</code> (<code>sted trace</code>, <code>sted changes</code>)</td>
+</tr>
+<tr>
+<td>feature worktrees</td>
+<td><code>~/.stedra/worktrees/&lt;repo&gt;/&lt;feature&gt;/</code></td>
+</tr>
+<tr>
+<td>Intention Foundation worktrees</td>
+<td><code>~/.stedra/worktrees/&lt;repo&gt;/grill/&lt;session-id&gt;/</code></td>
+</tr>
+<tr>
+<td>repos cloned from URLs</td>
+<td><code>~/.stedra/repos/</code></td>
+</tr>
+<tr>
+<td>settings</td>
+<td><code>~/.stedra/config.yml</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Set <code>STEDRA_HOME</code> to use another folder. Stedra never deletes worktrees; run history
+stays queryable after you remove one.</p>
+<p>The database holds only what you need to find and compare runs: ids, status, timing,
+tokens, cost and change totals. Everything detailed (actions, changed files, transcripts,
+events) is in the run folder, so a run is traced from its id: <code>~/.stedra/runs/&lt;run id&gt;/</code>.
+Detail files are read and written through one storage interface, so they can move to blob
+storage later. The database is SQLite by default; <code>STEDRA_DATABASE_URL=&lt;scheme&gt;://…</code>
+selects another registered backend (only <code>sqlite</code> ships today).</p>
+</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-prev" rel="prev" href="../troubleshooting/index.html"><span>Previous</span><strong>Troubleshooting</strong></a><a class="docs-step docs-step-next" rel="next" href="../workflow-reference/index.html"><span>Next</span><strong>Workflow reference</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/14f42ab233cdb836c89af8b644cafb9fd322fcc3/docs/cli.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">

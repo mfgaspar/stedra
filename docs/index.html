@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Documentation | Stedra Docs</title>
-  <meta name="description" content="Start with the app or CLI. Find detailed references for configuration, workflows, the API, and deployment.">
+  <meta name="description" content="Install Stedra, run your first build, and look up the details when you need them.">
   <meta name="theme-color" content="#f7f6f1">
   <link rel="canonical" href="https://mfgaspar.github.io/stedra/docs/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Stedra">
   <meta property="og:title" content="Documentation | Stedra Docs">
-  <meta property="og:description" content="Start with the app or CLI. Find detailed references for configuration, workflows, the API, and deployment.">
+  <meta property="og:description" content="Install Stedra, run your first build, and look up the details when you need them.">
   <meta property="og:url" content="https://mfgaspar.github.io/stedra/docs/">
   <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../styles.css">
@@ -43,68 +43,46 @@
       <summary>Browse guides</summary>
       <nav class="docs-sidebar" aria-label="Documentation navigation">
         <a class="docs-home" href="index.html">Documentation home</a>
-        <div><p>Getting started</p><ul><li data-doc-audience="shared"><a href="install/index.html">Install Stedra and run your first build</a></li><li data-doc-audience="shared"><a href="coding-agents/index.html">Configure your coding agent</a></li><li data-doc-audience="app"><a href="app/index.html">Desktop and web app</a></li><li data-doc-audience="shared"><a href="demo/index.html">Try the demo</a></li></ul></div>
-<div><p>Guides</p><ul><li data-doc-audience="app"><a href="intention/index.html">Intention Foundation</a></li><li data-doc-audience="shared"><a href="software-factory/index.html">How Stedra works</a></li><li data-doc-audience="cli"><a href="custom-workflows/index.html">Writing workflows and hooks</a></li></ul></div>
-<div><p>Reference</p><ul><li data-doc-audience="cli"><a href="cli/index.html">CLI reference</a></li><li data-doc-audience="shared"><a href="api/index.html">HTTP API reference</a></li><li data-doc-audience="shared"><a href="workflow-reference/index.html">Workflow reference</a></li></ul></div>
-<div><p>Operations</p><ul><li data-doc-audience="shared"><a href="deploy/index.html">Deploy the Stedra server</a></li><li data-doc-audience="shared"><a href="secure-environment/index.html">Secure environment architecture</a></li><li data-doc-audience="shared"><a href="troubleshooting/index.html">Troubleshooting</a></li></ul></div>
+        <div><p>Get started</p><ul><li><a href="install/index.html">Install Stedra</a></li><li><a href="first-build/index.html">Your first build</a></li><li><a href="review/index.html">Follow, review and merge</a></li><li><a href="demo/index.html">Try the demo <span class="docs-tag">App</span></a></li><li><a href="software-factory/index.html">How Stedra works</a></li></ul></div>
+<div><p>Use Stedra</p><ul><li><a href="app/index.html">Desktop and web app <span class="docs-tag">App</span></a></li><li><a href="intention/index.html">Intention Foundation <span class="docs-tag">App</span></a></li><li><a href="coding-agents/index.html">Choose your coding agent</a></li><li><a href="custom-workflows/index.html">Write your own workflow <span class="docs-tag">CLI</span></a></li><li><a href="troubleshooting/index.html">Troubleshooting</a></li></ul></div>
+<div><p>Reference</p><ul><li><a href="cli/index.html">CLI reference <span class="docs-tag">CLI</span></a></li><li><a href="workflow-reference/index.html">Workflow reference</a></li><li><a href="api/index.html">HTTP API reference</a></li></ul></div>
+<div><p>Run a server</p><ul><li><a href="deploy/index.html">Deploy the Stedra server</a></li><li><a href="secure-environment/index.html">Secure environment architecture</a></li></ul></div>
       </nav>
     </details>
-    <main class="docs-main" id="main" tabindex="-1">
+    <main class="docs-main" id="main" tabindex="-1" data-docs-home="index.html">
       <header class="docs-intro">
         
         <h1>Documentation</h1>
-        <p class="docs-lead">Start with the app or CLI. Find detailed references for configuration, workflows, the API, and deployment.</p>
+        <p class="docs-lead">Install Stedra, run your first build, and look up the details when you need them.</p>
         <div class="docs-tools">
           <form class="docs-search" role="search" action="index.html" hidden><label for="docs-query">Search the docs</label><div><input id="docs-query" name="q" type="search" required maxlength="120" placeholder="Try: review gates"><button class="button button-primary" type="submit">Search</button></div></form>
 
-          <div class="docs-filters">
-            <fieldset class="docs-view" data-docs-home="index.html" aria-describedby="docs-view-help" hidden>
-              <legend>Show instructions for</legend>
-              <div>
-                <label><input type="radio" name="docs-view" value="all" checked><span>All</span></label>
-                <label><input type="radio" name="docs-view" value="app"><span>App (UI)</span></label>
-                <label><input type="radio" name="docs-view" value="cli"><span>CLI</span></label>
-              </div>
-              <p id="docs-view-help" class="docs-assistive">Shared guidance stays visible in every view.</p>
-            </fieldset>
-            <fieldset class="docs-os" aria-describedby="docs-os-help" hidden>
-              <legend>Show instructions for OS</legend>
-              <div>
-                <label><input type="radio" name="docs-os" value="all" checked><span>All OS</span></label>
-                <label><input type="radio" name="docs-os" value="windows"><span>Windows</span></label>
-                <label><input type="radio" name="docs-os" value="macos"><span>macOS</span></label>
-                <label><input type="radio" name="docs-os" value="linux"><span>Linux</span></label>
-              </div>
-              <p id="docs-os-help" class="docs-assistive">Shared guidance stays visible in every OS view.</p>
-            </fieldset>
-          </div>
+          <div class="docs-filters"><fieldset class="docs-view" hidden><legend>Show guides for</legend><div><label><input type="radio" name="docs-view" value="all" checked><span>All</span></label><label><input type="radio" name="docs-view" value="app"><span>App</span></label><label><input type="radio" name="docs-view" value="cli"><span>CLI</span></label></div></fieldset></div><p class="docs-filter-note" hidden><span role="status"></span> <button type="button">Show all</button></p>
         </div>
       </header>
       <div class="docs-search-output" aria-label="Search results"><p role="status" id="search-status"></p><ol class="search-results" id="search-results"></ol></div>
 <section class="docs-start" aria-labelledby="docs-start-title">
   <h2 id="docs-start-title">Start here</h2>
-  <ul>
-    <li data-doc-audience="app">
-      <span class="docs-audience">App (UI)</span>
-      <h3><a href="app/index.html#servers-and-sign-in">Connect the app <span aria-hidden="true">→</span></a></h3>
-      <p>Have a server URL? Add it in the app. No server yet? <a href="demo/index.html">Try the demo</a>.</p>
+  <ol>
+    <li>
+      <h3><a href="install/index.html">Install Stedra <span aria-hidden="true">→</span></a></h3>
+      <p>Get it running with the coding agent you already use.</p>
     </li>
-    <li data-doc-audience="cli">
-      <span class="docs-audience">CLI</span>
-      <h3><a href="install/index.html#install">Install the CLI <span aria-hidden="true">→</span></a></h3>
-      <p>Install <code>sted</code> and <a href="install/index.html#quick-start">run your first build</a>.</p>
+    <li>
+      <h3><a href="first-build/index.html">Run your first build <span aria-hidden="true">→</span></a></h3>
+      <p>Describe a change, confirm the spec, get finished work.</p>
     </li>
-    <li data-doc-audience="shared">
-      <span class="docs-audience">Shared</span>
-      <h3><a href="workflow-reference/index.html#where-workflows-live">Configure a workflow <span aria-hidden="true">→</span></a></h3>
-      <p>Find workflow files, edit YAML, or review the built-in options.</p>
+    <li>
+      <h3><a href="review/index.html">Review and merge <span aria-hidden="true">→</span></a></h3>
+      <p>See what was done and bring it into your project.</p>
     </li>
-  </ul>
+  </ol>
+  <p class="docs-start-more">Just looking? <a href="demo/index.html">Try the demo</a> with sample projects, or read <a href="software-factory/index.html">how Stedra works</a>.</p>
 </section>
-<section class="docs-all" aria-labelledby="docs-all-title"><h2 id="docs-all-title">Browse all guides</h2><div class="docs-catalogue"><div><h3>Getting started</h3><ul><li data-doc-audience="shared"><h4><a href="install/index.html">Install Stedra and run your first build</a></h4><span class="docs-audience">Shared</span><p>Install the sted CLI on macOS, Linux, or Windows and run a workflow in your Git repository.</p></li><li data-doc-audience="shared"><h4><a href="coding-agents/index.html">Configure your coding agent</a></h4><span class="docs-audience">Shared</span><p>Set up Claude Code, GitHub Copilot, Cursor, OpenAI Codex, or Google Antigravity for the app or CLI.</p></li><li data-doc-audience="app"><h4><a href="app/index.html">Desktop and web app</a></h4><span class="docs-audience">App (UI)</span><p>Connect to a Stedra server, manage projects and work items, and review runs.</p></li><li data-doc-audience="shared"><h4><a href="demo/index.html">Try the demo</a></h4><span class="docs-audience">Shared</span><p>Run the demo server, explore seeded projects, or try a real workflow in the Todo Lite sample repository.</p></li></ul></div>
-<div><h3>Guides</h3><ul><li data-doc-audience="app"><h4><a href="intention/index.html">Intention Foundation</a></h4><span class="docs-audience">App (UI)</span><p>Develop reusable project guidance with a coding agent, choose documents, and carry committed guidance into delivery runs.</p></li><li data-doc-audience="shared"><h4><a href="software-factory/index.html">How Stedra works</a></h4><span class="docs-audience">Shared</span><p>Explore the architecture and follow a complete delivery walkthrough.</p></li><li data-doc-audience="cli"><h4><a href="custom-workflows/index.html">Writing workflows and hooks</a></h4><span class="docs-audience">CLI</span><p>Create, validate, and publish a workflow with YAML examples.</p></li></ul></div>
-<div><h3>Reference</h3><ul><li data-doc-audience="cli"><h4><a href="cli/index.html">CLI reference</a></h4><span class="docs-audience">CLI</span><p>Look up sted commands, configuration, review decisions, scheduling, and telemetry.</p></li><li data-doc-audience="shared"><h4><a href="api/index.html">HTTP API reference</a></h4><span class="docs-audience">Shared</span><p>Explore authentication, endpoints, live events, and the downloadable OpenAPI definition.</p></li><li data-doc-audience="shared"><h4><a href="workflow-reference/index.html">Workflow reference</a></h4><span class="docs-audience">Shared</span><p>Look up built-in workflows, coding engines, YAML schemas, steps, inputs, hooks, and workflow expressions.</p></li></ul></div>
-<div><h3>Operations</h3><ul><li data-doc-audience="shared"><h4><a href="deploy/index.html">Deploy the Stedra server</a></h4><span class="docs-audience">Shared</span><p>Set up the server with Docker Compose, Kubernetes, or Helm and configure authentication, persistence, and secrets.</p></li><li data-doc-audience="shared"><h4><a href="secure-environment/index.html">Secure environment architecture</a></h4><span class="docs-audience">Shared</span><p>Review the proposed deployment architecture, threat model, and boundaries between the server and coding agents.</p></li><li data-doc-audience="shared"><h4><a href="troubleshooting/index.html">Troubleshooting</a></h4><span class="docs-audience">Shared</span><p>Diagnose installation, connection, permissions, backlog import, and workflow run problems.</p></li></ul></div></div></section>
+<section class="docs-all" aria-labelledby="docs-all-title"><h2 id="docs-all-title">Browse all guides</h2><div class="docs-catalogue"><div><h3>Get started</h3><ul><li data-doc-audience="shared"><h4><a href="install/index.html">Install Stedra</a></h4><p>Get Stedra and your coding agent ready on macOS, Linux or Windows.</p></li><li data-doc-audience="shared"><h4><a href="first-build/index.html">Your first build</a></h4><p>Go from a one-line idea to finished work, in the app or the terminal.</p></li><li data-doc-audience="shared"><h4><a href="review/index.html">Follow, review and merge</a></h4><p>See where a run is, answer its reviews, and bring the finished work into your project.</p></li><li data-doc-audience="app"><h4><a href="demo/index.html">Try the demo</a></h4><span class="docs-audience">App</span><p>Explore the app with sample projects. No agent account, no cost.</p></li><li data-doc-audience="shared"><h4><a href="software-factory/index.html">How Stedra works</a></h4><p>What Stedra does, who it is for, and how its parts fit together.</p></li></ul></div>
+<div><h3>Use Stedra</h3><ul><li data-doc-audience="app"><h4><a href="app/index.html">Desktop and web app</a></h4><span class="docs-audience">App</span><p>Every screen of the app: projects, work items, runs, reviews and settings.</p></li><li data-doc-audience="app"><h4><a href="intention/index.html">Intention Foundation</a></h4><span class="docs-audience">App</span><p>Talk your project&#x27;s goals and rules through with an agent, so every later feature follows them.</p></li><li data-doc-audience="shared"><h4><a href="coding-agents/index.html">Choose your coding agent</a></h4><p>Set up Claude Code, GitHub Copilot, Cursor, OpenAI Codex or Google Antigravity, and pick the default.</p></li><li data-doc-audience="cli"><h4><a href="custom-workflows/index.html">Write your own workflow</a></h4><span class="docs-audience">CLI</span><p>Build a workflow step by step: skills, reviews, hooks and test loops.</p></li><li data-doc-audience="shared"><h4><a href="troubleshooting/index.html">Troubleshooting</a></h4><p>Start from what you see and find the fix.</p></li></ul></div>
+<div><h3>Reference</h3><ul><li data-doc-audience="cli"><h4><a href="cli/index.html">CLI reference</a></h4><span class="docs-audience">CLI</span><p>Every sted command, its options, and the configuration file.</p></li><li data-doc-audience="shared"><h4><a href="workflow-reference/index.html">Workflow reference</a></h4><p>Built-in workflows, and every field, step type and hook you can use in your own.</p></li><li data-doc-audience="shared"><h4><a href="api/index.html">HTTP API reference</a></h4><p>Authentication, endpoints, live events, and the downloadable OpenAPI definition.</p></li></ul></div>
+<div><h3>Run a server</h3><ul><li data-doc-audience="shared"><h4><a href="deploy/index.html">Deploy the Stedra server</a></h4><p>Run Stedra for a team with Docker Compose, Kubernetes or Helm.</p></li><li data-doc-audience="shared"><h4><a href="secure-environment/index.html">Secure environment architecture</a></h4><p>The proposed design for a protected server: threats, network, sandboxes and rollout.</p></li></ul></div></div></section>
     </main>
   </div>
   <footer class="site-footer">

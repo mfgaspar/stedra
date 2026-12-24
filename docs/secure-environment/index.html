@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Secure environment architecture | Stedra Docs</title>
-  <meta name="description" content="Review the proposed deployment architecture, threat model, and boundaries between the server and coding agents.">
+  <meta name="description" content="The proposed design for a protected server: threats, network, sandboxes and rollout.">
   <meta name="theme-color" content="#f7f6f1">
   <link rel="canonical" href="https://mfgaspar.github.io/stedra/docs/secure-environment/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Stedra">
   <meta property="og:title" content="Secure environment architecture | Stedra Docs">
-  <meta property="og:description" content="Review the proposed deployment architecture, threat model, and boundaries between the server and coding agents.">
+  <meta property="og:description" content="The proposed design for a protected server: threats, network, sandboxes and rollout.">
   <meta property="og:url" content="https://mfgaspar.github.io/stedra/docs/secure-environment/">
   <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../../styles.css">
@@ -42,42 +42,22 @@
       <summary>Browse guides</summary>
       <nav class="docs-sidebar" aria-label="Documentation navigation">
         <a class="docs-home" href="../index.html">Documentation home</a>
-        <div><p>Getting started</p><ul><li data-doc-audience="shared"><a href="../install/index.html">Install Stedra and run your first build</a></li><li data-doc-audience="shared"><a href="../coding-agents/index.html">Configure your coding agent</a></li><li data-doc-audience="app"><a href="../app/index.html">Desktop and web app</a></li><li data-doc-audience="shared"><a href="../demo/index.html">Try the demo</a></li></ul></div>
-<div><p>Guides</p><ul><li data-doc-audience="app"><a href="../intention/index.html">Intention Foundation</a></li><li data-doc-audience="shared"><a href="../software-factory/index.html">How Stedra works</a></li><li data-doc-audience="cli"><a href="../custom-workflows/index.html">Writing workflows and hooks</a></li></ul></div>
-<div><p>Reference</p><ul><li data-doc-audience="cli"><a href="../cli/index.html">CLI reference</a></li><li data-doc-audience="shared"><a href="../api/index.html">HTTP API reference</a></li><li data-doc-audience="shared"><a href="../workflow-reference/index.html">Workflow reference</a></li></ul></div>
-<div><p>Operations</p><ul><li data-doc-audience="shared"><a href="../deploy/index.html">Deploy the Stedra server</a></li><li data-doc-audience="shared"><a href="index.html" aria-current="page">Secure environment architecture</a></li><li data-doc-audience="shared"><a href="../troubleshooting/index.html">Troubleshooting</a></li></ul></div>
+        <div><p>Get started</p><ul><li><a href="../install/index.html">Install Stedra</a></li><li><a href="../first-build/index.html">Your first build</a></li><li><a href="../review/index.html">Follow, review and merge</a></li><li><a href="../demo/index.html">Try the demo <span class="docs-tag">App</span></a></li><li><a href="../software-factory/index.html">How Stedra works</a></li></ul></div>
+<div><p>Use Stedra</p><ul><li><a href="../app/index.html">Desktop and web app <span class="docs-tag">App</span></a></li><li><a href="../intention/index.html">Intention Foundation <span class="docs-tag">App</span></a></li><li><a href="../coding-agents/index.html">Choose your coding agent</a></li><li><a href="../custom-workflows/index.html">Write your own workflow <span class="docs-tag">CLI</span></a></li><li><a href="../troubleshooting/index.html">Troubleshooting</a></li></ul></div>
+<div><p>Reference</p><ul><li><a href="../cli/index.html">CLI reference <span class="docs-tag">CLI</span></a></li><li><a href="../workflow-reference/index.html">Workflow reference</a></li><li><a href="../api/index.html">HTTP API reference</a></li></ul></div>
+<div><p>Run a server</p><ul><li><a href="../deploy/index.html">Deploy the Stedra server</a></li><li><a href="index.html" aria-current="page">Secure environment architecture</a></li></ul></div>
       </nav>
     </details>
-    <main class="docs-main docs-guide" id="main" tabindex="-1">
+    <main class="docs-main docs-guide" id="main" tabindex="-1" data-docs-home="../index.html">
       <header class="docs-intro">
-        <nav class="docs-crumb" aria-label="Breadcrumb"><a href="../index.html">Docs</a><span aria-hidden="true">/</span><span>Operations</span></nav>
+        <nav class="docs-crumb" aria-label="Breadcrumb"><a href="../index.html">Docs</a><span aria-hidden="true">/</span><span>Run a server</span></nav>
         <h1>Secure environment architecture</h1>
-        <span class="docs-audience">Shared</span>
-        <p class="docs-lead">Review the proposed deployment architecture, threat model, and boundaries between the server and coding agents.</p>
+        
+        <p class="docs-lead">The proposed design for a protected server: threats, network, sandboxes and rollout.</p>
         <div class="docs-tools">
           <form class="docs-search docs-guide-search" role="search" action="../index.html" hidden><label for="docs-query">Search the docs</label><div><input id="docs-query" name="q" type="search" required maxlength="120" placeholder="Search every guide"><button class="button button-primary" type="submit">Search</button></div></form>
 
-          <div class="docs-filters">
-            <fieldset class="docs-view" data-docs-home="../index.html" aria-describedby="docs-view-help" hidden>
-              <legend>Show instructions for</legend>
-              <div>
-                <label><input type="radio" name="docs-view" value="all" checked><span>All</span></label>
-                <label><input type="radio" name="docs-view" value="app"><span>App (UI)</span></label>
-                <label><input type="radio" name="docs-view" value="cli"><span>CLI</span></label>
-              </div>
-              <p id="docs-view-help" class="docs-assistive">Shared guidance stays visible in every view.</p>
-            </fieldset>
-            <fieldset class="docs-os" aria-describedby="docs-os-help" hidden>
-              <legend>Show instructions for OS</legend>
-              <div>
-                <label><input type="radio" name="docs-os" value="all" checked><span>All OS</span></label>
-                <label><input type="radio" name="docs-os" value="windows"><span>Windows</span></label>
-                <label><input type="radio" name="docs-os" value="macos"><span>macOS</span></label>
-                <label><input type="radio" name="docs-os" value="linux"><span>Linux</span></label>
-              </div>
-              <p id="docs-os-help" class="docs-assistive">Shared guidance stays visible in every OS view.</p>
-            </fieldset>
-          </div>
+          
         </div>
       </header>
       <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li data-doc-audience="shared"><a href="#1-scope-and-threat-model">1. Scope and threat model</a><ul><li data-doc-audience="shared"><a href="#assumptions">Assumptions</a></li><li data-doc-audience="shared"><a href="#what-we-protect">What we protect</a></li><li data-doc-audience="shared"><a href="#threats-we-design-against">Threats we design against</a></li></ul></li><li data-doc-audience="shared"><a href="#2-principles">2. Principles</a></li><li data-doc-audience="shared"><a href="#3-architecture-overview">3. Architecture overview</a><ul><li data-doc-audience="shared"><a href="#physical-layout">Physical layout</a></li></ul></li><li data-doc-audience="shared"><a href="#4-network-the-tailnet">4. Network: the tailnet</a><ul><li data-doc-audience="shared"><a href="#why-tailscale">Why Tailscale</a></li><li data-doc-audience="shared"><a href="#tailnet-settings">Tailnet settings</a></li><li data-doc-audience="shared"><a href="#policy">Policy</a></li><li data-doc-audience="shared"><a href="#communication-matrix">Communication matrix</a></li></ul></li><li data-doc-audience="shared"><a href="#5-server-zone">5. Server zone</a><ul><li data-doc-audience="shared"><a href="#components">Components</a></li><li data-doc-audience="shared"><a href="#hardening">Hardening</a></li></ul></li><li data-doc-audience="shared"><a href="#6-agent-zone">6. Agent zone</a><ul><li data-doc-audience="shared"><a href="#runner-and-job-lifecycle">Runner and job lifecycle</a></li><li data-doc-audience="shared"><a href="#sandbox-hardening">Sandbox hardening</a></li><li data-doc-audience="shared"><a href="#egress-enforcement">Egress enforcement</a></li></ul></li><li data-doc-audience="shared"><a href="#7-authentication-and-authorization">7. Authentication and authorization</a></li><li data-doc-audience="shared"><a href="#8-gap-analysis-against-the-current-implementation">8. Gap analysis against the current implementation</a></li><li data-doc-audience="shared"><a href="#9-rollout-plan">9. Rollout plan</a><ul><li data-doc-audience="shared"><a href="#phase-1-private-access-and-real-sign-in-configuration-only">Phase 1: private access and real sign-in (configuration only)</a></li><li data-doc-audience="shared"><a href="#phase-2-contain-the-agent-inside-the-server-host-small-code-changes">Phase 2: contain the agent inside the server host (small code changes)</a></li><li data-doc-audience="shared"><a href="#phase-3-separate-agent-zone-the-target">Phase 3: separate agent zone (the target)</a></li></ul></li><li data-doc-audience="shared"><a href="#10-if-tailscale-is-not-an-option">10. If Tailscale is not an option</a></li><li data-doc-audience="shared"><a href="#11-residual-risks">11. Residual risks</a></li><li data-doc-audience="shared"><a href="#12-operations-checklist">12. Operations checklist</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>This document describes how to run a Stedra server and its coding agents on infrastructure that
@@ -765,7 +745,7 @@ depends on that host and on tested backups.</li>
 <li>[ ] <code>/data</code> encrypted, backed up, restore tested.</li>
 <li>[ ] Quarterly: review tailnet members, Stedra roles and admin groups; rotate secrets.</li>
 </ul>
-</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-prev" rel="prev" href="../deploy/index.html"><span>Previous</span><strong>Deploy the Stedra server</strong></a><a class="docs-step docs-step-next" rel="next" href="../troubleshooting/index.html"><span>Next</span><strong>Troubleshooting</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/0c99aeed13c2666e24526c92c7960808557c9cf4/docs/secure-environment.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-prev" rel="prev" href="../deploy/index.html"><span>Previous</span><strong>Deploy the Stedra server</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/14f42ab233cdb836c89af8b644cafb9fd322fcc3/docs/secure-environment.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">

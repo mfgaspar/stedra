@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>How Stedra works | Stedra Docs</title>
-  <meta name="description" content="Explore the architecture and follow a complete delivery walkthrough.">
+  <meta name="description" content="What Stedra does, who it is for, and how its parts fit together.">
   <meta name="theme-color" content="#f7f6f1">
   <link rel="canonical" href="https://mfgaspar.github.io/stedra/docs/software-factory/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Stedra">
   <meta property="og:title" content="How Stedra works | Stedra Docs">
-  <meta property="og:description" content="Explore the architecture and follow a complete delivery walkthrough.">
+  <meta property="og:description" content="What Stedra does, who it is for, and how its parts fit together.">
   <meta property="og:url" content="https://mfgaspar.github.io/stedra/docs/software-factory/">
   <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../../styles.css">
@@ -42,58 +42,29 @@
       <summary>Browse guides</summary>
       <nav class="docs-sidebar" aria-label="Documentation navigation">
         <a class="docs-home" href="../index.html">Documentation home</a>
-        <div><p>Getting started</p><ul><li data-doc-audience="shared"><a href="../install/index.html">Install Stedra and run your first build</a></li><li data-doc-audience="shared"><a href="../coding-agents/index.html">Configure your coding agent</a></li><li data-doc-audience="app"><a href="../app/index.html">Desktop and web app</a></li><li data-doc-audience="shared"><a href="../demo/index.html">Try the demo</a></li></ul></div>
-<div><p>Guides</p><ul><li data-doc-audience="app"><a href="../intention/index.html">Intention Foundation</a></li><li data-doc-audience="shared"><a href="index.html" aria-current="page">How Stedra works</a></li><li data-doc-audience="cli"><a href="../custom-workflows/index.html">Writing workflows and hooks</a></li></ul></div>
-<div><p>Reference</p><ul><li data-doc-audience="cli"><a href="../cli/index.html">CLI reference</a></li><li data-doc-audience="shared"><a href="../api/index.html">HTTP API reference</a></li><li data-doc-audience="shared"><a href="../workflow-reference/index.html">Workflow reference</a></li></ul></div>
-<div><p>Operations</p><ul><li data-doc-audience="shared"><a href="../deploy/index.html">Deploy the Stedra server</a></li><li data-doc-audience="shared"><a href="../secure-environment/index.html">Secure environment architecture</a></li><li data-doc-audience="shared"><a href="../troubleshooting/index.html">Troubleshooting</a></li></ul></div>
+        <div><p>Get started</p><ul><li><a href="../install/index.html">Install Stedra</a></li><li><a href="../first-build/index.html">Your first build</a></li><li><a href="../review/index.html">Follow, review and merge</a></li><li><a href="../demo/index.html">Try the demo <span class="docs-tag">App</span></a></li><li><a href="index.html" aria-current="page">How Stedra works</a></li></ul></div>
+<div><p>Use Stedra</p><ul><li><a href="../app/index.html">Desktop and web app <span class="docs-tag">App</span></a></li><li><a href="../intention/index.html">Intention Foundation <span class="docs-tag">App</span></a></li><li><a href="../coding-agents/index.html">Choose your coding agent</a></li><li><a href="../custom-workflows/index.html">Write your own workflow <span class="docs-tag">CLI</span></a></li><li><a href="../troubleshooting/index.html">Troubleshooting</a></li></ul></div>
+<div><p>Reference</p><ul><li><a href="../cli/index.html">CLI reference <span class="docs-tag">CLI</span></a></li><li><a href="../workflow-reference/index.html">Workflow reference</a></li><li><a href="../api/index.html">HTTP API reference</a></li></ul></div>
+<div><p>Run a server</p><ul><li><a href="../deploy/index.html">Deploy the Stedra server</a></li><li><a href="../secure-environment/index.html">Secure environment architecture</a></li></ul></div>
       </nav>
     </details>
-    <main class="docs-main docs-guide" id="main" tabindex="-1">
+    <main class="docs-main docs-guide" id="main" tabindex="-1" data-docs-home="../index.html">
       <header class="docs-intro">
-        <nav class="docs-crumb" aria-label="Breadcrumb"><a href="../index.html">Docs</a><span aria-hidden="true">/</span><span>Guides</span></nav>
+        <nav class="docs-crumb" aria-label="Breadcrumb"><a href="../index.html">Docs</a><span aria-hidden="true">/</span><span>Get started</span></nav>
         <h1>How Stedra works</h1>
-        <span class="docs-audience">Shared</span>
-        <p class="docs-lead">Explore the architecture and follow a complete delivery walkthrough.</p>
+        
+        <p class="docs-lead">What Stedra does, who it is for, and how its parts fit together.</p>
         <div class="docs-tools">
           <form class="docs-search docs-guide-search" role="search" action="../index.html" hidden><label for="docs-query">Search the docs</label><div><input id="docs-query" name="q" type="search" required maxlength="120" placeholder="Search every guide"><button class="button button-primary" type="submit">Search</button></div></form>
 
-          <div class="docs-filters">
-            <fieldset class="docs-view" data-docs-home="../index.html" aria-describedby="docs-view-help" hidden>
-              <legend>Show instructions for</legend>
-              <div>
-                <label><input type="radio" name="docs-view" value="all" checked><span>All</span></label>
-                <label><input type="radio" name="docs-view" value="app"><span>App (UI)</span></label>
-                <label><input type="radio" name="docs-view" value="cli"><span>CLI</span></label>
-              </div>
-              <p id="docs-view-help" class="docs-assistive">Shared guidance stays visible in every view.</p>
-            </fieldset>
-            <fieldset class="docs-os" aria-describedby="docs-os-help" hidden>
-              <legend>Show instructions for OS</legend>
-              <div>
-                <label><input type="radio" name="docs-os" value="all" checked><span>All OS</span></label>
-                <label><input type="radio" name="docs-os" value="windows"><span>Windows</span></label>
-                <label><input type="radio" name="docs-os" value="macos"><span>macOS</span></label>
-                <label><input type="radio" name="docs-os" value="linux"><span>Linux</span></label>
-              </div>
-              <p id="docs-os-help" class="docs-assistive">Shared guidance stays visible in every OS view.</p>
-            </fieldset>
-          </div>
+          
         </div>
       </header>
-      <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li data-doc-audience="shared"><a href="#1-description-advantages-and-who-this-is-for">1. Description, advantages, and who this is for</a><ul><li data-doc-audience="shared"><a href="#what-the-factory-does">What the factory does</a></li><li data-doc-audience="shared"><a href="#advantages">Advantages</a></li><li data-doc-audience="shared"><a href="#who-it-is-for">Who it is for</a></li></ul></li><li data-doc-audience="shared"><a href="#2-architecture">2. Architecture</a><ul><li data-doc-audience="shared"><a href="#main-parts">Main parts</a></li><li data-doc-audience="shared"><a href="#deployment-architecture">Deployment architecture</a></li></ul></li><li data-doc-audience="shared"><a href="#3-getting-started">3. Getting started</a><ul><li data-doc-audience="shared"><a href="#prerequisites">Prerequisites</a></li><li data-doc-audience="shared"><a href="#start-a-demo-server">Start a demo server</a></li><li data-doc-audience="app"><a href="#launch-the-web-app">Launch the web app</a></li><li data-doc-audience="shared"><a href="#try-a-feature">Try a feature</a></li></ul></li><li data-doc-audience="app"><a href="#4-full-functionality-walkthrough">4. Full functionality walkthrough</a><ul><li data-doc-audience="app"><a href="#connect-to-a-server-and-find-projects">Connect to a server and find projects</a></li><li data-doc-audience="app"><a href="#create-or-import-work">Create or import work</a></li><li data-doc-audience="app"><a href="#establish-project-context">Establish project context</a></li><li data-doc-audience="app"><a href="#review-a-paused-run">Review a paused run</a></li><li data-doc-audience="app"><a href="#follow-execution-changes-and-cost">Follow execution, changes, and cost</a></li><li data-doc-audience="app"><a href="#configure-workflows-and-projects">Configure workflows and projects</a></li><li data-doc-audience="app"><a href="#review-activity-and-learn-the-app">Review activity and learn the app</a></li><li data-doc-audience="app"><a href="#desktop-and-mobile-use">Desktop and mobile use</a></li><li data-doc-audience="app"><a href="#demo-data-boundaries">Demo-data boundaries</a></li></ul></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>Stedra is a spec-driven software workflow for teams. Its web and desktop app helps teams turn
+      <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li data-doc-audience="shared"><a href="#what-the-factory-does">What the factory does</a></li><li data-doc-audience="shared"><a href="#what-you-get">What you get</a></li><li data-doc-audience="shared"><a href="#who-it-is-for">Who it is for</a></li><li data-doc-audience="shared"><a href="#architecture">Architecture</a><ul><li data-doc-audience="shared"><a href="#main-parts">Main parts</a></li></ul></li><li data-doc-audience="shared"><a href="#on-your-computer-or-for-a-team">On your computer or for a team</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>Stedra is a spec-driven software workflow for teams. Its web and desktop app helps teams turn
 project intent into shared guidance, then deliver individual features or bug fixes through
 reviewable, traceable workflows.</p>
 <p>You set the direction and the gates. Agents do the work in between.</p>
-<blockquote>
-<p><strong>About this guide:</strong> The screenshots show the real Stedra interface connected to the local
-server of the Stedra demo kit (a separate demo-kit repository). <code>billing-engine-v2</code> and <code>payments-api</code> are seeded sample
-projects: their work-item runs and review reports are scripted. Upstream issue rows are made-up
-sample data, and completed items' test matrices are placeholders. These are not live service
-integrations, actual test results, or independent code assessments. The demo's <code>todo-lite</code>
-project is the separate path for real Copilot-backed runs.</p>
-</blockquote>
-<h2 id="1-description-advantages-and-who-this-is-for">1. Description, advantages, and who this is for</h2>
-<h3 id="what-the-factory-does">What the factory does</h3>
+<h2 id="what-the-factory-does">What the factory does</h2>
 <p>Understanding the project and delivering a feature are separate, so what you settle once is used
 many times.</p>
 <figure class="docs-diagram"><a href="../assets/diagrams/software-factory-dc2df1c1ee4b0b87.svg" data-image-viewer aria-label="Enlarge diagram: What the factory does"><img src="../assets/diagrams/software-factory-dc2df1c1ee4b0b87.svg" alt="Set project guidance, describe the work, run a workflow, then review and learn. The cycle repeats for each feature or bug, and new decisions update the guidance." width="744" height="208" loading="lazy" decoding="async"></a><figcaption>What the factory does</figcaption></figure>
@@ -106,7 +77,7 @@ proposes a title and specification for you to confirm.</li>
 a separate Git branch.</li>
 <li><strong>Review and learn.</strong> Answer the gates, inspect files and logs, and see what it used and cost.</li>
 </ol>
-<h3 id="advantages">Advantages</h3>
+<h2 id="what-you-get">What you get</h2>
 <ul>
 <li><strong>You decide where it matters.</strong> Review gates pause a run until someone answers.</li>
 <li><strong>Work is checked against its intent.</strong> Convergence compares the code with the spec, plan and
@@ -119,7 +90,7 @@ Claude Code and GitHub Copilot also support spending limits.</li>
 <li><strong>Safer parallel work.</strong> Each feature has its own branch and worktree.</li>
 <li><strong>Fits what you have.</strong> Use existing repositories, through the app, CLI or HTTP API.</li>
 </ul>
-<h3 id="who-it-is-for">Who it is for</h3>
+<h2 id="who-it-is-for">Who it is for</h2>
 <ul>
 <li><strong>Developers</strong> who want help turning a short idea into a reviewed specification, plan, tasks,
 implementation, and convergence checks.</li>
@@ -132,12 +103,12 @@ reported usage across repositories.</li>
 <p>It works best when a team makes its expectations explicit and reviews the evidence. It is not a
 substitute for maintainers, required tests, security review, release
 controls, or production observability.</p>
-<h2 id="2-architecture">2. Architecture</h2>
+<h2 id="architecture">Architecture</h2>
 <p>The web and desktop apps use one React client. They connect to a Stedra server; the server runs
 workflows against registered repositories on the server host and persists project and run
 records in the Stedra store. The CLI and API are other entry points to the same Stedra
 capabilities.</p>
-<figure class="docs-diagram"><a href="../assets/diagrams/software-factory-8d2986b8c7eabebb.svg" data-image-viewer aria-label="Enlarge diagram: 2. Architecture"><img src="../assets/diagrams/software-factory-8d2986b8c7eabebb.svg" alt="Stedra system map showing the web and desktop apps, CLI, server, workflow engine, coding agent, feature worktree, registered repositories, and store." width="1390" height="790" loading="lazy" decoding="async"></a><figcaption>2. Architecture</figcaption></figure>
+<figure class="docs-diagram"><a href="../assets/diagrams/software-factory-8d2986b8c7eabebb.svg" data-image-viewer aria-label="Enlarge diagram: Architecture"><img src="../assets/diagrams/software-factory-8d2986b8c7eabebb.svg" alt="Stedra system map showing the web and desktop apps, CLI, server, workflow engine, coding agent, feature worktree, registered repositories, and store." width="1390" height="790" loading="lazy" decoding="async"></a><figcaption>Architecture</figcaption></figure>
 <h3 id="main-parts">Main parts</h3>
 <ul>
 <li><strong>Stedra app:</strong> a browser app or Electron desktop window for projects, work items, Foundation
@@ -156,317 +127,19 @@ and GitHub is configured.</li>
 <li><strong>Optional connections:</strong> backlog import, GitHub actions, and deployment/telemetry evidence
 depend on real configuration. A Stedra server may use an authenticated provider CLI session
 on its own host before falling back to server environment secrets; it never receives CLI
-credentials from the browser or desktop app. The demo's sample test data does not establish
-that those integrations are connected.</li>
+credentials from the browser or desktop app.</li>
 </ul>
-<h3 id="deployment-architecture">Deployment architecture</h3>
-<p>The deployment units are intentionally separable, but the demo keeps them on one developer
-machine:</p>
-<figure class="docs-diagram"><a href="../assets/diagrams/software-factory-201bef94aea5fd2d.svg" data-image-viewer aria-label="Enlarge diagram: Deployment architecture"><img src="../assets/diagrams/software-factory-201bef94aea5fd2d.svg" alt="Local demo deployment showing browser and desktop clients connecting to the API, which runs the workflow engine and uses the Stedra store and registered repositories." width="656" height="1025" loading="lazy" decoding="async"></a><figcaption>Deployment architecture</figcaption></figure>
-<p>For the local demo, the API binds to <code>127.0.0.1</code> by default, the web app is served by Vite, and
-repositories, worktrees, configuration, and run records live under the demo Stedra home. This
-is a single-host topology with no authentication enabled and is suitable for demonstration and
-development, not as a production deployment.</p>
-<p>A production reference deployment should place components behind appropriate network and
-identity boundaries. The <a href="../secure-environment/index.html">secure environment architecture</a> describes
-the target in detail for a server reachable from the internet by a few users: the server and
-the coding agents in separate, isolated zones, agents allowed to talk only to the Stedra
-server, everything reached over a private Tailscale tailnet with company sign-in, and a phased
-plan from what configuration alone achieves today to the full separation. In summary:</p>
+<h2 id="on-your-computer-or-for-a-team">On your computer or for a team</h2>
 <ul>
-<li><strong>Serve the web app separately</strong> through its normal static-hosting or web-serving platform.
-The browser and desktop clients use HTTPS to reach the Stedra API.</li>
-<li><strong>Run the Stedra API on a managed or dedicated application host</strong> with persistent storage
-for the Stedra store, controlled configuration, secrets, and backups.</li>
-<li><strong>Mount or register source repositories through a secure integration</strong>, and keep worktrees on
-storage that is large enough and isolated enough for concurrent runs.</li>
-<li><strong>Run coding engines in controlled environments</strong> with least-privilege repository access,
-network policy, secret injection, usage limits, and logs.</li>
-<li><strong>Add CI/CD between work review and deployment.</strong> Stedra creates and inspects work; it does
-not by itself make a feature safe to ship. Promotion should require tests, code review,
-policy checks, release approval, and production monitoring.</li>
-<li><strong>Use authenticated, role-based access</strong> for operators and reviewers. Restrict server
-administration, repository registration, workflow publication, and gate decisions according
-to team responsibilities.</li>
-<li><strong>Scale capacity independently from the UI.</strong> Server capacity limits and queue placement
-govern concurrent workflow runs; the store, repository storage, engine workers, and
-integration services need their own availability and recovery plans.</li>
+<li><strong>On your computer,</strong> everything runs in one place: the server listens only to that computer and
+there is no sign-in.</li>
+<li><strong>For a team,</strong> one server holds the shared projects and people sign in. See
+<a href="../deploy/index.html">Deploying the server</a>, and the <a href="../secure-environment/index.html">secure environment architecture</a>
+before other machines can reach it.</li>
 </ul>
-<p>Deployment and observability evidence is external to the core architecture. Git branch state,
-CI outcomes, deployment mapping, service reachability, and runtime telemetry must come from
-configured integrations before the app can report real production impact. In the demo, Git
-integration is available at branch level, while deployment, test, and service-impact evidence
-remain fixtures or <strong>Unknown</strong>.</p>
-<h2 id="3-getting-started">3. Getting started</h2>
-<h3 id="prerequisites">Prerequisites</h3>
-<p>Have Git, Python 3.11+, <code>uv</code>, Node.js/npm, this Stedra checkout, and access to one supported
-coding engine for real runs. The seeded billing and payments projects use a scripted demo
-engine and do not require a model call to show their existing work.</p>
-<h3 id="start-a-demo-server">Start a demo server</h3>
-<p>Pick one of the two demo servers:</p>
-<ul>
-<li>
-<p><strong>From this repository</strong>, the development demo server serves the real API with a scripted
-engine and seeded data (see <a href="../demo/index.html">the demo server guide</a>):</p>
-<pre><code class="language-bash">uv run python app/dev/demo_server.py --sample-data
-</code></pre>
-</li>
-<li>
-<p><strong>From the demo kit</strong> (a separate demo-kit repository, which these
-screenshots come from), which adds the <code>todo-lite</code> project for real Copilot-backed runs.
-Install the Copilot CLI and sign in with <code>copilot login</code> first, then, from the root of the
-demo kit:</p>
-<pre><code class="language-bash">./setup.sh
-./serve.sh
-</code></pre>
-<p>Run <code>setup.sh</code> once for a fresh demo; skip it when the demo has already been prepared. It
-creates the sample repositories and demo state. <code>serve.sh</code> starts the local API and prints
-its URL and port; keep that terminal open.</p>
-</li>
-</ul>
-<blockquote>
-<p><strong>Protect existing work:</strong> Do not run the demo kit's <code>./reset.sh</code> just to start the demo. It
-deletes <code>todo-lite/</code> and <code>home/</code>, including generated work, worktrees, configuration, and run
-history. <code>setup.sh</code> also recreates the scripted sample projects and their histories. Back up
-anything you need before resetting or re-seeding.</p>
-</blockquote>
-<p>Both demo servers bind to <code>127.0.0.1</code> and need no sign-in. Never expose them to a network; see
-the <a href="../secure-environment/index.html">secure environment architecture</a> for a deployment others can reach.</p>
-<div class="docs-scoped-section" data-doc-audience="app">
-<h3 id="launch-the-web-app">Launch the web app</h3>
-<p class="docs-section-audience"><span class="docs-audience">App (UI)</span></p>
-<p>In another terminal, from this repository's <code>app/</code> folder:</p>
-<pre><code class="language-bash">cd app
-npm install
-VITE_STEDRA_SERVER=&quot;http://127.0.0.1:PORT&quot; npm run dev
-</code></pre>
-<p>Replace <code>PORT</code> with the API port the demo server printed. Open the Vite URL (normally
-<code>http://localhost:5173</code>). <code>npm install</code> is needed only once. If the app already has saved
-servers, use <strong>Connect</strong> and add the printed API URL instead of relying on the environment
-variable to seed it.</p>
-<p>For the desktop app, run <code>npm run desktop:dev</code> from the same <code>app/</code> directory and connect it to
-the printed API URL. See the <a href="../app/index.html">desktop and web app guide</a> for details; the demo kit's
-<code>WEB.md</code>, <code>DESKTOP.md</code> and <code>DEMO.md</code> walk through its demo paths.</p>
-</div>
-<h3 id="try-a-feature">Try a feature</h3>
-<ol>
-<li>Open a project from <strong>Projects</strong>.</li>
-<li>Choose <strong>New / Import</strong> and the <strong>Create</strong> tab; select Feature or Bug.</li>
-<li>Describe the outcome in plain language. Answer the agent's questions, then review and confirm
-its proposed title and specification.</li>
-<li>Choose <strong>Add and start</strong> to begin the run, or <strong>Add only</strong> to keep the item pending.</li>
-<li>Open the work item to follow its pipeline, review any gate, and inspect its run evidence.</li>
-</ol>
-<p>To try a real repository with the CLI instead, initialize it with the engine you have configured
-and check the prerequisites before starting a build:</p>
-<pre><code class="language-bash">cd /path/to/your/repository
-sted init --engine copilot   # or claude, cursor, codex, antigravity
-sted check
-sted build &quot;Add a CSV export to the reports page&quot;
-</code></pre>
-<p>See the <a href="../cli/index.html">CLI reference</a> and the <a href="../install/index.html#quick-start">README quick start</a> for more,
-and the demo kit's <code>DEMO.md</code> for a longer end-to-end example.</p>
-<div class="docs-scoped-section" data-doc-audience="app">
-<h2 id="4-full-functionality-walkthrough">4. Full functionality walkthrough</h2>
-<p class="docs-section-audience"><span class="docs-audience">App (UI)</span></p>
-</div>
-<div class="docs-scoped-section" data-doc-audience="app">
-<h3 id="connect-to-a-server-and-find-projects">Connect to a server and find projects</h3>
-<p>The Connect screen stores one or more Stedra server URLs. Sign-in is configured per server;
-the local demo server does not require it. Select a server to see its projects.</p>
-<p>
-<a href="../assets/stedra/connect.png" data-image-viewer="link" data-alt="Stedra Connect screen with a local demo server and the add-server form">View screenshot: Stedra Connect screen with a local demo server and the add-server form</a></p>
-<p><em>Connect a browser or desktop client to the Stedra server. The URL in this guide's screenshot
-has been masked because the demo port is assigned at runtime.</em></p>
-<p>The Projects page summarizes project and work activity for a date range, then lists projects
-and items that need attention. Open a project to see its queue. Search, type filters, status
-filters, and the action-needed filter help narrow the list.</p>
-<figure class="docs-figure">
-<a href="../assets/stedra/projects.png" data-image-viewer aria-label="Open full size: Projects">
-<picture>
-<source type="image/webp" srcset="../assets/stedra/projects-640.webp 640w, ../assets/stedra/projects-960.webp 960w, ../assets/stedra/projects-1600.webp 1600w" sizes="auto, (max-width: 730px) 90vw, (max-width: 1280px) 67vw, 930px">
-<img src="../assets/stedra/projects.png" alt="Projects overview showing project cards, server activity, and action-needed items" width="1600" height="900" loading="lazy" decoding="async">
-</picture>
-</a>
-<figcaption><strong>Projects</strong> <span class="docs-figure-label">Demo screenshot</span><br>Use the overview to scan server activity, then open a project to see its work queue.</figcaption>
-</figure>
-
-<p><em>The cards and counts shown here are seeded demo data. Repository filesystem paths are masked.</em></p>
-<p>
-<a href="../assets/stedra/project-queue.png" data-image-viewer="link" data-alt="Project dashboard queue with pending, blocked, buggy, and needs-attention work">View screenshot: Project dashboard queue with pending, blocked, buggy, and needs-attention work</a></p>
-<p><em>This queue is from the scripted <code>billing-engine-v2</code> sample project; it is not a live payment
-service.</em></p>
-</div>
-<div class="docs-scoped-section" data-doc-audience="app">
-<h3 id="create-or-import-work">Create or import work</h3>
-<p>For a new feature or bug, choose its type, workflow, coding agent, priority, and any supported
-pipeline inputs. Describe the idea in the temporary conversation, provide attachments if useful,
-and confirm the proposed work item before adding it. <strong>Add only</strong> leaves it pending; <strong>Add and
-start</strong> explicitly starts its workflow.</p>
-<figure class="docs-figure">
-<a href="../assets/stedra/new-work-item.png" data-image-viewer aria-label="Open full size: New work item">
-<picture>
-<source type="image/webp" srcset="../assets/stedra/new-work-item-640.webp 640w, ../assets/stedra/new-work-item-960.webp 960w, ../assets/stedra/new-work-item-1600.webp 1600w" sizes="auto, (max-width: 730px) 90vw, (max-width: 1280px) 67vw, 930px">
-<img src="../assets/stedra/new-work-item.png" alt="Create-work screen with Feature or Bug, workflow, coding agent, priority, and checklist options" width="1600" height="900" loading="lazy" decoding="async">
-</picture>
-</a>
-<figcaption><strong>New work item</strong> <span class="docs-figure-label">Demo screenshot</span><br>Describe the intended outcome, then review the proposal before adding the work item.</figcaption>
-</figure>
-
-<p><em>The create form does not start work until you submit the confirmed item using an add action.</em></p>
-<p>Alternatively, import items from a connected upstream source. The UI can list Jira, Azure DevOps,
-GitHub Issues, and configured web hooks, then let you choose items and how they enter the queue.
-In this demo, the configured Planning API webhook returns scripted sample issues; no external
-backlog is being queried.</p>
-<figure class="docs-figure">
-<a href="../assets/stedra/upstream-import.png" data-image-viewer aria-label="Open full size: Backlog import">
-<picture>
-<source type="image/webp" srcset="../assets/stedra/upstream-import-640.webp 640w, ../assets/stedra/upstream-import-960.webp 960w, ../assets/stedra/upstream-import-1600.webp 1600w" sizes="auto, (max-width: 730px) 90vw, (max-width: 1280px) 67vw, 930px">
-<img src="../assets/stedra/upstream-import.png" alt="Upstream import tab showing sample Planning API webhook issues" width="1600" height="900" loading="lazy" decoding="async">
-</picture>
-</a>
-<figcaption><strong>Backlog import</strong> <span class="docs-figure-label">Demo screenshot</span><br>Check the selected provider and the sample-data label before selecting issues to import.</figcaption>
-</figure>
-</div>
-<div class="docs-scoped-section" data-doc-audience="app">
-<h3 id="establish-project-context">Establish project context</h3>
-<p><strong>Intention &amp; Foundation</strong> is a project-level conversation with the configured agent. Choose
-document guidance and whether selected document topics are optional or mandatory, discuss the
-project, and inspect the conversation alongside the evolving workspace documents. The agent
-updates relevant <code>.intention/</code> documents as decisions are made. This session is separate from
-feature runs. Its documents reach the default branch only when you choose <strong>Publish to main</strong>.</p>
-<figure class="docs-figure">
-<a href="../assets/stedra/intention-foundation.png" data-image-viewer aria-label="Open full size: Intention Foundation">
-<picture>
-<source type="image/webp" srcset="../assets/stedra/intention-foundation-640.webp 640w, ../assets/stedra/intention-foundation-960.webp 960w, ../assets/stedra/intention-foundation-1600.webp 1600w" sizes="auto, (max-width: 730px) 90vw, (max-width: 1280px) 67vw, 930px">
-<img src="../assets/stedra/intention-foundation.png" alt="Intention and Foundation conversation beside its project document workspace" width="1600" height="900" loading="lazy" decoding="async">
-</picture>
-</a>
-<figcaption><strong>Intention Foundation</strong> <span class="docs-figure-label">Demo screenshot</span><br>Discuss project intent in the conversation, and use Workspace to inspect the guidance as it changes.</figcaption>
-</figure>
-
-<p><em>This view is from the local demo project. Its conversation is illustrative demo context, not a
-production recommendation or review.</em></p>
-</div>
-<div class="docs-scoped-section" data-doc-audience="app">
-<h3 id="review-a-paused-run">Review a paused run</h3>
-<p>The work-item page presents the workflow pipeline and the current step. When a workflow reaches a
-human gate, the app shows the requested decision, supporting material, changed files, and the
-available responses. Permissions determine who can approve particular gates. A gate can be
-rejected where the workflow defines that option; some skill-install gates also let the reviewer
-select which skills, if any, to install.</p>
-<figure class="docs-figure">
-<a href="../assets/stedra/review-gate.png" data-image-viewer aria-label="Open full size: Review gate">
-<picture>
-<source type="image/webp" srcset="../assets/stedra/review-gate-640.webp 640w, ../assets/stedra/review-gate-960.webp 960w, ../assets/stedra/review-gate-1600.webp 1600w" sizes="auto, (max-width: 730px) 90vw, (max-width: 1280px) 67vw, 930px">
-<img src="../assets/stedra/review-gate.png" alt="Work-item page paused at a review-assessment gate with its supporting assessment and decisions" width="1600" height="900" loading="lazy" decoding="async">
-</picture>
-</a>
-<figcaption><strong>Review gate</strong> <span class="docs-figure-label">Demo screenshot</span><br>Read the gate evidence and decision effects before choosing whether the run should continue.</figcaption>
-</figure>
-
-<p><em>The <code>payments-api</code> gate and its assessment are scripted demo output. They are not a live bug
-assessment.</em></p>
-</div>
-<div class="docs-scoped-section" data-doc-audience="app">
-<h3 id="follow-execution-changes-and-cost">Follow execution, changes, and cost</h3>
-<p>The work-item detail view brings together:</p>
-<ul>
-<li>the ordered run history and workflow steps;</li>
-<li>step status, activity, and bounded logs;</li>
-<li>changed files and diff counts;</li>
-<li>verification outcomes, where available;</li>
-<li>recorded token usage and reported cost; and</li>
-<li>current Git branch integration checks.</li>
-</ul>
-<p>Select a run or step to inspect its evidence. <strong>Completed</strong> describes execution; verification can
-still report <strong>Blocked</strong> or <strong>Buggy</strong> when work remains or a check fails. The current-branch panel
-is about Git integration for the current branch; it is not a CI, code-review, or behavioral
-compatibility assessment. Production impact remains <strong>Unknown</strong> without deployment mapping and
-telemetry.</p>
-<figure class="docs-figure">
-<a href="../assets/stedra/run-details.png" data-image-viewer aria-label="Open full size: Run details">
-<picture>
-<source type="image/webp" srcset="../assets/stedra/run-details-640.webp 640w, ../assets/stedra/run-details-960.webp 960w, ../assets/stedra/run-details-1600.webp 1600w" sizes="auto, (max-width: 730px) 90vw, (max-width: 1280px) 67vw, 930px">
-<img src="../assets/stedra/run-details.png" alt="Work-item run with pipeline stages, execution details, changes, and current-branch assessment" width="1600" height="900" loading="lazy" decoding="async">
-</picture>
-</a>
-<figcaption><strong>Run details</strong> <span class="docs-figure-label">Demo screenshot</span><br>Select a pipeline step to inspect what it did; compare that step&#x27;s evidence with the overall run result.</figcaption>
-</figure>
-
-<p><em>The displayed <code>billing-engine-v2</code> run is scripted demo output. Its cost and pipeline results are
-illustrative, not evidence from real work or executed tests.</em></p>
-<p>
-<a href="../assets/stedra/run-history-traceability.png" data-image-viewer="link" data-alt="Traceability JSON for a work-item run, with local filesystem paths removed">View screenshot: Traceability JSON for a work-item run, with local filesystem paths removed</a></p>
-<p><em>Traceability exposes the recorded run events and trace data. This sample record has one captured
-run; work items with retries can be inspected by selecting an entry in Run history.</em></p>
-</div>
-<div class="docs-scoped-section" data-doc-audience="app">
-<h3 id="configure-workflows-and-projects">Configure workflows and projects</h3>
-<p>Admins can inspect and publish workflow definitions using the graph preview and YAML editor.
-Installed workflows can be configured for feature or bug work in project settings. The built-in
-workflow is viewable; publish a copy to customize it. In this app version, <strong>Visual Builder</strong> is
-disabled.</p>
-<figure class="docs-figure">
-<a href="../assets/stedra/workflows.png" data-image-viewer aria-label="Open full size: Workflow editor">
-<picture>
-<source type="image/webp" srcset="../assets/stedra/workflows-640.webp 640w, ../assets/stedra/workflows-960.webp 960w, ../assets/stedra/workflows-1600.webp 1600w" sizes="auto, (max-width: 730px) 90vw, (max-width: 1280px) 67vw, 930px">
-<img src="../assets/stedra/workflows.png" alt="Workflow management showing the graph, YAML, and step inspector" width="1600" height="900" loading="lazy" decoding="async">
-</picture>
-</a>
-<figcaption><strong>Workflow editor</strong> <span class="docs-figure-label">Demo screenshot</span><br>Edit the YAML in Split view; use the graph and step inspector to check how the server interprets it.</figcaption>
-</figure>
-
-<p><em>The sample workflow's local author name is redacted.</em></p>
-<p>Project settings control the test command, allowed tools, default engine, and feature and bug
-workflow choices. Project members and roles determine who can administer settings and approve
-gates. Server administrators can also manage server-level capacity and access settings.</p>
-<p>
-<a href="../assets/stedra/project-settings.png" data-image-viewer="link" data-alt="Project repository settings for test command, allowed tools, engine, and workflows">View screenshot: Project repository settings for test command, allowed tools, engine, and workflows</a></p>
-</div>
-<div class="docs-scoped-section" data-doc-audience="app">
-<h3 id="review-activity-and-learn-the-app">Review activity and learn the app</h3>
-<p>The audit trail records actions such as starting Foundation sessions, creating work items,
-starting runs, and deciding gates. Filter by project, person, action, work item, or date, inspect
-details, and export CSV. What a user can see depends on their role.</p>
-<figure class="docs-figure">
-<a href="../assets/stedra/audit.png" data-image-viewer aria-label="Open full size: Audit trail">
-<picture>
-<source type="image/webp" srcset="../assets/stedra/audit-640.webp 640w, ../assets/stedra/audit-960.webp 960w, ../assets/stedra/audit-1600.webp 1600w" sizes="auto, (max-width: 730px) 90vw, (max-width: 1280px) 67vw, 930px">
-<img src="../assets/stedra/audit.png" alt="Audit trail with filters, recorded actions, and CSV export" width="1600" height="900" loading="lazy" decoding="async">
-</picture>
-</a>
-<figcaption><strong>Audit trail</strong> <span class="docs-figure-label">Demo screenshot</span><br>Filter to a person, project or work item, then expand an entry for its details.</figcaption>
-</figure>
-
-<p>The in-app handbook provides a first-work-item quickstart and topic guides for projects,
-Foundation, work items, runs, settings, and troubleshooting.</p>
-<p>
-<a href="../assets/stedra/in-app-documentation.png" data-image-viewer="link" data-alt="In-app documentation handbook with the Getting started guide">View screenshot: In-app documentation handbook with the Getting started guide</a></p>
-</div>
-<div class="docs-scoped-section" data-doc-audience="app">
-<h3 id="desktop-and-mobile-use">Desktop and mobile use</h3>
-<p>The desktop app uses the same screens as the web app in an Electron window. On narrower web
-screens, the mobile companion focuses on following work, answering gates and Foundation
-conversations; creating projects, work items and workflows needs a wider screen.</p>
-</div>
-<div class="docs-scoped-section" data-doc-audience="app">
-<h3 id="demo-data-boundaries">Demo-data boundaries</h3>
-<p>Use the local samples to learn the interface, not to infer production behavior:</p>
-<ul>
-<li><code>billing-engine-v2</code> and <code>payments-api</code> work-item runs are scripted examples.</li>
-<li>Upstream issue records are made-up fixtures; selecting an upstream provider in this demo does
-not connect to that service.</li>
-<li>The test execution matrix is placeholder data. It is not test output.</li>
-<li>Example cost and token values are recorded demo values, not a bill or forecast for your own
-project.</li>
-<li>Git integration checks cover the current branch and the checks described in the UI. They do
-not establish CI success, deployment impact, or production safety.</li>
-<li>The <code>todo-lite</code> project uses the configured Copilot engine for real runs. Verify your engine
-sign-in and review the work item before starting one.</li>
-</ul>
-</div>
-</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-prev" rel="prev" href="../intention/index.html"><span>Previous</span><strong>Intention Foundation</strong></a><a class="docs-step docs-step-next" rel="next" href="../custom-workflows/index.html"><span>Next</span><strong>Writing workflows and hooks</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/0c99aeed13c2666e24526c92c7960808557c9cf4/docs/stedra.md">View source on GitHub ↗</a></nav></div>
+<p>Stedra creates and checks work; it does not decide that a feature is safe to ship. Keep your tests,
+code review, release approval and monitoring.</p>
+</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-prev" rel="prev" href="../demo/index.html"><span>Previous</span><strong>Try the demo</strong></a><a class="docs-step docs-step-next" rel="next" href="../app/index.html"><span>Next</span><strong>Desktop and web app</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/14f42ab233cdb836c89af8b644cafb9fd322fcc3/docs/stedra.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">

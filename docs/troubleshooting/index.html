@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Troubleshooting | Stedra Docs</title>
-  <meta name="description" content="Diagnose installation, connection, permissions, backlog import, and workflow run problems.">
+  <meta name="description" content="Start from what you see and find the fix.">
   <meta name="theme-color" content="#f7f6f1">
   <link rel="canonical" href="https://mfgaspar.github.io/stedra/docs/troubleshooting/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Stedra">
   <meta property="og:title" content="Troubleshooting | Stedra Docs">
-  <meta property="og:description" content="Diagnose installation, connection, permissions, backlog import, and workflow run problems.">
+  <meta property="og:description" content="Start from what you see and find the fix.">
   <meta property="og:url" content="https://mfgaspar.github.io/stedra/docs/troubleshooting/">
   <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../../styles.css">
@@ -42,42 +42,22 @@
       <summary>Browse guides</summary>
       <nav class="docs-sidebar" aria-label="Documentation navigation">
         <a class="docs-home" href="../index.html">Documentation home</a>
-        <div><p>Getting started</p><ul><li data-doc-audience="shared"><a href="../install/index.html">Install Stedra and run your first build</a></li><li data-doc-audience="shared"><a href="../coding-agents/index.html">Configure your coding agent</a></li><li data-doc-audience="app"><a href="../app/index.html">Desktop and web app</a></li><li data-doc-audience="shared"><a href="../demo/index.html">Try the demo</a></li></ul></div>
-<div><p>Guides</p><ul><li data-doc-audience="app"><a href="../intention/index.html">Intention Foundation</a></li><li data-doc-audience="shared"><a href="../software-factory/index.html">How Stedra works</a></li><li data-doc-audience="cli"><a href="../custom-workflows/index.html">Writing workflows and hooks</a></li></ul></div>
-<div><p>Reference</p><ul><li data-doc-audience="cli"><a href="../cli/index.html">CLI reference</a></li><li data-doc-audience="shared"><a href="../api/index.html">HTTP API reference</a></li><li data-doc-audience="shared"><a href="../workflow-reference/index.html">Workflow reference</a></li></ul></div>
-<div><p>Operations</p><ul><li data-doc-audience="shared"><a href="../deploy/index.html">Deploy the Stedra server</a></li><li data-doc-audience="shared"><a href="../secure-environment/index.html">Secure environment architecture</a></li><li data-doc-audience="shared"><a href="index.html" aria-current="page">Troubleshooting</a></li></ul></div>
+        <div><p>Get started</p><ul><li><a href="../install/index.html">Install Stedra</a></li><li><a href="../first-build/index.html">Your first build</a></li><li><a href="../review/index.html">Follow, review and merge</a></li><li><a href="../demo/index.html">Try the demo <span class="docs-tag">App</span></a></li><li><a href="../software-factory/index.html">How Stedra works</a></li></ul></div>
+<div><p>Use Stedra</p><ul><li><a href="../app/index.html">Desktop and web app <span class="docs-tag">App</span></a></li><li><a href="../intention/index.html">Intention Foundation <span class="docs-tag">App</span></a></li><li><a href="../coding-agents/index.html">Choose your coding agent</a></li><li><a href="../custom-workflows/index.html">Write your own workflow <span class="docs-tag">CLI</span></a></li><li><a href="index.html" aria-current="page">Troubleshooting</a></li></ul></div>
+<div><p>Reference</p><ul><li><a href="../cli/index.html">CLI reference <span class="docs-tag">CLI</span></a></li><li><a href="../workflow-reference/index.html">Workflow reference</a></li><li><a href="../api/index.html">HTTP API reference</a></li></ul></div>
+<div><p>Run a server</p><ul><li><a href="../deploy/index.html">Deploy the Stedra server</a></li><li><a href="../secure-environment/index.html">Secure environment architecture</a></li></ul></div>
       </nav>
     </details>
-    <main class="docs-main docs-guide" id="main" tabindex="-1">
+    <main class="docs-main docs-guide" id="main" tabindex="-1" data-docs-home="../index.html">
       <header class="docs-intro">
-        <nav class="docs-crumb" aria-label="Breadcrumb"><a href="../index.html">Docs</a><span aria-hidden="true">/</span><span>Operations</span></nav>
+        <nav class="docs-crumb" aria-label="Breadcrumb"><a href="../index.html">Docs</a><span aria-hidden="true">/</span><span>Use Stedra</span></nav>
         <h1>Troubleshooting</h1>
-        <span class="docs-audience">Shared</span>
-        <p class="docs-lead">Diagnose installation, connection, permissions, backlog import, and workflow run problems.</p>
+        
+        <p class="docs-lead">Start from what you see and find the fix.</p>
         <div class="docs-tools">
           <form class="docs-search docs-guide-search" role="search" action="../index.html" hidden><label for="docs-query">Search the docs</label><div><input id="docs-query" name="q" type="search" required maxlength="120" placeholder="Search every guide"><button class="button button-primary" type="submit">Search</button></div></form>
 
-          <div class="docs-filters">
-            <fieldset class="docs-view" data-docs-home="../index.html" aria-describedby="docs-view-help" hidden>
-              <legend>Show instructions for</legend>
-              <div>
-                <label><input type="radio" name="docs-view" value="all" checked><span>All</span></label>
-                <label><input type="radio" name="docs-view" value="app"><span>App (UI)</span></label>
-                <label><input type="radio" name="docs-view" value="cli"><span>CLI</span></label>
-              </div>
-              <p id="docs-view-help" class="docs-assistive">Shared guidance stays visible in every view.</p>
-            </fieldset>
-            <fieldset class="docs-os" aria-describedby="docs-os-help" hidden>
-              <legend>Show instructions for OS</legend>
-              <div>
-                <label><input type="radio" name="docs-os" value="all" checked><span>All OS</span></label>
-                <label><input type="radio" name="docs-os" value="windows"><span>Windows</span></label>
-                <label><input type="radio" name="docs-os" value="macos"><span>macOS</span></label>
-                <label><input type="radio" name="docs-os" value="linux"><span>Linux</span></label>
-              </div>
-              <p id="docs-os-help" class="docs-assistive">Shared guidance stays visible in every OS view.</p>
-            </fieldset>
-          </div>
+          <div class="docs-filters"><fieldset class="docs-view" hidden><legend>Show instructions for</legend><div><label><input type="radio" name="docs-view" value="all" checked><span>All</span></label><label><input type="radio" name="docs-view" value="app"><span>App</span></label><label><input type="radio" name="docs-view" value="cli"><span>CLI</span></label></div></fieldset></div><p class="docs-filter-note" hidden><span role="status"></span> <button type="button">Show all</button></p>
         </div>
       </header>
       <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li data-doc-audience="cli"><a href="#sted-or-the-coding-agent-is-not-found">sted or the coding agent is not found</a></li><li data-doc-audience="app"><a href="#the-app-cannot-connect-or-a-project-is-missing">The app cannot connect or a project is missing</a></li><li data-doc-audience="app"><a href="#a-work-item-will-not-start">A work item will not start</a></li><li data-doc-audience="shared"><a href="#a-run-is-paused-or-failed">A run is paused or failed</a></li><li data-doc-audience="app"><a href="#imported-backlog-issues-do-not-appear">Imported backlog issues do not appear</a></li><li data-doc-audience="shared"><a href="#the-run-finished-but-changes-are-not-on-the-default-branch">The run finished but changes are not on the default branch</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>Start from what you see:</p>
@@ -87,13 +67,13 @@
 <p class="docs-section-audience"><span class="docs-audience">CLI</span></p>
 <p>Run <code>sted check</code> in the project checkout.</p>
 <ul>
-<li><strong><code>sted</code> itself is missing:</strong> follow the <a href="../install/index.html#install">installation guide</a>, and make sure the directory where <code>uv</code> installs tools is on your <code>PATH</code>.</li>
+<li><strong><code>sted</code> itself is missing:</strong> follow the <a href="../install/index.html">installation guide</a>, and make sure the directory where <code>uv</code> installs tools is on your <code>PATH</code>.</li>
 <li><strong>The agent is missing:</strong> check its executable and sign-in in <a href="../coding-agents/index.html">coding agent setup</a>.</li>
 </ul>
 </div>
 <div class="docs-scoped-section" data-doc-audience="app">
 <h2 id="the-app-cannot-connect-or-a-project-is-missing">The app cannot connect or a project is missing</h2>
-<p class="docs-section-audience"><span class="docs-audience">App (UI)</span></p>
+<p class="docs-section-audience"><span class="docs-audience">App</span></p>
 <ol>
 <li>Check that the Stedra server is running, and confirm its URL in the app's server switcher.</li>
 <li>Sign in again if the session has expired.</li>
@@ -103,7 +83,7 @@
 </div>
 <div class="docs-scoped-section" data-doc-audience="app">
 <h2 id="a-work-item-will-not-start">A work item will not start</h2>
-<p class="docs-section-audience"><span class="docs-audience">App (UI)</span></p>
+<p class="docs-section-audience"><span class="docs-audience">App</span></p>
 <p>Open the work item and read its start error or reason first.</p>
 <div class="docs-table" tabindex="0"><table>
 <thead>
@@ -150,7 +130,7 @@
 <p>From the CLI, <code>sted status &lt;run&gt;</code> shows what the run is waiting for, and <code>sted resume &lt;run&gt;</code> continues it. See the <a href="../cli/index.html#runs">CLI commands for runs</a> and <a href="../app/index.html#gate-review">gate review</a>.</p>
 <div class="docs-scoped-section" data-doc-audience="app">
 <h2 id="imported-backlog-issues-do-not-appear">Imported backlog issues do not appear</h2>
-<p class="docs-section-audience"><span class="docs-audience">App (UI)</span></p>
+<p class="docs-section-audience"><span class="docs-audience">App</span></p>
 <p>Open <strong>Project settings → Integrations</strong> for the project you are importing into. If you have permission to manage integrations, test the connection there; otherwise ask a project Superuser or Admin. Only complete connections appear in the Import tab.</p>
 <figure class="docs-figure">
 <a href="../assets/stedra/integrations.png" data-image-viewer aria-label="Open full size: Integrations">
@@ -173,7 +153,7 @@
 <li>merging is turned off in the configuration.</li>
 </ul>
 <p>Review the changes, then merge the branch or pull request yourself. See <a href="../cli/index.html#where-completed-work-goes">where completed work goes</a>.</p>
-</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-prev" rel="prev" href="../secure-environment/index.html"><span>Previous</span><strong>Secure environment architecture</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a></nav></div>
+</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-prev" rel="prev" href="../custom-workflows/index.html"><span>Previous</span><strong>Write your own workflow</strong></a><a class="docs-step docs-step-next" rel="next" href="../cli/index.html"><span>Next</span><strong>CLI reference</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">

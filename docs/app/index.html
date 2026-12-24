@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Desktop and web app | Stedra Docs</title>
-  <meta name="description" content="Connect to a Stedra server, manage projects and work items, and review runs.">
+  <meta name="description" content="Every screen of the app: projects, work items, runs, reviews and settings.">
   <meta name="theme-color" content="#f7f6f1">
   <link rel="canonical" href="https://mfgaspar.github.io/stedra/docs/app/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Stedra">
   <meta property="og:title" content="Desktop and web app | Stedra Docs">
-  <meta property="og:description" content="Connect to a Stedra server, manage projects and work items, and review runs.">
+  <meta property="og:description" content="Every screen of the app: projects, work items, runs, reviews and settings.">
   <meta property="og:url" content="https://mfgaspar.github.io/stedra/docs/app/">
   <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../../styles.css">
@@ -42,45 +42,25 @@
       <summary>Browse guides</summary>
       <nav class="docs-sidebar" aria-label="Documentation navigation">
         <a class="docs-home" href="../index.html">Documentation home</a>
-        <div><p>Getting started</p><ul><li data-doc-audience="shared"><a href="../install/index.html">Install Stedra and run your first build</a></li><li data-doc-audience="shared"><a href="../coding-agents/index.html">Configure your coding agent</a></li><li data-doc-audience="app"><a href="index.html" aria-current="page">Desktop and web app</a></li><li data-doc-audience="shared"><a href="../demo/index.html">Try the demo</a></li></ul></div>
-<div><p>Guides</p><ul><li data-doc-audience="app"><a href="../intention/index.html">Intention Foundation</a></li><li data-doc-audience="shared"><a href="../software-factory/index.html">How Stedra works</a></li><li data-doc-audience="cli"><a href="../custom-workflows/index.html">Writing workflows and hooks</a></li></ul></div>
-<div><p>Reference</p><ul><li data-doc-audience="cli"><a href="../cli/index.html">CLI reference</a></li><li data-doc-audience="shared"><a href="../api/index.html">HTTP API reference</a></li><li data-doc-audience="shared"><a href="../workflow-reference/index.html">Workflow reference</a></li></ul></div>
-<div><p>Operations</p><ul><li data-doc-audience="shared"><a href="../deploy/index.html">Deploy the Stedra server</a></li><li data-doc-audience="shared"><a href="../secure-environment/index.html">Secure environment architecture</a></li><li data-doc-audience="shared"><a href="../troubleshooting/index.html">Troubleshooting</a></li></ul></div>
+        <div><p>Get started</p><ul><li><a href="../install/index.html">Install Stedra</a></li><li><a href="../first-build/index.html">Your first build</a></li><li><a href="../review/index.html">Follow, review and merge</a></li><li><a href="../demo/index.html">Try the demo <span class="docs-tag">App</span></a></li><li><a href="../software-factory/index.html">How Stedra works</a></li></ul></div>
+<div><p>Use Stedra</p><ul><li><a href="index.html" aria-current="page">Desktop and web app <span class="docs-tag">App</span></a></li><li><a href="../intention/index.html">Intention Foundation <span class="docs-tag">App</span></a></li><li><a href="../coding-agents/index.html">Choose your coding agent</a></li><li><a href="../custom-workflows/index.html">Write your own workflow <span class="docs-tag">CLI</span></a></li><li><a href="../troubleshooting/index.html">Troubleshooting</a></li></ul></div>
+<div><p>Reference</p><ul><li><a href="../cli/index.html">CLI reference <span class="docs-tag">CLI</span></a></li><li><a href="../workflow-reference/index.html">Workflow reference</a></li><li><a href="../api/index.html">HTTP API reference</a></li></ul></div>
+<div><p>Run a server</p><ul><li><a href="../deploy/index.html">Deploy the Stedra server</a></li><li><a href="../secure-environment/index.html">Secure environment architecture</a></li></ul></div>
       </nav>
     </details>
-    <main class="docs-main docs-guide" id="main" tabindex="-1">
+    <main class="docs-main docs-guide" id="main" tabindex="-1" data-docs-home="../index.html">
       <header class="docs-intro">
-        <nav class="docs-crumb" aria-label="Breadcrumb"><a href="../index.html">Docs</a><span aria-hidden="true">/</span><span>Getting started</span></nav>
+        <nav class="docs-crumb" aria-label="Breadcrumb"><a href="../index.html">Docs</a><span aria-hidden="true">/</span><span>Use Stedra</span></nav>
         <h1>Desktop and web app</h1>
-        <span class="docs-audience">App (UI)</span>
-        <p class="docs-lead">Connect to a Stedra server, manage projects and work items, and review runs.</p>
+        <span class="docs-audience">App</span>
+        <p class="docs-lead">Every screen of the app: projects, work items, runs, reviews and settings.</p>
         <div class="docs-tools">
           <form class="docs-search docs-guide-search" role="search" action="../index.html" hidden><label for="docs-query">Search the docs</label><div><input id="docs-query" name="q" type="search" required maxlength="120" placeholder="Search every guide"><button class="button button-primary" type="submit">Search</button></div></form>
 
-          <div class="docs-filters">
-            <fieldset class="docs-view" data-docs-home="../index.html" aria-describedby="docs-view-help" hidden>
-              <legend>Show instructions for</legend>
-              <div>
-                <label><input type="radio" name="docs-view" value="all" checked><span>All</span></label>
-                <label><input type="radio" name="docs-view" value="app"><span>App (UI)</span></label>
-                <label><input type="radio" name="docs-view" value="cli"><span>CLI</span></label>
-              </div>
-              <p id="docs-view-help" class="docs-assistive">Shared guidance stays visible in every view.</p>
-            </fieldset>
-            <fieldset class="docs-os" aria-describedby="docs-os-help" hidden>
-              <legend>Show instructions for OS</legend>
-              <div>
-                <label><input type="radio" name="docs-os" value="all" checked><span>All OS</span></label>
-                <label><input type="radio" name="docs-os" value="windows"><span>Windows</span></label>
-                <label><input type="radio" name="docs-os" value="macos"><span>macOS</span></label>
-                <label><input type="radio" name="docs-os" value="linux"><span>Linux</span></label>
-              </div>
-              <p id="docs-os-help" class="docs-assistive">Shared guidance stays visible in every OS view.</p>
-            </fieldset>
-          </div>
+          
         </div>
       </header>
-      <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li><a href="#how-the-app-connects">How the app connects</a></li><li><a href="#from-work-item-to-review">From work item to review</a></li><li><a href="#start-here">Start here</a></li><li><a href="#screens-at-a-glance">Screens at a glance</a></li><li><a href="#servers-and-sign-in">Servers and sign-in</a><ul><li><a href="#set-up-dex-for-the-app">Set up Dex for the app</a></li><li><a href="#coding-agents-belong-to-the-server">Coding agents belong to the server</a></li><li><a href="#roles">Roles</a></li></ul></li><li><a href="#projects-and-dashboard">Projects and dashboard</a><ul><li><a href="#set-up-a-project">Set up a project</a></li><li><a href="#the-project-dashboard">The project dashboard</a></li></ul></li><li><a href="#intention-and-foundation">Intention and Foundation</a><ul><li><a href="#documents-beside-the-conversation">Documents beside the conversation</a></li><li><a href="#answering-questions">Answering questions</a></li><li><a href="#watching-the-agent-work">Watching the agent work</a></li></ul></li><li><a href="#new-work-item">New work item</a><ul><li><a href="#attachments">Attachments</a></li><li><a href="#choose-the-workflow-and-agent">Choose the workflow and agent</a></li></ul></li><li><a href="#backlog-import">Backlog import</a><ul><li><a href="#backlog-integrations">Backlog integrations</a></li></ul></li><li><a href="#run-details">Run details</a><ul><li><a href="#step-activity">Step activity</a></li><li><a href="#traceability">Traceability</a></li><li><a href="#current-branch-assessment">Current branch assessment</a></li></ul></li><li><a href="#gate-review">Gate review</a></li><li><a href="#workflows">Workflows</a></li><li><a href="#audit-and-settings">Audit and settings</a><ul><li><a href="#audit-trail">Audit trail</a></li><li><a href="#project-settings">Project settings</a></li><li><a href="#members">Members</a></li><li><a href="#server-settings">Server settings</a></li></ul></li><li><a href="#in-app-documentation">In-app documentation</a></li><li><a href="#navigation">Navigation</a></li><li><a href="#mobile-companion">Mobile companion</a></li><li><a href="#sample-data-and-limits">Sample data and limits</a></li><li><a href="#run-it">Run it</a></li><li><a href="#testing">Testing</a></li><li><a href="#design-system">Design system</a></li><li><a href="#diagrams-in-documents">Diagrams in documents</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>The Stedra app is where a team follows its work without using the CLI: what needs attention,
+      <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li><a href="#how-the-app-connects">How the app connects</a></li><li><a href="#from-work-item-to-review">From work item to review</a></li><li><a href="#start-here">Start here</a></li><li><a href="#screens-at-a-glance">Screens at a glance</a></li><li><a href="#servers-and-sign-in">Servers and sign-in</a><ul><li><a href="#coding-agents-belong-to-the-server">Coding agents belong to the server</a></li><li><a href="#roles">Roles</a></li></ul></li><li><a href="#projects-and-dashboard">Projects and dashboard</a><ul><li><a href="#set-up-a-project">Set up a project</a></li><li><a href="#the-project-dashboard">The project dashboard</a></li></ul></li><li><a href="#intention-and-foundation">Intention and Foundation</a><ul><li><a href="#documents-beside-the-conversation">Documents beside the conversation</a></li><li><a href="#answering-questions">Answering questions</a></li><li><a href="#watching-the-agent-work">Watching the agent work</a></li></ul></li><li><a href="#new-work-item">New work item</a><ul><li><a href="#attachments">Attachments</a></li><li><a href="#choose-the-workflow-and-agent">Choose the workflow and agent</a></li></ul></li><li><a href="#backlog-import">Backlog import</a><ul><li><a href="#backlog-integrations">Backlog integrations</a></li></ul></li><li><a href="#run-details">Run details</a><ul><li><a href="#step-activity">Step activity</a></li><li><a href="#traceability">Traceability</a></li><li><a href="#current-branch-assessment">Current branch assessment</a></li></ul></li><li><a href="#gate-review">Gate review</a></li><li><a href="#workflows">Workflows</a></li><li><a href="#audit-and-settings">Audit and settings</a><ul><li><a href="#audit-trail">Audit trail</a></li><li><a href="#project-settings">Project settings</a></li><li><a href="#members">Members</a></li><li><a href="#server-settings">Server settings</a></li></ul></li><li><a href="#in-app-documentation">In-app documentation</a></li><li><a href="#navigation">Navigation</a></li><li><a href="#mobile-companion">Mobile companion</a></li><li><a href="#sample-data-and-limits">Sample data and limits</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>The Stedra app is where a team follows its work without using the CLI: what needs attention,
 what is running, which decisions are waiting, and what was done. It talks to one or more
 Stedra servers (<code>sted serve</code>, see <a href="../api/index.html">HTTP API</a>).</p>
 <p>It comes as a <strong>web app</strong> and as an <strong>Electron desktop app</strong>. Both have the same screens.</p>
@@ -92,7 +72,7 @@ a window onto that server.</p>
 <figure class="docs-diagram"><a href="../assets/diagrams/app-44246e3e1615ffb8.svg" data-image-viewer aria-label="Enlarge diagram: From work item to review"><img src="../assets/diagrams/app-44246e3e1615ffb8.svg" alt="Open a project, create or import work, and run a workflow. At a gate you decide and the run continues; at the end you inspect the result." width="1024" height="215" loading="lazy" decoding="async"></a><figcaption>From work item to review</figcaption></figure>
 <h2 id="start-here">Start here</h2>
 <ul>
-<li>No server yet? <a href="#run-it">Run the demo and the app</a>.</li>
+<li>No server yet? <a href="../install/index.html#open-the-app">Install Stedra and open the app</a>, or <a href="../demo/index.html">try the demo</a>.</li>
 <li>Have a server URL? <a href="#servers-and-sign-in">Connect and sign in</a>.</li>
 <li>Then <a href="#new-work-item">create</a> or <a href="#backlog-import">import</a> work, and
 <a href="#run-details">follow the run</a>.</li>
@@ -180,72 +160,10 @@ on screen.</p>
 <p>Whether you sign in depends on the server. Without an <code>auth.issuer</code> there is no sign-in and every
 request acts as <code>local</code>, an Admin. With one, people sign in through the server's Dex:</p>
 <figure class="docs-diagram"><a href="../assets/diagrams/app-2854630f94ed6a9b.svg" data-image-viewer aria-label="Enlarge diagram: Servers and sign-in"><img src="../assets/diagrams/app-2854630f94ed6a9b.svg" alt="The app asks the server for its sign-in details, you sign in through Dex, and the app sends the id token with each request." width="888" height="541" loading="lazy" decoding="async"></a><figcaption>Servers and sign-in</figcaption></figure>
-<p>The app renews the id token with the refresh token. It asks for the scopes
-<code>openid profile email groups offline_access</code>.</p>
-<div class="docs-table" tabindex="0"><table>
-<thead>
-<tr>
-<th></th>
-<th>Desktop app</th>
-<th>Web app</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Server list</td>
-<td>its data folder</td>
-<td><code>localStorage</code></td>
-</tr>
-<tr>
-<td>Tokens</td>
-<td>encrypted with Electron <code>safeStorage</code></td>
-<td><code>sessionStorage</code>, gone when the tab closes</td>
-</tr>
-<tr>
-<td>Client id</td>
-<td>the one <code>GET /server</code> names, <code>stedra-desktop</code> by default</td>
-<td><code>stedra-web</code>, or <code>VITE_OIDC_CLIENT_ID</code> at build time</td>
-</tr>
-<tr>
-<td>Comes back to</td>
-<td><code>http://127.0.0.1:53682/callback</code></td>
-<td><code>&lt;web origin&gt;/callback</code></td>
-</tr>
-<tr>
-<td>Needs <code>cors_origins</code></td>
-<td>no</td>
-<td>yes, on every server it talks to</td>
-</tr>
-</tbody>
-</table></div>
-<h3 id="set-up-dex-for-the-app">Set up Dex for the app</h3>
-<p>Dex needs two public clients, and the server must accept both as token audiences:</p>
-<pre><code class="language-yaml"># dex.yml
-web:
-  allowedOrigins: [&quot;https://stedra.example.com&quot;]    # the web app's origin (token call from the browser)
-staticClients:
-  - id: stedra-desktop        # the desktop app
-    name: Stedra desktop
-    public: true
-    redirectURIs: [http://127.0.0.1:53682/callback, http://localhost:53682/callback]   # exact match
-  - id: stedra-web            # the web app
-    name: Stedra web
-    public: true
-    redirectURIs: [https://stedra.example.com/callback]
-
-# the Stedra server's config.yml
-auth:
-  issuer: https://dex.example.com
-  client_ids: [stedra-desktop, stedra-web]
-  public_client_id: stedra-desktop
-server:
-  cors_origins: [https://stedra.example.com]    # the web app's origin
-</code></pre>
-<p>The ready-made configs in <a href="../deploy/index.html">Deploying the server</a> already have both clients, with
-<code>http://localhost:5173</code> as the web origin.</p>
-<p><strong>&quot;Another sign-in is in progress or port 53682 is in use&quot;.</strong> The desktop port is fixed because
-Dex matches redirect addresses exactly. Another program, or a sign-in still waiting in a second
-app window, is using it. Starting a new sign-in cancels the app's own pending one first.</p>
+<p>Setting up sign-in for a server? See <a href="../deploy/index.html#sign-in-for-the-app">Sign-in for the app</a>.</p>
+<p><strong>&quot;Another sign-in is in progress or port 53682 is in use&quot;.</strong> Another program, or a sign-in still
+waiting in a second app window, is using the port. Close it, or start a new sign-in, which cancels
+the app's own pending one first.</p>
 <h3 id="coding-agents-belong-to-the-server">Coding agents belong to the server</h3>
 <p>The server finds the coding agents, not the app. <code>sted serve</code> scans before it schedules work and
 again every <code>agent_discovery.refresh_interval_seconds</code> seconds (300 by default, set in
@@ -369,6 +287,8 @@ Markdown or raw content.</li>
 <li><strong>Review documents</strong> opens the guidance sheet: included documents first, then the rest. Named
 presets are read-only; <strong>Custom</strong> adds checkboxes and <strong>Apply selection</strong>.</li>
 <li><strong>Back to Guidance</strong> returns from a document preview to the list.</li>
+<li>A <code>```mermaid</code> block in a document or reply is drawn as a diagram. One that does not parse shows its
+source with a note.</li>
 </ul>
 <h3 id="answering-questions">Answering questions</h3>
 <p>Questions arrive as cards: confirmation, single or multiple choice, numbers, dates, ratings,
@@ -747,136 +667,7 @@ the <strong>Light</strong> and <strong>Dark</strong> choice; until you pick one,
 <li><strong>Not available yet:</strong> Visual Builder editing, editing Foundation documents by hand, and an AI
 &quot;Enhance&quot; button on the work item form.</li>
 </ul>
-<h2 id="run-it">Run it</h2>
-<p>Everything runs from <code>app/</code> (<code>npm install</code> first).</p>
-<pre><code class="language-sh"># 1. a Stedra server to talk to: the demo server, seeded, no sign-in (see app/dev/README.md)
-uv run python app/dev/demo_server.py            # from the repo root, http://127.0.0.1:8765
-
-# 2. the web app in dev mode against it
-cd app
-VITE_STEDRA_SERVER=http://127.0.0.1:8765 npm run dev   # http://localhost:5173
-</code></pre>
-<p><code>VITE_STEDRA_SERVER</code> only seeds the server list on first start; without it, the app opens on
-Connect and you add the server's URL there. The demo server allows the origins
-<code>http://localhost:5173</code>, <code>http://127.0.0.1:5173</code> and <code>http://localhost:4173</code>.</p>
-<p>To try the app with a real project and coding engine instead of seeded data, follow the
-<a href="../demo/index.html">Todo Lite demo</a>.</p>
-<div class="docs-table" tabindex="0"><table>
-<thead>
-<tr>
-<th>Command</th>
-<th>What it does</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>npm run dev</code></td>
-<td>web app with hot reload on <code>http://localhost:5173</code></td>
-</tr>
-<tr>
-<td><code>npm run desktop:dev</code></td>
-<td>Vite plus Electron loading it (hot reload in the window)</td>
-</tr>
-<tr>
-<td><code>npm run desktop</code></td>
-<td>Electron against an already running <code>npm run dev</code></td>
-</tr>
-<tr>
-<td><code>npm run build</code></td>
-<td>type-check and build the web app into <code>app/dist/</code> (static files, serve them from any web server; routes are client-side, so send unknown paths to <code>index.html</code>)</td>
-</tr>
-<tr>
-<td><code>npm run preview</code></td>
-<td>serve <code>app/dist/</code> on <code>http://localhost:4173</code></td>
-</tr>
-<tr>
-<td><code>npm run desktop:build</code></td>
-<td>build and package the desktop app, unpacked, into <code>app/release/</code></td>
-</tr>
-<tr>
-<td><code>npm run desktop:dist</code></td>
-<td>create the unsigned installer for the current desktop platform</td>
-</tr>
-</tbody>
-</table></div>
-<p>Installer formats:</p>
-<div data-doc-os="macos">
-<ul>
-<li>macOS: DMG and ZIP.</li>
-</ul>
-</div>
-<div data-doc-os="windows">
-<ul>
-<li>Windows: NSIS.</li>
-</ul>
-</div>
-<div data-doc-os="linux">
-<ul>
-<li>Linux: AppImage.</li>
-</ul>
-</div>
-<p>The packaged app loads its bundle over its own <code>app://stedra</code> protocol. <code>STEDRA_DEV_URL</code>
-points Electron at another dev server, <code>STEDRA_USE_DIST=1</code> makes an unpackaged run use
-<code>app/dist/</code>, and <code>STEDRA_USER_DATA</code> moves its data folder. The window's minimum size is
-1024 px wide. The browser favicon, notification, and installer icons use the mark from
-<code>design/brand/stedra-logo-vectorized.svg</code> (without its wordmark and tagline) on a rounded
-cream tile.</p>
-<div data-doc-os="macos">
-<p>On macOS, development runs use the Stedra Dock icon but may still be named Electron by
-the Dock; packaged builds use the Stedra name. After changing the source logo, run
-<code>npm run icons:generate</code> from <code>app/</code> to refresh <code>app/public/icon.svg</code> and
-<code>app/build/icon.{png,icns,ico}</code>.</p>
-</div>
-<h2 id="testing">Testing</h2>
-<p>From <code>app/</code>:</p>
-<div class="docs-table" tabindex="0"><table>
-<thead>
-<tr>
-<th>Command</th>
-<th>What it runs</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>npm test</code></td>
-<td>unit and component tests (Vitest, Testing Library, MSW handlers built from real demo-server responses)</td>
-</tr>
-<tr>
-<td><code>npm run typecheck</code>, <code>npm run lint</code></td>
-<td>TypeScript and ESLint</td>
-</tr>
-<tr>
-<td><code>npm run test:e2e</code></td>
-<td>Playwright smoke tests in <code>app/e2e/</code></td>
-</tr>
-</tbody>
-</table></div>
-<p><code>npm run test:e2e</code> starts its own servers: the demo server with <code>--idle</code> on port 8767 (a fresh
-home in the OS temp folder; seeding takes about a minute) and a build of the web app pointed at
-it, served by <code>vite preview</code> on port 4173. Those ports must be free (<code>E2E_API_PORT</code> and
-<code>E2E_WEB_PORT</code> change them; the demo server only allows <code>http://localhost:4173</code> as a preview
-origin). It needs <code>uv</code> and the Playwright browser (<code>npx playwright install chromium</code>). The tests
-check the dashboard counts and queue, approve a clarify gate from the quick review and see the
-item move on, the current-branch assessment of a completed item without sample data,
-the gate decision in the audit trail,
-and the phone layout at 390 × 844.</p>
-<h2 id="design-system">Design system</h2>
-<p>The look follows <code>design/DESIGN.md</code>: paper and ink colours, 1 px hairlines and no shadows, a
-4 px radius on controls, Archivo for headings and prose, JetBrains Mono for controls, labels and
-numbers, one primary button per row, red only for destructive actions and errors.</p>
-<ul>
-<li><strong>Tokens:</strong> <code>app/src/styles/tokens.css</code> is the canonical token source, exposed to Tailwind v4
-by <code>@theme</code> in <code>globals.css</code> as utilities (<code>bg-paper</code>, <code>text-ink</code>, <code>border-line</code>, …).</li>
-<li><strong>Components:</strong> <code>app/src/ui/</code> wraps Radix primitives (dialog, dropdown menu, select, tabs,
-tooltip, popover, toast, …) with our styling and CVA variants; import them from <code>@/ui</code>.
-<code>Tip</code> explains disabled controls.</li>
-<li><strong>Gallery:</strong> <code>/dev/ui</code> shows every component and state (<code>http://localhost:5173/dev/ui</code>). It exists
-only in the dev server (<code>npm run dev</code>), not in production builds.</li>
-</ul>
-<h2 id="diagrams-in-documents">Diagrams in documents</h2>
-<p>A <code>```mermaid</code> block in rendered Markdown, such as a Foundation document or a chat reply, is drawn
-as a diagram in the app's colours. One that does not parse shows its source with a note.</p>
-</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-prev" rel="prev" href="../coding-agents/index.html"><span>Previous</span><strong>Configure your coding agent</strong></a><a class="docs-step docs-step-next" rel="next" href="../demo/index.html"><span>Next</span><strong>Try the demo</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/0c99aeed13c2666e24526c92c7960808557c9cf4/docs/app.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-prev" rel="prev" href="../software-factory/index.html"><span>Previous</span><strong>How Stedra works</strong></a><a class="docs-step docs-step-next" rel="next" href="../intention/index.html"><span>Next</span><strong>Intention Foundation</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/14f42ab233cdb836c89af8b644cafb9fd322fcc3/docs/app.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">

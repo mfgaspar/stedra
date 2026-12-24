@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Workflow reference | Stedra Docs</title>
-  <meta name="description" content="Look up built-in workflows, coding engines, YAML schemas, steps, inputs, hooks, and workflow expressions.">
+  <meta name="description" content="Built-in workflows, and every field, step type and hook you can use in your own.">
   <meta name="theme-color" content="#f7f6f1">
   <link rel="canonical" href="https://mfgaspar.github.io/stedra/docs/workflow-reference/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Stedra">
   <meta property="og:title" content="Workflow reference | Stedra Docs">
-  <meta property="og:description" content="Look up built-in workflows, coding engines, YAML schemas, steps, inputs, hooks, and workflow expressions.">
+  <meta property="og:description" content="Built-in workflows, and every field, step type and hook you can use in your own.">
   <meta property="og:url" content="https://mfgaspar.github.io/stedra/docs/workflow-reference/">
   <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../../styles.css">
@@ -42,42 +42,22 @@
       <summary>Browse guides</summary>
       <nav class="docs-sidebar" aria-label="Documentation navigation">
         <a class="docs-home" href="../index.html">Documentation home</a>
-        <div><p>Getting started</p><ul><li data-doc-audience="shared"><a href="../install/index.html">Install Stedra and run your first build</a></li><li data-doc-audience="shared"><a href="../coding-agents/index.html">Configure your coding agent</a></li><li data-doc-audience="app"><a href="../app/index.html">Desktop and web app</a></li><li data-doc-audience="shared"><a href="../demo/index.html">Try the demo</a></li></ul></div>
-<div><p>Guides</p><ul><li data-doc-audience="app"><a href="../intention/index.html">Intention Foundation</a></li><li data-doc-audience="shared"><a href="../software-factory/index.html">How Stedra works</a></li><li data-doc-audience="cli"><a href="../custom-workflows/index.html">Writing workflows and hooks</a></li></ul></div>
-<div><p>Reference</p><ul><li data-doc-audience="cli"><a href="../cli/index.html">CLI reference</a></li><li data-doc-audience="shared"><a href="../api/index.html">HTTP API reference</a></li><li data-doc-audience="shared"><a href="index.html" aria-current="page">Workflow reference</a></li></ul></div>
-<div><p>Operations</p><ul><li data-doc-audience="shared"><a href="../deploy/index.html">Deploy the Stedra server</a></li><li data-doc-audience="shared"><a href="../secure-environment/index.html">Secure environment architecture</a></li><li data-doc-audience="shared"><a href="../troubleshooting/index.html">Troubleshooting</a></li></ul></div>
+        <div><p>Get started</p><ul><li><a href="../install/index.html">Install Stedra</a></li><li><a href="../first-build/index.html">Your first build</a></li><li><a href="../review/index.html">Follow, review and merge</a></li><li><a href="../demo/index.html">Try the demo <span class="docs-tag">App</span></a></li><li><a href="../software-factory/index.html">How Stedra works</a></li></ul></div>
+<div><p>Use Stedra</p><ul><li><a href="../app/index.html">Desktop and web app <span class="docs-tag">App</span></a></li><li><a href="../intention/index.html">Intention Foundation <span class="docs-tag">App</span></a></li><li><a href="../coding-agents/index.html">Choose your coding agent</a></li><li><a href="../custom-workflows/index.html">Write your own workflow <span class="docs-tag">CLI</span></a></li><li><a href="../troubleshooting/index.html">Troubleshooting</a></li></ul></div>
+<div><p>Reference</p><ul><li><a href="../cli/index.html">CLI reference <span class="docs-tag">CLI</span></a></li><li><a href="index.html" aria-current="page">Workflow reference</a></li><li><a href="../api/index.html">HTTP API reference</a></li></ul></div>
+<div><p>Run a server</p><ul><li><a href="../deploy/index.html">Deploy the Stedra server</a></li><li><a href="../secure-environment/index.html">Secure environment architecture</a></li></ul></div>
       </nav>
     </details>
-    <main class="docs-main docs-guide" id="main" tabindex="-1">
+    <main class="docs-main docs-guide" id="main" tabindex="-1" data-docs-home="../index.html">
       <header class="docs-intro">
         <nav class="docs-crumb" aria-label="Breadcrumb"><a href="../index.html">Docs</a><span aria-hidden="true">/</span><span>Reference</span></nav>
         <h1>Workflow reference</h1>
-        <span class="docs-audience">Shared</span>
-        <p class="docs-lead">Look up built-in workflows, coding engines, YAML schemas, steps, inputs, hooks, and workflow expressions.</p>
+        
+        <p class="docs-lead">Built-in workflows, and every field, step type and hook you can use in your own.</p>
         <div class="docs-tools">
           <form class="docs-search docs-guide-search" role="search" action="../index.html" hidden><label for="docs-query">Search the docs</label><div><input id="docs-query" name="q" type="search" required maxlength="120" placeholder="Search every guide"><button class="button button-primary" type="submit">Search</button></div></form>
 
-          <div class="docs-filters">
-            <fieldset class="docs-view" data-docs-home="../index.html" aria-describedby="docs-view-help" hidden>
-              <legend>Show instructions for</legend>
-              <div>
-                <label><input type="radio" name="docs-view" value="all" checked><span>All</span></label>
-                <label><input type="radio" name="docs-view" value="app"><span>App (UI)</span></label>
-                <label><input type="radio" name="docs-view" value="cli"><span>CLI</span></label>
-              </div>
-              <p id="docs-view-help" class="docs-assistive">Shared guidance stays visible in every view.</p>
-            </fieldset>
-            <fieldset class="docs-os" aria-describedby="docs-os-help" hidden>
-              <legend>Show instructions for OS</legend>
-              <div>
-                <label><input type="radio" name="docs-os" value="all" checked><span>All OS</span></label>
-                <label><input type="radio" name="docs-os" value="windows"><span>Windows</span></label>
-                <label><input type="radio" name="docs-os" value="macos"><span>macOS</span></label>
-                <label><input type="radio" name="docs-os" value="linux"><span>Linux</span></label>
-              </div>
-              <p id="docs-os-help" class="docs-assistive">Shared guidance stays visible in every OS view.</p>
-            </fieldset>
-          </div>
+          <div class="docs-filters"><fieldset class="docs-view" hidden><legend>Show instructions for</legend><div><label><input type="radio" name="docs-view" value="all" checked><span>All</span></label><label><input type="radio" name="docs-view" value="app"><span>App</span></label><label><input type="radio" name="docs-view" value="cli"><span>CLI</span></label></div></fieldset></div><p class="docs-filter-note" hidden><span role="status"></span> <button type="button">Show all</button></p>
         </div>
       </header>
       <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li data-doc-audience="shared"><a href="#where-workflows-live">Where workflows live</a></li><li data-doc-audience="shared"><a href="#yaml-specification-at-a-glance">YAML specification at a glance</a></li><li data-doc-audience="app"><a href="#editing-and-publishing-in-stedra">Editing and publishing in Stedra</a></li><li data-doc-audience="shared"><a href="#file-layout">File layout</a><ul><li data-doc-audience="shared"><a href="#scope">Scope</a></li><li data-doc-audience="shared"><a href="#execution-scope">Execution scope</a></li><li data-doc-audience="shared"><a href="#stages">Stages</a></li></ul></li><li data-doc-audience="shared"><a href="#inputs">Inputs</a></li><li data-doc-audience="shared"><a href="#steps">Steps</a><ul><li data-doc-audience="shared"><a href="#step-types">Step types</a></li><li data-doc-audience="shared"><a href="#step-outputs">Step outputs</a></li><li data-doc-audience="shared"><a href="#context">Context</a></li></ul></li><li data-doc-audience="shared"><a href="#hooks">Hooks</a></li><li data-doc-audience="shared"><a href="#tracking">Tracking</a></li><li data-doc-audience="shared"><a href="#limits">Limits</a></li><li data-doc-audience="shared"><a href="#engines-and-models">Engines and models</a><ul><li data-doc-audience="shared"><a href="#cursor-codex-and-antigravity">Cursor, Codex and Antigravity</a></li></ul></li><li data-doc-audience="shared"><a href="#expressions">Expressions</a></li><li data-doc-audience="shared"><a href="#errors-pausing-and-resuming">Errors, pausing and resuming</a></li><li data-doc-audience="shared"><a href="#built-in-workflows">Built-in workflows</a></li><li data-doc-audience="cli"><a href="#running-and-reporting">Running and reporting</a></li><li data-doc-audience="shared"><a href="#http-api">HTTP API</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>A <strong>workflow</strong> is a versioned list of steps that Stedra runs against one feature of one
@@ -206,7 +186,7 @@ reported error before trying again. <code>sted workflow validate &lt;file-or-fol
 the same server-side parser outside the app.</p>
 <div class="docs-scoped-section" data-doc-audience="app">
 <h2 id="editing-and-publishing-in-stedra">Editing and publishing in Stedra</h2>
-<p class="docs-section-audience"><span class="docs-audience">App (UI)</span></p>
+<p class="docs-section-audience"><span class="docs-audience">App</span></p>
 <p>Open <strong>Workflows</strong> on desktop or a wide web browser. <strong>Split View</strong> shows the editable
 YAML beside a read-only graph preview and step inspector; <strong>YAML Editor</strong> gives the
 source more room. Visual Builder and quick-add editing are not available yet. Edits are
@@ -575,7 +555,7 @@ so the next resume must give a new answer.</li>
   ask: true                      # default; false only counts
   holding_kinds: [setup, gap, conflict, review]   # default: every kind but approval
 </code></pre>
-<p>The file has the format of <a href="https://github.com/mfgaspar/stedra/blob/0c99aeed13c2666e24526c92c7960808557c9cf4/src/stedra/runner/questionnaire.py">the workflow questionnaire schema</a>.
+<p>The file has the format of <a href="https://github.com/mfgaspar/stedra/blob/14f42ab233cdb836c89af8b644cafb9fd322fcc3/src/stedra/runner/questionnaire.py">the workflow questionnaire schema</a>.
 The step
 looks at its pending questions:</p>
 <ul>
@@ -1677,7 +1657,7 @@ resumable through it, and the other way round.</p>
 <code>{&quot;detail&quot;: ...}</code>: 404 for an unknown repo, run or feature, 409 for a busy feature or a run
 in the wrong state, 422 for bad inputs or workflows. Stopping the server marks the runs it
 was executing <code>failed</code>, so they can be resumed.</p>
-</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-prev" rel="prev" href="../api/index.html"><span>Previous</span><strong>HTTP API reference</strong></a><a class="docs-step docs-step-next" rel="next" href="../deploy/index.html"><span>Next</span><strong>Deploy the Stedra server</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/0c99aeed13c2666e24526c92c7960808557c9cf4/docs/workflow-reference.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-prev" rel="prev" href="../cli/index.html"><span>Previous</span><strong>CLI reference</strong></a><a class="docs-step docs-step-next" rel="next" href="../api/index.html"><span>Next</span><strong>HTTP API reference</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/14f42ab233cdb836c89af8b644cafb9fd322fcc3/docs/workflow-reference.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">

@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Deploy the Stedra server | Stedra Docs</title>
-  <meta name="description" content="Set up the server with Docker Compose, Kubernetes, or Helm and configure authentication, persistence, and secrets.">
+  <meta name="description" content="Run Stedra for a team with Docker Compose, Kubernetes or Helm.">
   <meta name="theme-color" content="#f7f6f1">
   <link rel="canonical" href="https://mfgaspar.github.io/stedra/docs/deploy/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Stedra">
   <meta property="og:title" content="Deploy the Stedra server | Stedra Docs">
-  <meta property="og:description" content="Set up the server with Docker Compose, Kubernetes, or Helm and configure authentication, persistence, and secrets.">
+  <meta property="og:description" content="Run Stedra for a team with Docker Compose, Kubernetes or Helm.">
   <meta property="og:url" content="https://mfgaspar.github.io/stedra/docs/deploy/">
   <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../../styles.css">
@@ -42,45 +42,25 @@
       <summary>Browse guides</summary>
       <nav class="docs-sidebar" aria-label="Documentation navigation">
         <a class="docs-home" href="../index.html">Documentation home</a>
-        <div><p>Getting started</p><ul><li data-doc-audience="shared"><a href="../install/index.html">Install Stedra and run your first build</a></li><li data-doc-audience="shared"><a href="../coding-agents/index.html">Configure your coding agent</a></li><li data-doc-audience="app"><a href="../app/index.html">Desktop and web app</a></li><li data-doc-audience="shared"><a href="../demo/index.html">Try the demo</a></li></ul></div>
-<div><p>Guides</p><ul><li data-doc-audience="app"><a href="../intention/index.html">Intention Foundation</a></li><li data-doc-audience="shared"><a href="../software-factory/index.html">How Stedra works</a></li><li data-doc-audience="cli"><a href="../custom-workflows/index.html">Writing workflows and hooks</a></li></ul></div>
-<div><p>Reference</p><ul><li data-doc-audience="cli"><a href="../cli/index.html">CLI reference</a></li><li data-doc-audience="shared"><a href="../api/index.html">HTTP API reference</a></li><li data-doc-audience="shared"><a href="../workflow-reference/index.html">Workflow reference</a></li></ul></div>
-<div><p>Operations</p><ul><li data-doc-audience="shared"><a href="index.html" aria-current="page">Deploy the Stedra server</a></li><li data-doc-audience="shared"><a href="../secure-environment/index.html">Secure environment architecture</a></li><li data-doc-audience="shared"><a href="../troubleshooting/index.html">Troubleshooting</a></li></ul></div>
+        <div><p>Get started</p><ul><li><a href="../install/index.html">Install Stedra</a></li><li><a href="../first-build/index.html">Your first build</a></li><li><a href="../review/index.html">Follow, review and merge</a></li><li><a href="../demo/index.html">Try the demo <span class="docs-tag">App</span></a></li><li><a href="../software-factory/index.html">How Stedra works</a></li></ul></div>
+<div><p>Use Stedra</p><ul><li><a href="../app/index.html">Desktop and web app <span class="docs-tag">App</span></a></li><li><a href="../intention/index.html">Intention Foundation <span class="docs-tag">App</span></a></li><li><a href="../coding-agents/index.html">Choose your coding agent</a></li><li><a href="../custom-workflows/index.html">Write your own workflow <span class="docs-tag">CLI</span></a></li><li><a href="../troubleshooting/index.html">Troubleshooting</a></li></ul></div>
+<div><p>Reference</p><ul><li><a href="../cli/index.html">CLI reference <span class="docs-tag">CLI</span></a></li><li><a href="../workflow-reference/index.html">Workflow reference</a></li><li><a href="../api/index.html">HTTP API reference</a></li></ul></div>
+<div><p>Run a server</p><ul><li><a href="index.html" aria-current="page">Deploy the Stedra server</a></li><li><a href="../secure-environment/index.html">Secure environment architecture</a></li></ul></div>
       </nav>
     </details>
-    <main class="docs-main docs-guide" id="main" tabindex="-1">
+    <main class="docs-main docs-guide" id="main" tabindex="-1" data-docs-home="../index.html">
       <header class="docs-intro">
-        <nav class="docs-crumb" aria-label="Breadcrumb"><a href="../index.html">Docs</a><span aria-hidden="true">/</span><span>Operations</span></nav>
+        <nav class="docs-crumb" aria-label="Breadcrumb"><a href="../index.html">Docs</a><span aria-hidden="true">/</span><span>Run a server</span></nav>
         <h1>Deploy the Stedra server</h1>
-        <span class="docs-audience">Shared</span>
-        <p class="docs-lead">Set up the server with Docker Compose, Kubernetes, or Helm and configure authentication, persistence, and secrets.</p>
+        
+        <p class="docs-lead">Run Stedra for a team with Docker Compose, Kubernetes or Helm.</p>
         <div class="docs-tools">
           <form class="docs-search docs-guide-search" role="search" action="../index.html" hidden><label for="docs-query">Search the docs</label><div><input id="docs-query" name="q" type="search" required maxlength="120" placeholder="Search every guide"><button class="button button-primary" type="submit">Search</button></div></form>
 
-          <div class="docs-filters">
-            <fieldset class="docs-view" data-docs-home="../index.html" aria-describedby="docs-view-help" hidden>
-              <legend>Show instructions for</legend>
-              <div>
-                <label><input type="radio" name="docs-view" value="all" checked><span>All</span></label>
-                <label><input type="radio" name="docs-view" value="app"><span>App (UI)</span></label>
-                <label><input type="radio" name="docs-view" value="cli"><span>CLI</span></label>
-              </div>
-              <p id="docs-view-help" class="docs-assistive">Shared guidance stays visible in every view.</p>
-            </fieldset>
-            <fieldset class="docs-os" aria-describedby="docs-os-help" hidden>
-              <legend>Show instructions for OS</legend>
-              <div>
-                <label><input type="radio" name="docs-os" value="all" checked><span>All OS</span></label>
-                <label><input type="radio" name="docs-os" value="windows"><span>Windows</span></label>
-                <label><input type="radio" name="docs-os" value="macos"><span>macOS</span></label>
-                <label><input type="radio" name="docs-os" value="linux"><span>Linux</span></label>
-              </div>
-              <p id="docs-os-help" class="docs-assistive">Shared guidance stays visible in every OS view.</p>
-            </fieldset>
-          </div>
+          
         </div>
       </header>
-      <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li data-doc-audience="shared"><a href="#docker-compose">Docker Compose</a></li><li data-doc-audience="shared"><a href="#kubernetes">Kubernetes</a></li><li data-doc-audience="shared"><a href="#helm">Helm</a></li><li data-doc-audience="shared"><a href="#secrets-each-server-needs">Secrets each server needs</a></li><li data-doc-audience="shared"><a href="#rotating-secrets">Rotating secrets</a><ul><li data-doc-audience="shared"><a href="#docker-compose-1">Docker Compose</a></li><li data-doc-audience="shared"><a href="#kubernetes-1">Kubernetes</a></li><li data-doc-audience="shared"><a href="#helm-1">Helm</a></li></ul></li><li data-doc-audience="shared"><a href="#several-servers-one-dex">Several servers, one Dex</a></li><li data-doc-audience="shared"><a href="#one-server-is-one-replica">One server is one replica</a></li><li data-doc-audience="shared"><a href="#keep-the-data">Keep the data</a></li><li data-doc-audience="shared"><a href="#the-first-admin">The first Admin</a></li><li data-doc-audience="shared"><a href="#back-up">Back up</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>The server ships as one container image built from the repository <code>Dockerfile</code>: the API, the
+      <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li data-doc-audience="shared"><a href="#docker-compose">Docker Compose</a></li><li data-doc-audience="shared"><a href="#kubernetes">Kubernetes</a></li><li data-doc-audience="shared"><a href="#helm">Helm</a></li><li data-doc-audience="shared"><a href="#secrets-each-server-needs">Secrets each server needs</a></li><li data-doc-audience="shared"><a href="#rotating-secrets">Rotating secrets</a><ul><li data-doc-audience="shared"><a href="#docker-compose-1">Docker Compose</a></li><li data-doc-audience="shared"><a href="#kubernetes-1">Kubernetes</a></li><li data-doc-audience="shared"><a href="#helm-1">Helm</a></li></ul></li><li data-doc-audience="shared"><a href="#sign-in-for-the-app">Sign-in for the app</a></li><li data-doc-audience="shared"><a href="#several-servers-one-dex">Several servers, one Dex</a></li><li data-doc-audience="shared"><a href="#one-server-is-one-replica">One server is one replica</a></li><li data-doc-audience="shared"><a href="#keep-the-data">Keep the data</a></li><li data-doc-audience="shared"><a href="#the-first-admin">The first Admin</a></li><li data-doc-audience="shared"><a href="#back-up">Back up</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>The server ships as one container image built from the repository <code>Dockerfile</code>: the API, the
 scheduler and every engine's CLI (Claude Code, GitHub Copilot, OpenAI Codex, Cursor and
 Antigravity, each the latest at build time; rebuild to update them). The image is: non-root
 (uid 10001), port 8765, state under <code>/data</code>, <code>GET /health</code>. Each engine signs in from an
@@ -225,6 +205,70 @@ changed secret value changes the pod template and <code>helm upgrade</code> rest
 <code>kubectl -n stedra rollout restart deployment/&lt;release&gt;-stedra</code>. For the Dex subchart, change
 <code>dex.config</code> and <code>helm upgrade</code>; if the Dex pod keeps running the old config, restart it with
 <code>kubectl -n stedra rollout restart deployment/&lt;release&gt;-dex</code>.</p>
+<h2 id="sign-in-for-the-app">Sign-in for the app</h2>
+<p>Dex needs two public clients, and the server must accept both as token audiences:</p>
+<pre><code class="language-yaml"># dex.yml
+web:
+  allowedOrigins: [&quot;https://stedra.example.com&quot;]    # the web app's origin (token call from the browser)
+staticClients:
+  - id: stedra-desktop        # the desktop app
+    name: Stedra desktop
+    public: true
+    redirectURIs: [http://127.0.0.1:53682/callback, http://localhost:53682/callback]   # exact match
+  - id: stedra-web            # the web app
+    name: Stedra web
+    public: true
+    redirectURIs: [https://stedra.example.com/callback]
+
+# the Stedra server's config.yml
+auth:
+  issuer: https://dex.example.com
+  client_ids: [stedra-desktop, stedra-web]
+  public_client_id: stedra-desktop
+server:
+  cors_origins: [https://stedra.example.com]    # the web app's origin
+</code></pre>
+<p>The ready-made configs in this guide already have both clients, with
+<code>http://localhost:5173</code> as the web origin.</p>
+<p>The app renews the id token with the refresh token. It asks for the scopes
+<code>openid profile email groups offline_access</code>.</p>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th></th>
+<th>Desktop app</th>
+<th>Web app</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Server list</td>
+<td>its data folder</td>
+<td><code>localStorage</code></td>
+</tr>
+<tr>
+<td>Tokens</td>
+<td>encrypted with Electron <code>safeStorage</code></td>
+<td><code>sessionStorage</code>, gone when the tab closes</td>
+</tr>
+<tr>
+<td>Client id</td>
+<td>the one <code>GET /server</code> names, <code>stedra-desktop</code> by default</td>
+<td><code>stedra-web</code>, or <code>VITE_OIDC_CLIENT_ID</code> at build time</td>
+</tr>
+<tr>
+<td>Comes back to</td>
+<td><code>http://127.0.0.1:53682/callback</code></td>
+<td><code>&lt;web origin&gt;/callback</code></td>
+</tr>
+<tr>
+<td>Needs <code>cors_origins</code></td>
+<td>no</td>
+<td>yes, on every server it talks to</td>
+</tr>
+</tbody>
+</table></div>
+<p>The desktop port is fixed because Dex matches redirect addresses exactly.</p>
 <h2 id="several-servers-one-dex">Several servers, one Dex</h2>
 <p>Run one Dex and one server per team or product: a Docker Compose project, or one Helm release
 (and namespace) per server. All servers set the same <code>auth.issuer</code>. Add each server's web origin
@@ -254,7 +298,7 @@ to make the first Superuser for a repo: <code>PUT /repos/&lt;repo&gt;/members/&l
 snapshot the volume, or <code>tar</code> it from a pod or container that mounts it (for Docker Compose, see
 <code>deploy/docker-compose/README.md</code>). Dex's own state matters only for stored sessions; static
 clients and users live in its config.</p>
-</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-prev" rel="prev" href="../workflow-reference/index.html"><span>Previous</span><strong>Workflow reference</strong></a><a class="docs-step docs-step-next" rel="next" href="../secure-environment/index.html"><span>Next</span><strong>Secure environment architecture</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/0c99aeed13c2666e24526c92c7960808557c9cf4/docs/deploy.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-prev" rel="prev" href="../api/index.html"><span>Previous</span><strong>HTTP API reference</strong></a><a class="docs-step docs-step-next" rel="next" href="../secure-environment/index.html"><span>Next</span><strong>Secure environment architecture</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/14f42ab233cdb836c89af8b644cafb9fd322fcc3/docs/deploy.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">

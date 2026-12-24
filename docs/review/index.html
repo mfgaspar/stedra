@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Follow, review and merge | Stedra Docs</title>
+  <meta name="description" content="See where a run is, answer its reviews, and bring the finished work into your project.">
+  <meta name="theme-color" content="#f7f6f1">
+  <link rel="canonical" href="https://mfgaspar.github.io/stedra/docs/review/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Stedra">
+  <meta property="og:title" content="Follow, review and merge | Stedra Docs">
+  <meta property="og:description" content="See where a run is, answer its reviews, and bring the finished work into your project.">
+  <meta property="og:url" content="https://mfgaspar.github.io/stedra/docs/review/">
+  <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../styles.css">
+  <link rel="stylesheet" href="../../docs/docs.css">
+  <script src="../../docs/docs-view.js" defer></script>
+  <script src="../../external-links.js" defer></script>
+  <script src="../../motion.js" defer></script>
+  <script src="../../docs/image-viewer.js" defer></script>
+  <script src="../../docs/reading.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="../../index.html" aria-label="Stedra home">
+        <img src="../../assets/name-logo.svg" alt="" width="141" height="24">
+      </a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="../../index.html#workflow">Workflow</a>
+        <a href="../../index.html#app">The app</a>
+        <a href="../../index.html#quickstart">Quickstart</a>
+        <a href="../../docs/index.html" aria-current="location">Docs</a>
+      </nav>
+      <a class="github-link" href="https://github.com/mfgaspar/stedra"><img class="github-mark" src="../../assets/github-mark.svg" alt="" width="16" height="16">GitHub</a>
+    </div>
+  </header>
+  <div class="wrap docs-layout">
+    <details class="docs-browse" open>
+      <summary>Browse guides</summary>
+      <nav class="docs-sidebar" aria-label="Documentation navigation">
+        <a class="docs-home" href="../index.html">Documentation home</a>
+        <div><p>Get started</p><ul><li><a href="../install/index.html">Install Stedra</a></li><li><a href="../first-build/index.html">Your first build</a></li><li><a href="index.html" aria-current="page">Follow, review and merge</a></li><li><a href="../demo/index.html">Try the demo <span class="docs-tag">App</span></a></li><li><a href="../software-factory/index.html">How Stedra works</a></li></ul></div>
+<div><p>Use Stedra</p><ul><li><a href="../app/index.html">Desktop and web app <span class="docs-tag">App</span></a></li><li><a href="../intention/index.html">Intention Foundation <span class="docs-tag">App</span></a></li><li><a href="../coding-agents/index.html">Choose your coding agent</a></li><li><a href="../custom-workflows/index.html">Write your own workflow <span class="docs-tag">CLI</span></a></li><li><a href="../troubleshooting/index.html">Troubleshooting</a></li></ul></div>
+<div><p>Reference</p><ul><li><a href="../cli/index.html">CLI reference <span class="docs-tag">CLI</span></a></li><li><a href="../workflow-reference/index.html">Workflow reference</a></li><li><a href="../api/index.html">HTTP API reference</a></li></ul></div>
+<div><p>Run a server</p><ul><li><a href="../deploy/index.html">Deploy the Stedra server</a></li><li><a href="../secure-environment/index.html">Secure environment architecture</a></li></ul></div>
+      </nav>
+    </details>
+    <main class="docs-main docs-guide" id="main" tabindex="-1" data-docs-home="../index.html">
+      <header class="docs-intro">
+        <nav class="docs-crumb" aria-label="Breadcrumb"><a href="../index.html">Docs</a><span aria-hidden="true">/</span><span>Get started</span></nav>
+        <h1>Follow, review and merge</h1>
+        
+        <p class="docs-lead">See where a run is, answer its reviews, and bring the finished work into your project.</p>
+        <div class="docs-tools">
+          <form class="docs-search docs-guide-search" role="search" action="../index.html" hidden><label for="docs-query">Search the docs</label><div><input id="docs-query" name="q" type="search" required maxlength="120" placeholder="Search every guide"><button class="button button-primary" type="submit">Search</button></div></form>
+
+          <div class="docs-filters"><fieldset class="docs-view" hidden><legend>Show instructions for</legend><div><label><input type="radio" name="docs-view" value="all" checked><span>All</span></label><label><input type="radio" name="docs-view" value="app"><span>App</span></label><label><input type="radio" name="docs-view" value="cli"><span>CLI</span></label></div></fieldset></div><p class="docs-filter-note" hidden><span role="status"></span> <button type="button">Show all</button></p>
+        </div>
+      </header>
+      <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li data-doc-audience="shared"><a href="#follow-a-run">Follow a run</a><ul><li data-doc-audience="app"><a href="#follow-it-in-the-app">Follow it in the app</a></li><li data-doc-audience="cli"><a href="#follow-it-in-the-terminal">Follow it in the terminal</a></li></ul></li><li data-doc-audience="shared"><a href="#answer-a-review">Answer a review</a><ul><li data-doc-audience="app"><a href="#decide-in-the-app">Decide in the app</a></li><li data-doc-audience="cli"><a href="#decide-in-the-terminal">Decide in the terminal</a></li></ul></li><li data-doc-audience="shared"><a href="#if-the-checks-find-a-problem">If the checks find a problem</a><ul><li data-doc-audience="app"><a href="#retry-in-the-app">Retry in the app</a></li><li data-doc-audience="cli"><a href="#retry-from-the-terminal">Retry from the terminal</a></li></ul></li><li data-doc-audience="shared"><a href="#get-your-changes">Get your changes</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>Stedra works on its own and stops when it needs you. Here is how to see where it is, answer it, and bring the finished work into your project.</p>
+<h2 id="follow-a-run">Follow a run</h2>
+<p>The states you will see most:</p>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>State</th>
+<th>What it means for you</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Running</td>
+<td>Nothing to do.</td>
+</tr>
+<tr>
+<td>Waiting (<em>paused</em> in the terminal)</td>
+<td>It needs your answer to go on.</td>
+</tr>
+<tr>
+<td>Completed</td>
+<td>The steps finished. Look at the result.</td>
+</tr>
+<tr>
+<td>Failed</td>
+<td>A step stopped with an error. Read it, then retry.</td>
+</tr>
+</tbody>
+</table></div>
+<div class="docs-scoped-section" data-doc-audience="app">
+<h3 id="follow-it-in-the-app">Follow it in the app</h3>
+<p class="docs-section-audience"><span class="docs-audience">App</span></p>
+<p>Items that need you are at the top of the project. Open one to see its steps on the left; select a step to see what the agent did, the files it changed and what it cost.</p>
+<figure class="docs-figure">
+<a href="../assets/stedra/run-details.png" data-image-viewer aria-label="Open full size: Run details">
+<picture>
+<source type="image/webp" srcset="../assets/stedra/run-details-640.webp 640w, ../assets/stedra/run-details-960.webp 960w, ../assets/stedra/run-details-1600.webp 1600w" sizes="auto, (max-width: 730px) 90vw, (max-width: 1280px) 67vw, 930px">
+<img src="../assets/stedra/run-details.png" alt="Pipeline steps alongside execution details, verification evidence, and file changes." width="1600" height="900" loading="lazy" decoding="async">
+</picture>
+</a>
+<figcaption><strong>Run details</strong> <span class="docs-figure-label">Demo screenshot</span><br>Select a pipeline step to inspect what it did; compare that step&#x27;s evidence with the overall run result.</figcaption>
+</figure>
+</div>
+<div class="docs-scoped-section" data-doc-audience="cli">
+<h3 id="follow-it-in-the-terminal">Follow it in the terminal</h3>
+<p class="docs-section-audience"><span class="docs-audience">CLI</span></p>
+<pre><code class="language-bash">sted status                 # your recent runs
+sted status &lt;run&gt;           # each step, with its time and cost
+sted trace &lt;run&gt;            # what the agent did
+sted changes &lt;run&gt;          # which files changed
+</code></pre>
+<p><code>&lt;run&gt;</code> is the id from the first command.</p>
+</div>
+<h2 id="answer-a-review">Answer a review</h2>
+<p>At a review, the run waits. Nothing continues until someone decides, however long that takes.</p>
+<figure class="docs-diagram"><a href="../assets/diagrams/review-0b9439dc2a84e798.svg" data-image-viewer aria-label="Enlarge diagram: Answer a review"><img src="../assets/diagrams/review-0b9439dc2a84e798.svg" alt="The run waits while you read what it did and decide. Approving continues it; rejecting stops it or does what the workflow says." width="866" height="225" loading="lazy" decoding="async"></a><figcaption>Answer a review</figcaption></figure>
+<p>Ask yourself: is this what I meant? Is anything missing? Is it doing more than I asked? A wrong turn is cheapest to fix here, before any code is written.</p>
+<div class="docs-scoped-section" data-doc-audience="app">
+<h3 id="decide-in-the-app">Decide in the app</h3>
+<p class="docs-section-audience"><span class="docs-audience">App</span></p>
+<p>Open the item. The review shows the document or change first, then what approving and rejecting will do. On a team server, approving needs the Tech lead role.</p>
+<figure class="docs-figure">
+<a href="../assets/stedra/review-gate.png" data-image-viewer aria-label="Open full size: Review gate">
+<picture>
+<source type="image/webp" srcset="../assets/stedra/review-gate-640.webp 640w, ../assets/stedra/review-gate-960.webp 960w, ../assets/stedra/review-gate-1600.webp 1600w" sizes="auto, (max-width: 730px) 90vw, (max-width: 1280px) 67vw, 930px">
+<img src="../assets/stedra/review-gate.png" alt="A paused work item showing review evidence and decision controls." width="1600" height="900" loading="lazy" decoding="async">
+</picture>
+</a>
+<figcaption><strong>Review gate</strong> <span class="docs-figure-label">Demo screenshot</span><br>Read the gate evidence and decision effects before choosing whether the run should continue.</figcaption>
+</figure>
+</div>
+<div class="docs-scoped-section" data-doc-audience="cli">
+<h3 id="decide-in-the-terminal">Decide in the terminal</h3>
+<p class="docs-section-audience"><span class="docs-audience">CLI</span></p>
+<p>A build in your terminal asks you directly. For one running in the background, answer with:</p>
+<pre><code class="language-bash">sted resume &lt;run&gt; --choice approve
+</code></pre>
+<p>Use <code>--choice reject</code> to turn it down.</p>
+</div>
+<h2 id="if-the-checks-find-a-problem">If the checks find a problem</h2>
+<p>Stedra compares the code with the spec before it calls the work done. When something is still open, the work is not merged and you are told why:</p>
+<ul>
+<li><strong>Buggy:</strong> a check still fails, or a task is unfinished. Read the reason, then retry.</li>
+<li><strong>Blocked:</strong> something is missing that Stedra can't provide, such as a tool or a manual check. Sort that out, then retry.</li>
+</ul>
+<div class="docs-scoped-section" data-doc-audience="app">
+<h3 id="retry-in-the-app">Retry in the app</h3>
+<p class="docs-section-audience"><span class="docs-audience">App</span></p>
+<p>Open the item, read the reason at the top, and choose <strong>Retry</strong>.</p>
+</div>
+<div class="docs-scoped-section" data-doc-audience="cli">
+<h3 id="retry-from-the-terminal">Retry from the terminal</h3>
+<p class="docs-section-audience"><span class="docs-audience">CLI</span></p>
+<pre><code class="language-bash">sted resume &lt;run&gt;                               # a step failed
+sted run automated-retry --feature &lt;feature&gt;    # work remains
+</code></pre>
+<p>For a bug fix, use <code>bugfix-retry</code> instead of <code>automated-retry</code>.</p>
+</div>
+<h2 id="get-your-changes">Get your changes</h2>
+<p>The finished work is already committed on its own branch. What happens next depends on your project:</p>
+<figure class="docs-diagram"><a href="../assets/diagrams/review-0bdeb1b35bc77769.svg" data-image-viewer aria-label="Enlarge diagram: Get your changes"><img src="../assets/diagrams/review-0bdeb1b35bc77769.svg" alt="Complete work becomes a pull request when the project is connected to GitHub. Otherwise it joins your local main branch, or waits on its own branch if main has changed." width="503" height="876" loading="lazy" decoding="async"></a><figcaption>Get your changes</figcaption></figure>
+<ul>
+<li><strong>Pull request.</strong> If the project is on GitHub and its <code>gh</code> tool is signed in, review and merge the pull request as usual.</li>
+<li><strong>Local merge.</strong> Otherwise Stedra adds the work to your local main branch. Nothing is pushed.</li>
+<li><strong>Left on its branch.</strong> If that can't be done safely, Stedra leaves your main branch alone and prints the commands to review and merge.</li>
+</ul>
+<p>Prefer to merge everything yourself? See <a href="../cli/index.html#where-completed-work-goes">where completed work goes</a>.</p>
+</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-prev" rel="prev" href="../first-build/index.html"><span>Previous</span><strong>Your first build</strong></a><a class="docs-step docs-step-next" rel="next" href="../demo/index.html"><span>Next</span><strong>Try the demo</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a></nav></div>
+    </main>
+  </div>
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p>Stedra · From intention to reliable results.</p>
+      <nav aria-label="Resources">
+        <a href="../../index.html">Stedra home</a>
+        <a href="https://github.com/mfgaspar/stedra/issues"><img class="github-mark" src="../../assets/github-mark.svg" alt="" width="16" height="16">Report a problem</a>
+      </nav>
+    </div>
+  </footer>
+  <a class="docs-top" href="#main" aria-label="Back to top" title="Back to top"></a>
+  <dialog class="image-viewer" id="image-viewer" aria-label="Enlarged picture">
+    <div class="image-viewer-tools">
+      <button type="button" data-zoom="out" aria-label="Zoom out">−</button>
+      <button type="button" data-zoom="reset" title="Fit to window">Fit</button>
+      <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
+      <button class="image-viewer-close" type="button" aria-label="Close full-size image">×</button>
+    </div>
+    <div class="image-viewer-stage" tabindex="0" role="group" aria-label="Picture. Scroll to move around when zoomed in.">
+      <img id="image-viewer-image" alt="" draggable="false">
+    </div>
+  </dialog>
+</body>
+</html>

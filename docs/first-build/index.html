@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your first build | Stedra Docs</title>
+  <meta name="description" content="Go from a one-line idea to finished work, in the app or the terminal.">
+  <meta name="theme-color" content="#f7f6f1">
+  <link rel="canonical" href="https://mfgaspar.github.io/stedra/docs/first-build/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Stedra">
+  <meta property="og:title" content="Your first build | Stedra Docs">
+  <meta property="og:description" content="Go from a one-line idea to finished work, in the app or the terminal.">
+  <meta property="og:url" content="https://mfgaspar.github.io/stedra/docs/first-build/">
+  <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../styles.css">
+  <link rel="stylesheet" href="../../docs/docs.css">
+  <script src="../../docs/docs-view.js" defer></script>
+  <script src="../../external-links.js" defer></script>
+  <script src="../../motion.js" defer></script>
+  <script src="../../docs/image-viewer.js" defer></script>
+  <script src="../../docs/reading.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="../../index.html" aria-label="Stedra home">
+        <img src="../../assets/name-logo.svg" alt="" width="141" height="24">
+      </a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="../../index.html#workflow">Workflow</a>
+        <a href="../../index.html#app">The app</a>
+        <a href="../../index.html#quickstart">Quickstart</a>
+        <a href="../../docs/index.html" aria-current="location">Docs</a>
+      </nav>
+      <a class="github-link" href="https://github.com/mfgaspar/stedra"><img class="github-mark" src="../../assets/github-mark.svg" alt="" width="16" height="16">GitHub</a>
+    </div>
+  </header>
+  <div class="wrap docs-layout">
+    <details class="docs-browse" open>
+      <summary>Browse guides</summary>
+      <nav class="docs-sidebar" aria-label="Documentation navigation">
+        <a class="docs-home" href="../index.html">Documentation home</a>
+        <div><p>Get started</p><ul><li><a href="../install/index.html">Install Stedra</a></li><li><a href="index.html" aria-current="page">Your first build</a></li><li><a href="../review/index.html">Follow, review and merge</a></li><li><a href="../demo/index.html">Try the demo <span class="docs-tag">App</span></a></li><li><a href="../software-factory/index.html">How Stedra works</a></li></ul></div>
+<div><p>Use Stedra</p><ul><li><a href="../app/index.html">Desktop and web app <span class="docs-tag">App</span></a></li><li><a href="../intention/index.html">Intention Foundation <span class="docs-tag">App</span></a></li><li><a href="../coding-agents/index.html">Choose your coding agent</a></li><li><a href="../custom-workflows/index.html">Write your own workflow <span class="docs-tag">CLI</span></a></li><li><a href="../troubleshooting/index.html">Troubleshooting</a></li></ul></div>
+<div><p>Reference</p><ul><li><a href="../cli/index.html">CLI reference <span class="docs-tag">CLI</span></a></li><li><a href="../workflow-reference/index.html">Workflow reference</a></li><li><a href="../api/index.html">HTTP API reference</a></li></ul></div>
+<div><p>Run a server</p><ul><li><a href="../deploy/index.html">Deploy the Stedra server</a></li><li><a href="../secure-environment/index.html">Secure environment architecture</a></li></ul></div>
+      </nav>
+    </details>
+    <main class="docs-main docs-guide" id="main" tabindex="-1" data-docs-home="../index.html">
+      <header class="docs-intro">
+        <nav class="docs-crumb" aria-label="Breadcrumb"><a href="../index.html">Docs</a><span aria-hidden="true">/</span><span>Get started</span></nav>
+        <h1>Your first build</h1>
+        
+        <p class="docs-lead">Go from a one-line idea to finished work, in the app or the terminal.</p>
+        <div class="docs-tools">
+          <form class="docs-search docs-guide-search" role="search" action="../index.html" hidden><label for="docs-query">Search the docs</label><div><input id="docs-query" name="q" type="search" required maxlength="120" placeholder="Search every guide"><button class="button button-primary" type="submit">Search</button></div></form>
+
+          <div class="docs-filters"><fieldset class="docs-view" hidden><legend>Show instructions for</legend><div><label><input type="radio" name="docs-view" value="all" checked><span>All</span></label><label><input type="radio" name="docs-view" value="app"><span>App</span></label><label><input type="radio" name="docs-view" value="cli"><span>CLI</span></label></div></fieldset></div><p class="docs-filter-note" hidden><span role="status"></span> <button type="button">Show all</button></p>
+        </div>
+      </header>
+      <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li data-doc-audience="shared"><a href="#add-your-project">Add your project</a></li><li data-doc-audience="app"><a href="#build-it-in-the-app">Build it in the app</a></li><li data-doc-audience="cli"><a href="#build-it-from-the-terminal">Build it from the terminal</a></li><li data-doc-audience="shared"><a href="#while-it-runs">While it runs</a></li><li data-doc-audience="shared"><a href="#what-you-get">What you get</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>Pick a small, real change in a project you know. You describe it, review what Stedra understood, and get finished work on its own Git branch.</p>
+<figure class="docs-diagram"><a href="../assets/diagrams/first-build-0095851526847579.svg" data-image-viewer aria-label="Enlarge diagram: Your first build"><img src="../assets/diagrams/first-build-0095851526847579.svg" alt="You describe the change, Stedra writes a spec, and you review it. Once approved, Stedra plans, builds and checks the work, which ends finished on a branch." width="1250" height="190" loading="lazy" decoding="async"></a><figcaption>Your first build</figcaption></figure>
+<p>Not installed yet? <a href="../install/index.html">Install Stedra</a> first. Want to look around without touching your code? <a href="../demo/index.html">Try the demo</a>.</p>
+<h2 id="add-your-project">Add your project</h2>
+<p>In your project's folder, run:</p>
+<pre><code class="language-bash">sted init
+</code></pre>
+<p>This tells Stedra about the project and adds the instructions your coding agent follows. Commit the new files so your team gets them too.</p>
+<div class="docs-scoped-section" data-doc-audience="app">
+<h2 id="build-it-in-the-app">Build it in the app</h2>
+<p class="docs-section-audience"><span class="docs-audience">App</span></p>
+<ol>
+<li>Open your project from <strong>Projects</strong>. Not there? Add it with <strong>New project</strong>.</li>
+<li>Choose <strong>New Feature / Bug</strong>, then describe the change in your own words, such as &quot;Add a CSV export to the reports page&quot;.</li>
+<li>Answer the agent's questions, then confirm the title and specification it proposes. With an agent other than Claude Code or GitHub Copilot, switch to <strong>Edit</strong> and write them yourself.</li>
+<li>Choose <strong>Add and start</strong>.</li>
+<li>When the item says it needs you, open it, read what Stedra understood, and approve.</li>
+</ol>
+<p>Stedra carries on from there. You can close the app; the server keeps working.</p>
+<figure class="docs-figure">
+<a href="../assets/stedra/new-work-item.png" data-image-viewer aria-label="Open full size: New work item">
+<picture>
+<source type="image/webp" srcset="../assets/stedra/new-work-item-640.webp 640w, ../assets/stedra/new-work-item-960.webp 960w, ../assets/stedra/new-work-item-1600.webp 1600w" sizes="auto, (max-width: 730px) 90vw, (max-width: 1280px) 67vw, 930px">
+<img src="../assets/stedra/new-work-item.png" alt="New Feature or Bug form with workflow and execution parameters." width="1600" height="900" loading="lazy" decoding="async">
+</picture>
+</a>
+<figcaption><strong>New work item</strong> <span class="docs-figure-label">Demo screenshot</span><br>Describe the intended outcome, then review the proposal before adding the work item.</figcaption>
+</figure>
+</div>
+<div class="docs-scoped-section" data-doc-audience="cli">
+<h2 id="build-it-from-the-terminal">Build it from the terminal</h2>
+<p class="docs-section-audience"><span class="docs-audience">CLI</span></p>
+<p>Say what you want, and which command runs your tests:</p>
+<pre><code class="language-bash">sted build &quot;Add a CSV export to the reports page&quot; -i allowed_tools=&quot;Bash(npm test)&quot;
+</code></pre>
+<p>Replace <code>npm test</code> with your own test command. Stedra prints a line as each step finishes. It stops to show you what it understood: approve to continue.</p>
+</div>
+<h2 id="while-it-runs">While it runs</h2>
+<p>Stedra may stop again to suggest extra skills for your agent, or if its code review finds something serious. Otherwise it runs to the end.</p>
+<p>The work happens on its own branch and in its own folder, so your files stay as they are.</p>
+<h2 id="what-you-get">What you get</h2>
+<p>When it finishes you have the spec, the code, its tests and a record of each step.</p>
+<p>Next: <a href="../review/index.html">follow the run, review it and merge</a>.</p>
+</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-prev" rel="prev" href="../install/index.html"><span>Previous</span><strong>Install Stedra</strong></a><a class="docs-step docs-step-next" rel="next" href="../review/index.html"><span>Next</span><strong>Follow, review and merge</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a></nav></div>
+    </main>
+  </div>
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p>Stedra · From intention to reliable results.</p>
+      <nav aria-label="Resources">
+        <a href="../../index.html">Stedra home</a>
+        <a href="https://github.com/mfgaspar/stedra/issues"><img class="github-mark" src="../../assets/github-mark.svg" alt="" width="16" height="16">Report a problem</a>
+      </nav>
+    </div>
+  </footer>
+  <a class="docs-top" href="#main" aria-label="Back to top" title="Back to top"></a>
+  <dialog class="image-viewer" id="image-viewer" aria-label="Enlarged picture">
+    <div class="image-viewer-tools">
+      <button type="button" data-zoom="out" aria-label="Zoom out">−</button>
+      <button type="button" data-zoom="reset" title="Fit to window">Fit</button>
+      <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
+      <button class="image-viewer-close" type="button" aria-label="Close full-size image">×</button>
+    </div>
+    <div class="image-viewer-stage" tabindex="0" role="group" aria-label="Picture. Scroll to move around when zoomed in.">
+      <img id="image-viewer-image" alt="" draggable="false">
+    </div>
+  </dialog>
+</body>
+</html>

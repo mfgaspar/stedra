@@ -1,7 +1,9 @@
 const docsView = (() => {
+  // A page has a choice only when it changes something there; elsewhere everything shows.
   const control = document.querySelector(".docs-view");
   const osControl = document.querySelector(".docs-os");
-  const docsRoot = new URL("./", new URL(control.dataset.docsHome, location.href));
+  const note = document.querySelector(".docs-filter-note");
+  const docsRoot = new URL("./", new URL(document.getElementById("main").dataset.docsHome, location.href));
   const viewStorageKey = `stedra-docs-view:${docsRoot.pathname}`;
   const osStorageKey = `stedra-docs-os:${docsRoot.pathname}`;
   const allowedViews = new Set(["all", "app", "cli"]);
@@ -28,14 +30,14 @@ const docsView = (() => {
   let carryOS = allowedOS.has(linkedOS) || Boolean(savedOS);
 
   function matches(audience, operatingSystems = []) {
-    const matchesAudience = view === "all" || audience === "shared" || audience === view;
-    const matchesOS = os === "all" || operatingSystems.length === 0 || operatingSystems.includes(os);
+    const matchesAudience = !control || view === "all" || audience === "shared" || audience === view;
+    const matchesOS = !osControl || os === "all" || operatingSystems.length === 0 || operatingSystems.includes(os);
     return matchesAudience && matchesOS;
   }
 
   function searchText(section) {
     const platformText = section.os_text ?? {};
-    const selectedText = os === "all" ? Object.values(platformText) : [platformText[os] ?? ""];
+    const selectedText = !osControl || os === "all" ? Object.values(platformText) : [platformText[os] ?? ""];
     return [section.text, ...selectedText].filter(Boolean).join(" ");
   }
 
@@ -67,19 +69,41 @@ const docsView = (() => {
       const systems = element.dataset.docOs.split(/\s+/).filter(Boolean);
       element.hidden = !linkedScopes.has(element) && !matches("shared", systems);
     }
-    for (const group of document.querySelectorAll(".docs-sidebar > div, .docs-catalogue > div")) {
+    for (const group of document.querySelectorAll(".docs-catalogue > div")) {
       group.hidden = !group.querySelector("li:not([hidden])");
     }
     for (const link of document.querySelectorAll("a[href]")) {
       link.setAttribute("href", href(link.getAttribute("href")));
     }
     if (revealed) target.scrollIntoView();
+    describe();
   }
 
-  control.querySelector(`input[value="${view}"]`).checked = true;
-  osControl.querySelector(`input[value="${os}"]`).checked = true;
-  control.hidden = false;
-  osControl.hidden = false;
+  function show(fieldset, value) {
+    if (!fieldset) return;
+    fieldset.querySelector(`input[value="${value}"]`).checked = true;
+    fieldset.hidden = false;
+  }
+
+  function describe() {
+    if (!note) return;
+    const parts = [];
+    if (control && view !== "all") {
+      const other = view === "app" ? "CLI" : "app";
+      const guides = document.querySelectorAll(".docs-catalogue li[hidden]").length;
+      const sections = [...document.querySelectorAll(".docs-scoped-section[hidden]")]
+        .filter(section => section.querySelector(".docs-section-audience")).length;
+      const count = guides || sections;
+      const kind = `${guides ? "guide" : "section"}${count === 1 ? " is" : "s are"}`;
+      if (count) parts.push(`${count} ${other}-only ${kind} hidden.`);
+    }
+    if (osControl && document.querySelector("[data-doc-os][hidden]")) parts.push("Steps for other systems are hidden.");
+    note.firstElementChild.textContent = parts.join(" ");
+    note.hidden = !parts.length;
+  }
+
+  show(control, view);
+  show(osControl, os);
   update();
   window.addEventListener("hashchange", update);
   function selectFilter(event, allowed, storageKey, parameter, description, save) {
@@ -105,11 +129,22 @@ const docsView = (() => {
     update();
     document.dispatchEvent(new Event("docs-view-change"));
   }
-  control.addEventListener("change", event => {
+  control?.addEventListener("change", event => {
     selectFilter(event, allowedViews, viewStorageKey, "view", "documentation view", value => { view = value; });
   });
-  osControl.addEventListener("change", event => {
+  osControl?.addEventListener("change", event => {
     selectFilter(event, allowedOS, osStorageKey, "os", "operating system", value => { os = value; });
+  });
+
+  note?.querySelector("button").addEventListener("click", () => {
+    for (const fieldset of [control, osControl]) {
+      const all = fieldset?.querySelector("input[value='all']");
+      if (!all || all.checked) continue;
+      all.checked = true;
+      all.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    // The button hides with its note, so keep the keyboard where the choice is.
+    (control ?? osControl).querySelector("input:checked").focus();
   });
 
   const searchForm = document.querySelector(".docs-guide-search");
