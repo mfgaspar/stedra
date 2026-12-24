@@ -1,7 +1,9 @@
+import { InfoCircledIcon } from '@radix-ui/react-icons'
+import type { ReviewScores } from '@/api/types'
 import type { WorkItem } from '@/api/types'
 import { cn } from '@/lib/cn'
 import { formatUsd } from '@/shell/format'
-import { Badge, Progress, STATUS_META, Tip } from '@/ui'
+import { Badge, IconButton, Progress, STATUS_META, Tip } from '@/ui'
 
 /** `P0` in critical ink as text only (never a red fill); P1/P2 neutral outline. */
 export function PriorityBadge({ priority }: { priority: WorkItem['priority'] }) {
@@ -58,6 +60,86 @@ export function DiffText({ diff }: { diff: WorkItem['diff'] }) {
       <span className="text-critical-ink">−{diff.removed}</span>
       <span className="text-muted">{` · ${diff.files} file${diff.files === 1 ? '' : 's'}`}</span>
     </span>
+  )
+}
+
+const REVIEW_SCORE_METRICS = [
+  {
+    key: 'code_quality',
+    label: 'Quality',
+    buttonLabel: 'Code quality score description',
+    description: 'Overall quality across correctness, readability, architecture, security, and performance. Higher is better.',
+    higherIsBetter: true,
+  },
+  {
+    key: 'overall_risk',
+    label: 'Risk',
+    buttonLabel: 'Overall risk score description',
+    description: 'Likelihood and impact of material defects in the reviewed change. Higher is worse.',
+    higherIsBetter: false,
+  },
+  {
+    key: 'blast_radius',
+    label: 'Blast',
+    buttonLabel: 'Blast radius score description',
+    description: 'Plausible scope of consumers, data, or services affected if the change fails. Higher is worse.',
+    higherIsBetter: false,
+  },
+  {
+    key: 'production_disruption',
+    label: 'Disruption',
+    buttonLabel: 'Production disruption score description',
+    description: 'Plausible likelihood and severity of operational disruption if the change is released. Higher is worse.',
+    higherIsBetter: false,
+  },
+] as const
+
+function reviewScoreTone(score: number, higherIsBetter: boolean): string {
+  if (higherIsBetter) {
+    return score < 40 ? 'text-critical-ink' : score < 60 ? 'text-attention-ink' : 'text-positive-ink'
+  }
+  return score < 40 ? 'text-positive-ink' : score < 60 ? 'text-attention-ink' : 'text-critical-ink'
+}
+
+export function ReviewScoresInline({
+  itemKey,
+  scores,
+}: {
+  itemKey: string
+  scores: ReviewScores | null | undefined
+}) {
+  const available = REVIEW_SCORE_METRICS.flatMap((metric) => {
+    const score = scores?.[metric.key]
+    return typeof score === 'number' && Number.isInteger(score) && score >= 0 && score <= 100
+      ? [{ ...metric, score }]
+      : []
+  })
+  if (available.length === 0) return null
+
+  return (
+    <div
+      role="group"
+      aria-label={`Review scores for ${itemKey}`}
+      className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5"
+    >
+      {available.map((metric) => (
+        <span key={metric.key} className="inline-flex items-center gap-0.5">
+          <span className={cn('font-mono text-xs tabular-nums', reviewScoreTone(metric.score, metric.higherIsBetter))}>
+            {metric.label} {metric.score}
+          </span>
+          <Tip content={metric.description}>
+            <IconButton
+              variant="ghost"
+              size="sm"
+              aria-label={metric.buttonLabel}
+              className="text-muted hover:text-ink"
+            >
+              <InfoCircledIcon aria-hidden />
+            </IconButton>
+          </Tip>
+        </span>
+      ))}
+    </div>
   )
 }
 

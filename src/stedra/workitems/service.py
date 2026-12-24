@@ -609,6 +609,13 @@ def view(db: Database, home: Home, item: WorkItem, *, sample_data: bool = False)
     progress, cost and diff; with ``sample_data``, a completed item's sample test matrix."""
     found = status.derive(db, home, item)
     run = found.run
+    review_scores = None
+    if found.status == "completed" and item.type == "feature":
+        for run_id in reversed(item.run_ids):
+            candidate = store.get(db, Run, run_id)
+            if candidate is not None and candidate.status is RunStatus.COMPLETED:
+                review_scores = RunFiles(home.run_dir(candidate.id)).read_review_scores()
+                break
     feature = store.get(db, Feature, item.feature_id) if item.feature_id else None
     totals = [aggregate.grand_total(db, run_id=run_id) for run_id in item.run_ids]
     scored = sample_data and found.status == "completed"
@@ -620,6 +627,7 @@ def view(db: Database, home: Home, item: WorkItem, *, sample_data: bool = False)
         "status": found.status,
         "reason": found.reason,
         "verification": run_verification_report(db, run) if run else None,
+        "review_scores": review_scores,
         "waiting_for": found.waiting_for,
         "run_id": item.latest_run_id,
         "run_status": run.status.value if run else None,

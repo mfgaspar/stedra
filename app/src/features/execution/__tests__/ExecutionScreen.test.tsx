@@ -142,6 +142,89 @@ function serveRun(run: RunDetail) {
   server.use(http.get(`${DEMO_URL}/runs/${run.id}`, () => HttpResponse.json(run)))
 }
 
+function serveTestOutput() {
+  const runId = fixtures.runCompleted.id
+  const events: RunEvent[] = [
+    {
+      seq: 1,
+      ts: '2026-12-23T11:00:00Z',
+      run_id: runId,
+      type: 'engine_event',
+      exec_id: 'exec_test',
+      hook_exec_id: null,
+      event: {
+        kind: 'tool_call',
+        call_id: 'test-call',
+        name: 'Bash',
+        input: { command: 'pytest tests/unit -v' },
+      },
+    },
+    {
+      seq: 2,
+      ts: '2026-12-23T11:00:01Z',
+      run_id: runId,
+      type: 'engine_event',
+      exec_id: 'exec_test',
+      hook_exec_id: null,
+      event: {
+        kind: 'tool_result',
+        call_id: 'test-call',
+        output: 'tests/unit/test_invoice.py::test_charge PASSED\n2 passed in 0.01s',
+        is_error: false,
+        duration_ms: 10,
+      },
+    },
+    {
+      seq: 3,
+      ts: '2026-12-23T11:00:02Z',
+      run_id: runId,
+      type: 'engine_event',
+      exec_id: 'exec_test',
+      hook_exec_id: null,
+      event: {
+        kind: 'tool_call',
+        call_id: 'integration-call',
+        name: 'Bash',
+        input: { command: 'pytest tests/integration -v' },
+      },
+    },
+    {
+      seq: 4,
+      ts: '2026-12-23T11:00:03Z',
+      run_id: runId,
+      type: 'engine_event',
+      exec_id: 'exec_test',
+      hook_exec_id: null,
+      event: {
+        kind: 'tool_result',
+        call_id: 'integration-call',
+        output: 'tests/integration/test_invoice.py::test_refund PASSED\n1 passed in 0.01s',
+        is_error: false,
+        duration_ms: 10,
+      },
+    },
+  ]
+  server.use(
+    http.get(`${DEMO_URL}/runs/${runId}/events`, ({ request }) => {
+      const after = Number(new URL(request.url).searchParams.get('after') ?? 0)
+      const page = events.filter((event) => event.seq > after)
+      return HttpResponse.json({ run_id: runId, events: page, next: page.at(-1)?.seq ?? after })
+    }),
+    http.get(`${DEMO_URL}/runs/:run/steps/:execId`, ({ params }) =>
+      HttpResponse.json({
+        id: String(params.execId),
+        run_id: runId,
+        step_id: 'verify',
+        step_type: 'shell',
+        status: 'completed',
+        started_at: null,
+        output: null,
+        actions: [],
+      }),
+    ),
+  )
+}
+
 function serveRunNotice() {
   const notice: RunEvent = {
     seq: Math.max(...fixtures.events.events.map((event) => event.seq)) + 1,
@@ -825,6 +908,10 @@ describe('ExecutionScreen: completed', () => {
     expect(within(evidence).getByText('Test execution matrix')).toBeInTheDocument()
     expect(screen.getAllByText('Test execution matrix')).toHaveLength(1)
     expect(within(evidence).getAllByText('Placeholder')).toHaveLength(1)
+    expect(within(evidence).getByRole('button', { name: 'View Unit tests results' })).toBeInTheDocument()
+    expect(within(evidence).getByRole('button', { name: 'View Integration results' })).toBeInTheDocument()
+    expect(within(evidence).getByRole('button', { name: 'View E2E tests results' })).toBeInTheDocument()
+    expect(within(evidence).getByRole('button', { name: 'View Security / Lint results' })).toBeInTheDocument()
     expect(within(evidence).queryByText('Merge danger score')).not.toBeInTheDocument()
     expect(within(evidence).queryByText('Blast radius')).not.toBeInTheDocument()
     const assessment = await screen.findByRole('region', { name: 'Current branch assessment' })
@@ -835,6 +922,71 @@ describe('ExecutionScreen: completed', () => {
     const lint = fixtures.items.completed.scores!.tests.security_lint
     const row = within(evidence).getByRole('rowheader', { name: 'Security / Lint' }).closest('tr')!
     expect(row).toHaveTextContent(`${lint.passed} / ${lint.total}`)
+  })
+
+  it('shows captured test output from the test execution matrix', async () => {
+    serveTestOutput()
+    const user = userEvent.setup()
+    open('CB-1')
+    const evidence = await screen.findByRole('complementary', { name: 'Verification evidence' })
+    await user.click(within(evidence).getByRole('button', { name: 'View Unit tests results' }))
+
+    const sheet = await screen.findByRole('dialog', { name: 'Unit tests results' })
+    expect(within(sheet).getByText(/test matrix counts are sample data/)).toBeInTheDocument()
+    expect(within(sheet).getByText('pytest tests/unit -v')).toBeInTheDocument()
+    expect(within(sheet).getByText('tests/unit/test_invoice.py::test_charge')).toBeInTheDocument()
+    expect(within(sheet).queryByText('tests/integration/test_invoice.py::test_refund')).not.toBeInTheDocument()
+    expect(within(sheet).getByText('2 passed in 0.01s')).toBeInTheDocument()
+
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Unit tests results' })).not.toBeInTheDocument())
+    await user.click(within(evidence).getByRole('button', { name: 'View Integration results' }))
+    const integrationSheet = await screen.findByRole('dialog', { name: 'Integration results' })
+    expect(within(integrationSheet).getByText('tests/integration/test_invoice.py::test_refund')).toBeInTheDocument()
+    expect(within(integrationSheet).queryByText('tests/unit/test_invoice.py::test_charge')).not.toBeInTheDocument()
+  })
+
+  it('shows selected-run scores with directional accessible bars and focus descriptions', async () => {
+    open('CB-1')
+    const assessment = await screen.findByRole('region', { name: 'Current branch assessment' })
+    const quality = await within(assessment).findByRole('progressbar', { name: 'Code quality' })
+    expect(quality).toHaveAttribute('aria-valuenow', '86')
+    expect(quality).toHaveAttribute('aria-valuetext', '86 out of 100; higher is better')
+    expect(quality).toHaveAttribute('data-direction', 'higher-better')
+    for (const [name, value] of [['Overall risk', '22'], ['Blast radius', '35'], ['Production disruption', '18']]) {
+      const risk = await within(assessment).findByRole('progressbar', { name })
+      expect(risk).toHaveAttribute('aria-valuenow', value)
+      expect(risk).toHaveAttribute('aria-valuetext', `${value} out of 100; higher is worse`)
+      expect(risk).toHaveAttribute('data-direction', 'higher-worse')
+    }
+    expect(within(assessment).getByText('Blast radius: Unknown')).toBeInTheDocument()
+
+    within(assessment).getByText('Code quality', { exact: true }).focus()
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      'Overall quality across correctness, readability, architecture, security, and performance. Higher is better.',
+    )
+  })
+
+  it('shows partial scores and does not reuse scores from another selected run', async () => {
+    const { retryId, retryRun } = serveRetryHistory()
+    server.use(http.get(`${DEMO_URL}/runs/:run`, ({ params }) =>
+      HttpResponse.json(String(params.run) === retryId
+        ? { ...retryRun, review_scores: { code_quality: 73 } }
+        : { ...fixtures.runCompleted, review_scores: null }),
+    ))
+    const user = userEvent.setup()
+    open('CB-1')
+    const assessment = await screen.findByRole('region', { name: 'Current branch assessment' })
+    expect(await within(assessment).findByRole('progressbar', { name: 'Code quality' }))
+      .toHaveAttribute('aria-valuenow', '73')
+    expect(within(assessment).queryByRole('progressbar', { name: 'Overall risk' })).not.toBeInTheDocument()
+
+    await user.click(within(screen.getByRole('navigation', { name: 'Run history' }))
+      .getByRole('button', { name: 'Run 1' }))
+    expect(await screen.findByRole('button', { name: 'Run 1' })).toHaveAttribute('aria-pressed', 'true')
+    await waitFor(() =>
+      expect(within(assessment).queryByRole('progressbar', { name: 'Code quality' })).not.toBeInTheDocument(),
+    )
   })
 
   it('does not call a clean trial merge ready when the target diverged, even on an older run', async () => {
@@ -1532,11 +1684,19 @@ describe('ExecutionScreen: mobile', () => {
   }, 12_000)
 
   it('shows the sample test matrix and current assessment on mobile', async () => {
+    serveTestOutput()
     mockViewport(true)
+    const user = userEvent.setup()
     open('CB-1')
     expect((await screen.findAllByText('Placeholder')).length).toBe(1)
-    expect(await screen.findByRole('region', { name: 'Current branch assessment' })).toHaveTextContent('Production disruption')
+    const assessment = await screen.findByRole('region', { name: 'Current branch assessment' })
+    expect(assessment).toHaveTextContent('Production disruption')
+    expect(await within(assessment).findByRole('progressbar', { name: 'Code quality' }))
+      .toHaveAttribute('aria-valuenow', '86')
     expect(screen.queryByRole('log')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'View Unit tests results' }))
+    expect(await screen.findByRole('dialog', { name: 'Unit tests results' })).toBeInTheDocument()
+    expect(await screen.findByText('tests/unit/test_invoice.py::test_charge')).toBeInTheDocument()
   })
 })
 

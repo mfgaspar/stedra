@@ -8,7 +8,7 @@ import { useDateRange } from '@/shell/dateRange'
 import { projectPath } from '@/shell/format'
 import { Skeleton, STATUS_META, StatusBadge, Table, TBody, Td, Th, THead, Tr, statusLabel } from '@/ui'
 import { PrimaryActionButton, RowMenu } from './ItemActions'
-import { CostText, DiffText, LabelChip, PriorityBadge, ReasonLine, StageCell, typeLabel } from './ItemBits'
+import { CostText, DiffText, LabelChip, PriorityBadge, ReasonLine, ReviewScoresInline, StageCell, typeLabel } from './ItemBits'
 
 type SortKey = 'title' | 'priority' | 'status' | 'stage' | 'cost' | 'diff'
 type SortState = { key: SortKey; direction: 'asc' | 'desc' }
@@ -148,6 +148,9 @@ export function QueueTable({
                     >
                       {item.title}
                     </Link>
+                    {item.type === 'feature' && item.status === 'completed' && item.review_scores && (
+                      <ReviewScoresInline itemKey={item.key} scores={item.review_scores} />
+                    )}
                   </div>
                 </Td>
                 <Td>

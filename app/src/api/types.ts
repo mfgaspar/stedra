@@ -288,6 +288,8 @@ export interface WorkItem {
   diff: Diff
   /** Completed items only, always placeholders. */
   scores?: Scores
+  /** Review scores from the latest successfully completed run, for completed Features. */
+  review_scores?: ReviewScores | null
 }
 
 /** GET /repos/{repo}/work-items/{key}: the item plus its audit entries, newest first. */
@@ -527,10 +529,18 @@ export interface Totals {
   runs: number
 }
 
+export interface ReviewScores {
+  code_quality?: number
+  overall_risk?: number
+  blast_radius?: number
+  production_disruption?: number
+}
+
 export interface RunDetail extends RunBrief {
   worktree: string | null
   inputs: Record<string, unknown>
   outputs: Record<string, unknown> | null
+  review_scores?: ReviewScores | null
   /** The server's verification result for this run, including reconstructed legacy reports. */
   verification?: { outcome: 'verified' | 'buggy'; blocked?: boolean } | null
   waiting: RunWaiting | null

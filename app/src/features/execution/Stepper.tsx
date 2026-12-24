@@ -13,10 +13,21 @@ import {
   stageStatus,
   stageTotals,
   toleratedFailures,
+  type CardStatus,
   type StageStatus,
   type StepCard,
   type StepGroup,
 } from './pipeline'
+
+const CARD_SURFACES: Record<CardStatus, string> = {
+  completed: 'bg-positive-tint/50 hover:bg-positive-tint/50',
+  failed: 'bg-critical-surface/50 hover:bg-critical-surface/50',
+  paused: 'bg-attention-tint/50 hover:bg-attention-tint/50',
+  running: 'bg-info-tint/50 hover:bg-info-tint/50',
+  pending: 'bg-neutral-tint/50 hover:bg-neutral-tint/50',
+  skipped: 'bg-neutral-tint/50 hover:bg-neutral-tint/50',
+  aborted: 'bg-neutral-tint/50 hover:bg-neutral-tint/50',
+}
 
 export function StepCardButton({
   card,
@@ -52,10 +63,10 @@ export function StepCardButton({
       data-status={card.status}
       {...(tourFailed ? tourTarget('failed-step') : {})}
       className={cn(
-        'relative flex w-full flex-col gap-2 overflow-hidden rounded-sm border bg-card p-3 text-left font-mono text-xs transition-tone',
-        'hover:bg-paper disabled:cursor-default disabled:hover:bg-card',
+        'relative flex w-full flex-col gap-2 overflow-hidden rounded-sm border p-3 text-left font-mono text-xs transition-tone disabled:cursor-default',
+        CARD_SURFACES[card.status],
         selected ? 'border-ink' : 'border-line',
-        waiting && 'border-attention-ink bg-attention-tint hover:bg-attention-tint',
+        waiting && 'border-attention-ink bg-attention-tint/50 hover:bg-attention-tint/50 disabled:hover:bg-attention-tint/50',
         card.status === 'pending' && !selected && 'text-muted',
       )}
     >
@@ -173,7 +184,7 @@ export function Stepper({
               aria-label={g.label}
               data-stage-status={status}
               className={cn(
-                'min-w-0 rounded-sm border bg-card',
+                'min-w-0 rounded-sm border',
                 status === 'paused' ? 'border-attention-ink' : status === 'failed' ? 'border-critical' : 'border-line',
               )}
               initial={reduce ? false : { opacity: 0, y: 6 }}

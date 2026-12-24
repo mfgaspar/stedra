@@ -21,8 +21,10 @@ import { ExecutionDetails } from './ExecutionDetails'
 import { GateBanner, gateContext, useGateDecision } from './GateBanner'
 import { ItemActions } from './ItemActions'
 import { gatePassed } from './logLines'
+import { ExecutedTestsSheet } from './ExecutedTestsSheet'
 import { MobileExecution } from './MobileExecution'
 import { RunHistory } from './RunHistory'
+import type { TestGroup } from './testResults'
 import { RunNotices } from './RunNotices'
 import { ExecutionSplitPane } from './ExecutionSplitPane'
 import { activeCard, allCards } from './pipeline'
@@ -122,6 +124,7 @@ function Desktop({ repo, x }: { repo: string; x: Execution }) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [closed, setClosed] = useState(true)
   const [traceOpen, setTraceOpen] = useState(false)
+  const [testsGroup, setTestsGroup] = useState<TestGroup | null>(null)
   const [contextVisible, setContextVisible] = useState(true)
   const contextId = useId()
   const logRef = useRef<HTMLDivElement>(null)
@@ -289,11 +292,12 @@ function Desktop({ repo, x }: { repo: string; x: Execution }) {
                 assessment={x.assessment.data}
                 loading={x.assessment.isPending}
                 error={x.assessment.error}
+                reviewScores={x.run.data?.review_scores}
               />
             )}
             {completed && item.scores && (
               <aside aria-label="Verification evidence">
-                <Evidence scores={item.scores} />
+                <Evidence scores={item.scores} onViewTests={setTestsGroup} />
               </aside>
             )}
             <Activity audit={item.audit ?? []} />
@@ -305,6 +309,14 @@ function Desktop({ repo, x }: { repo: string; x: Execution }) {
       {x.runId && (
         <TraceabilitySheet open={traceOpen} onOpenChange={setTraceOpen} runId={x.runId} events={x.events} />
       )}
+      <ExecutedTestsSheet
+        open={testsGroup !== null}
+        onOpenChange={(open) => { if (!open) setTestsGroup(null) }}
+        runId={x.runId}
+        events={x.events}
+        shellExecIds={x.run.data?.steps.filter((step) => step.type === 'shell').map((step) => step.exec_id) ?? []}
+        group={testsGroup ?? 'unit'}
+      />
     </Page>
   )
 }

@@ -78,6 +78,7 @@ from stedra.workflows.schema import (
     Workflow,
     coerce_input,
 )
+from stedra.workitems.review_scores import parse_review_scores
 
 SUMMARY_LIMIT = 500
 ABORT_POLL_SECONDS = 0.25
@@ -1296,6 +1297,8 @@ class Runner:
         """Commit and record a feature branch; callers decide whether failures are fatal."""
         if rc.feature is None:
             return None
+        if rc.run.parent_run_id is None:
+            Runner._capture_review_scores(rc)
         state = "" if status is RunStatus.COMPLETED else f" ({status.value})"
         message = (
             f"{rc.feature.name}: {rc.definition.workflow.name}{state}\n\n"
@@ -1305,6 +1308,30 @@ class Runner:
         if sha is not None:
             rc.emit("feature_committed", sha=sha, branch=rc.feature.branch)
         return sha
+
+    @staticmethod
+    def _capture_review_scores(rc: RunContext) -> None:
+        """Snapshot scores only when this run's recorded changes include its review report."""
+        if rc.feature is None:
+            return
+        try:
+            report = features.feature_paths(rc.worktree, rc.feature.name).feature_dir / "review.md"
+            relative_report = report.relative_to(rc.worktree).as_posix()
+            from stedra.tracking import views
+
+            changed = any(
+                change.path == relative_report
+                for execution in views.step_execs(rc.db, rc.run.id)
+                for change in journal.read_changes(
+                    RunFiles(rc.runner.home.run_dir(execution.run_id)), execution.id
+                )
+            )
+            if not changed:
+                return
+            markdown = report.read_text() if report.is_file() else ""
+            rc.files.write_review_scores(parse_review_scores(markdown))
+        except (OSError, UnicodeError, ValueError) as exc:
+            rc.emit("review_scores_capture_failed", error=str(exc))
 
     def _merge_feature(self, rc: RunContext) -> None:
         """A completed feature run fast-forwards the default branch to the feature branch

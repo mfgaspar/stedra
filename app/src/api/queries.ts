@@ -672,6 +672,20 @@ export const useStep = (runId: string | undefined, execId: string | undefined) =
     enabled: !!runId && !!execId,
   })
 
+export function useStepRecords(runId: string | undefined, execIds: string[], enabled = true) {
+  const { conn, enabled: connected } = useConn()
+  return useQueries({
+    queries: execIds.map((execId) => ({
+      queryKey: conn ? qk.step(conn.serverId, runId ?? '', execId) : [...NO_SERVER, 'run', runId, 'step', execId],
+      queryFn: ({ signal }: { signal: AbortSignal }) =>
+        conn && runId
+          ? conn.api.get<StepRecord>(`/runs/${enc(runId)}/steps/${enc(execId)}`, undefined, signal)
+          : noConn(),
+      enabled: connected && !!runId && enabled,
+    })),
+  })
+}
+
 function runKeys(s: string, runId: string): QueryKey[] {
   return [qk.run(s, runId), qk.runs(s), ['srv', s, 'repo'], qk.dashboards(s)]
 }

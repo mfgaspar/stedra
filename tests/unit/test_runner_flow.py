@@ -39,6 +39,42 @@ async def test_do_while_fix_until_green(env: Env) -> None:
     assert loop.cost_usd == 0.2  # rolled up from the iterations
 
 
+async def test_captures_review_scores_only_for_reports_changed_by_run(env: Env) -> None:
+    writes_report = env.workflow(
+        """
+        workflow: {id: write-review, name: Write review}
+        steps:
+          - id: report
+            run: |
+              mkdir -p specs/001-review
+              printf '%s\\n' \
+                '**Code quality score**: 81/100' \
+                'Overall risk score: 24/100' \
+                > specs/001-review/review.md
+        """,
+        name="write-review",
+    )
+    runner = env.runner()
+    first = await runner.start(env.repo, writes_report, feature="001-review")
+    assert first.status is RunStatus.COMPLETED
+    assert env.files(first).read_review_scores() == {
+        "code_quality": 81,
+        "overall_risk": 24,
+    }
+
+    leaves_report_unchanged = env.workflow(
+        """
+        workflow: {id: keep-review, name: Keep review}
+        steps:
+          - {id: noop, run: "echo unchanged"}
+        """,
+        name="keep-review",
+    )
+    second = await runner.start(env.repo, leaves_report_unchanged, feature="001-review")
+    assert second.status is RunStatus.COMPLETED
+    assert env.files(second).read_review_scores() is None
+
+
 async def test_while_checks_first_and_exhausts(env: Env) -> None:
     wf = env.workflow(
         """

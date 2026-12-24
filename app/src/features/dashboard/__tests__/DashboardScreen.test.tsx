@@ -257,6 +257,123 @@ describe('DashboardScreen (desktop)', () => {
     await waitFor(() => expect(within(t).queryByText(completed.title)).not.toBeInTheDocument())
   })
 
+  it('shows compact review scores only for completed Features, not the sample test matrix', async () => {
+    const items = fixtures.workItems.map((item) => {
+      if (item.key === 'CB-1') {
+        return {
+          ...item,
+          review_scores: {
+            code_quality: 39,
+            overall_risk: 40,
+            blast_radius: 59,
+            production_disruption: 60,
+          },
+        }
+      }
+      if (item.key === 'CB-3') {
+        return {
+          ...item,
+          review_scores: {
+            code_quality: 60,
+            overall_risk: 39,
+            blast_radius: 0,
+            production_disruption: 100,
+          },
+        }
+      }
+      if (item.key === 'CB-2' || item.key === 'CB-6') {
+        return {
+          ...item,
+          review_scores: {
+            code_quality: 90,
+            overall_risk: 10,
+          },
+        }
+      }
+      return item
+    })
+    server.use(http.get(`${DEMO_URL}/repos/:repo/work-items`, () => HttpResponse.json(items)))
+    const user = userEvent.setup()
+    render()
+    const queue = await table()
+    await waitFor(() => expect(queue).not.toHaveAttribute('aria-busy', 'true'))
+
+    const activeFeatureRow = within(queue).getByText('Multi-currency invoices').closest('tr')!
+    expect(within(activeFeatureRow).queryByRole('group', { name: /Review scores/ })).not.toBeInTheDocument()
+
+    await user.click(statusButton('Completed'))
+    const featureRow = within(queue).getByText('Prorate plan upgrades mid-cycle').closest('tr')!
+    const scores = within(featureRow).getByRole('group', { name: 'Review scores for CB-1' })
+    expect(scores).toHaveTextContent('Quality 39')
+    expect(scores).toHaveTextContent('Risk 40')
+    expect(scores).toHaveTextContent('Blast 59')
+    expect(scores).toHaveTextContent('Disruption 60')
+    expect(within(scores).getByText('Quality 39')).toHaveClass('text-critical-ink')
+    expect(within(scores).getByText('Risk 40')).toHaveClass('text-attention-ink')
+    expect(within(scores).getByText('Blast 59')).toHaveClass('text-attention-ink')
+    expect(within(scores).getByText('Disruption 60')).toHaveClass('text-critical-ink')
+
+    const betterFeatureRow = within(queue).getByText('Webhook signature verification (HMAC-SHA256)').closest('tr')!
+    const betterScores = within(betterFeatureRow).getByRole('group', { name: 'Review scores for CB-3' })
+    expect(within(betterScores).getByText('Quality 60')).toHaveClass('text-positive-ink')
+    expect(within(betterScores).getByText('Risk 39')).toHaveClass('text-positive-ink')
+    expect(within(betterScores).getByText('Blast 0')).toHaveClass('text-positive-ink')
+    expect(within(betterScores).getByText('Disruption 100')).toHaveClass('text-critical-ink')
+    expect(within(betterScores).queryByText('Unit')).not.toBeInTheDocument()
+
+    const bugRow = within(queue).getByText('Invoice PDF shows the wrong VAT total for EU customers').closest('tr')!
+    expect(within(bugRow).queryByRole('group', { name: /Review scores/ })).not.toBeInTheDocument()
+  })
+
+  it('shows each review score description on info-button hover and focus', async () => {
+    const item = fixtures.workItems.find((candidate) => candidate.key === 'CB-1')!
+    server.use(http.get(`${DEMO_URL}/repos/:repo/work-items`, () =>
+      HttpResponse.json(fixtures.workItems.map((candidate) =>
+        candidate.key === item.key
+          ? {
+              ...candidate,
+              review_scores: {
+                code_quality: 86,
+                overall_risk: 22,
+                blast_radius: 35,
+                production_disruption: 18,
+              },
+            }
+          : candidate,
+      )),
+    ))
+    const user = userEvent.setup()
+    render(`${ROUTE}?status=completed`)
+    const queue = await table()
+    await within(queue).findByText(item.title)
+    const row = within(queue).getByText(item.title).closest('tr')!
+    const descriptions = [
+      ['Code quality score description', 'Overall quality across correctness, readability, architecture, security, and performance. Higher is better.'],
+      ['Overall risk score description', 'Likelihood and impact of material defects in the reviewed change. Higher is worse.'],
+      ['Blast radius score description', 'Plausible scope of consumers, data, or services affected if the change fails. Higher is worse.'],
+      ['Production disruption score description', 'Plausible likelihood and severity of operational disruption if the change is released. Higher is worse.'],
+    ] as const
+    const infoButtons = descriptions.map(([name, description]) => {
+      const button = within(row).getByRole('button', { name })
+      expect(button).toHaveClass('size-8', 'pointer-coarse:size-11')
+      return { button, description }
+    })
+    for (const [index, { button, description }] of infoButtons.entries()) {
+      if (index > 0) {
+        await user.keyboard('{Escape}')
+        await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument())
+      }
+      await user.hover(button)
+      await waitFor(() => expect(screen.getByRole('tooltip')).toHaveTextContent(description))
+    }
+
+    const riskInfo = infoButtons[1]!.button
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument())
+    await act(async () => riskInfo.focus())
+    await waitFor(() => expect(screen.getByRole('tooltip')).toHaveTextContent(infoButtons[1]!.description))
+  })
+
   it('archives a pending item, hides it by default, and restores it from the Archived filter', async () => {
     let archived = false
     server.use(

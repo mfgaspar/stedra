@@ -26,6 +26,7 @@ from stedra.core.models import Feature
 from stedra.engines.fake import FakeEngine, Script
 from stedra.engines.registry import EngineRegistry
 from stedra.repos import git, registry
+from stedra.runner.state import RunFiles
 from stedra.workitems import assessment
 from tests.unit.oidc_helpers import FakeIssuer
 from tests.unit.test_api_access import CONFIG, as_, db_of, grant, ok, started_by, uid
@@ -554,6 +555,30 @@ def test_item_detail_has_audit(
         ("work_item_create", "Bob"),
     ]
     assert shown["audit"][0]["run_id"] == shown["run_id"]
+
+
+def test_run_detail_returns_its_own_review_scores_and_legacy_runs_return_none(
+    client: TestClient,
+    repo: str,
+    admin: dict[str, str],
+    home: Home,
+) -> None:
+    reviewed = ok(client.post(BASE, json={**NEW, "title": "Reviewed"}, headers=admin), 201)
+    ok(client.post(f"{BASE}/{reviewed['key']}/start", headers=admin))
+    reviewed = status_of(client, admin, reviewed["key"], "completed")
+    run_id = reviewed["run_id"]
+    RunFiles(home.run_dir(run_id)).write_review_scores(
+        {"code_quality": 86, "overall_risk": 22}
+    )
+    assert ok(client.get(f"/runs/{run_id}", headers=admin))["review_scores"] == {
+        "code_quality": 86,
+        "overall_risk": 22,
+    }
+
+    legacy = ok(client.post(BASE, json={**NEW, "title": "Legacy"}, headers=admin), 201)
+    ok(client.post(f"{BASE}/{legacy['key']}/start", headers=admin))
+    legacy = status_of(client, admin, legacy["key"], "completed")
+    assert ok(client.get(f"/runs/{legacy['run_id']}", headers=admin))["review_scores"] is None
 
 
 def test_restart_then_retry_resumes(

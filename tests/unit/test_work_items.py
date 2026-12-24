@@ -20,6 +20,7 @@ from stedra.core.config import Config, DefaultsConfig
 from stedra.core.models import Run, RunStatus
 from stedra.engines.fake import Script, edit
 from stedra.engines.registry import EngineRegistry
+from stedra.runner.state import RunFiles
 from stedra.workitems import service, status
 from stedra.workitems.models import WorkItem
 from stedra.workitems.service import WorkItemError
@@ -324,6 +325,59 @@ async def test_status_completed(env: Env, server: Server) -> None:
     assert view["branch"] is not None and view["branch"].startswith("001-")
     assert set(view["diff"]) == {"files", "added", "removed"}
     assert isinstance(view["cost_usd"], float)
+
+
+async def test_completed_feature_view_uses_latest_successful_run_review_scores(
+    env: Env, server: Server
+) -> None:
+    _install(env, QUICK)
+    item = await _started(server, env)
+    first_run = store.get(env.db, Run, item.run_ids[0])
+    assert first_run is not None
+    env.files(first_run).write_review_scores({"code_quality": 71})
+
+    newer_completed = Run(
+        id="run_newer_completed",
+        repo_id=env.repo.id,
+        feature_id=item.feature_id,
+        workflow_id="automated",
+        workflow_version="1",
+        status=RunStatus.COMPLETED,
+    )
+    store.insert(env.db, newer_completed)
+    RunFiles(env.home.run_dir(newer_completed.id)).write_review_scores(
+        {"code_quality": 88, "overall_risk": 19}
+    )
+    newer_running = Run(
+        id="run_newer_running",
+        repo_id=env.repo.id,
+        feature_id=item.feature_id,
+        workflow_id="automated",
+        workflow_version="1",
+        status=RunStatus.RUNNING,
+    )
+    store.insert(env.db, newer_running)
+    item.run_ids.extend([newer_completed.id, newer_running.id])
+    item.manually_completed = True
+    store.update(env.db, item)
+
+    assert service.view(env.db, env.home, _fresh(env, item))["review_scores"] == {
+        "code_quality": 88,
+        "overall_risk": 19,
+    }
+
+
+async def test_review_scores_are_absent_for_completed_bug_and_missing_sidecar(
+    env: Env, server: Server
+) -> None:
+    _install(env, QUICK)
+    feature = await _started(server, env)
+    assert service.view(env.db, env.home, feature)["review_scores"] is None
+
+    bug = _item(env, type="bug", title="Crash", spec="it crashes")
+    bug.manually_completed = True
+    store.update(env.db, bug)
+    assert service.view(env.db, env.home, _fresh(env, bug))["review_scores"] is None
 
 
 async def test_status_buggy_after_unconverged(env: Env, server: Server) -> None:

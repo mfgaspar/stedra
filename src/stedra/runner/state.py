@@ -127,6 +127,10 @@ class RunFiles:
         return self.dir / "state.json"
 
     @property
+    def review_scores(self) -> Path:
+        return self.dir / "review-scores.json"
+
+    @property
     def log(self) -> Path:
         return self.dir / "log.jsonl"
 
@@ -155,6 +159,18 @@ class RunFiles:
 
     def read_state(self) -> RunState:
         return RunState.from_json(json.loads(self.state.read_text()))
+
+    def write_review_scores(self, scores: dict[str, int]) -> None:
+        if scores:
+            atomic_write(self.review_scores, json.dumps(scores, sort_keys=True))
+        else:
+            self.review_scores.unlink(missing_ok=True)
+
+    def read_review_scores(self) -> dict[str, int] | None:
+        if not self.review_scores.is_file():
+            return None
+        scores = json.loads(self.review_scores.read_text())
+        return scores or None
 
     def append_event(self, event: dict[str, Any]) -> None:
         line = json.dumps({"ts": utcnow().isoformat(), **event}, default=str)

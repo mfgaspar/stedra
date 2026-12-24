@@ -38,6 +38,12 @@
       "tasks": []
     }
   },
+  "review_scores": {
+    "code_quality": 86,
+    "overall_risk": 22,
+    "blast_radius": 35,
+    "production_disruption": 18
+  },
   "waiting": null,
   "children": [],
   "steps": [

@@ -264,6 +264,7 @@ def run_detail(db: Database, home: Home, run_id: str) -> dict[str, Any]:
         "worktree": feature.worktree_path if feature else _workdir(home, run),
         "inputs": run.inputs,
         "outputs": run.outputs,
+        "review_scores": RunFiles(home.run_dir(run.id)).read_review_scores(),
         "waiting": _waiting(db, home, run),
         "children": children,
         "steps": [step_summary(r) for r in steps],

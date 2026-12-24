@@ -1,6 +1,6 @@
 import { ArrowLeftIcon } from '@radix-ui/react-icons'
 import { motion, useReducedMotion } from 'motion/react'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ChangedFiles } from '@/features/files/ChangedFiles'
 import { cn } from '@/lib/cn'
@@ -9,8 +9,10 @@ import { formatUsd, projectPath } from '@/shell/format'
 import { Badge, Eyebrow, Field, Panel, STATUS_META, StatusBadge, Textarea, statusLabel } from '@/ui'
 import { Activity } from './Activity'
 import { ChangeAssessment } from './ChangeAssessment'
+import { ExecutedTestsSheet } from './ExecutedTestsSheet'
 import { Evidence } from './Evidence'
 import { DiffValue, ReasonCallout } from './parts'
+import type { TestGroup } from './testResults'
 import { GateButtons, gateContext, QaDiff, Resolutions, ReviewDocLink, SkillsReview, useGateDecision } from './GateBanner'
 import { ItemActions } from './ItemActions'
 import { RunHistory } from './RunHistory'
@@ -38,6 +40,7 @@ export function MobileExecution({ repo, x }: { repo: string; x: Execution }) {
   )
   const decision = useGateDecision(repo, item.key, x.stream.reconnect, x.runId)
   const completed = item.status === 'completed' && !!item.scores
+  const [testsGroup, setTestsGroup] = useState<TestGroup | null>(null)
 
   return (
     <div className={cn('flex flex-col gap-4 px-4 py-4', atGate && 'pb-[calc(6rem+env(safe-area-inset-bottom))]')}>
@@ -108,12 +111,15 @@ export function MobileExecution({ repo, x }: { repo: string; x: Execution }) {
         </section>
       )}
 
-      {completed && item.scores && <Evidence scores={item.scores} />}
+      {completed && item.scores && (
+        <Evidence scores={item.scores} onViewTests={setTestsGroup} />
+      )}
       {item.branch && (
         <ChangeAssessment
           assessment={x.assessment.data}
           loading={x.assessment.isPending}
           error={x.assessment.error}
+          reviewScores={x.run.data?.review_scores}
         />
       )}
 
@@ -158,6 +164,14 @@ export function MobileExecution({ repo, x }: { repo: string; x: Execution }) {
           <GateButtons decision={decision} options={ctx.options} skills={ctx.skills} skillsGate={ctx.stepId === 'skills-gate'} fullWidth />
         </div>
       )}
+      <ExecutedTestsSheet
+        open={testsGroup !== null}
+        onOpenChange={(open) => { if (!open) setTestsGroup(null) }}
+        runId={x.runId}
+        events={x.events}
+        shellExecIds={x.run.data?.steps.filter((step) => step.type === 'shell').map((step) => step.exec_id) ?? []}
+        group={testsGroup ?? 'unit'}
+      />
     </div>
   )
 }
