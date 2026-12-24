@@ -1,125 +1,122 @@
 # Intention Foundation
 
-The Intention Foundation is the project's set of guidance documents under `.intention/`.
-Create and update them in one shared **Grill** conversation with the server's configured
-coding agent: Claude Code or Copilot through their SDKs, or Cursor, Codex or Antigravity
-through their CLIs. Open **Intention Foundation** from the project dashboard at
-`/p/:repo/foundation`.
+The Intention Foundation is what your project has already decided: its goals, limits, vocabulary
+and standards, written down so every later feature can use them. It lives as documents under
+`.intention/`.
 
-The Grill is a coding-agent session, not a workflow run. Start with an intention, then discuss
-the project in the conversation. The agent asks focused questions and updates useful documents
-as decisions become clear. A document panel beside the conversation shows the current
-Foundation files and their contents. You can start another Grill session after the current
-session has no queued or running turns.
+You build it by talking. In one shared **Grill** conversation, the server's coding agent asks
+focused questions and updates the documents as decisions become clear. Open **Intention &
+Foundation** from the project dashboard (`/p/:repo/foundation`).
+
+## How a session works
+
+```mermaid
+flowchart LR
+  Start["Describe the intention"] --> Ask["Agent asks a question"]
+  Ask --> Answer["You answer"]
+  Answer --> Write["Agent updates documents"]
+  Write --> Ask
+  Write --> Publish["Publish to main"]
+  Publish --> Use["Later work uses them"]
+  classDef decide fill:#fbe9e3,stroke:#c13a17,color:#0e0e14
+  class Answer,Publish decide
+```
+
+A document panel beside the conversation shows the current files and what changed in them. The Grill
+is a coding-agent session, not a workflow run. It works with every coding agent Stedra supports. You
+can start another session once the current one has no queued or running turns.
 
 ## Document guidance
 
-Choose a preset as a starting selection, or choose **Custom** to edit the included documents in
-the Guidance sliding sheet opened by **Review documents**. The Workspace document list stays in
-the side panel. The selection is not a completion checklist or an allowlist. Included and
-not-included paths are shown in separate groups; selecting a path switches the same sheet to its
-read-only preview when content exists, and **Back to Guidance** returns to the list. Paths whose
-`.intention/` files already exist in the current workspace are marked **Covered**, regardless of
-whether they are included in the selected guidance. Apply saves a Custom selection for the current
-session, and the next Grill turns use it. A new session starts from a named preset unless you
-apply a new Custom selection.
+Before you start, pick which documents matter for this project. The choice is a starting point, not a completion checklist or an allowlist.
 
-In **Optional** coverage, included documents are priorities, not an allowlist: the agent should
-create only documents that fit the project and may still create an essential document outside the
-selection. In **Mandatory** coverage, every included document is required; not-included documents
-are not required but may still be created when useful. Changing the selection never deletes
-existing documents.
+| Document | Minimum | Lean | Shipped defaults | All |
+|---|:-:|:-:|:-:|:-:|
+| `goal/problem.md` | ✓ | ✓ | ✓ | ✓ |
+| `goal/stakeholders.md` | – | ✓ | ✓ | ✓ |
+| `goal/requirements.md` | ✓ | ✓ | ✓ | ✓ |
+| `goal/open-questions.md` | – | ✓ | ✓ | ✓ |
+| `goal/glossary.md` | – | – | – | ✓ |
+| `solution/solution.md` | – | ✓ | ✓ | ✓ |
+| `solution/architecture.md` | – | ✓ | ✓ | ✓ |
+| `failures/fmea.md` | – | – | – | ✓ |
+| `product/prd.md` | – | ✓ | ✓ | ✓ |
+| `product/ux-standards.md` | – | ✓ | ✓ | ✓ |
+| `product/ai-behaviour.md` | – | – | – | ✓ |
+| `contracts/api.md` | – | – | ✓ | ✓ |
+| `contracts/integrations.md` | – | – | – | ✓ |
+| `data/data-model.md` | – | ✓ | ✓ | ✓ |
+| `ops/setup-guide.md` | – | ✓ | ✓ | ✓ |
+| `ops/delivery.md` | – | – | – | ✓ |
+| `engineering/conventions.md` | – | – | ✓ | ✓ |
+| `engineering/security-standards.md` | – | – | – | ✓ |
+| `engineering/agent-guardrails.md` | – | – | ✓ | ✓ |
+| `quality/test-strategy.md` | – | – | ✓ | ✓ |
+| `summary.md` | – | ✓ | ✓ | ✓ |
+| **Total** | 2 | 11 | 15 | 21 |
 
-Question coverage is a separate per-session choice. **Optional** is the default and keeps the
-adaptive conversation above. **Mandatory** requires the documents currently included by the
-preset or Custom selection, rather than all 21 shipped templates. Each meaningful section in
-those documents is grounded in project evidence, explicitly marked not applicable with a reason,
-or recorded as an unknown in Open Questions with why it matters and how to investigate it.
-Unknowns do not block the conversation. The choice is fixed for the session, and its internal
-coverage map is not shown as a checklist. The Grill captures application-level capabilities and
-boundaries; detailed functional requirements for individual features remain in their feature
-specifications.
+Paths are relative to `.intention/`. To choose your own set, select **Custom** in the sheet that
+**Review documents** opens, then **Apply selection**; the next turns use it. Documents that already
+exist are marked **Covered**. Changing the selection never deletes a document.
 
-Paths below are relative to `.intention/`.
+## Question coverage
 
-### Lean
+Coverage says how thorough the conversation should be. It is fixed for the session.
 
-**Include:**
+| | Optional | Mandatory |
+|---|---|---|
+| Included documents | priorities; the agent writes the ones that fit | all required |
+| Other documents | written when essential | written when useful |
+| Each section | as deep as the project needs | answered from evidence, marked not applicable with a reason, or listed as an open question |
 
-`goal/problem.md`, `goal/stakeholders.md`, `goal/requirements.md`,
-`goal/open-questions.md`, `solution/solution.md`,
-`solution/architecture.md`, `product/prd.md`, `product/ux-standards.md`,
-`data/data-model.md`, `ops/setup-guide.md`,
-`summary.md`.
+**Optional** is the default. **Mandatory** requires the documents currently included by the preset
+or Custom selection, rather than all 21 shipped templates. An unknown does not block the
+conversation: it is recorded in Open Questions with why it matters and how to find out. The agent's
+internal coverage map is not shown as a checklist.
 
-**Omit from this reference:** `goal/glossary.md`, `failures/fmea.md`,
-`product/ai-behaviour.md`, `contracts/api.md`,
-`contracts/integrations.md`, `engineering/conventions.md`,
-`quality/test-strategy.md`, `engineering/security-standards.md`,
-`ops/delivery.md`, `engineering/agent-guardrails.md`.
+Keep the Foundation about the whole application. Detailed requirements for one feature belong in
+that feature's specification.
 
-### Minimum
+## Publishing
 
-**Include:** `goal/problem.md`, `goal/requirements.md`.
+Session work stays on its own branch, `intention-foundation/grill-…`, in its own worktree. Until you
+publish, the default branch is unchanged and workflows don't see the new documents. The panel keeps
+a warning while there is something to publish.
 
-**Omit from this reference:** `goal/stakeholders.md`, `goal/open-questions.md`,
-`goal/glossary.md`, `solution/solution.md`,
-`failures/fmea.md`, `solution/architecture.md`,
-`product/prd.md`, `product/ux-standards.md`, `product/ai-behaviour.md`,
-`contracts/api.md`, `contracts/integrations.md`, `data/data-model.md`,
-`ops/setup-guide.md`, `engineering/conventions.md`, `quality/test-strategy.md`,
-`engineering/security-standards.md`, `ops/delivery.md`,
-`engineering/agent-guardrails.md`, `summary.md`.
+```mermaid
+flowchart LR
+  Session["Session branch"] -->|Publish to main| Check{"Merges cleanly?"}
+  Check -->|Yes| Main["In your local main"]
+  Check -->|No| Same["Main left untouched"]
+  Main --> Context["Feature and bug workflows<br/>can read them"]
+```
 
-### Shipped defaults
+**Publish to main** commits the session's `.intention/` and constitution (`.stedra/memory/`)
+changes and merges them locally. Nothing is pushed. The project folder must have the default branch
+checked out, and no turn may be running.
 
-**Include:** `goal/problem.md`, `goal/stakeholders.md`, `goal/requirements.md`,
-`goal/open-questions.md`, `solution/solution.md`,
-`solution/architecture.md`, `product/prd.md`,
-`product/ux-standards.md`, `contracts/api.md`, `data/data-model.md`,
-`ops/setup-guide.md`, `engineering/conventions.md`, `quality/test-strategy.md`,
-`engineering/agent-guardrails.md`, `summary.md`.
+In the document list, each file shows its lines added and removed against the default branch. A
+document the default branch doesn't have yet is also tagged **New**.
 
-**Omit from this reference:** `goal/glossary.md`, `failures/fmea.md`,
-`product/ai-behaviour.md`, `contracts/integrations.md`,
-`engineering/security-standards.md`, `ops/delivery.md`.
+## How later work uses the documents
 
-### All
+The agent keeps `.intention/index.md`: a short project overview, with one row per document saying
+what it settles and when to read it. Feature and bug workflows load only that index and the
+constitution, then read the documents they need. This keeps context small.
 
-Include all 21 document templates in the reference.
+By hand, `sted feature context` prints what a stage would load. Add `--document <path>` for one
+document. Without an index, each stage loads the documents the manifest lists for it; `--all` forces
+that.
 
-## Working with documents
+## Good to know
 
-- The agent keeps `.intention/index.md` current: a short project overview and one row per
-  document (what it settles, when to read it). Feature and bug workflows load only that index
-  (plus the constitution) through `sted feature context`; the coding agent then reads
-  other documents it needs with `--document <path>`. A project without an index falls back to
-  the manifest's documents for each stage, and `--all` forces that.
-
-- Templates are shipped in `.stedra/templates/intention/`. The agent should read the
-  relevant template before creating a document and preserve its structure and front matter.
-- Existing `.intention/` content is context to preserve, not a reason to rewrite everything.
-  Surface conflicts with settled decisions instead of silently replacing them.
-- Uploaded files are read-only source material. They can inform decisions but should not be
-  copied wholesale into Foundation documents.
-- Grill work takes place in an isolated project worktree on a
-  `intention-foundation/grill-…` branch. The panel shows that worktree while a session is
-  active; the default branch remains unchanged.
-- When a turn completes with documents written, the chat says so under the changed files and the
-  **Publish to main** button blinks for 5 seconds (once per new change, not when reopening).
-- While the session has documents main does not (`unpublished` in the session view), the
-  documents panel keeps a warning that they are not on main yet, until they are published.
-- Each document in the panel shows its lines added and removed against the default branch; a document main does not have yet also carries a **New** tag, which goes away once the agent edits it again. Unchanged documents show nothing.
-- **Publish to main** (in the documents panel) commits the session's `.intention/` and `.stedra/memory/` (constitution) changes and
-  merges the session branch into the default branch, locally. Nothing is pushed. It needs the
-  project folder to have the default branch checked out and no turn running; on a conflict the
-  merge is aborted and the default branch is left untouched.
-- A new Grill session starts from the default branch and carries forward the `.intention/`
-  documents from the latest prior Grill worktree, including documents that have not been
-  committed. Other workspace changes are not carried forward, and the previous worktree is
-  left unchanged.
-- Grill turns, activity, attachments, and usage are persisted. A turn interrupted by a server
-  restart is marked for reconciliation rather than silently replayed.
-
-The responsive mobile companion can inspect the conversation and documents; authoring is
-available in the desktop and web layouts.
+- **Existing documents are respected.** The agent adds to them and points out conflicts with settled
+  decisions; it does not silently replace them.
+- **Uploads are read-only source material.** They inform decisions and are not copied wholesale into
+  documents.
+- **New sessions carry on.** They start from the default branch plus the latest session's
+  `.intention/` documents, published or not. Other changes stay in the earlier session.
+- **Restarts are safe.** Conversation, activity, attachments and usage are saved. A turn cut off by a
+  server restart is marked for you to check; it is not replayed.
+- **On a phone,** you can hold the conversation and read the documents in the web app.
+- **Templates** are in `.stedra/templates/intention/`. The agent keeps their structure.

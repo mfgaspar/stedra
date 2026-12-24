@@ -408,6 +408,18 @@ How the gate decides:
    `sted resume <run> -i spec_verdict=approve`, or
    `POST /runs/{run}/gates/review-spec {"choice": "approve"}`.
 
+```mermaid
+flowchart LR
+  Choice{"Gate choice"}
+  Choice -->|"anything else"| Go["Continue"]
+  Choice -->|reject| Reject{"on_reject"}
+  Reject -->|abort| End["Run aborted"]
+  Reject -->|skip| Skip["Continue; branch<br/>on output.choice"]
+  Reject -->|retry| Again["Pause at the gate again"]
+  classDef decide fill:#fbe9e3,stroke:#c13a17,color:#0e0e14
+  class Choice decide
+```
+
 A choice that isn't one of `options` is rejected and the gate stays paused. Choosing
 `reject` applies `on_reject`:
 
@@ -628,6 +640,16 @@ Each event takes one hook or a list. Hook fields:
 | `env`, `timeout` | none | as for shell steps |
 | `engine`, `model`, `reasoning_effort`, `engine_options` | inherited | for `command`/`prompt` hooks |
 
+The order around one step:
+
+```mermaid
+flowchart LR
+  A["before_step"] --> B["before_&lt;id&gt;"]
+  B --> C["the step"]
+  C --> D["after_&lt;id&gt;"]
+  D --> E["after_step"]
+```
+
 Semantics:
 
 - Stedra runs hooks itself (not the engine), in the feature worktree, with the same
@@ -691,7 +713,17 @@ When a limit is reached Stedra stops the engine and the step fails with reason
 ## Engines and models
 
 `engine`, `model`, `reasoning_effort` and `engine_options` can be set on the workflow, on
-an engine step, or on a hook. Engine selection follows this order: step or hook, workflow,
+an engine step, or on a hook. The most specific engine setting wins:
+
+```mermaid
+flowchart LR
+  Step["Step or hook"] --> Workflow["Workflow"]
+  Workflow --> Run["Run's choice<br/>item, then project"]
+  Run --> Config["defaults.engine"]
+  Config --> Auto["auto: first ready"]
+```
+
+Engine selection follows this order: step or hook, workflow,
 the run's engine choice, then `defaults.engine` in `~/.stedra/config.yml`; if none names an
 engine, `engine: auto` selects the first ready engine in this order: Claude, Copilot, Cursor,
 Codex, Antigravity. For work-item runs, the run's engine choice is the explicit per-item
@@ -925,7 +957,20 @@ declared inputs and existing steps.
 
 ## Errors, pausing and resuming
 
-Run states: `created → running → completed | paused | failed | aborted`.
+```mermaid
+stateDiagram-v2
+  direction LR
+  [*] --> created
+  created --> running
+  running --> completed
+  running --> paused: gate or questions
+  running --> failed: step fails
+  running --> aborted: abort
+  paused --> running: resume
+  failed --> running: resume
+  paused --> aborted: abort
+  failed --> aborted: abort
+```
 
 - A step fails when its engine reports an error, a shell command exits non-zero, a limit
   or timeout is reached, or a required hook fails. The run then fails, unless the step has
@@ -940,6 +985,37 @@ Run states: `created → running → completed | paused | failed | aborted`.
   resumed.
 
 ## Built-in workflows
+
+| If you want | Use |
+|---|---|
+| a feature from one sentence, with a check on the clarifications | `automated` |
+| a small change, with the fewest steps | `quick` |
+| to approve the spec and the plan before any code | `full-cycle` |
+| a bug fixed, and tested until it passes | `bugfix` |
+
+The main steps of each. Colored steps can wait for you:
+
+```mermaid
+flowchart TB
+  subgraph automated
+    direction LR
+    a1["specify"] --> a2["clarify"] --> a3{"review"} --> a4["plan"] --> a5["implement"] --> a6["converge"] --> a7["code review"]
+  end
+  subgraph full["full-cycle"]
+    direction LR
+    f1["specify"] --> f2{"review"} --> f3["plan"] --> f4{"review"} --> f5["implement"] --> f6["converge"] --> f7["code review"]
+  end
+  subgraph bugfix
+    direction LR
+    b1["assess"] --> b2{"review"} --> b3["fix and test<br/>up to 3 tries"] --> b5["check"] --> b6["code review"]
+  end
+  automated ~~~ full
+  full ~~~ bugfix
+  classDef decide fill:#fbe9e3,stroke:#c13a17,color:#0e0e14
+  class a3,a7,f2,f4,f7,b2,b6 decide
+```
+
+What each one runs, in full, and the inputs it takes:
 
 | id | steps | inputs |
 |---|---|---|

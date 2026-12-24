@@ -4,6 +4,14 @@ A workflow is a YAML file that lists steps for Stedra to run against one feature
 guide builds one up step by step; the [workflow reference](workflow-reference.md) lists
 every field.
 
+```mermaid
+flowchart LR
+  Steps["1. Chain skills"] --> Gate["2. Add a gate"]
+  Gate --> Tools["3. Allow your tools"]
+  Tools --> Hooks["4. Add hooks"]
+  Hooks --> Loop["5. Loop until green"]
+```
+
 ## 1. Start from the skills
 
 Save this as `.stedra/workflows/ship-it/workflow.yml` in your repo:
@@ -83,6 +91,16 @@ steps:
     command: stedra-implement
     model: claude-opus-5-5
     limits: {max_cost_usd: 10}
+```
+
+```mermaid
+flowchart LR
+  Plan["plan"] --> Review{"review-plan"}
+  Review -->|approve| Tasks["tasks"]
+  Tasks --> Implement["implement"]
+  Review -->|reject| Abort["Run aborted"]
+  classDef decide fill:#fbe9e3,stroke:#c13a17,color:#0e0e14
+  class Review decide
 ```
 
 - The run pauses at `review-plan` until someone answers:
@@ -171,6 +189,15 @@ steps:
     command: stedra-implement
 ```
 
+Around `implement`, that workflow runs in this order:
+
+```mermaid
+flowchart LR
+  B["before_implement<br/>npm ci"] --> S["implement"]
+  S --> A["after_implement<br/>npm test, checklist"]
+  A --> E["after_step<br/>notify.sh"]
+```
+
 - A hook that fails fails its step, unless it is `optional`. A failing `before_` hook stops
   the step from running; `after_` hooks run only when the step succeeded.
 - `condition` skips a hook when false; `prompt_text` asks first on a terminal (a
@@ -219,6 +246,14 @@ steps:
       - id: give-up
         type: shell
         run: echo "still failing" && exit 1
+```
+
+```mermaid
+flowchart LR
+  Change["change<br/>agent edits"] --> Test["test"]
+  Test -->|"fails, up to 4 tries"| Change
+  Test -->|passes| Done["done"]
+  Test -->|still failing| GiveUp["give-up<br/>run fails"]
 ```
 
 - `prompt` steps send inline text instead of a skill.

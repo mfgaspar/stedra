@@ -3,7 +3,16 @@
 `demo_server.py` serves the **real** Stedra API (`create_app`) with a scripted fake engine and
 seeded data, so the app can be developed without Dex, Claude or Copilot.
 
-It is the command line only; the parts are in `demo/`: `base.py` (repo names, spec markers, the
+```mermaid
+flowchart LR
+  App["Stedra app"] --> Demo["Demo server<br/>real API"]
+  Demo --> Fake["Scripted agent"]
+  Demo --> Repos["Two sample projects"]
+  Demo --> Items["Seeded work items"]
+  Demo --> Backlog["Sample backlog"]
+```
+
+The command line is in this file; the parts are in `demo/`: `base.py` (repo names, spec markers, the
 step context), `engine.py` (the fake engine and which script each skill gets), `features.py`
 (feature and bug skills), `repos.py` (the two demo git repos and server config), and `seed.py`
 (the work items it seeds).
@@ -37,7 +46,7 @@ it prints a table of keys and states, then `Ready`.
   No `auth.issuer`, so there is no sign-in: every request acts as `local`, an Admin
   (`GET /server` says `auth.enabled: false`).
 - Two git repos in `<home>/demo-repos/`, registered as projects:
-    - `billing-engine-v2`: a small Python billing service (money, invoices, proration, tax,
+  - `billing-engine-v2`: a small Python billing service (money, invoices, proration, tax,
     webhooks, unittest tests) in four commits, with a constitution, so the constitution step is
     skipped.
   - `payments-api`: a smaller one.
@@ -48,23 +57,18 @@ it prints a table of keys and states, then `Ready`.
   `ana.silva@example.com` is Superuser of `payments-api`.
 - The fake engine is registered as `fake`, `claude` and `copilot`.
 
-`billing-engine-v2` has a project-owned webhook integration named `Planning API`; the seeder
-creates or updates it through the integrations API, not in `config.yml`. When serving, the demo
-starts a deterministic fixture on an available loopback port and prints its URL. A demo-only
-transport routes that integration's fixed `https://planning.example.test/api/issues` URL to the
-fixture, which returns `PLN-1` (feature) and `PLN-2` (bug). This does not change production
-HTTPS or outbound-address validation. `--seed-only` stores the project integration but does not
-start the fixture. Reviews of imported issues in the two demo repos use the scripted engine and
-return Ready without calling a live model, including with `--real-engines`. Ctrl-C closes both
-listeners.
+### Sample backlog
 
-Only complete project connections appear as backlog sources. The cloud adapters are read-only,
-use the supported Jira Cloud, Azure DevOps and GitHub API hosts, and return at most 500 items;
-webhook connections require HTTPS, do not follow redirects, and are limited to 5 MiB and 500
-items. Credentials are configured by environment-variable name (`secret_env`); the actual value
-must be set in the server process environment. The retired `server.backlog_hooks` setting is
-rejected at startup: remove it from `config.yml` and recreate each connection in that project's
-settings.
+`billing-engine-v2` has a project-owned webhook integration named `Planning API`, which returns two
+issues: `PLN-1` (a feature) and `PLN-2` (a bug). Reviewing them uses the scripted engine and always
+answers Ready, even with `--real-engines`.
+
+The seeder adds the connection through the integrations API, not in `config.yml`. A small fixture
+server on a free local port stands in for its fixed address,
+`https://planning.example.test/api/issues`; the real rules for HTTPS and outbound addresses are
+unchanged. `--seed-only` stores the connection without starting the fixture.
+
+To connect a real backlog instead, see [Backlog integrations](../../docs/app.md#backlog-integrations).
 
 ## Seeded work items
 

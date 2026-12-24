@@ -51,75 +51,112 @@ sted resume <run> [--choice option] [-i name=value ...] [--detach] [-v]
 sted abort <run>
 ```
 
+How a run moves, and the commands that move it:
+
+```mermaid
+stateDiagram-v2
+  direction LR
+  [*] --> Running: sted run
+  Running --> Paused: gate or questions
+  Running --> Failed: step fails
+  Running --> Completed
+  Running --> Aborted: sted abort
+  Paused --> Running: sted resume --choice
+  Failed --> Running: sted resume
+```
+
+### Inputs and features
+
 - `-i name=value` sets an input; repeat it. `-i name=@file` reads the value from a file.
 - Without `--feature`, a run creates a new feature (named from `feature_name` or the first
-  required text input) with its own branch and worktree.
-- When a feature run stops (completed, paused, failed or aborted) Stedra commits the
-  worktree on the feature branch (`<feature>: <workflow name>`, with the state when it
-  didn't complete; files ignored by git and the engines' own files stay out).
-- When a feature run **completes**, Stedra also fast-forwards the default branch to the
-  feature branch, so the work shows in the repo's own folder. It only fast-forwards: when
-  the default branch changed since the feature started, or your checkout has files the
-  merge would overwrite, nothing is merged, and Stedra prints the reason with the branch,
-  the worktree folder and the `git diff` and `git merge` commands to run yourself. Turn it
-  off with `features: {merge: false}` in the config. Ordinary run finalization does not
-  push; the final Pull Request step in built-in feature and bug workflows pushes to GitHub
-  and opens a PR when `origin` is a GitHub remote and `gh` is authenticated. An opened or
-  existing PR suppresses the local merge; a skipped PR step leaves the configured local
-  merge behavior unchanged. A finalization commit or merge failure does not change the run's
-  outcome, while a push or PR-creation failure fails the Pull Request step.
-- In the foreground a run prints one line per step when the step ends, with its files,
-  time and cost (`✓ Draft the documents   7 files · 1m12s · $0.03`), and a closing line
-  with the run's totals. A step shows its `name` (its id when it has none); steps that only
-  arrange others (`if`, `do-while`…) and `quiet` steps are left out unless they fail. On a
-  terminal a live line shows the running step, its time, the files written so far, its
-  cost and the model's latest commentary. Claude reports the cost only when a step ends,
-  so until then the line shows an estimate from the tokens at the model's list price
-  (`~$0.12`). `-v` shows every step, a
-  `✎ <path>` line per file written, the commentary as `» …` lines and every other tool
-  call with a hint (`· Read docs/a.md`).
-  On a terminal it asks for missing inputs and gate decisions; `--no-interactive` pauses at
-  gates.
-- The foreground output names the coding engine and model when a step first uses them, and
-  again whenever they change (`⚙ Engine: copilot (gpt-5)`). `--json` and `--detach` print
-  nothing; the `engine_started` event carries `engine` and `model`.
-- **Notifications**: Stedra sends a desktop notification when a run waits for answers or a
-  gate decision, completes or fails, in the foreground, detached or through the API.
-
-  <!-- docs-os:macos -->
-
-  On macOS, notifications are sent by the Stedra desktop app; install and launch it once, then
-  allow Stedra under System Settings > Notifications.
-
-  <!-- /docs-os -->
-
-  <!-- docs-os:linux -->
-
-  Linux uses `notify-send`.
-
-  <!-- /docs-os -->
-
-  <!-- docs-os:windows -->
-
-  Windows uses a PowerShell toast.
-
-  <!-- /docs-os -->
-
-  `sted init` prints the system settings guidance the first time. Turn notifications off with
-  `notifications: {enabled: false}` in the config, or `STEDRA_NOTIFY=0`.
-- `--detach` runs in a background process and returns the run id at once. Its output goes
-  to `~/.stedra/runs/<run>/process.log`.
-- `resume` continues a paused or failed run. Completed steps are not run again; the failed
-  or paused step starts over. `--choice` answers the gate it waits at.
-- `abort` stops a running run at its next engine event, or ends a paused or failed one.
-  An aborted run cannot be resumed.
-- Exit codes of `run` and `resume`: 0 completed (or detached), 1 failed or aborted,
-  3 paused at a gate.
-- A run whose process died is marked failed the next time Stedra looks, and can be
-  resumed. Only one run at a time per feature.
+  required text input) with its own branch and worktree. Only one run at a time per feature.
 - Feature runs use relevant committed `.intention/` documents as context when available.
-  Intention Foundation Grill conversations run in the Stedra app or through the Grill API;
-  they do not create workflow runs.
+
+### Foreground and background
+
+In the foreground, a run prints one line per finished step with its files, time and cost, then the
+run's totals:
+
+```text
+✓ Draft the documents   7 files · 1m12s · $0.03
+```
+
+- On a terminal, a live line shows the running step. Its cost is an estimate (`~$0.12`) until the
+  step ends, because Claude reports cost only then. The terminal also asks for missing inputs and
+  gate decisions; `--no-interactive` pauses at gates instead.
+- `-v` adds every step, each file written (`✎ <path>`), the model's commentary (`» …`) and other
+  tool calls (`· Read docs/a.md`). Without it, `quiet` steps and steps that only arrange others
+  (`if`, `do-while`…) appear only when they fail.
+- `⚙ Engine: copilot (gpt-5)` names the agent and model at first use and at every change.
+- `--detach` runs in a background process and returns the run id at once. Its output goes to
+  `~/.stedra/runs/<run>/process.log`. `--json` and `--detach` print no progress.
+
+### Pause, resume and stop
+
+- `resume` continues a paused or failed run. Completed steps are not run again; the failed or
+  paused step starts over. `--choice` answers the gate it waits at.
+- `abort` stops a running run at its next engine event, or ends a paused or failed one. An aborted
+  run cannot be resumed.
+- A run whose process died is marked failed the next time Stedra looks, and can be resumed.
+
+| Exit code of `run` and `resume` | Meaning |
+|---|---|
+| 0 | completed, or detached |
+| 1 | failed or aborted |
+| 3 | paused at a gate |
+
+### Where completed work goes
+
+```mermaid
+flowchart TB
+  Stop["Run stops"] --> Commit["Commit on the feature branch"]
+  Commit --> Done{"Completed?"}
+  Done -->|No| Wait["Resume later"]
+  Done -->|Yes| PR{"Pull request open?"}
+  PR -->|Yes| Review["Review on GitHub"]
+  PR -->|No| FF{"Can fast-forward?"}
+  FF -->|Yes| Main["Default branch updated"]
+  FF -->|No| Print["Prints the commands to merge"]
+```
+
+- **Commit.** Whatever the outcome, Stedra commits the worktree on the feature branch
+  (`<feature>: <workflow name>`, with the state when it didn't complete). Files ignored by git and
+  the engines' own files stay out.
+- **Pull request.** The last step of the built-in feature and bug workflows pushes to GitHub and
+  opens a pull request when `origin` is a GitHub remote and `gh` is authenticated. An open pull
+  request replaces the local merge. Nothing else pushes.
+- **Local merge.** A completed run only ever fast-forwards the default branch. If that branch moved,
+  or your checkout has files the merge would overwrite, nothing is merged; Stedra prints the reason
+  and the `git diff` and `git merge` commands. Turn merging off with `features: {merge: false}`.
+- **Failures.** A failed commit or merge at the end does not change the run's outcome. A failed push
+  or pull request fails its step.
+
+### Notifications
+
+Stedra sends a desktop notification when a run waits for answers or a gate decision, completes or
+fails: in the foreground, detached or through the API.
+
+<!-- docs-os:macos -->
+
+On macOS, notifications are sent by the Stedra desktop app; install and launch it once, then
+allow Stedra under System Settings > Notifications.
+
+<!-- /docs-os -->
+
+<!-- docs-os:linux -->
+
+Linux uses `notify-send`.
+
+<!-- /docs-os -->
+
+<!-- docs-os:windows -->
+
+Windows uses a PowerShell toast.
+
+<!-- /docs-os -->
+
+`sted init` prints the system settings guidance the first time. Turn notifications off with
+`notifications: {enabled: false}` in the config, or `STEDRA_NOTIFY=0`.
 
 ## Intention Foundation and build
 
@@ -131,6 +168,22 @@ the [Grill API](api.md#intention-foundation-grill).
 | command | what it does |
 |---|---|
 | `sted build DESCRIPTION` | run the default workflow (or `--workflow`) on a new feature (or `--feature`) with DESCRIPTION as its spec. `-i` sets other inputs, as in `sted run`. `--auto-approve` (`-y`) takes `approve` (or `install`, as at the skills gate) at every gate that has a `reject` option, printing `✓ auto-approved: <gate message> → <choice>` for each, and says yes to hook confirmations. Question steps that require a person's decision still wait for their answer |
+
+## Skills by hand
+
+Every step is also a skill you can call yourself. The skills work in Claude Code exactly as they do in a workflow, without tracking:
+
+```text
+/stedra-specify Add a CSV export to the reports page
+/stedra-plan React frontend, existing Express API
+/stedra-tasks
+/stedra-implement
+/stedra-converge        # appends what is still missing to tasks.md; implement again
+```
+
+`/stedra-specify` creates the numbered branch and `specs/NNN-name/` folder in your current
+checkout. Or ask Claude Code to "run the quick Stedra workflow for …": the `sted`
+skill starts and follows runs for you, and leaves gate decisions to you.
 
 ## Reports
 
@@ -194,7 +247,7 @@ Integrations, or through the project integration API described in
 [api.md](api.md#project-backlog-integrations). Each project-owned connection belongs to one
 project. The `secret_env` field contains only an environment-variable name; set the corresponding
 secret in the Stedra server process environment. Names must start with `STEDRA_INTEGRATION_`.
-Previously saved `STEDRA_INTEGRATION_` references are not migrated and are rejected; update
+References with an older prefix are not migrated and are rejected; update
 each connection's `secret_env` name and the matching server environment variable manually.
 On the server host, GitHub `gh`, Atlassian `acli`, or Azure `az` CLI authentication is preferred
 when available; otherwise Jira, Azure DevOps and GitHub use `secret_env`. A desktop CLI login is
@@ -284,3 +337,26 @@ Stedra logs a warning and exports nothing.
 - **Metrics**: counters `stedra.cost` (USD), `stedra.tokens` (by `gen_ai.token.type`),
   `stedra.steps` and `stedra.runs`, by workflow, repo, engine, model and user.
 - Prompts, tool calls and file contents are never exported.
+
+## Where things are kept
+
+| what | where |
+|---|---|
+| database: which runs, steps and hooks exist, their status, timing, tokens, cost and change totals (no logs) | `~/.stedra/stedra.db` |
+| per run: definition, inputs, state, event log, step records | `~/.stedra/runs/<run>/` |
+| everything the agent did in a step: prompt, thinking, messages, every tool call and result | `~/.stedra/runs/<run>/steps/<exec id>.transcript.jsonl` (`sted trace <run> --full`) |
+| what each step did (`steps/<exec id>.actions.jsonl`) and which files it changed (`steps/<exec id>.changes.jsonl`) | `~/.stedra/runs/<run>/steps/` (`sted trace`, `sted changes`) |
+| feature worktrees | `~/.stedra/worktrees/<repo>/<feature>/` |
+| Intention Foundation worktrees | `~/.stedra/worktrees/<repo>/grill/<session-id>/` |
+| repos cloned from URLs | `~/.stedra/repos/` |
+| settings | `~/.stedra/config.yml` |
+
+Set `STEDRA_HOME` to use another folder. Stedra never deletes worktrees; run history
+stays queryable after you remove one.
+
+The database holds only what you need to find and compare runs: ids, status, timing,
+tokens, cost and change totals. Everything detailed (actions, changed files, transcripts,
+events) is in the run folder, so a run is traced from its id: `~/.stedra/runs/<run id>/`.
+Detail files are read and written through one storage interface, so they can move to blob
+storage later. The database is SQLite by default; `STEDRA_DATABASE_URL=<scheme>://…`
+selects another registered backend (only `sqlite` ships today).

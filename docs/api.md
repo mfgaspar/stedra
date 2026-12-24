@@ -34,6 +34,20 @@ server:
   sample_data: false                           # sample test scores (--sample-data)
 ```
 
+```mermaid
+sequenceDiagram
+  participant Client
+  participant Dex
+  participant Server as Stedra server
+  Client->>Server: GET /server
+  Server-->>Client: Issuer and client id
+  Client->>Dex: Authorization code + PKCE
+  Dex-->>Client: Id token
+  Client->>Server: Bearer id token
+  Server->>Dex: Fetch signing keys
+  Server-->>Client: Response, by role
+```
+
 Clients sign in to Dex themselves (authorization code with PKCE) and send
 `Authorization: Bearer <id token>`. The server checks the token's signature against the
 issuer's keys, its issuer, audience (one of `client_ids`) and expiry. A person is known by
@@ -233,6 +247,21 @@ test command), the item stays pending and the 201 body carries `"start_error": "
 | `blocked` | a completed run has unchecked tasks, all explicitly reported as blocked on prerequisites; resolve them, then retry verification |
 | `buggy` | a completed run has unchecked tasks not all reported as blocked (`automated`), or the run failed at `converged-check` (older runs or `bugfix`) |
 
+```mermaid
+stateDiagram-v2
+  direction LR
+  [*] --> pending
+  pending --> queued
+  queued --> started: slot free
+  pending --> started: by hand
+  started --> needs_attention: gate, question, failure
+  needs_attention --> started: answer or retry
+  started --> stopped: pause or abort
+  started --> completed
+  started --> blocked
+  started --> buggy
+```
+
 Archive does not change the derived status, run history or spend. The queue hides archived
 items by default and offers an Archived filter for finding and unarchiving them.
 Manual completion is recorded separately from run verification; the verification report
@@ -248,6 +277,16 @@ priority (`P0` first) and then age, while a slot is free. It looks every 30 seco
 when a run ends, an item is created, edited, unarchived, started or retried by hand, or capacity changes.
 Its starts are audited as `work_item_start` by `scheduler`, with detail `{"auto": true}`, and
 the run's `started_by` is `scheduler`. Starts by hand don't wait for a slot.
+
+```mermaid
+flowchart LR
+  Queue["Queued auto items<br/>P0 first, then oldest"] --> Slot{"Slot free?"}
+  Slot -->|Yes| Start["Start"]
+  Slot -->|No| Wait["Wait: next run end,<br/>change or 30 s"]
+  Wait --> Slot
+  Start --> Held["Running holds a slot"]
+  Held --> Free["Paused or finished<br/>frees it"]
+```
 
 If the scheduler's start is refused (for example a bug whose repo has no test command), the
 item becomes `needs_attention` with the refusal as its `reason` (and `start_error`), and the
@@ -509,6 +548,20 @@ curl -s $API/repos/shop/grill | jq '.session, .spend_usd'
 workflow run; see [Work items](#work-items).
 
 ## Example: a run with a review gate
+
+```mermaid
+sequenceDiagram
+  participant You
+  participant Server as Stedra server
+  You->>Server: POST /repos/shop/runs
+  Server-->>You: run_id
+  Note over Server: specify runs, then pauses
+  You->>Server: GET /runs/{run}
+  Server-->>You: paused, waiting at review-spec
+  You->>Server: POST /runs/{run}/gates/review-spec
+  Note over Server: The run continues
+  You->>Server: GET /costs?run={run}
+```
 
 ```bash
 API=http://127.0.0.1:8765
