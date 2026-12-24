@@ -6,6 +6,17 @@ Antigravity, each the latest at build time; rebuild to update them). The image i
 (uid 10001), port 8765, state under `/data`, `GET /health`. Each engine signs in from an
 environment variable (see [Secrets each server needs](#secrets-each-server-needs)); set only
 the ones for the engines you use.
+
+```mermaid
+flowchart LR
+  People["Browser and desktop app"] -->|HTTPS| Server["Stedra server<br/>API, scheduler, agents"]
+  People -->|Sign in| Dex["Dex"]
+  Dex --> IdP["Your identity provider"]
+  Server -.->|Checks tokens| Dex
+  Server --> Data[("/data<br/>database, repos, runs")]
+  Server --> Models["Model providers and Git host"]
+```
+
 Sign-in uses [Dex](https://dexidp.io); with no `auth.issuer` configured only the shared token
 works.
 
@@ -71,6 +82,14 @@ The server reads `STEDRA_API_TOKEN` and the engine keys from its environment whe
 the container or pod restarts; a restart stops runs in flight (they show Needs Attention,
 "interrupted by a server restart", and can be retried), so rotate between runs where you can.
 
+```mermaid
+flowchart LR
+  New["Create the new value"] --> Set["Update the secret"]
+  Set --> Restart["Restart"]
+  Restart --> Test["Check a run"]
+  Test --> Revoke["Revoke the old value"]
+```
+
 - **Shared API token** (`STEDRA_API_TOKEN`): generate a new one (`openssl rand -hex 32`),
   restart, then update every script and CLI that sends it. There is one token, so the old one
   stops working at the restart.
@@ -130,6 +149,14 @@ Run one Dex and one server per team or product: a Docker Compose project, or one
 to the Dex client (`stedra-web` redirect URI `https://<server>/callback`) and to that server's
 `corsOrigins`. The desktop client (`stedra-desktop`) needs nothing extra. Each server has its own
 `STEDRA_API_TOKEN`, repos, members and work items.
+
+```mermaid
+flowchart TB
+  Dex["One Dex"] --- A["Server: shop<br/>its own data and token"]
+  Dex --- B["Server: payments<br/>its own data and token"]
+  Desktop["Desktop app"] --> A
+  Desktop --> B
+```
 
 ## One server is one replica
 

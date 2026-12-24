@@ -76,8 +76,19 @@ compromise of the model providers themselves.
 
 ## 3. Architecture overview
 
+Two zones that share only one door, reached over a private network:
+
 ```mermaid
 flowchart LR
+  Users["Your devices"] -->|private tailnet| Server["Server zone<br/>API, sign-in, data, keys"]
+  Agents["Agent zone<br/>coding agents, tests"] -->|claims jobs| Server
+  Server -->|through gateways| Out["Models, packages, Git"]
+```
+
+In detail:
+
+```mermaid
+flowchart TB
     subgraph Users["User devices (tailnet: group:stedra-users)"]
         Web["Browser: Stedra web app"]
         Desk["Stedra desktop app"]
@@ -420,6 +431,14 @@ ranges only, if the provider supports it) gives a second, independent layer.
 
 ## 7. Authentication and authorization
 
+```mermaid
+flowchart LR
+  Person["Person and device"] --> Net{"Tailnet<br/>company SSO + MFA"}
+  Net --> Oidc{"Stedra sign-in<br/>Dex OIDC"}
+  Oidc --> Role{"Project role"}
+  Role --> Act["Action, audited"]
+```
+
 | Layer | Who | Mechanism | Notes |
 | --- | --- | --- | --- |
 | Network | People | Tailscale via company SSO + MFA, device approval, key expiry | Users outside `group:stedra-users` cannot reach the server at all |
@@ -464,6 +483,12 @@ HTTP; a Git credential helper that keeps `GH_TOKEN` out of `.git/config`; one fe
 branch and worktree.
 
 ## 9. Rollout plan
+
+```mermaid
+flowchart LR
+  P1["Phase 1<br/>Private access and real sign-in<br/>configuration only"] --> P2["Phase 2<br/>Contain the agent on the server host<br/>small code changes"]
+  P2 --> P3["Phase 3<br/>Separate agent zone<br/>the target"]
+```
 
 ### Phase 1: private access and real sign-in (configuration only)
 

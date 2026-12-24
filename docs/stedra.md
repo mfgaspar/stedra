@@ -17,38 +17,38 @@ You set the direction and the gates. Agents do the work in between.
 
 ### What the factory does
 
-The factory separates project-level understanding from feature delivery:
+Understanding the project and delivering a feature are separate, so what you settle once is used
+many times.
 
-1. **Establish project guidance.** Use **Intention & Foundation** to discuss the project's goals
-   and constraints with the configured coding agent. As decisions emerge, the conversation can
-   draft or update relevant project documents under `.intention/`.
-2. **Describe a unit of work.** Add a feature or bug, or bring work in from an upstream backlog.
-   The app can ask focused questions and propose a title and specification before you confirm it.
-3. **Run a workflow.** Stedra executes a configured sequence of steps such as specifying,
-   clarifying, planning, implementing, and converging. A feature uses its own Git branch and
-   worktree so changes can be inspected independently.
-4. **Review and learn.** Follow progress, respond to configured human gates, inspect files and
-   logs, and see recorded run activity, reported model usage, cost, and audit history.
+```mermaid
+flowchart LR
+  Guidance["1. Set project guidance"] --> Describe["2. Describe the work"]
+  Describe --> Run["3. Run a workflow"]
+  Run --> Review["4. Review and learn"]
+  Review -->|Next feature or bug| Describe
+  Review -.->|New decisions| Guidance
+```
+
+1. **Set project guidance.** Discuss goals and constraints in **Intention & Foundation**. The agent
+   writes them down under `.intention/`.
+2. **Describe the work.** Add a feature or bug, or import one. The app asks a few questions, then
+   proposes a title and specification for you to confirm.
+3. **Run a workflow.** Stedra goes through its steps, such as specify, plan, implement and check, on
+   a separate Git branch.
+4. **Review and learn.** Answer the gates, inspect files and logs, and see what it used and cost.
 
 ### Advantages
 
-- **Human control at decision points:** configured review gates pause a run for a person's
-  decision. Workflow configuration determines which gates are present.
-- **Work checked against its intent:** convergence compares implementation with the spec, plan,
-  and tasks; configured code review can stop a run for serious findings. These checks support
-  review but do not replace required tests or release controls.
-- **A record of each run:** step activity, messages, tool calls, results, changed files, gate
-  decisions, reported usage, and audit history help explain what happened.
-- **Visible, controllable costs:** teams can review reported usage and cost across steps and
-  runs. Claude Code and GitHub Copilot support spending limits; other engines may not report cost.
-- **Project guidance that carries forward:** Intention Foundation turns goals, terminology,
-  constraints, and decisions into documents that can inform later work.
-- **Choice of coding engine:** teams can use Claude Code, GitHub Copilot, Cursor, OpenAI Codex
-  or Google Antigravity with the same workflows.
-- **Safer parallel work:** feature branches and worktrees isolate changes, making concurrent
-  work easier to inspect and reducing interference between active features.
-- **Fits existing repositories:** use the app, CLI, or HTTP API, and tune reusable workflows
-  for feature and bug work.
+- **You decide where it matters.** Review gates pause a run until someone answers.
+- **Work is checked against its intent.** Convergence compares the code with the spec, plan and
+  tasks; code review can stop a run for serious findings.
+- **Every run leaves a record.** Messages, tool calls, changed files, decisions and audit history.
+- **Costs are visible.** Usage and cost are reported per step and run where the agent provides them.
+  Claude Code and GitHub Copilot also support spending limits.
+- **Guidance carries forward.** Decisions become documents that later work can read.
+- **Your choice of agent.** Claude Code, GitHub Copilot, Cursor, OpenAI Codex or Google Antigravity.
+- **Safer parallel work.** Each feature has its own branch and worktree.
+- **Fits what you have.** Use existing repositories, through the app, CLI or HTTP API.
 
 ### Who it is for
 
@@ -60,8 +60,8 @@ The factory separates project-level understanding from feature delivery:
 - **Engineering operators** who need a shared view of queued work, blocked runs, activity, and
   reported usage across repositories.
 
-The factory is most useful when a team is willing to make its expectations explicit and review
-the evidence. It is not a substitute for maintainers, required tests, security review, release
+It works best when a team makes its expectations explicit and reviews the evidence. It is not a
+substitute for maintainers, required tests, security review, release
 controls, or production observability.
 
 ## 2. Architecture
@@ -95,8 +95,8 @@ flowchart LR
 ### Main parts
 
 - **Stedra app:** a browser app or Electron desktop window for projects, work items, Foundation
-  conversations, run review, settings, and audit. The web app also has a mobile companion for
-  monitoring and gate review; creating projects, work items, and workflows is for wider screens.
+  conversations, run review, settings, and audit. On a phone, the web app is a companion for
+  following work and answering gates.
 - **Stedra server and store:** the API that the app connects to. It coordinates workflow
   execution and retains records used by the app. A server may manage more than one repository.
 - **Workflow engine and coding agent:** Stedra runs the selected workflow and invokes the
@@ -104,8 +104,9 @@ flowchart LR
   Antigravity) for applicable steps. The Foundation
   conversation is a separate, resumable agent session rather than a feature-run pipeline.
 - **Git workspaces:** feature work uses a branch and worktree. Foundation sessions also use an
-  isolated branch; they do not publish or merge their documents automatically. Stedra does not
-  push feature work to a remote.
+  isolated branch, merged only when someone chooses **Publish to main**. A completed feature is
+  merged into the local default branch, or pushed as a pull request when the workflow has that step
+  and GitHub is configured.
 - **Optional connections:** backlog import, GitHub actions, and deployment/telemetry evidence
   depend on real configuration. A Stedra server may use an authenticated provider CLI session
   on its own host before falling back to server environment secrets; it never receives CLI
@@ -311,7 +312,7 @@ backlog is being queried.
 document guidance and whether selected document topics are optional or mandatory, discuss the
 project, and inspect the conversation alongside the evolving workspace documents. The agent
 updates relevant `.intention/` documents as decisions are made. This session is separate from
-feature runs and does not automatically merge or publish its branch.
+feature runs. Its documents reach the default branch only when you choose **Publish to main**.
 
 ![Intention and Foundation conversation beside its project document workspace](assets/stedra/intention-foundation.png)
 
@@ -391,8 +392,8 @@ Foundation, work items, runs, settings, and troubleshooting.
 ### Desktop and mobile use
 
 The desktop app uses the same screens as the web app in an Electron window. On narrower web
-screens, the mobile companion focuses on monitoring, reading Foundation documents, and responding
-to gates; project, work-item, and workflow authoring remains on wider screens.
+screens, the mobile companion focuses on following work, answering gates and Foundation
+conversations; creating projects, work items and workflows needs a wider screen.
 
 ### Demo-data boundaries
 
