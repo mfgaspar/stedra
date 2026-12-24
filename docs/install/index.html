@@ -60,9 +60,9 @@
           <div class="docs-filters"><fieldset class="docs-os" hidden><legend>Your system</legend><div><label><input type="radio" name="docs-os" value="all" checked><span>All</span></label><label><input type="radio" name="docs-os" value="windows"><span>Windows</span></label><label><input type="radio" name="docs-os" value="macos"><span>macOS</span></label><label><input type="radio" name="docs-os" value="linux"><span>Linux</span></label></div></fieldset></div><p class="docs-filter-note" hidden><span role="status"></span> <button type="button">Show all</button></p>
         </div>
       </header>
-      <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li data-doc-audience="shared"><a href="#before-you-start">Before you start</a></li><li data-doc-audience="shared"><a href="#1-install">1. Install</a></li><li data-doc-audience="shared"><a href="#2-sign-in-to-your-coding-agent">2. Sign in to your coding agent</a></li><li data-doc-audience="shared"><a href="#3-check-that-it-works">3. Check that it works</a></li><li data-doc-audience="app"><a href="#open-the-app">Open the app</a></li><li data-doc-audience="shared"><a href="#update-later">Update later</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>Stedra runs on your computer, beside your code. It drives a coding agent you already use, and you follow along in a terminal or in the app.</p>
+      <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li data-doc-audience="shared"><a href="#before-you-start">Before you start</a></li><li data-doc-audience="shared"><a href="#1-install">1. Install</a></li><li data-doc-audience="shared"><a href="#2-sign-in-to-your-coding-agent">2. Sign in to your coding agent</a></li><li data-doc-audience="shared"><a href="#3-check-that-it-works">3. Check that it works</a></li><li data-doc-audience="app"><a href="#use-the-app">Use the app</a><ul><li data-doc-audience="app"><a href="#start-the-server">Start the server</a></li><li data-doc-audience="app"><a href="#get-the-app">Get the app</a></li><li data-doc-audience="app"><a href="#connect-the-app-to-the-server">Connect the app to the server</a></li></ul></li><li data-doc-audience="shared"><a href="#update-later">Update later</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>Stedra runs on your computer, beside your code. It drives a coding agent you already use, and you follow along in a terminal or in the app.</p>
 <figure class="docs-diagram"><a href="../assets/diagrams/install-7cd4961ca38ad73a.svg" data-image-viewer aria-label="Enlarge diagram: Install Stedra"><img src="../assets/diagrams/install-7cd4961ca38ad73a.svg" alt="You use the terminal or the Stedra app. Both talk to Stedra, which drives your coding agent in your Git repository." width="936" height="152" loading="lazy" decoding="async"></a><figcaption>Install Stedra</figcaption></figure>
-<p><strong>Does your team already run a Stedra server?</strong> Then you only need <a href="#open-the-app">the app</a> and the server's address.</p>
+<p><strong>Does your team already run a Stedra server?</strong> Then you only need <a href="#use-the-app">the app</a>, from a <a href="#1-install">downloaded copy of Stedra</a>, and the server's address.</p>
 <h2 id="before-you-start">Before you start</h2>
 <p>You need <a href="https://git-scm.com/downloads">Git</a> and an account with one coding agent: Claude Code, GitHub Copilot, Cursor, OpenAI Codex or Google Antigravity. To use the app, you also need <a href="https://nodejs.org/">Node.js</a>.</p>
 <div data-doc-os="windows">
@@ -123,9 +123,28 @@ cd stedra
 </code></pre>
 <p>It looks for Git and your agent, and tells you how to fix anything missing. When it passes, you are ready for <a href="../first-build/index.html">your first build</a>.</p>
 <div class="docs-scoped-section" data-doc-audience="app">
-<h2 id="open-the-app">Open the app</h2>
+<h2 id="use-the-app">Use the app</h2>
 <p class="docs-section-audience"><span class="docs-audience">App</span></p>
-<p>Skip this if you prefer the terminal. The app shows the same work on a screen.</p>
+<p>Prefer the terminal? Skip this. The app shows the same work on a screen, and it needs Stedra's server running first.</p>
+</div>
+<div class="docs-scoped-section" data-doc-audience="app">
+<h3 id="start-the-server">Start the server</h3>
+<pre><code class="language-bash">sted serve
+</code></pre>
+<p>Leave it running. If your team already has a server, skip this step.</p>
+</div>
+<div class="docs-scoped-section" data-doc-audience="app">
+<h3 id="get-the-app">Get the app</h3>
+<p>In a second terminal, go to the <code>stedra</code> folder you downloaded and build the desktop app:</p>
+<pre><code class="language-bash">cd app
+npm install
+npm run desktop:dist
+</code></pre>
+<p>Then install it from <code>app/release/</code>.</p>
+</div>
+<div class="docs-scoped-section" data-doc-audience="app">
+<h3 id="connect-the-app-to-the-server">Connect the app to the server</h3>
+<p>Open the app and add <code>http://127.0.0.1:8765</code> on <strong>Connect</strong>. For a team server, use its address and sign in when asked.</p>
 <figure class="docs-figure">
 <a href="../assets/stedra/connect.png" data-image-viewer aria-label="Open full size: Connect">
 <picture>
@@ -135,26 +154,6 @@ cd stedra
 </a>
 <figcaption><strong>Connect</strong> <span class="docs-figure-label">Demo screenshot</span><br>Enter the Stedra server URL in Add Server, then select the server before opening a project.</figcaption>
 </figure>
-<ol>
-<li>
-<p>Start Stedra's server and leave it running:</p>
-<pre><code class="language-bash">sted serve
-</code></pre>
-</li>
-<li>
-<p>In a second terminal, go to the <code>stedra</code> folder you downloaded and build the desktop app:</p>
-<pre><code class="language-bash">cd app
-npm install
-npm run desktop:dist
-</code></pre>
-</li>
-<li>
-<p>Install the app from <code>app/release/</code> and open it.</p>
-</li>
-<li>
-<p>On <strong>Connect</strong>, add <code>http://127.0.0.1:8765</code>. For a team server, use its address and sign in when asked.</p>
-</li>
-</ol>
 </div>
 <h2 id="update-later">Update later</h2>
 <p>In the <code>stedra</code> folder, run <code>git pull</code>, then the installer again. Your projects and run history stay.</p>
