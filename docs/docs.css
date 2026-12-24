@@ -316,9 +316,7 @@ html:has(.docs-top) { scroll-padding-bottom: 76px; }
   height: 36px;
   border-radius: var(--radius);
   background: var(--ink) url("../assets/expand.svg") center / 18px no-repeat;
-  transition: transform .3s var(--ease-out);
 }
-.docs-content a[data-image-viewer=""]:hover::after { transform: scale(1.2); }
 .docs-content hr { border: 0; border-top: 1px solid var(--line); }
 
 .docs-search { min-width: 0; }
