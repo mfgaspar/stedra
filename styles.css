@@ -39,6 +39,8 @@
   /* Reserved for the moments where a person decides. */
   --decide: #c13a17;
   --decide-deep: #a32e10;
+  /* Links inside running text, matching the app. */
+  --link: #2a5db8;
   --canvas: #0e0e14;
   --canvas-line: #34343d;
   --term-text: #ecebe6;
@@ -252,7 +254,7 @@ h3 { font-size: 1.3rem; font-weight: 600; line-height: 1.25; letter-spacing: -.0
 }
 
 .track-step strong { font-size: clamp(1.1rem, 1.7vw, 1.45rem); font-weight: 600; letter-spacing: -.02em; line-height: 1.2; }
-.track-step > span { font: 400 .8rem/1.4 var(--mono); }
+.track-step > span { font-size: .95rem; line-height: 1.35; }
 .track-step[data-state="queued"] { color: var(--muted); }
 .track-step[data-state="running"] { background: var(--card); }
 .track-step[data-state="done"] { background: var(--ink); color: var(--card); }
@@ -460,50 +462,59 @@ p { text-wrap: pretty; }
 .app-figure a:hover img { transform: translateY(-6px); box-shadow: 0 34px 80px rgb(60 14 2 / .5); }
 .app-figure figcaption { margin-top: 16px; font-size: .95rem; }
 
+/* Picture viewer */
+
 .image-viewer {
-  position: fixed;
-  inset: 50% auto auto 50%;
-  transform: translate(-50%, -50%);
-  grid-template-rows: minmax(0, 1fr);
-  width: min(96vw, 1400px);
-  height: min(94dvh, 1000px);
-  margin: 0;
-  padding: 58px 16px 16px;
+  grid-template-rows: auto minmax(0, 1fr);
+  width: 96vw;
+  max-width: none;
+  height: 94dvh;
+  max-height: none;
+  margin: auto;
+  padding: 0;
   overflow: hidden;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius);
+  border: 0;
+  border-radius: 8px;
   background: var(--card);
   color: var(--ink);
 }
+
 .image-viewer[open] { display: grid; }
-.image-viewer::backdrop { background: rgb(0 0 0 / .78); }
-.image-viewer-close {
-  position: absolute;
-  top: 10px;
-  right: 10px;
+.image-viewer::backdrop { background: rgb(14 14 20 / .8); }
+
+.image-viewer-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.image-viewer-tools button {
   display: grid;
   place-items: center;
-  width: 44px;
+  min-width: 44px;
   min-height: 44px;
   padding: 0;
-  border: 1px solid var(--control-edge);
-  border-radius: var(--radius);
-  background: var(--card);
-  color: var(--ink);
-  cursor: pointer;
-  font: 600 1.7rem/1 var(--sans);
-}
-.image-viewer img {
-  display: block;
-  width: auto;
-  height: auto;
-  max-width: 100%;
-  max-height: 100%;
   border: 0;
-  object-fit: contain;
-  justify-self: center;
-  align-self: center;
+  border-radius: var(--radius);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: 600 1.5rem/1 var(--sans);
+  transition: background-color .15s ease;
 }
+
+.image-viewer-tools button:hover { background: var(--paper-2); }
+.image-viewer-tools button:focus-visible { outline-offset: -3px; }
+.image-viewer-tools [data-zoom="reset"] { min-width: 68px; font-size: 1rem; font-variant-numeric: tabular-nums; }
+.image-viewer-tools [aria-disabled="true"] { color: var(--line-strong); cursor: default; }
+.image-viewer-tools .image-viewer-close { margin-left: auto; font-size: 1.8rem; }
+.image-viewer-stage { display: flex; overflow: auto; overscroll-behavior: contain; }
+.image-viewer-stage:focus-visible { outline-offset: -3px; }
+.image-viewer-stage img { flex: none; max-width: none; height: auto; margin: auto; cursor: zoom-in; user-select: none; }
+.image-viewer-stage.is-zoomed img { cursor: grab; }
+.image-viewer-stage.is-zoomed img:active { cursor: grabbing; }
 
 /* Quickstart */
 
@@ -652,9 +663,9 @@ p { text-wrap: pretty; }
 
 /* Scroll reveals. Hidden states exist only once motion.js has started. */
 @media screen and (prefers-reduced-motion: no-preference) {
-  html:has(.hero) { scroll-behavior: smooth; }
+  html { scroll-behavior: smooth; }
 
-  .has-reveals .reveal:not(.app-figure) {
+  .has-reveals .reveal:not(.app-figure, .docs-content *) {
     opacity: 0;
     transform: translateY(28px);
     transition: opacity .6s ease var(--reveal-delay, 0ms), transform .8s var(--ease-out) var(--reveal-delay, 0ms);
@@ -665,8 +676,12 @@ p { text-wrap: pretty; }
   .has-reveals .reveal.is-revealed::before { transform: none; }
 
   /* The app opens the way a gate does: two sides part from the middle. */
-  .has-reveals .app-figure a { clip-path: inset(-100px 50%); transition: clip-path 1.1s cubic-bezier(.7, 0, .2, 1); }
+  .has-reveals .app-figure a { clip-path: inset(-100px calc(50% - 1px)); transition: clip-path 1.1s cubic-bezier(.7, 0, .2, 1); }
   .has-reveals .app-figure.is-revealed a { clip-path: inset(-100px); }
+
+  /* Never clipped to nothing: the browser would not lazy-load a picture with no visible area. */
+  .has-reveals .docs-content :is(.docs-figure picture, .docs-diagram img) { clip-path: inset(0 calc(50% - 1px)); transition: clip-path .9s cubic-bezier(.7, 0, .2, 1); }
+  .has-reveals .docs-content .is-revealed :is(picture, img) { clip-path: inset(0); }
 
   /* Each step picks up its engine in order. */
   .has-reveals .per-step-list li > :last-child {
@@ -691,7 +706,7 @@ p { text-wrap: pretty; }
 @media (max-width: 900px) {
   .run { --gate-width: 32px; }
   .track-step { padding-inline: 11px; }
-  .track-step > span { font-size: .75rem; }
+  .track-step > span { font-size: .88rem; }
 }
 
 @media (max-width: 730px) {
@@ -704,7 +719,7 @@ p { text-wrap: pretty; }
   /* The run turns downward and its gates lie across it. */
   .track { grid-template-columns: minmax(0, 1fr); }
   .track-step { flex-direction: row; align-items: center; min-height: 56px; padding: 10px 14px 12px; }
-  .track-step > span { font-size: .8rem; }
+  .track-step > span { font-size: .95rem; }
   .track-gate { height: 44px; }
   .track-gate button { inset: 0 -8px; width: auto; }
   .track-gate button::before, .track-gate button::after { top: calc(50% - 4px); width: 50%; height: 8px; }

@@ -9,6 +9,12 @@ const REVEAL_TARGETS = [
   ".code-card",
   ".benefits h2",
   ".benefit",
+  ".docs-start li",
+  ".docs-catalogue li",
+  // Inside a guide only rules and pictures move; the text never waits.
+  ".docs-content h2",
+  ".docs-figure",
+  ".docs-diagram",
 ].join(", ");
 
 function startReveals(root) {
@@ -17,7 +23,14 @@ function startReveals(root) {
     const arriving = entries.filter((entry) => entry.isIntersecting || entry.boundingClientRect.bottom < 0);
     arriving.forEach(({ target }, order) => {
       target.style.setProperty("--reveal-delay", `${Math.min(order, 5) * 90}ms`);
-      target.classList.add("is-revealed");
+      const picture = target.matches(".docs-figure, .docs-diagram") ? target.querySelector("img") : null;
+      const reveal = () => target.classList.add("is-revealed");
+      // Lazy pictures open once there is something to see, or to report as missing.
+      if (picture && !picture.complete) {
+        picture.loading = "eager";
+        picture.addEventListener("load", reveal, { once: true });
+        picture.addEventListener("error", reveal, { once: true });
+      } else reveal();
       observer.unobserve(target);
     });
   }, { rootMargin: "0px 0px -12% 0px" });

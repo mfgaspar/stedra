@@ -18,7 +18,9 @@
   <script src="../docs/docs-view.js" defer></script>
   <script src="./search.js" defer></script>
   <script src="../external-links.js" defer></script>
+  <script src="../motion.js" defer></script>
   <script src="../docs/image-viewer.js" defer></script>
+  <script src="../docs/reading.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -114,9 +116,17 @@
       </nav>
     </div>
   </footer>
-  <dialog class="image-viewer" id="image-viewer" aria-label="Full-size screenshot">
-    <button class="image-viewer-close" type="button" aria-label="Close full-size image">×</button>
-    <img id="image-viewer-image" alt="">
+  <a class="docs-top" href="#main" aria-label="Back to top" title="Back to top"></a>
+  <dialog class="image-viewer" id="image-viewer" aria-label="Enlarged picture">
+    <div class="image-viewer-tools">
+      <button type="button" data-zoom="out" aria-label="Zoom out">−</button>
+      <button type="button" data-zoom="reset" title="Fit to window">Fit</button>
+      <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
+      <button class="image-viewer-close" type="button" aria-label="Close full-size image">×</button>
+    </div>
+    <div class="image-viewer-stage" tabindex="0" role="group" aria-label="Picture. Scroll to move around when zoomed in.">
+      <img id="image-viewer-image" alt="" draggable="false">
+    </div>
   </dialog>
 </body>
 </html>

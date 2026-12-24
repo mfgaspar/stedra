@@ -17,7 +17,9 @@
   <link rel="stylesheet" href="../../docs/docs.css">
   <script src="../../docs/docs-view.js" defer></script>
   <script src="../../external-links.js" defer></script>
+  <script src="../../motion.js" defer></script>
   <script src="../../docs/image-viewer.js" defer></script>
+  <script src="../../docs/reading.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -78,33 +80,100 @@
           </div>
         </div>
       </header>
-      <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li data-doc-audience="cli"><a href="#sted-or-the-coding-agent-is-not-found">sted or the coding agent is not found</a></li><li data-doc-audience="app"><a href="#the-app-cannot-connect-or-a-project-is-missing">The app cannot connect or a project is missing</a></li><li data-doc-audience="app"><a href="#a-work-item-will-not-start">A work item will not start</a></li><li data-doc-audience="shared"><a href="#a-run-is-paused-or-failed">A run is paused or failed</a></li><li data-doc-audience="app"><a href="#imported-backlog-issues-do-not-appear">Imported backlog issues do not appear</a></li><li data-doc-audience="shared"><a href="#the-run-finished-but-changes-are-not-on-the-default-branch">The run finished but changes are not on the default branch</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><div class="docs-scoped-section" data-doc-audience="cli">
+      <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li data-doc-audience="cli"><a href="#sted-or-the-coding-agent-is-not-found">sted or the coding agent is not found</a></li><li data-doc-audience="app"><a href="#the-app-cannot-connect-or-a-project-is-missing">The app cannot connect or a project is missing</a></li><li data-doc-audience="app"><a href="#a-work-item-will-not-start">A work item will not start</a></li><li data-doc-audience="shared"><a href="#a-run-is-paused-or-failed">A run is paused or failed</a></li><li data-doc-audience="app"><a href="#imported-backlog-issues-do-not-appear">Imported backlog issues do not appear</a></li><li data-doc-audience="shared"><a href="#the-run-finished-but-changes-are-not-on-the-default-branch">The run finished but changes are not on the default branch</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>Start from what you see:</p>
+<figure class="docs-diagram"><a href="../assets/diagrams/troubleshooting-8686200742f328d6.svg" data-image-viewer aria-label="Enlarge diagram: Troubleshooting"><img src="../assets/diagrams/troubleshooting-8686200742f328d6.svg" alt="Start from what you see: nothing starts, nothing connects, work is waiting, or the result is missing, and go to the matching section." width="936" height="506" loading="lazy" decoding="async"></a><figcaption>Troubleshooting</figcaption></figure>
+<div class="docs-scoped-section" data-doc-audience="cli">
 <h2 id="sted-or-the-coding-agent-is-not-found">sted or the coding agent is not found</h2>
 <p class="docs-section-audience"><span class="docs-audience">CLI</span></p>
-<p>Run <code>sted check</code> in the project checkout. If your shell cannot find <code>sted</code>, follow the <a href="../install/index.html#install">installation guide</a> and make sure the directory where <code>uv</code> installs tools is on your <code>PATH</code>. If the CLI cannot find the agent, check its executable and sign-in method in <a href="../coding-agents/index.html">coding agent setup</a>.</p>
+<p>Run <code>sted check</code> in the project checkout.</p>
+<ul>
+<li><strong><code>sted</code> itself is missing:</strong> follow the <a href="../install/index.html#install">installation guide</a>, and make sure the directory where <code>uv</code> installs tools is on your <code>PATH</code>.</li>
+<li><strong>The agent is missing:</strong> check its executable and sign-in in <a href="../coding-agents/index.html">coding agent setup</a>.</li>
+</ul>
 </div>
 <div class="docs-scoped-section" data-doc-audience="app">
 <h2 id="the-app-cannot-connect-or-a-project-is-missing">The app cannot connect or a project is missing</h2>
 <p class="docs-section-audience"><span class="docs-audience">App (UI)</span></p>
-<p>Check that the Stedra server is running and confirm its URL in the app's server switcher. Reconnect or sign in again if the session has expired. If the server is reachable but a project is missing, confirm you selected the right server and that the project is registered and visible to your account. See <a href="../app/index.html#servers-and-sign-in">servers and sign-in</a>.</p>
+<ol>
+<li>Check that the Stedra server is running, and confirm its URL in the app's server switcher.</li>
+<li>Sign in again if the session has expired.</li>
+<li>If only a project is missing, make sure you selected the right server and that the project is registered on it.</li>
+</ol>
+<p>See <a href="../app/index.html#servers-and-sign-in">servers and sign-in</a>.</p>
 </div>
 <div class="docs-scoped-section" data-doc-audience="app">
 <h2 id="a-work-item-will-not-start">A work item will not start</h2>
 <p class="docs-section-audience"><span class="docs-audience">App (UI)</span></p>
-<p>Open the work item and read the start error or reason before retrying. It may be waiting for server capacity, or the selected workflow may require a test command in the project's settings. If a control is disabled, focus or hover over it to see whether a role is required. Authoring is not available in the mobile companion; switch to a wider window. See the <a href="../app/index.html#screens">app guide</a>.</p>
+<p>Open the work item and read its start error or reason first.</p>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>What you see</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>It stays queued</td>
+<td>The server is at capacity. Wait for a run to finish, or ask an Admin to raise the limit.</td>
+</tr>
+<tr>
+<td>It asks for a test command</td>
+<td>Set one in the project's settings.</td>
+</tr>
+<tr>
+<td>The button is disabled</td>
+<td>Hover over it or focus it to see which role you need.</td>
+</tr>
+<tr>
+<td>You are on a phone</td>
+<td>Use a wider window to create or edit work.</td>
+</tr>
+</tbody>
+</table></div>
 </div>
 <h2 id="a-run-is-paused-or-failed">A run is paused or failed</h2>
-<p>Open the work item's latest run. A paused run may be waiting for a gate decision or an answer; inspect the step and its evidence before you act. If the run failed, read the failed step's error and logs before retrying. From the CLI, <code>sted status &lt;run&gt;</code> shows what the run is waiting for, and <code>sted resume &lt;run&gt;</code> continues a paused run when the required choice or input is available. See the <a href="../cli/index.html#runs">CLI commands for runs</a> and <a href="../app/index.html#gate-review">gate review</a>.</p>
+<p>Open the work item's latest run.</p>
+<figure class="docs-figure">
+<a href="../assets/stedra/review-gate.png" data-image-viewer aria-label="Open full size: Review gate">
+<picture>
+<source type="image/webp" srcset="../assets/stedra/review-gate-640.webp 640w, ../assets/stedra/review-gate-960.webp 960w, ../assets/stedra/review-gate-1600.webp 1600w" sizes="auto, (max-width: 730px) 90vw, (max-width: 1280px) 67vw, 930px">
+<img src="../assets/stedra/review-gate.png" alt="A paused work item showing review evidence and decision controls." width="1600" height="900" loading="lazy" decoding="async">
+</picture>
+</a>
+<figcaption><strong>Review gate</strong> <span class="docs-figure-label">Demo screenshot</span><br>Read the gate evidence and decision effects before choosing whether the run should continue.</figcaption>
+</figure>
+<ul>
+<li><strong>Paused:</strong> it is waiting for a decision or an answer. Read the step and its evidence before you act.</li>
+<li><strong>Failed:</strong> read the failed step's error and log before you retry.</li>
+</ul>
+<p>From the CLI, <code>sted status &lt;run&gt;</code> shows what the run is waiting for, and <code>sted resume &lt;run&gt;</code> continues it. See the <a href="../cli/index.html#runs">CLI commands for runs</a> and <a href="../app/index.html#gate-review">gate review</a>.</p>
 <div class="docs-scoped-section" data-doc-audience="app">
 <h2 id="imported-backlog-issues-do-not-appear">Imported backlog issues do not appear</h2>
 <p class="docs-section-audience"><span class="docs-audience">App (UI)</span></p>
 <p>Open <strong>Project settings → Integrations</strong> for the project you are importing into. If you have permission to manage integrations, test the connection there; otherwise ask a project Superuser or Admin. Only complete connections appear in the Import tab.</p>
+<figure class="docs-figure">
+<a href="../assets/stedra/integrations.png" data-image-viewer aria-label="Open full size: Integrations">
+<picture>
+<source type="image/webp" srcset="../assets/stedra/integrations-640.webp 640w, ../assets/stedra/integrations-960.webp 960w, ../assets/stedra/integrations-1600.webp 1600w" sizes="auto, (max-width: 730px) 90vw, (max-width: 1280px) 67vw, 930px">
+<img src="../assets/stedra/integrations.png" alt="A webhook connection marked Ready to import, with its field mapping." width="1600" height="900" loading="lazy" decoding="async">
+</picture>
+</a>
+<figcaption><strong>Integrations</strong> <span class="docs-figure-label">Demo screenshot</span><br>Test a connection here before importing; only complete ones appear in the Import tab.</figcaption>
+</figure>
 <p>For GitHub, Jira, and Azure DevOps, check sign-in to <code>gh</code>, <code>acli</code>, or <code>az</code> on the <strong>Stedra server host</strong>. A login on your desktop is not shared with a remote server. If using a token instead, check the environment variable named by <code>secret_env</code>; do not paste the token into settings. See <a href="../api/index.html#project-backlog-integrations">provider requirements and fields</a>.</p>
 <p>If the connection works, clear the issue search and check its configured project, repository, or filters. Demo fixtures are separate from live tracker issues.</p>
 </div>
 <h2 id="the-run-finished-but-changes-are-not-on-the-default-branch">The run finished but changes are not on the default branch</h2>
-<p>Check the run output for the branch and worktree or a pull request. A configured GitHub pull request can replace the local merge. A local fast-forward also will not happen if it is disabled or if the branches or checkout no longer permit it. Review the changes before merging; see the <a href="../cli/index.html#runs">CLI run reference</a>.</p>
-</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a></nav></div>
+<p>The run's output says where the work is. It stays off the default branch when:</p>
+<ul>
+<li>the workflow opened a pull request instead;</li>
+<li>the default branch changed since the feature started;</li>
+<li>your checkout has files the merge would overwrite; or</li>
+<li>merging is turned off in the configuration.</li>
+</ul>
+<p>Review the changes, then merge the branch or pull request yourself. See <a href="../cli/index.html#where-completed-work-goes">where completed work goes</a>.</p>
+</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-prev" rel="prev" href="../secure-environment/index.html"><span>Previous</span><strong>Secure environment architecture</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">
@@ -116,9 +185,17 @@
       </nav>
     </div>
   </footer>
-  <dialog class="image-viewer" id="image-viewer" aria-label="Full-size screenshot">
-    <button class="image-viewer-close" type="button" aria-label="Close full-size image">×</button>
-    <img id="image-viewer-image" alt="">
+  <a class="docs-top" href="#main" aria-label="Back to top" title="Back to top"></a>
+  <dialog class="image-viewer" id="image-viewer" aria-label="Enlarged picture">
+    <div class="image-viewer-tools">
+      <button type="button" data-zoom="out" aria-label="Zoom out">−</button>
+      <button type="button" data-zoom="reset" title="Fit to window">Fit</button>
+      <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
+      <button class="image-viewer-close" type="button" aria-label="Close full-size image">×</button>
+    </div>
+    <div class="image-viewer-stage" tabindex="0" role="group" aria-label="Picture. Scroll to move around when zoomed in.">
+      <img id="image-viewer-image" alt="" draggable="false">
+    </div>
   </dialog>
 </body>
 </html>

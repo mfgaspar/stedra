@@ -17,7 +17,9 @@
   <link rel="stylesheet" href="../../docs/docs.css">
   <script src="../../docs/docs-view.js" defer></script>
   <script src="../../external-links.js" defer></script>
+  <script src="../../motion.js" defer></script>
   <script src="../../docs/image-viewer.js" defer></script>
+  <script src="../../docs/reading.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -79,6 +81,7 @@
         </div>
       </header>
       <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li data-doc-audience="shared"><a href="#claude-code">Claude Code</a></li><li data-doc-audience="shared"><a href="#github-copilot">GitHub Copilot</a></li><li data-doc-audience="shared"><a href="#cursor">Cursor</a></li><li data-doc-audience="shared"><a href="#openai-codex">OpenAI Codex</a></li><li data-doc-audience="shared"><a href="#google-antigravity">Google Antigravity</a></li><li data-doc-audience="app"><a href="#choose-an-agent-in-the-app">Choose an agent in the app</a></li><li data-doc-audience="cli"><a href="#set-the-default-for-cli-builds">Set the default for CLI builds</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>Pick an agent below and sign in where the work runs: on your machine for the CLI, or on the Stedra server for the web and desktop apps. Stedra calls the coding agent an <strong>engine</strong>.</p>
+<figure class="docs-diagram"><a href="../assets/diagrams/coding-agents-ff89e577e243c1b1.svg" data-image-viewer aria-label="Enlarge diagram: Configure your coding agent"><img src="../assets/diagrams/coding-agents-ff89e577e243c1b1.svg" alt="Install the agent, sign in where the work runs, check it with sted check, then choose it in the app or the CLI configuration." width="744" height="200" loading="lazy" decoding="async"></a><figcaption>Configure your coding agent</figcaption></figure>
 <p>After sign-in, <a href="#choose-an-agent-in-the-app">choose the agent in the app</a> or <a href="#set-the-default-for-cli-builds">set the CLI default</a>.</p>
 <div class="docs-table" tabindex="0"><table>
 <thead>
@@ -118,7 +121,7 @@
 </table></div>
 <h2 id="claude-code">Claude Code</h2>
 <p>Use the <code>claude</code> executable on your <code>PATH</code>, or the copy bundled with the Claude Agent SDK. Run <code>claude auth login</code> or provide <code>ANTHROPIC_API_KEY</code> in the runtime environment.</p>
-<p>Check the setup with <code>sted check --engine claude</code>. Claude Code is the default when you have not configured another engine.</p>
+<p>Check the setup with <code>sted check --engine claude</code>. When you have not configured an engine, Stedra tries Claude Code first.</p>
 <h2 id="github-copilot">GitHub Copilot</h2>
 <p>Install <strong>Copilot CLI</strong> so <code>copilot</code> is on your <code>PATH</code>. Run <code>copilot login</code>, or provide <code>COPILOT_GITHUB_TOKEN</code> in the CLI runtime environment. Signing in to GitHub in your browser or editor does not sign in the Copilot CLI.</p>
 <p>Check the setup with <code>sted check --engine copilot</code>. For a deployed server, see the <a href="../deploy/index.html#secrets-each-server-needs">server secrets reference</a> for <code>GH_TOKEN</code>.</p>
@@ -140,6 +143,15 @@
 <li>If you want a different agent for one work item, select it in that item's <strong>Engine</strong> field.</li>
 </ol>
 <p>All five agents can run workflows. The <strong>New work item</strong> drafting chat requires Claude Code or GitHub Copilot as the <em>server's</em> default engine; the project default alone does not enable it. See the <a href="../app/index.html#servers-and-sign-in">app guide</a> and the <a href="../deploy/index.html">server deployment guide</a>.</p>
+<figure class="docs-figure">
+<a href="../assets/stedra/project-settings.png" data-image-viewer aria-label="Open full size: Project settings">
+<picture>
+<source type="image/webp" srcset="../assets/stedra/project-settings-640.webp 640w, ../assets/stedra/project-settings-960.webp 960w, ../assets/stedra/project-settings-1600.webp 1600w" sizes="auto, (max-width: 730px) 90vw, (max-width: 1280px) 67vw, 930px">
+<img src="../assets/stedra/project-settings.png" alt="Test command, allowed tools, default engine and workflow choices." width="1600" height="900" loading="lazy" decoding="async">
+</picture>
+</a>
+<figcaption><strong>Project settings</strong> <span class="docs-figure-label">Demo screenshot</span><br>These defaults apply to every work item that doesn&#x27;t choose its own.</figcaption>
+</figure>
 </div>
 <div class="docs-scoped-section" data-doc-audience="cli">
 <h2 id="set-the-default-for-cli-builds">Set the default for CLI builds</h2>
@@ -151,7 +163,7 @@
 <p>If the file already has a <code>defaults</code> block, add <code>engine</code> to it rather than creating a second block. In your project, run <code>sted check</code> to verify the configured default. Copilot's check does not verify sign-in; use a small test run to check it. An <code>engine</code> set on a workflow or step can override the default; see <a href="../workflow-reference/index.html#engines-and-models">workflow engine options</a>.</p>
 <p>Keep tokens and API keys out of workflow YAML and Git. For a deployed server, configure credentials through its <a href="../deploy/index.html#secrets-each-server-needs">secret settings</a>.</p>
 </div>
-</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a></nav></div>
+</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-prev" rel="prev" href="../install/index.html"><span>Previous</span><strong>Install Stedra and run your first build</strong></a><a class="docs-step docs-step-next" rel="next" href="../app/index.html"><span>Next</span><strong>Desktop and web app</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">
@@ -163,9 +175,17 @@
       </nav>
     </div>
   </footer>
-  <dialog class="image-viewer" id="image-viewer" aria-label="Full-size screenshot">
-    <button class="image-viewer-close" type="button" aria-label="Close full-size image">×</button>
-    <img id="image-viewer-image" alt="">
+  <a class="docs-top" href="#main" aria-label="Back to top" title="Back to top"></a>
+  <dialog class="image-viewer" id="image-viewer" aria-label="Enlarged picture">
+    <div class="image-viewer-tools">
+      <button type="button" data-zoom="out" aria-label="Zoom out">−</button>
+      <button type="button" data-zoom="reset" title="Fit to window">Fit</button>
+      <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
+      <button class="image-viewer-close" type="button" aria-label="Close full-size image">×</button>
+    </div>
+    <div class="image-viewer-stage" tabindex="0" role="group" aria-label="Picture. Scroll to move around when zoomed in.">
+      <img id="image-viewer-image" alt="" draggable="false">
+    </div>
   </dialog>
 </body>
 </html>

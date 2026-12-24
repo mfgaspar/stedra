@@ -17,7 +17,9 @@
   <link rel="stylesheet" href="../../docs/docs.css">
   <script src="../../docs/docs-view.js" defer></script>
   <script src="../../external-links.js" defer></script>
+  <script src="../../motion.js" defer></script>
   <script src="../../docs/image-viewer.js" defer></script>
+  <script src="../../docs/reading.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -78,7 +80,7 @@
           </div>
         </div>
       </header>
-      <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li><a href="#setup">Setup</a></li><li><a href="#repos">Repos</a></li><li><a href="#features">Features</a></li><li><a href="#workflows">Workflows</a></li><li><a href="#runs">Runs</a></li><li><a href="#intention-foundation-and-build">Intention Foundation and build</a></li><li><a href="#reports">Reports</a></li><li><a href="#server">Server</a></li><li><a href="#configuration">Configuration</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>Every command that reports something takes <code>--json</code> and prints a stable JSON shape (the
+      <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li><a href="#setup">Setup</a></li><li><a href="#repos">Repos</a></li><li><a href="#features">Features</a></li><li><a href="#workflows">Workflows</a></li><li><a href="#runs">Runs</a><ul><li><a href="#inputs-and-features">Inputs and features</a></li><li><a href="#foreground-and-background">Foreground and background</a></li><li><a href="#pause-resume-and-stop">Pause, resume and stop</a></li><li><a href="#where-completed-work-goes">Where completed work goes</a></li><li><a href="#notifications">Notifications</a></li></ul></li><li><a href="#intention-foundation-and-build">Intention Foundation and build</a></li><li><a href="#reports">Reports</a></li><li><a href="#server">Server</a><ul><li><a href="#project-backlog-connections">Project backlog connections</a></li></ul></li><li><a href="#configuration">Configuration</a><ul><li><a href="#opentelemetry">OpenTelemetry</a></li></ul></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>Every command that reports something takes <code>--json</code> and prints a stable JSON shape (the
 same as the <a href="../api/index.html">HTTP API</a>). <code>--repo</code> defaults to the registered repo containing the
 current directory. <code>sted &lt;command&gt; --help</code> shows the same options.</p>
 <h2 id="setup">Setup</h2>
@@ -190,54 +192,79 @@ sted status [&lt;run&gt;] [--status s] [--feature f] [--repo r] [-n 20]
 sted resume &lt;run&gt; [--choice option] [-i name=value ...] [--detach] [-v]
 sted abort &lt;run&gt;
 </code></pre>
+<p>How a run moves, and the commands that move it:</p>
+<figure class="docs-diagram"><a href="../assets/diagrams/cli-63c940ee5f77351b.svg" data-image-viewer aria-label="Enlarge diagram: Runs"><img src="../assets/diagrams/cli-63c940ee5f77351b.svg" alt="A run starts running, then completes, pauses, fails or is aborted. Paused and failed runs can be resumed." width="709" height="328" loading="lazy" decoding="async"></a><figcaption>Runs</figcaption></figure>
+<h3 id="inputs-and-features">Inputs and features</h3>
 <ul>
-<li>
-<p><code>-i name=value</code> sets an input; repeat it. <code>-i name=@file</code> reads the value from a file.</p>
-</li>
-<li>
-<p>Without <code>--feature</code>, a run creates a new feature (named from <code>feature_name</code> or the first
-required text input) with its own branch and worktree.</p>
-</li>
-<li>
-<p>When a feature run stops (completed, paused, failed or aborted) Stedra commits the
-worktree on the feature branch (<code>&lt;feature&gt;: &lt;workflow name&gt;</code>, with the state when it
-didn't complete; files ignored by git and the engines' own files stay out).</p>
-</li>
-<li>
-<p>When a feature run <strong>completes</strong>, Stedra also fast-forwards the default branch to the
-feature branch, so the work shows in the repo's own folder. It only fast-forwards: when
-the default branch changed since the feature started, or your checkout has files the
-merge would overwrite, nothing is merged, and Stedra prints the reason with the branch,
-the worktree folder and the <code>git diff</code> and <code>git merge</code> commands to run yourself. Turn it
-off with <code>features: {merge: false}</code> in the config. Ordinary run finalization does not
-push; the final Pull Request step in built-in feature and bug workflows pushes to GitHub
-and opens a PR when <code>origin</code> is a GitHub remote and <code>gh</code> is authenticated. An opened or
-existing PR suppresses the local merge; a skipped PR step leaves the configured local
-merge behavior unchanged. A finalization commit or merge failure does not change the run's
-outcome, while a push or PR-creation failure fails the Pull Request step.</p>
-</li>
-<li>
-<p>In the foreground a run prints one line per step when the step ends, with its files,
-time and cost (<code>✓ Draft the documents   7 files · 1m12s · $0.03</code>), and a closing line
-with the run's totals. A step shows its <code>name</code> (its id when it has none); steps that only
-arrange others (<code>if</code>, <code>do-while</code>…) and <code>quiet</code> steps are left out unless they fail. On a
-terminal a live line shows the running step, its time, the files written so far, its
-cost and the model's latest commentary. Claude reports the cost only when a step ends,
-so until then the line shows an estimate from the tokens at the model's list price
-(<code>~$0.12</code>). <code>-v</code> shows every step, a
-<code>✎ &lt;path&gt;</code> line per file written, the commentary as <code>» …</code> lines and every other tool
-call with a hint (<code>· Read docs/a.md</code>).
-On a terminal it asks for missing inputs and gate decisions; <code>--no-interactive</code> pauses at
-gates.</p>
-</li>
-<li>
-<p>The foreground output names the coding engine and model when a step first uses them, and
-again whenever they change (<code>⚙ Engine: copilot (gpt-5)</code>). <code>--json</code> and <code>--detach</code> print
-nothing; the <code>engine_started</code> event carries <code>engine</code> and <code>model</code>.</p>
-</li>
-<li>
-<p><strong>Notifications</strong>: Stedra sends a desktop notification when a run waits for answers or a
-gate decision, completes or fails, in the foreground, detached or through the API.</p>
+<li><code>-i name=value</code> sets an input; repeat it. <code>-i name=@file</code> reads the value from a file.</li>
+<li>Without <code>--feature</code>, a run creates a new feature (named from <code>feature_name</code> or the first
+required text input) with its own branch and worktree. Only one run at a time per feature.</li>
+<li>Feature runs use relevant committed <code>.intention/</code> documents as context when available.</li>
+</ul>
+<h3 id="foreground-and-background">Foreground and background</h3>
+<p>In the foreground, a run prints one line per finished step with its files, time and cost, then the
+run's totals:</p>
+<pre><code class="language-text">✓ Draft the documents   7 files · 1m12s · $0.03
+</code></pre>
+<ul>
+<li>On a terminal, a live line shows the running step. Its cost is an estimate (<code>~$0.12</code>) until the
+step ends, because Claude reports cost only then. The terminal also asks for missing inputs and
+gate decisions; <code>--no-interactive</code> pauses at gates instead.</li>
+<li><code>-v</code> adds every step, each file written (<code>✎ &lt;path&gt;</code>), the model's commentary (<code>» …</code>) and other
+tool calls (<code>· Read docs/a.md</code>). Without it, <code>quiet</code> steps and steps that only arrange others
+(<code>if</code>, <code>do-while</code>…) appear only when they fail.</li>
+<li><code>⚙ Engine: copilot (gpt-5)</code> names the agent and model at first use and at every change.</li>
+<li><code>--detach</code> runs in a background process and returns the run id at once. Its output goes to
+<code>~/.stedra/runs/&lt;run&gt;/process.log</code>. <code>--json</code> and <code>--detach</code> print no progress.</li>
+</ul>
+<h3 id="pause-resume-and-stop">Pause, resume and stop</h3>
+<ul>
+<li><code>resume</code> continues a paused or failed run. Completed steps are not run again; the failed or
+paused step starts over. <code>--choice</code> answers the gate it waits at.</li>
+<li><code>abort</code> stops a running run at its next engine event, or ends a paused or failed one. An aborted
+run cannot be resumed.</li>
+<li>A run whose process died is marked failed the next time Stedra looks, and can be resumed.</li>
+</ul>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Exit code of <code>run</code> and <code>resume</code></th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>completed, or detached</td>
+</tr>
+<tr>
+<td>1</td>
+<td>failed or aborted</td>
+</tr>
+<tr>
+<td>3</td>
+<td>paused at a gate</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="where-completed-work-goes">Where completed work goes</h3>
+<figure class="docs-diagram"><a href="../assets/diagrams/cli-8797cc623d705444.svg" data-image-viewer aria-label="Enlarge diagram: Where completed work goes"><img src="../assets/diagrams/cli-8797cc623d705444.svg" alt="Every stopped run is committed on its branch. A completed run is reviewed as a pull request, fast-forwards the default branch, or prints the commands to merge." width="586" height="1194" loading="lazy" decoding="async"></a><figcaption>Where completed work goes</figcaption></figure>
+<ul>
+<li><strong>Commit.</strong> Whatever the outcome, Stedra commits the worktree on the feature branch
+(<code>&lt;feature&gt;: &lt;workflow name&gt;</code>, with the state when it didn't complete). Files ignored by git and
+the engines' own files stay out.</li>
+<li><strong>Pull request.</strong> The last step of the built-in feature and bug workflows pushes to GitHub and
+opens a pull request when <code>origin</code> is a GitHub remote and <code>gh</code> is authenticated. An open pull
+request replaces the local merge. Nothing else pushes.</li>
+<li><strong>Local merge.</strong> A completed run only ever fast-forwards the default branch. If that branch moved,
+or your checkout has files the merge would overwrite, nothing is merged; Stedra prints the reason
+and the <code>git diff</code> and <code>git merge</code> commands. Turn merging off with <code>features: {merge: false}</code>.</li>
+<li><strong>Failures.</strong> A failed commit or merge at the end does not change the run's outcome. A failed push
+or pull request fails its step.</li>
+</ul>
+<h3 id="notifications">Notifications</h3>
+<p>Stedra sends a desktop notification when a run waits for answers or a gate decision, completes or
+fails: in the foreground, detached or through the API.</p>
 <div data-doc-os="macos">
 <p>On macOS, notifications are sent by the Stedra desktop app; install and launch it once, then
 allow Stedra under System Settings &gt; Notifications.</p>
@@ -250,33 +277,6 @@ allow Stedra under System Settings &gt; Notifications.</p>
 </div>
 <p><code>sted init</code> prints the system settings guidance the first time. Turn notifications off with
 <code>notifications: {enabled: false}</code> in the config, or <code>STEDRA_NOTIFY=0</code>.</p>
-</li>
-<li>
-<p><code>--detach</code> runs in a background process and returns the run id at once. Its output goes
-to <code>~/.stedra/runs/&lt;run&gt;/process.log</code>.</p>
-</li>
-<li>
-<p><code>resume</code> continues a paused or failed run. Completed steps are not run again; the failed
-or paused step starts over. <code>--choice</code> answers the gate it waits at.</p>
-</li>
-<li>
-<p><code>abort</code> stops a running run at its next engine event, or ends a paused or failed one.
-An aborted run cannot be resumed.</p>
-</li>
-<li>
-<p>Exit codes of <code>run</code> and <code>resume</code>: 0 completed (or detached), 1 failed or aborted,
-3 paused at a gate.</p>
-</li>
-<li>
-<p>A run whose process died is marked failed the next time Stedra looks, and can be
-resumed. Only one run at a time per feature.</p>
-</li>
-<li>
-<p>Feature runs use relevant committed <code>.intention/</code> documents as context when available.
-Intention Foundation Grill conversations run in the Stedra app or through the Grill API;
-they do not create workflow runs.</p>
-</li>
-</ul>
 <h2 id="intention-foundation-and-build">Intention Foundation and build</h2>
 <p>Intention Foundation documents are created and updated in the app's Grill session, not through
 CLI commands. The CLI starts and manages feature workflows; <code>sted build</code> is the shortcut
@@ -347,7 +347,7 @@ Integrations, or through the project integration API described in
 <a href="../api/index.html#project-backlog-integrations">api.md</a>. Each project-owned connection belongs to one
 project. The <code>secret_env</code> field contains only an environment-variable name; set the corresponding
 secret in the Stedra server process environment. Names must start with <code>STEDRA_INTEGRATION_</code>.
-Previously saved <code>COMPOSE_INTEGRATION_</code> references are not migrated and are rejected; update
+References with an older prefix are not migrated and are rejected; update
 each connection's <code>secret_env</code> name and the matching server environment variable manually.
 On the server host, GitHub <code>gh</code>, Atlassian <code>acli</code>, or Azure <code>az</code> CLI authentication is preferred
 when available; otherwise Jira, Azure DevOps and GitHub use <code>secret_env</code>. A desktop CLI login is
@@ -428,7 +428,7 @@ and runs have error status. Hooks are not exported yet.</li>
 <code>stedra.steps</code> and <code>stedra.runs</code>, by workflow, repo, engine, model and user.</li>
 <li>Prompts, tool calls and file contents are never exported.</li>
 </ul>
-</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/404eb00eaa2c442e813ecc5037e2ad166c123fa4/docs/cli.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-prev" rel="prev" href="../custom-workflows/index.html"><span>Previous</span><strong>Writing workflows and hooks</strong></a><a class="docs-step docs-step-next" rel="next" href="../api/index.html"><span>Next</span><strong>HTTP API reference</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/0c99aeed13c2666e24526c92c7960808557c9cf4/docs/cli.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">
@@ -440,9 +440,17 @@ and runs have error status. Hooks are not exported yet.</li>
       </nav>
     </div>
   </footer>
-  <dialog class="image-viewer" id="image-viewer" aria-label="Full-size screenshot">
-    <button class="image-viewer-close" type="button" aria-label="Close full-size image">×</button>
-    <img id="image-viewer-image" alt="">
+  <a class="docs-top" href="#main" aria-label="Back to top" title="Back to top"></a>
+  <dialog class="image-viewer" id="image-viewer" aria-label="Enlarged picture">
+    <div class="image-viewer-tools">
+      <button type="button" data-zoom="out" aria-label="Zoom out">−</button>
+      <button type="button" data-zoom="reset" title="Fit to window">Fit</button>
+      <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
+      <button class="image-viewer-close" type="button" aria-label="Close full-size image">×</button>
+    </div>
+    <div class="image-viewer-stage" tabindex="0" role="group" aria-label="Picture. Scroll to move around when zoomed in.">
+      <img id="image-viewer-image" alt="" draggable="false">
+    </div>
   </dialog>
 </body>
 </html>

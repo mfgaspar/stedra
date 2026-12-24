@@ -17,7 +17,9 @@
   <link rel="stylesheet" href="../../docs/docs.css">
   <script src="../../docs/docs-view.js" defer></script>
   <script src="../../external-links.js" defer></script>
+  <script src="../../motion.js" defer></script>
   <script src="../../docs/image-viewer.js" defer></script>
+  <script src="../../docs/reading.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -78,99 +80,89 @@
           </div>
         </div>
       </header>
-      <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li data-doc-audience="app"><a href="#stedra-app">Stedra app</a></li><li data-doc-audience="shared"><a href="#install">Install</a></li><li data-doc-audience="shared"><a href="#quick-start">Quick start</a></li><li data-doc-audience="cli"><a href="#by-hand">By hand</a></li><li data-doc-audience="shared"><a href="#http-api">HTTP API</a></li><li data-doc-audience="shared"><a href="#documentation">Documentation</a></li><li data-doc-audience="shared"><a href="#where-things-are-kept">Where things are kept</a></li><li data-doc-audience="shared"><a href="#development">Development</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>From intention to reliable results.</p>
-<p><a href="https://mfgaspar.github.io/stedra/">Website</a></p>
-<p>A spec-driven software factory for coding engines: Claude Code, GitHub Copilot, Cursor,
-OpenAI Codex and Google Antigravity. Use the
-Intention Foundation in the Stedra app to create project guidance in <code>.intention/</code>,
-then use <code>sted build</code> to deliver work. The session is a shared SDK conversation; it creates
-and updates relevant documents incrementally rather than requiring a fixed document set.</p>
-<ol>
-<li><strong>Intention Foundation.</strong> Start with a project intention, choose document guidance,
-discuss the project with the configured coding agent, and inspect documents in the side panel.</li>
-<li><strong><code>sted build</code>: delivery.</strong> You describe a feature in a sentence; Stedra has the
-engine specify, plan, break down and implement it on its own branch and worktree, inside
-the committed project guidance when available.</li>
-</ol>
+      <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li data-doc-audience="app"><a href="#stedra-app">Stedra app</a></li><li data-doc-audience="shared"><a href="#install">Install</a><ul><li data-doc-audience="shared"><a href="#1-sign-in-to-a-coding-agent">1. Sign in to a coding agent</a></li><li data-doc-audience="shared"><a href="#2-install-stedra">2. Install Stedra</a></li><li data-doc-audience="shared"><a href="#3-check-the-setup">3. Check the setup</a></li></ul></li><li data-doc-audience="shared"><a href="#quick-start">Quick start</a><ul><li data-doc-audience="app"><a href="#give-the-project-some-guidance-optional">Give the project some guidance (optional)</a></li><li data-doc-audience="cli"><a href="#build-a-feature">Build a feature</a></li><li data-doc-audience="shared"><a href="#where-the-work-ends-up">Where the work ends up</a></li><li data-doc-audience="cli"><a href="#workflows">Workflows</a></li></ul></li><li data-doc-audience="cli"><a href="#by-hand">By hand</a></li><li data-doc-audience="shared"><a href="#http-api">HTTP API</a></li><li data-doc-audience="shared"><a href="#documentation">Documentation</a></li><li data-doc-audience="shared"><a href="#where-things-are-kept">Where things are kept</a></li><li data-doc-audience="shared"><a href="#development">Development</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>Stedra turns an idea into reviewed, tested work with the coding agent you already use: Claude
+Code, GitHub Copilot, Cursor, OpenAI Codex or Google Antigravity. You describe the change and
+choose where you want a say. Stedra runs the steps in between and records every one.</p>
 <pre><code class="language-bash">sted build &quot;Add a CSV export to the reports page&quot;
 </code></pre>
-<p>Each workflow step's actions, cost, tokens and changed files are recorded. Use the app or HTTP
-API for Foundation conversations, and the CLI or API for feature workflows. See
-<a href="../intention/index.html">Intention Foundation</a>.</p>
+<figure class="docs-diagram"><a href="../assets/diagrams/install-31e8d909a2122a0b.svg" data-image-viewer aria-label="Enlarge diagram: Install Stedra and run your first build"><img src="../assets/diagrams/install-31e8d909a2122a0b.svg" alt="A feature or bug is specified, planned, implemented and checked against its spec, repeating while work remains, then becomes a branch or pull request. You can review the spec, plan and result." width="1094" height="176" loading="lazy" decoding="async"></a><figcaption>Install Stedra and run your first build</figcaption></figure>
 <ul>
-<li><strong>Human control at decision points:</strong> workflows can pause at review gates for your decision.</li>
-<li><strong>Checked against the work:</strong> convergence checks the implementation against its spec, plan and
-tasks; configured code review can stop a run for serious findings.</li>
-<li><strong>A record of each run:</strong> inspect messages, tool calls, results, changed files, gate decisions,
-and audit history.</li>
-<li><strong>Visible, controllable costs:</strong> track reported usage and cost across steps and runs; Claude
-Code and GitHub Copilot also support spending limits.</li>
-<li><strong>Project guidance that carries forward:</strong> use Intention Foundation to turn goals and
-constraints into documents agents can use on later work.</li>
-<li><strong>Your choice of coding agent:</strong> use Claude Code, GitHub Copilot, Cursor, OpenAI Codex or
-Google Antigravity with the same workflows.</li>
-<li><strong>Skills</strong> for Claude Code: <code>/stedra-specify</code>, <code>/stedra-clarify</code>, <code>/stedra-plan</code>,
-<code>/stedra-tasks</code>, <code>/stedra-analyze</code>, <code>/stedra-checklist</code>, <code>/stedra-implement</code>,
-<code>/stedra-converge</code>, <code>/stedra-bug-assess</code>, <code>/stedra-bug-fix</code>, <code>/stedra-bug-test</code>,
-<code>/stedra-find-skills</code> (search and install other agent skills, with
-<code>npx skills</code>; adapted from vercel-labs/skills, MIT),
-<code>/stedra-constitution</code>, and <code>/stedra</code>, which operates Stedra itself.</li>
-<li><strong>Intention Foundation skill</strong>: guides the configured SDK agent to ask focused questions
-and incrementally create or update relevant project documents in <code>.intention/</code>. See
-<a href="../intention/index.html">Intention Foundation</a>.</li>
-<li><strong>Workflows</strong>, the engine underneath, chain skills with shell steps, review gates, question
-steps, loops, branches and hooks. <code>automated</code> (what <code>sted build</code> runs), <code>quick</code>,
-<code>full-cycle</code> and <code>bugfix</code> are built in, and you can write your own.</li>
-<li><strong>Change tracking</strong> per step, run, feature, repo, day or user, hooks included.</li>
-<li><strong>OpenTelemetry export</strong> (optional, off by default): one trace per run with a span per step,
-plus cost and token metrics, over OTLP. See <a href="../cli/index.html#opentelemetry">OpenTelemetry</a>.</li>
-<li><strong>One worktree and branch per feature</strong>; runs on different features run in parallel.</li>
-<li><strong>One store, many repos</strong>: register local clones or clone from a git URL.</li>
+<li><strong>You decide at the gates.</strong> A workflow can pause for your review before it goes on.</li>
+<li><strong>Checked against the work.</strong> Convergence compares the code with its spec, plan and tasks; code
+review can stop a run for serious findings.</li>
+<li><strong>A record of each run.</strong> See messages, tool calls, changed files, decisions, tokens and cost.</li>
+<li><strong>Guidance that carries forward.</strong> The <a href="../intention/index.html">Intention Foundation</a> turns goals and
+constraints into documents that later work can use.</li>
+<li><strong>Work stays separate.</strong> Each feature has its own branch and worktree, so runs on different
+features can go in parallel.</li>
+<li><strong>Your workflow.</strong> Use a built-in one (<code>automated</code>, <code>quick</code>, <code>full-cycle</code>, <code>bugfix</code>) or
+<a href="../custom-workflows/index.html">write your own</a>.</li>
 </ul>
 <div class="docs-scoped-section" data-doc-audience="app">
 <h2 id="stedra-app">Stedra app</h2>
 <p class="docs-section-audience"><span class="docs-audience">App (UI)</span></p>
-<p>The Stedra app is a web and desktop interface for managing project workflows. It connects to a
-Stedra server and brings together project and work-item queues, live run progress, plan and gate
-review, Foundation conversations, change inspection, and audit history. Teams can also manage
-project settings and shared workflows. The responsive web app supports monitoring work and
-reviewing gates on mobile; authoring workflows and work items is available on wider screens.
-See the <a href="../app/index.html">Desktop and web app guide</a> for screens, sign-in, and setup.</p>
+<p>Prefer a screen to a terminal? The web and desktop app shows project queues, live runs, reviews,
+changes and audit history, and holds the Intention Foundation conversation. The web app also works
+on a phone for following work and answering gates. See the
+<a href="../app/index.html">Desktop and web app guide</a>.</p>
+<figure class="docs-figure">
+<a href="../assets/stedra/projects.png" data-image-viewer aria-label="Open full size: Projects">
+<picture>
+<source type="image/webp" srcset="../assets/stedra/projects-640.webp 640w, ../assets/stedra/projects-960.webp 960w, ../assets/stedra/projects-1600.webp 1600w" sizes="auto, (max-width: 730px) 90vw, (max-width: 1280px) 67vw, 930px">
+<img src="../assets/stedra/projects.png" alt="Projects overview with activity summaries and project cards." width="1600" height="900" loading="lazy" decoding="async">
+</picture>
+</a>
+<figcaption><strong>Projects</strong> <span class="docs-figure-label">Demo screenshot</span><br>Use the overview to scan server activity, then open a project to see its work queue.</figcaption>
+</figure>
 </div>
 <h2 id="install">Install</h2>
-<p>You need Python 3.11+, <a href="https://docs.astral.sh/uv/">uv</a>, git, and one coding engine.
-By default, Stedra discovers ready engines and selects one automatically; Claude Code is
-first in its preference order, followed by Copilot, Cursor, Codex and Antigravity. Sign in
-to Claude Code with <code>claude auth login</code> or set <code>ANTHROPIC_API_KEY</code>.
-Stedra invokes <code>claude</code> from your PATH
-(<code>claude -p --output-format stream-json</code>), or the copy bundled with the Claude Agent SDK
-when there is none. To drive Claude Code through the SDK instead, set
-<code>engines.claude.transport: sdk</code> in <code>~/.stedra/config.yml</code>.</p>
-<p>To run on GitHub Copilot instead, install the Copilot CLI (<code>copilot</code> on your PATH), sign in
-(<code>copilot login</code>, or set <code>COPILOT_GITHUB_TOKEN</code>) and set the default engine:</p>
+<p>You need Python 3.11+, <a href="https://docs.astral.sh/uv/">uv</a>, git, and one coding agent.</p>
+<h3 id="1-sign-in-to-a-coding-agent">1. Sign in to a coding agent</h3>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Agent</th>
+<th>Command on your PATH</th>
+<th>Sign in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Claude Code</td>
+<td><code>claude</code></td>
+<td><code>claude auth login</code>, or <code>ANTHROPIC_API_KEY</code></td>
+</tr>
+<tr>
+<td>GitHub Copilot</td>
+<td><code>copilot</code></td>
+<td><code>copilot login</code>, or <code>COPILOT_GITHUB_TOKEN</code></td>
+</tr>
+<tr>
+<td>Cursor</td>
+<td><code>cursor-agent</code></td>
+<td><code>cursor-agent login</code></td>
+</tr>
+<tr>
+<td>OpenAI Codex</td>
+<td><code>codex</code></td>
+<td><code>codex login</code></td>
+</tr>
+<tr>
+<td>Google Antigravity</td>
+<td><code>agy</code></td>
+<td><code>agy login</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Stedra uses the first one that is ready, in this order. To choose yourself, set a default:</p>
 <pre><code class="language-yaml"># ~/.stedra/config.yml
 defaults:
-  engine: copilot
+  engine: copilot      # claude, copilot, cursor, codex, antigravity or auto
 </code></pre>
-<p>Cursor (<code>cursor</code>), OpenAI Codex (<code>codex</code>) and Google Antigravity (<code>antigravity</code>) work the
-same way: install the CLI (<code>cursor-agent</code>, <code>codex</code> or <code>agy</code> on your PATH), sign in
-(<code>cursor-agent login</code>, <code>codex login</code>, <code>agy login</code>) and set <code>engine:</code> to its name. See
-<a href="../workflow-reference/index.html#engines-and-models">Engines and models</a> for what each one does
-differently.</p>
-<p>The same skills and workflows run on every engine. <strong>Switching engines</strong>: the most specific
-setting wins, in this order: <code>engine:</code> on a step, <code>engine:</code> on the workflow, then
-<code>defaults.engine</code> in the config (<code>auto</code> when none is set). <code>model</code> also defaults to <code>auto</code>,
-which lets the selected engine choose its model. A selected engine that is unavailable falls
-back to the first ready engine in the preference order; a model that cannot be verified falls
-back to engine-selected model choice. Stedra reports these fallbacks visibly. <code>sted init</code> and
-<code>sted check</code> also take <code>--engine</code>; <code>sted build</code> and <code>sted run</code> don't, so to switch
-one build, change the config or the workflow. The foreground CLI prints
-<code>⚙ Engine: &lt;engine&gt; (&lt;model&gt;)</code> when a step first uses an engine and whenever it changes.
-The server scans before scheduling work and refreshes every 300 seconds by default; standalone
-CLI runs scan once per process. An explicit <code>sted init --engine</code> or <code>sted check --engine</code> is
-checked as named and is not silently replaced.
-See <a href="../workflow-reference/index.html#engines-and-models">Engines and models</a>
-for what differs.</p>
+<p>A workflow or a single step can name its own agent and model; that setting wins over the default.
+If the one you chose is unavailable, Stedra falls back to a ready one and says so. See
+<a href="../workflow-reference/index.html#engines-and-models">Engines and models</a>.</p>
+<h3 id="2-install-stedra">2. Install Stedra</h3>
 <p>From a checkout, the install scripts set everything up: they check git, install
 <a href="https://docs.astral.sh/uv/">uv</a> if it is missing (asking first; <code>--yes</code>/<code>-Yes</code> skips
 the question), install Stedra with the Python it needs, and run <code>sted check</code>.</p>
@@ -184,12 +176,14 @@ the question), install Stedra with the Python it needs, and run <code>sted check
 .\install.ps1 -Source &lt;path|git-url&gt;
 </code></pre>
 <p>On Windows, install <a href="https://git-scm.com/download/win">Git for Windows</a> first: workflow
-shell steps run under its <code>sh</code>. Or install by hand with uv:</p>
-<pre><code class="language-bash">uv tool install --reinstall /path/to/stedra   # a local checkout (--reinstall picks up changes)
-uv tool install git+&lt;repository-url&gt;    # or straight from its git host
-</code></pre>
+shell steps run under its <code>sh</code>.</p>
 </div>
-<p>This puts <code>sted</code> on your PATH. Check the prerequisites:</p>
+<p>Or install it yourself with uv, on any system:</p>
+<pre><code class="language-bash">uv tool install --reinstall /path/to/stedra   # a local checkout (--reinstall picks up changes)
+uv tool install git+&lt;repository-url&gt;          # or straight from its git host
+</code></pre>
+<h3 id="3-check-the-setup">3. Check the setup</h3>
+<p><code>sted</code> is now on your PATH. Check that everything it needs is there:</p>
 <pre><code class="language-bash">sted check
 </code></pre>
 <h2 id="quick-start">Quick start</h2>
@@ -197,54 +191,64 @@ uv tool install git+&lt;repository-url&gt;    # or straight from its git host
 <p>In the repository you want to work on:</p>
 <pre><code class="language-bash">sted init
 </code></pre>
-<p>This installs skills for the configured engine: <code>.claude/skills/</code> for Claude Code or
-<code>.github/skills/</code> for Copilot. It also installs the templates into
-<code>.stedra/templates/stedra/</code> and <code>.stedra/templates/intention/</code>, a starter constitution into
-<code>.stedra/memory/constitution.md</code>, adds Stedra's local folders to <code>.gitignore</code> and registers
-the repo. Commit those files so your team gets the skills.</p>
+<p>This registers the repository and adds:</p>
+<ul>
+<li>the agent's skills (<code>.claude/skills/</code> for Claude Code, <code>.github/skills/</code> for Copilot,
+<code>.agents/skills/</code> for the others);</li>
+<li>document templates in <code>.stedra/templates/</code>;</li>
+<li>a starter constitution, your project's rules, in <code>.stedra/memory/constitution.md</code>;</li>
+<li><code>.gitignore</code> entries for Stedra's local folders.</li>
+</ul>
+<p>Commit these files so your team gets them too.</p>
 <div class="docs-scoped-section" data-doc-audience="app">
-<h3 id="1-intention-foundation">1. Intention Foundation</h3>
+<h3 id="give-the-project-some-guidance-optional">Give the project some guidance (optional)</h3>
 <p class="docs-section-audience"><span class="docs-audience">App (UI)</span></p>
-<p>Open <strong>Intention Foundation</strong> from the project dashboard. Start with the project's intention,
-choose Lean, Minimum, Shipped defaults, or All as document guidance, and discuss what the
-project needs with the configured coding agent. The conversation and live
-document preview are shown together. Presets are references, not checklists; the agent selects
-the documents that fit the project. See <a href="../intention/index.html">Intention Foundation</a>.</p>
+<p>Open <strong>Intention Foundation</strong> from the project dashboard in the app, describe the project, and
+answer the agent's questions. It writes the documents that fit, and later features use the ones you
+publish. See <a href="../intention/index.html">Intention Foundation</a>.</p>
 </div>
-<h3 id="3-delivery-sted-build">3. Delivery: sted build</h3>
+<div class="docs-scoped-section" data-doc-audience="cli">
+<h3 id="build-a-feature">Build a feature</h3>
+<p class="docs-section-audience"><span class="docs-audience">CLI</span></p>
 <pre><code class="language-bash">sted build &quot;Add a CSV export to the reports page&quot; -i allowed_tools=&quot;Bash(npm test)&quot;
 </code></pre>
-<p>This runs the default <code>automated</code> workflow on a new feature. Relevant committed <code>.intention/</code>
-documents can be supplied as context to feature work. See <a href="../intention/index.html">Intention Foundation</a>.</p>
-<div class="docs-scoped-section" data-doc-audience="cli">
-<h3 id="workflows">Workflows</h3>
-<p class="docs-section-audience"><span class="docs-audience">CLI</span></p>
-<p>Run any workflow directly, for example <code>quick</code> (specify → plan → tasks → implement →
-converge):</p>
-<pre><code class="language-bash">sted run quick -i spec=&quot;Add a CSV export to the reports page&quot; \
-  -i allowed_tools=&quot;Bash(npm test)&quot;
-</code></pre>
+<p>This runs the default <code>automated</code> workflow. <code>allowed_tools</code> always allows the commands it names;
+here, the tests. Claude Code runs in auto mode, so it can run other project commands without asking
+and blocks risky ones itself.</p>
 <p>Stedra creates feature <code>001-add-csv-export</code> with its own branch and worktree under
-<code>~/.stedra/worktrees/</code>, then runs each step there, printing a line per step. When the run
-stops (completed, paused, failed or aborted) Stedra commits the worktree on the feature
-branch. When it completes, Stedra also fast-forwards your default branch to it, so the
-work is in your repo's folder:</p>
+<code>~/.stedra/worktrees/</code>, runs each step there, and prints a line per step.</p>
+</div>
+<h3 id="where-the-work-ends-up">Where the work ends up</h3>
+<figure class="docs-diagram"><a href="../assets/diagrams/install-2fbc762695c41222.svg" data-image-viewer aria-label="Enlarge diagram: Where the work ends up"><img src="../assets/diagrams/install-2fbc762695c41222.svg" alt="A completed run opens a pull request when it can; otherwise it fast-forwards local main, or stays on its branch with commands to merge." width="479" height="828" loading="lazy" decoding="async"></a><figcaption>Where the work ends up</figcaption></figure>
+<p>Whatever the outcome, Stedra commits the work on the feature branch when the run stops. Then:</p>
+<ul>
+<li>
+<p><strong>Pull request.</strong> When GitHub is configured, the workflow's <code>pull-request</code> step pushes the branch
+and opens or reuses a pull request.</p>
+</li>
+<li>
+<p><strong>Local merge.</strong> Otherwise a completed run fast-forwards your default branch:</p>
 <pre><code class="language-text">The work is merged into main, in . (branch 001-add-csv-export).
 </code></pre>
-<p>When it can't fast-forward (the default branch changed meanwhile, or your checkout has
-files in the way), or with <code>features: {merge: false}</code> in the config, it prints where the
-work is, with the commands to review and merge it:</p>
+</li>
+<li>
+<p><strong>Left on the branch.</strong> If the default branch changed meanwhile, your checkout has files in the
+way, or <code>features: {merge: false}</code> is set, Stedra prints what to run:</p>
 <pre><code class="language-text">The work is on branch 001-add-csv-export (1 commit ahead of main).
   Files:   ~/.stedra/worktrees/my-app/001-add-csv-export
   Review:  git -C . diff main...001-add-csv-export
   Merge:   git -C . merge 001-add-csv-export
 </code></pre>
-<p>Stedra can push when a workflow's <code>pull-request</code> step runs. When GitHub is configured,
-the step commits and pushes the feature branch and opens or reuses a pull request;
-without that step, the workflow follows its normal local-merge behavior.</p>
-<p>Stedra runs Claude Code in auto mode, so implement can run your project's commands
-(tests, builds) without asking, and Claude Code blocks risky actions itself.
-<code>allowed_tools</code> always allows the commands it names (here, the tests), whatever the mode.</p>
+</li>
+</ul>
+<div class="docs-scoped-section" data-doc-audience="cli">
+<h3 id="workflows">Workflows</h3>
+<p class="docs-section-audience"><span class="docs-audience">CLI</span></p>
+<p><code>sted build</code> is a shortcut. Run any workflow by name, for example <code>quick</code> (specify, plan, tasks,
+implement, converge):</p>
+<pre><code class="language-bash">sted run quick -i spec=&quot;Add a CSV export to the reports page&quot; \
+  -i allowed_tools=&quot;Bash(npm test)&quot;
+</code></pre>
 <p>Follow and inspect runs:</p>
 <pre><code class="language-bash">sted status                       # recent runs
 sted status &lt;run&gt;                 # each step: status, time, cost, tokens, files, lines
@@ -253,7 +257,7 @@ sted trace &lt;run&gt; --full           # all of it: prompts, thinking, whole to
 sted changes &lt;run&gt;                # files and lines per step
 sted cost --by feature            # where the money went
 </code></pre>
-<p><code>full-cycle</code> adds review gates. When a run reaches one, it pauses:</p>
+<p><code>full-cycle</code> adds review gates for the spec and the plan. When a run reaches one, it pauses for you:</p>
 <pre><code class="language-bash">sted run full-cycle -i spec=@feature.md --detach   # background; prints the run id
 sted status &lt;run&gt;                                  # &quot;Waiting at gate review-spec ...&quot;
 sted resume &lt;run&gt; --choice approve --detach
@@ -263,7 +267,7 @@ sted resume &lt;run&gt; --choice approve --detach
 <div class="docs-scoped-section" data-doc-audience="cli">
 <h2 id="by-hand">By hand</h2>
 <p class="docs-section-audience"><span class="docs-audience">CLI</span></p>
-<p>The skills work in Claude Code exactly as they do in a workflow, without tracking:</p>
+<p>Every step is also a skill you can call yourself. The skills work in Claude Code exactly as they do in a workflow, without tracking:</p>
 <pre><code class="language-text">/stedra-specify Add a CSV export to the reports page
 /stedra-plan React frontend, existing Express API
 /stedra-tasks
@@ -318,7 +322,7 @@ screenshot walkthrough</li>
 <td><code>~/.stedra/runs/&lt;run&gt;/</code></td>
 </tr>
 <tr>
-<td>everything Claude did in a step: prompt, thinking, messages, every tool call and result</td>
+<td>everything the agent did in a step: prompt, thinking, messages, every tool call and result</td>
 <td><code>~/.stedra/runs/&lt;run&gt;/steps/&lt;exec id&gt;.transcript.jsonl</code> (<code>sted trace &lt;run&gt; --full</code>)</td>
 </tr>
 <tr>
@@ -357,7 +361,7 @@ uv run pytest                 # unit tests (fake engine; no network)
 uv run pytest -m live         # live tests on Claude Code (spends a few cents)
 uv run ruff check &amp;&amp; uv run ruff format --check &amp;&amp; uv run mypy
 </code></pre>
-</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/404eb00eaa2c442e813ecc5037e2ad166c123fa4/README.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-next" rel="next" href="../coding-agents/index.html"><span>Next</span><strong>Configure your coding agent</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/0c99aeed13c2666e24526c92c7960808557c9cf4/README.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">
@@ -369,9 +373,17 @@ uv run ruff check &amp;&amp; uv run ruff format --check &amp;&amp; uv run mypy
       </nav>
     </div>
   </footer>
-  <dialog class="image-viewer" id="image-viewer" aria-label="Full-size screenshot">
-    <button class="image-viewer-close" type="button" aria-label="Close full-size image">×</button>
-    <img id="image-viewer-image" alt="">
+  <a class="docs-top" href="#main" aria-label="Back to top" title="Back to top"></a>
+  <dialog class="image-viewer" id="image-viewer" aria-label="Enlarged picture">
+    <div class="image-viewer-tools">
+      <button type="button" data-zoom="out" aria-label="Zoom out">−</button>
+      <button type="button" data-zoom="reset" title="Fit to window">Fit</button>
+      <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
+      <button class="image-viewer-close" type="button" aria-label="Close full-size image">×</button>
+    </div>
+    <div class="image-viewer-stage" tabindex="0" role="group" aria-label="Picture. Scroll to move around when zoomed in.">
+      <img id="image-viewer-image" alt="" draggable="false">
+    </div>
   </dialog>
 </body>
 </html>

@@ -17,7 +17,9 @@
   <link rel="stylesheet" href="../../docs/docs.css">
   <script src="../../docs/docs-view.js" defer></script>
   <script src="../../external-links.js" defer></script>
+  <script src="../../motion.js" defer></script>
   <script src="../../docs/image-viewer.js" defer></script>
+  <script src="../../docs/reading.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -78,9 +80,10 @@
           </div>
         </div>
       </header>
-      <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li data-doc-audience="shared"><a href="#what-it-sets-up">What it sets up</a></li><li data-doc-audience="shared"><a href="#seeded-work-items">Seeded work items</a></li><li data-doc-audience="shared"><a href="#steering-the-fake-engine">Steering the fake engine</a></li><li data-doc-audience="shared"><a href="#demo-the-intention-foundation-grill">Demo the Intention Foundation Grill</a></li><li data-doc-audience="shared"><a href="#fixtures">Fixtures</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p><code>demo_server.py</code> serves the <strong>real</strong> Stedra API (<code>create_app</code>) with a scripted fake engine and
+      <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li data-doc-audience="shared"><a href="#what-it-sets-up">What it sets up</a><ul><li data-doc-audience="shared"><a href="#sample-backlog">Sample backlog</a></li></ul></li><li data-doc-audience="shared"><a href="#seeded-work-items">Seeded work items</a></li><li data-doc-audience="shared"><a href="#steering-the-fake-engine">Steering the fake engine</a></li><li data-doc-audience="shared"><a href="#demo-the-intention-foundation-grill">Demo the Intention Foundation Grill</a></li><li data-doc-audience="shared"><a href="#fixtures">Fixtures</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p><code>demo_server.py</code> serves the <strong>real</strong> Stedra API (<code>create_app</code>) with a scripted fake engine and
 seeded data, so the app can be developed without Dex, Claude or Copilot.</p>
-<p>It is the command line only; the parts are in <code>demo/</code>: <code>base.py</code> (repo names, spec markers, the
+<figure class="docs-diagram"><a href="../assets/diagrams/demo-bc14efd33d70f643.svg" data-image-viewer aria-label="Enlarge diagram: Try the demo"><img src="../assets/diagrams/demo-bc14efd33d70f643.svg" alt="The app talks to a demo server with the real API, a scripted agent, two sample projects, seeded work items and a sample backlog." width="572" height="376" loading="lazy" decoding="async"></a><figcaption>Try the demo</figcaption></figure>
+<p>The command line is in this file; the parts are in <code>demo/</code>: <code>base.py</code> (repo names, spec markers, the
 step context), <code>engine.py</code> (the fake engine and which script each skill gets), <code>features.py</code>
 (feature and bug skills), <code>repos.py</code> (the two demo git repos and server config), and <code>seed.py</code>
 (the work items it seeds).</p>
@@ -168,22 +171,15 @@ skipped.</li>
 <code>ana.silva@example.com</code> is Superuser of <code>payments-api</code>.</li>
 <li>The fake engine is registered as <code>fake</code>, <code>claude</code> and <code>copilot</code>.</li>
 </ul>
-<p><code>billing-engine-v2</code> has a project-owned webhook integration named <code>Planning API</code>; the seeder
-creates or updates it through the integrations API, not in <code>config.yml</code>. When serving, the demo
-starts a deterministic fixture on an available loopback port and prints its URL. A demo-only
-transport routes that integration's fixed <code>https://planning.example.test/api/issues</code> URL to the
-fixture, which returns <code>PLN-1</code> (feature) and <code>PLN-2</code> (bug). This does not change production
-HTTPS or outbound-address validation. <code>--seed-only</code> stores the project integration but does not
-start the fixture. Reviews of imported issues in the two demo repos use the scripted engine and
-return Ready without calling a live model, including with <code>--real-engines</code>. Ctrl-C closes both
-listeners.</p>
-<p>Only complete project connections appear as backlog sources. The cloud adapters are read-only,
-use the supported Jira Cloud, Azure DevOps and GitHub API hosts, and return at most 500 items;
-webhook connections require HTTPS, do not follow redirects, and are limited to 5 MiB and 500
-items. Credentials are configured by environment-variable name (<code>secret_env</code>); the actual value
-must be set in the server process environment. The retired <code>server.backlog_hooks</code> setting is
-rejected at startup: remove it from <code>config.yml</code> and recreate each connection in that project's
-settings.</p>
+<h3 id="sample-backlog">Sample backlog</h3>
+<p><code>billing-engine-v2</code> has a project-owned webhook integration named <code>Planning API</code>, which returns two
+issues: <code>PLN-1</code> (a feature) and <code>PLN-2</code> (a bug). Reviewing them uses the scripted engine and always
+answers Ready, even with <code>--real-engines</code>.</p>
+<p>The seeder adds the connection through the integrations API, not in <code>config.yml</code>. A small fixture
+server on a free local port stands in for its fixed address,
+<code>https://planning.example.test/api/issues</code>; the real rules for HTTPS and outbound addresses are
+unchanged. <code>--seed-only</code> stores the connection without starting the fixture.</p>
+<p>To connect a real backlog instead, see <a href="../app/index.html#backlog-integrations">Backlog integrations</a>.</p>
 <h2 id="seeded-work-items">Seeded work items</h2>
 <div class="docs-table" tabindex="0"><table>
 <thead>
@@ -221,6 +217,15 @@ settings.</p>
 </table></div>
 <p>Priorities are mixed P0/P1/P2. The seeder approves the gates of items not meant to stop there
 (with a note, so <code>work_item_gate</code> audit rows exist).</p>
+<figure class="docs-figure">
+<a href="../assets/stedra/project-queue.png" data-image-viewer aria-label="Open full size: Project dashboard">
+<picture>
+<source type="image/webp" srcset="../assets/stedra/project-queue-640.webp 640w, ../assets/stedra/project-queue-960.webp 960w, ../assets/stedra/project-queue-1600.webp 1600w" sizes="auto, (max-width: 730px) 90vw, (max-width: 1280px) 67vw, 930px">
+<img src="../assets/stedra/project-queue.png" alt="Work item queue with status, stage, cost and one action per row." width="1600" height="900" loading="lazy" decoding="async">
+</picture>
+</a>
+<figcaption><strong>Project dashboard</strong> <span class="docs-figure-label">Demo screenshot</span><br>Start at the top: items that need you come first, each with its next action.</figcaption>
+</figure>
 <p>Without <code>--idle</code>, the slow items finish after 2 to 5 minutes; their slots then free up and the
 scheduler starts the two <code>auto</code> items, which stop at their review gate.</p>
 <h2 id="steering-the-fake-engine">Steering the fake engine</h2>
@@ -296,7 +301,7 @@ uv run python app/dev/capture_fixtures.py --url 'http://127.0.0.1:PORT'
 </code></pre>
 <p><code>sse-sample.txt</code> is the first 30 lines of <code>GET /runs/{run}/events?stream=true</code> for a started
 run.</p>
-</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/404eb00eaa2c442e813ecc5037e2ad166c123fa4/app/dev/README.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-prev" rel="prev" href="../app/index.html"><span>Previous</span><strong>Desktop and web app</strong></a><a class="docs-step docs-step-next" rel="next" href="../intention/index.html"><span>Next</span><strong>Intention Foundation</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/0c99aeed13c2666e24526c92c7960808557c9cf4/app/dev/README.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">
@@ -308,9 +313,17 @@ run.</p>
       </nav>
     </div>
   </footer>
-  <dialog class="image-viewer" id="image-viewer" aria-label="Full-size screenshot">
-    <button class="image-viewer-close" type="button" aria-label="Close full-size image">×</button>
-    <img id="image-viewer-image" alt="">
+  <a class="docs-top" href="#main" aria-label="Back to top" title="Back to top"></a>
+  <dialog class="image-viewer" id="image-viewer" aria-label="Enlarged picture">
+    <div class="image-viewer-tools">
+      <button type="button" data-zoom="out" aria-label="Zoom out">−</button>
+      <button type="button" data-zoom="reset" title="Fit to window">Fit</button>
+      <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
+      <button class="image-viewer-close" type="button" aria-label="Close full-size image">×</button>
+    </div>
+    <div class="image-viewer-stage" tabindex="0" role="group" aria-label="Picture. Scroll to move around when zoomed in.">
+      <img id="image-viewer-image" alt="" draggable="false">
+    </div>
   </dialog>
 </body>
 </html>

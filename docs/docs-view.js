@@ -74,10 +74,6 @@ const docsView = (() => {
       link.setAttribute("href", href(link.getAttribute("href")));
     }
     if (revealed) target.scrollIntoView();
-    for (const link of document.querySelectorAll(".docs-toc a")) {
-      if (target && link.hash === location.hash) link.setAttribute("aria-current", "location");
-      else link.removeAttribute("aria-current");
-    }
   }
 
   control.querySelector(`input[value="${view}"]`).checked = true;

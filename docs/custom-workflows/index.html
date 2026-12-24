@@ -17,7 +17,9 @@
   <link rel="stylesheet" href="../../docs/docs.css">
   <script src="../../docs/docs-view.js" defer></script>
   <script src="../../external-links.js" defer></script>
+  <script src="../../motion.js" defer></script>
   <script src="../../docs/image-viewer.js" defer></script>
+  <script src="../../docs/reading.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -81,6 +83,7 @@
       <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li><a href="#1-start-from-the-skills">1. Start from the skills</a></li><li><a href="#2-add-a-review-gate-and-a-model">2. Add a review gate and a model</a></li><li><a href="#3-let-implement-run-your-tools">3. Let implement run your tools</a></li><li><a href="#4-add-hooks">4. Add hooks</a></li><li><a href="#5-loop-until-the-tests-pass">5. Loop until the tests pass</a></li><li><a href="#6-see-what-happened">6. See what happened</a></li><li><a href="#tips">Tips</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>A workflow is a YAML file that lists steps for Stedra to run against one feature. This
 guide builds one up step by step; the <a href="../workflow-reference/index.html">workflow reference</a> lists
 every field.</p>
+<figure class="docs-diagram"><a href="../assets/diagrams/custom-workflows-69dc5db7e34a1aec.svg" data-image-viewer aria-label="Enlarge diagram: Writing workflows and hooks"><img src="../assets/diagrams/custom-workflows-69dc5db7e34a1aec.svg" alt="This guide in five steps: chain skills, add a gate, allow your tools, add hooks, and loop until tests pass." width="936" height="88" loading="lazy" decoding="async"></a><figcaption>Writing workflows and hooks</figcaption></figure>
 <h2 id="1-start-from-the-skills">1. Start from the skills</h2>
 <p>Save this as <code>.stedra/workflows/ship-it/workflow.yml</code> in your repo:</p>
 <pre><code class="language-yaml">schema_version: &quot;1.0&quot;
@@ -150,6 +153,7 @@ steps:
     model: claude-opus-5-5
     limits: {max_cost_usd: 10}
 </code></pre>
+<figure class="docs-diagram"><a href="../assets/diagrams/custom-workflows-32a66373ccb5e284.svg" data-image-viewer aria-label="Enlarge diagram: 2. Add a review gate and a model"><img src="../assets/diagrams/custom-workflows-32a66373ccb5e284.svg" alt="After plan, the review gate either approves and continues to tasks and implement, or rejects and aborts." width="864" height="190" loading="lazy" decoding="async"></a><figcaption>2. Add a review gate and a model</figcaption></figure>
 <ul>
 <li>The run pauses at <code>review-plan</code> until someone answers:
 <code>sted resume &lt;run&gt; --choice approve</code>, the API's <code>POST /runs/{run}/gates/review-plan</code>,
@@ -228,6 +232,8 @@ steps:
   - id: implement
     command: stedra-implement
 </code></pre>
+<p>Around <code>implement</code>, that workflow runs in this order:</p>
+<figure class="docs-diagram"><a href="../assets/diagrams/custom-workflows-5d6bea18de29291d.svg" data-image-viewer aria-label="Enlarge diagram: 4. Add hooks"><img src="../assets/diagrams/custom-workflows-5d6bea18de29291d.svg" alt="before_implement runs npm ci, then implement, then after_implement runs tests and a checklist, then after_step runs the notification script." width="752" height="112" loading="lazy" decoding="async"></a><figcaption>4. Add hooks</figcaption></figure>
 <ul>
 <li>A hook that fails fails its step, unless it is <code>optional</code>. A failing <code>before_</code> hook stops
 the step from running; <code>after_</code> hooks run only when the step succeeded.</li>
@@ -276,6 +282,7 @@ steps:
         type: shell
         run: echo &quot;still failing&quot; &amp;&amp; exit 1
 </code></pre>
+<figure class="docs-diagram"><a href="../assets/diagrams/custom-workflows-e8f3436a9c74f3f6.svg" data-image-viewer aria-label="Enlarge diagram: 5. Loop until the tests pass"><img src="../assets/diagrams/custom-workflows-e8f3436a9c74f3f6.svg" alt="The agent changes the code and tests run. Failures repeat the change up to four tries; passing ends as done, and still failing ends the run as failed." width="822" height="176" loading="lazy" decoding="async"></a><figcaption>5. Loop until the tests pass</figcaption></figure>
 <ul>
 <li><code>prompt</code> steps send inline text instead of a skill.</li>
 <li><code>capture: true</code> keeps a shell step's stdout and stderr in <code>steps.&lt;id&gt;.output</code>;
@@ -302,7 +309,7 @@ branch to GitHub. For another per-step commit, add a <code>shell</code> step or 
 <li>Use <code>{{ context.feature.dir }}</code> for the feature's specs folder, and <code>steps.&lt;id&gt;.cost_usd</code>
 or <code>steps.&lt;id&gt;.changes.files</code> to branch on what a step did.</li>
 </ul>
-</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/404eb00eaa2c442e813ecc5037e2ad166c123fa4/docs/custom-workflows.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-prev" rel="prev" href="../software-factory/index.html"><span>Previous</span><strong>How Stedra works</strong></a><a class="docs-step docs-step-next" rel="next" href="../cli/index.html"><span>Next</span><strong>CLI reference</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/0c99aeed13c2666e24526c92c7960808557c9cf4/docs/custom-workflows.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">
@@ -314,9 +321,17 @@ or <code>steps.&lt;id&gt;.changes.files</code> to branch on what a step did.</li
       </nav>
     </div>
   </footer>
-  <dialog class="image-viewer" id="image-viewer" aria-label="Full-size screenshot">
-    <button class="image-viewer-close" type="button" aria-label="Close full-size image">×</button>
-    <img id="image-viewer-image" alt="">
+  <a class="docs-top" href="#main" aria-label="Back to top" title="Back to top"></a>
+  <dialog class="image-viewer" id="image-viewer" aria-label="Enlarged picture">
+    <div class="image-viewer-tools">
+      <button type="button" data-zoom="out" aria-label="Zoom out">−</button>
+      <button type="button" data-zoom="reset" title="Fit to window">Fit</button>
+      <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
+      <button class="image-viewer-close" type="button" aria-label="Close full-size image">×</button>
+    </div>
+    <div class="image-viewer-stage" tabindex="0" role="group" aria-label="Picture. Scroll to move around when zoomed in.">
+      <img id="image-viewer-image" alt="" draggable="false">
+    </div>
   </dialog>
 </body>
 </html>

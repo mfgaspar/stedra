@@ -59,7 +59,7 @@
     <section class="hero wrap" aria-labelledby="hero-title">
       <h1 id="hero-title">You set the direction and the gates. Agents do the work in between.</h1>
       <div class="hero-lead">
-        <p class="hero-description">Stedra is a spec-driven AI software factory. Choose where you want to review. Stedra runs the work between those gates and records the steps, changes, and reported cost.</p>
+        <p class="hero-description">Ship AI-built features you can trust. Choose where you want a say, and Stedra pauses there for you. It handles the work in between and keeps a clear record of every step.</p>
         <div class="actions">
           <a class="button button-primary" href="#quickstart">Get started</a>
           <a class="button button-secondary" href="#benefits">What you get with Stedra</a>
@@ -70,19 +70,19 @@
       <figure class="run" data-run-demo data-phase="paused">
         <p class="run-command"><code><span aria-hidden="true">$ </span>sted build "Add CSV export"</code></p>
         <ol class="track">
-          <li class="track-step" data-name="Specify" data-question="Is this the right thing to build?" data-state="done">
-            <strong>Specify</strong>
-            <span>spec.md</span>
+          <li class="track-step" data-name="the spec" data-question="Is this the right thing to build?" data-state="done">
+            <strong>Feature / Bug</strong>
+            <span>becomes a spec</span>
           </li>
-          <li class="track-gate"><button type="button" aria-label="Gate after Specify" aria-pressed="false" data-state="off" disabled></button></li>
+          <li class="track-gate"><button type="button" aria-label="Gate after the spec" aria-pressed="false" data-state="off" disabled></button></li>
           <li class="track-step" data-name="Plan" data-question="Is this the right approach?" data-state="done">
             <strong>Plan</strong>
-            <span>plan.md</span>
+            <span>how to build it</span>
           </li>
           <li class="track-gate"><button type="button" aria-label="Gate after Plan" aria-pressed="true" data-state="waiting" disabled></button></li>
           <li class="track-step" data-name="Tasks" data-question="Is the work split sensibly?" data-state="queued">
             <strong>Tasks</strong>
-            <span>tasks.md</span>
+            <span>split into small steps</span>
           </li>
           <li class="track-gate"><button type="button" aria-label="Gate after Tasks" aria-pressed="false" data-state="off" disabled></button></li>
           <li class="track-step" data-name="Implement" data-question="Do the changes look right?" data-state="queued">
@@ -92,7 +92,7 @@
           <li class="track-gate"><button type="button" aria-label="Gate after Implement" aria-pressed="false" data-state="off" disabled></button></li>
           <li class="track-step" data-name="Check" data-state="queued">
             <strong>Check</strong>
-            <span>result against spec</span>
+            <span>against the spec</span>
           </li>
         </ol>
         <div class="run-foot">
@@ -299,9 +299,16 @@ sted build "Add a CSV export to the reports page"</code></pre>
       </nav>
     </div>
   </footer>
-  <dialog class="image-viewer" id="image-viewer" aria-label="Full-size screenshot">
-    <button class="image-viewer-close" type="button" aria-label="Close full-size image">×</button>
-    <img id="image-viewer-image" alt="">
+  <dialog class="image-viewer" id="image-viewer" aria-label="Enlarged picture">
+    <div class="image-viewer-tools">
+      <button type="button" data-zoom="out" aria-label="Zoom out">−</button>
+      <button type="button" data-zoom="reset" title="Fit to window">Fit</button>
+      <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
+      <button class="image-viewer-close" type="button" aria-label="Close full-size image">×</button>
+    </div>
+    <div class="image-viewer-stage" tabindex="0" role="group" aria-label="Picture. Scroll to move around when zoomed in.">
+      <img id="image-viewer-image" alt="" draggable="false">
+    </div>
   </dialog>
 </body>
 </html>

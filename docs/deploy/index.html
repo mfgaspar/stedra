@@ -17,7 +17,9 @@
   <link rel="stylesheet" href="../../docs/docs.css">
   <script src="../../docs/docs-view.js" defer></script>
   <script src="../../external-links.js" defer></script>
+  <script src="../../motion.js" defer></script>
   <script src="../../docs/image-viewer.js" defer></script>
+  <script src="../../docs/reading.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -78,13 +80,14 @@
           </div>
         </div>
       </header>
-      <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li data-doc-audience="shared"><a href="#docker-compose">Docker Compose</a></li><li data-doc-audience="shared"><a href="#kubernetes">Kubernetes</a></li><li data-doc-audience="shared"><a href="#helm">Helm</a></li><li data-doc-audience="shared"><a href="#secrets-each-server-needs">Secrets each server needs</a></li><li data-doc-audience="shared"><a href="#rotating-secrets">Rotating secrets</a></li><li data-doc-audience="shared"><a href="#several-servers-one-dex">Several servers, one Dex</a></li><li data-doc-audience="shared"><a href="#one-server-is-one-replica">One server is one replica</a></li><li data-doc-audience="shared"><a href="#keep-the-data">Keep the data</a></li><li data-doc-audience="shared"><a href="#the-first-admin">The first Admin</a></li><li data-doc-audience="shared"><a href="#back-up">Back up</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>The server ships as one container image built from the repository <code>Dockerfile</code>: the API, the
+      <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li data-doc-audience="shared"><a href="#docker-compose">Docker Compose</a></li><li data-doc-audience="shared"><a href="#kubernetes">Kubernetes</a></li><li data-doc-audience="shared"><a href="#helm">Helm</a></li><li data-doc-audience="shared"><a href="#secrets-each-server-needs">Secrets each server needs</a></li><li data-doc-audience="shared"><a href="#rotating-secrets">Rotating secrets</a><ul><li data-doc-audience="shared"><a href="#docker-compose-1">Docker Compose</a></li><li data-doc-audience="shared"><a href="#kubernetes-1">Kubernetes</a></li><li data-doc-audience="shared"><a href="#helm-1">Helm</a></li></ul></li><li data-doc-audience="shared"><a href="#several-servers-one-dex">Several servers, one Dex</a></li><li data-doc-audience="shared"><a href="#one-server-is-one-replica">One server is one replica</a></li><li data-doc-audience="shared"><a href="#keep-the-data">Keep the data</a></li><li data-doc-audience="shared"><a href="#the-first-admin">The first Admin</a></li><li data-doc-audience="shared"><a href="#back-up">Back up</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>The server ships as one container image built from the repository <code>Dockerfile</code>: the API, the
 scheduler and every engine's CLI (Claude Code, GitHub Copilot, OpenAI Codex, Cursor and
 Antigravity, each the latest at build time; rebuild to update them). The image is: non-root
 (uid 10001), port 8765, state under <code>/data</code>, <code>GET /health</code>. Each engine signs in from an
 environment variable (see <a href="#secrets-each-server-needs">Secrets each server needs</a>); set only
-the ones for the engines you use.
-Sign-in uses <a href="https://dexidp.io">Dex</a>; with no <code>auth.issuer</code> configured only the shared token
+the ones for the engines you use.</p>
+<figure class="docs-diagram"><a href="../assets/diagrams/deploy-eb16af24ebfbdfce.svg" data-image-viewer aria-label="Enlarge diagram: Deploy the Stedra server"><img src="../assets/diagrams/deploy-eb16af24ebfbdfce.svg" alt="Clients reach the server over HTTPS and sign in through Dex, backed by your identity provider. The server keeps its data in one volume and calls model providers and the Git host." width="1028" height="361" loading="lazy" decoding="async"></a><figcaption>Deploy the Stedra server</figcaption></figure>
+<p>Sign-in uses <a href="https://dexidp.io">Dex</a>; with no <code>auth.issuer</code> configured only the shared token
 works.</p>
 <div class="docs-table" tabindex="0"><table>
 <thead>
@@ -180,6 +183,7 @@ ingress host. Enable the bundled Dex subchart with <code>dex.enabled=true</code>
 <p>The server reads <code>STEDRA_API_TOKEN</code> and the engine keys from its environment when it starts, and Dex reads its config when it starts. A changed value takes effect only once
 the container or pod restarts; a restart stops runs in flight (they show Needs Attention,
 &quot;interrupted by a server restart&quot;, and can be retried), so rotate between runs where you can.</p>
+<figure class="docs-diagram"><a href="../assets/diagrams/deploy-e7b6fb057170ee8a.svg" data-image-viewer aria-label="Enlarge diagram: Rotating secrets"><img src="../assets/diagrams/deploy-e7b6fb057170ee8a.svg" alt="Create the new value, update the secret, restart, check a run, then revoke the old value." width="936" height="88" loading="lazy" decoding="async"></a><figcaption>Rotating secrets</figcaption></figure>
 <ul>
 <li><strong>Shared API token</strong> (<code>STEDRA_API_TOKEN</code>): generate a new one (<code>openssl rand -hex 32</code>),
 restart, then update every script and CLI that sends it. There is one token, so the old one
@@ -227,6 +231,7 @@ changed secret value changes the pod template and <code>helm upgrade</code> rest
 to the Dex client (<code>stedra-web</code> redirect URI <code>https://&lt;server&gt;/callback</code>) and to that server's
 <code>corsOrigins</code>. The desktop client (<code>stedra-desktop</code>) needs nothing extra. Each server has its own
 <code>STEDRA_API_TOKEN</code>, repos, members and work items.</p>
+<figure class="docs-diagram"><a href="../assets/diagrams/deploy-5d6785c7fb3ae468.svg" data-image-viewer aria-label="Enlarge diagram: Several servers, one Dex"><img src="../assets/diagrams/deploy-5d6785c7fb3ae468.svg" alt="Two servers, each with its own data and token, share one Dex. The desktop app connects to both." width="360" height="264" loading="lazy" decoding="async"></a><figcaption>Several servers, one Dex</figcaption></figure>
 <h2 id="one-server-is-one-replica">One server is one replica</h2>
 <p>A server owns a SQLite database and a scheduler, so it runs as exactly one replica
 (<code>replicas: 1</code>, <code>strategy: Recreate</code>) on one <code>ReadWriteOnce</code> volume. Scale by adding servers,
@@ -249,7 +254,7 @@ to make the first Superuser for a repo: <code>PUT /repos/&lt;repo&gt;/members/&l
 snapshot the volume, or <code>tar</code> it from a pod or container that mounts it (for Docker Compose, see
 <code>deploy/docker-compose/README.md</code>). Dex's own state matters only for stored sessions; static
 clients and users live in its config.</p>
-</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/404eb00eaa2c442e813ecc5037e2ad166c123fa4/docs/deploy.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-prev" rel="prev" href="../workflow-reference/index.html"><span>Previous</span><strong>Workflow reference</strong></a><a class="docs-step docs-step-next" rel="next" href="../secure-environment/index.html"><span>Next</span><strong>Secure environment architecture</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/0c99aeed13c2666e24526c92c7960808557c9cf4/docs/deploy.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">
@@ -261,9 +266,17 @@ clients and users live in its config.</p>
       </nav>
     </div>
   </footer>
-  <dialog class="image-viewer" id="image-viewer" aria-label="Full-size screenshot">
-    <button class="image-viewer-close" type="button" aria-label="Close full-size image">×</button>
-    <img id="image-viewer-image" alt="">
+  <a class="docs-top" href="#main" aria-label="Back to top" title="Back to top"></a>
+  <dialog class="image-viewer" id="image-viewer" aria-label="Enlarged picture">
+    <div class="image-viewer-tools">
+      <button type="button" data-zoom="out" aria-label="Zoom out">−</button>
+      <button type="button" data-zoom="reset" title="Fit to window">Fit</button>
+      <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
+      <button class="image-viewer-close" type="button" aria-label="Close full-size image">×</button>
+    </div>
+    <div class="image-viewer-stage" tabindex="0" role="group" aria-label="Picture. Scroll to move around when zoomed in.">
+      <img id="image-viewer-image" alt="" draggable="false">
+    </div>
   </dialog>
 </body>
 </html>

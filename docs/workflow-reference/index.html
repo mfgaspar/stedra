@@ -17,7 +17,9 @@
   <link rel="stylesheet" href="../../docs/docs.css">
   <script src="../../docs/docs-view.js" defer></script>
   <script src="../../external-links.js" defer></script>
+  <script src="../../motion.js" defer></script>
   <script src="../../docs/image-viewer.js" defer></script>
+  <script src="../../docs/reading.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -78,7 +80,7 @@
           </div>
         </div>
       </header>
-      <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li data-doc-audience="shared"><a href="#where-workflows-live">Where workflows live</a></li><li data-doc-audience="shared"><a href="#yaml-specification-at-a-glance">YAML specification at a glance</a></li><li data-doc-audience="app"><a href="#editing-and-publishing-in-stedra">Editing and publishing in Stedra</a></li><li data-doc-audience="shared"><a href="#file-layout">File layout</a></li><li data-doc-audience="shared"><a href="#inputs">Inputs</a></li><li data-doc-audience="shared"><a href="#steps">Steps</a></li><li data-doc-audience="shared" class="docs-toc-subsection"><a href="#step-types">Step types</a></li><li data-doc-audience="shared" class="docs-toc-subsection"><a href="#step-outputs">Step outputs</a></li><li data-doc-audience="shared"><a href="#hooks">Hooks</a></li><li data-doc-audience="shared"><a href="#tracking">Tracking</a></li><li data-doc-audience="shared"><a href="#limits">Limits</a></li><li data-doc-audience="shared"><a href="#engines-and-models">Engines and models</a></li><li data-doc-audience="shared"><a href="#expressions">Expressions</a></li><li data-doc-audience="shared"><a href="#errors-pausing-and-resuming">Errors, pausing and resuming</a></li><li data-doc-audience="shared"><a href="#built-in-workflows">Built-in workflows</a></li><li data-doc-audience="cli"><a href="#running-and-reporting">Running and reporting</a></li><li data-doc-audience="shared"><a href="#http-api">HTTP API</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>A <strong>workflow</strong> is a versioned list of steps that Stedra runs against one feature of one
+      <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li data-doc-audience="shared"><a href="#where-workflows-live">Where workflows live</a></li><li data-doc-audience="shared"><a href="#yaml-specification-at-a-glance">YAML specification at a glance</a></li><li data-doc-audience="app"><a href="#editing-and-publishing-in-stedra">Editing and publishing in Stedra</a></li><li data-doc-audience="shared"><a href="#file-layout">File layout</a><ul><li data-doc-audience="shared"><a href="#scope">Scope</a></li><li data-doc-audience="shared"><a href="#execution-scope">Execution scope</a></li><li data-doc-audience="shared"><a href="#stages">Stages</a></li></ul></li><li data-doc-audience="shared"><a href="#inputs">Inputs</a></li><li data-doc-audience="shared"><a href="#steps">Steps</a><ul><li data-doc-audience="shared"><a href="#step-types">Step types</a></li><li data-doc-audience="shared"><a href="#step-outputs">Step outputs</a></li><li data-doc-audience="shared"><a href="#context">Context</a></li></ul></li><li data-doc-audience="shared"><a href="#hooks">Hooks</a></li><li data-doc-audience="shared"><a href="#tracking">Tracking</a></li><li data-doc-audience="shared"><a href="#limits">Limits</a></li><li data-doc-audience="shared"><a href="#engines-and-models">Engines and models</a><ul><li data-doc-audience="shared"><a href="#cursor-codex-and-antigravity">Cursor, Codex and Antigravity</a></li></ul></li><li data-doc-audience="shared"><a href="#expressions">Expressions</a></li><li data-doc-audience="shared"><a href="#errors-pausing-and-resuming">Errors, pausing and resuming</a></li><li data-doc-audience="shared"><a href="#built-in-workflows">Built-in workflows</a></li><li data-doc-audience="cli"><a href="#running-and-reporting">Running and reporting</a></li><li data-doc-audience="shared"><a href="#http-api">HTTP API</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>A <strong>workflow</strong> is a versioned list of steps that Stedra runs against one feature of one
 repo. This page is the authoritative description of the format and its behavior.</p>
 <h2 id="where-workflows-live">Where workflows live</h2>
 <div class="docs-table" tabindex="0"><table>
@@ -210,11 +212,13 @@ YAML beside a read-only graph preview and step inspector; <strong>YAML Editor</s
 source more room. Visual Builder and quick-add editing are not available yet. Edits are
 never published automatically.</p>
 <figure class="docs-figure">
+<a href="../assets/stedra/workflows.png" data-image-viewer aria-label="Open full size: Workflow editor">
 <picture>
 <source type="image/webp" srcset="../assets/stedra/workflows-640.webp 640w, ../assets/stedra/workflows-960.webp 960w, ../assets/stedra/workflows-1600.webp 1600w" sizes="auto, (max-width: 730px) 90vw, (max-width: 1280px) 67vw, 930px">
 <img src="../assets/stedra/workflows.png" alt="Read-only graph preview beside editable YAML and the step inspector." width="1600" height="900" loading="lazy" decoding="async">
 </picture>
-<figcaption><strong>Workflow editor</strong> <span class="docs-figure-label">Demo screenshot</span><br>Edit the YAML in Split view; use the graph and step inspector to check how the server interprets it. <a href="../assets/stedra/workflows.png" data-image-viewer aria-label="Open full size: Workflow editor">Open full size</a></figcaption>
+</a>
+<figcaption><strong>Workflow editor</strong> <span class="docs-figure-label">Demo screenshot</span><br>Edit the YAML in Split view; use the graph and step inspector to check how the server interprets it.</figcaption>
 </figure>
 <p>An Admin can edit the original YAML, including comments and formatting. After a short
 pause, the server validates the draft and refreshes the graph, inputs, inspector and
@@ -552,6 +556,7 @@ should deduplicate using a stable identifier such as <code>{{ context.run_id }}<
 <code>sted resume &lt;run&gt; -i spec_verdict=approve</code>, or
 <code>POST /runs/{run}/gates/review-spec {&quot;choice&quot;: &quot;approve&quot;}</code>.</li>
 </ol>
+<figure class="docs-diagram"><a href="../assets/diagrams/workflow-reference-ae7d89ce7bd6fcb5.svg" data-image-viewer aria-label="Enlarge diagram: gate — ask a human"><img src="../assets/diagrams/workflow-reference-ae7d89ce7bd6fcb5.svg" alt="A gate gets its choice from an input, the terminal or a resume. Any choice but reject continues; reject aborts, skips or pauses again." width="826" height="338" loading="lazy" decoding="async"></a><figcaption>gate — ask a human</figcaption></figure>
 <p>A choice that isn't one of <code>options</code> is rejected and the gate stays paused. Choosing
 <code>reject</code> applies <code>on_reject</code>:</p>
 <ul>
@@ -570,7 +575,7 @@ so the next resume must give a new answer.</li>
   ask: true                      # default; false only counts
   holding_kinds: [setup, gap, conflict, review]   # default: every kind but approval
 </code></pre>
-<p>The file has the format of <a href="https://github.com/mfgaspar/stedra/blob/404eb00eaa2c442e813ecc5037e2ad166c123fa4/src/stedra/runner/questionnaire.py">the workflow questionnaire schema</a>.
+<p>The file has the format of <a href="https://github.com/mfgaspar/stedra/blob/0c99aeed13c2666e24526c92c7960808557c9cf4/src/stedra/runner/questionnaire.py">the workflow questionnaire schema</a>.
 The step
 looks at its pending questions:</p>
 <ul>
@@ -903,6 +908,8 @@ workflow, under <code>hooks:</code>, keyed by event:</p>
 </tr>
 </tbody>
 </table></div>
+<p>The order around one step:</p>
+<figure class="docs-diagram"><a href="../assets/diagrams/workflow-reference-bb93df14d7235ead.svg" data-image-viewer aria-label="Enlarge diagram: Hooks"><img src="../assets/diagrams/workflow-reference-bb93df14d7235ead.svg" alt="Hook order: before_step, before the step&#x27;s id, the step, after the step&#x27;s id, then after_step." width="936" height="64" loading="lazy" decoding="async"></a><figcaption>Hooks</figcaption></figure>
 <p>Semantics:</p>
 <ul>
 <li>Stedra runs hooks itself (not the engine), in the feature worktree, with the same
@@ -958,7 +965,9 @@ steps:
 <code>limit_exceeded</code>.</p>
 <h2 id="engines-and-models">Engines and models</h2>
 <p><code>engine</code>, <code>model</code>, <code>reasoning_effort</code> and <code>engine_options</code> can be set on the workflow, on
-an engine step, or on a hook. Engine selection follows this order: step or hook, workflow,
+an engine step, or on a hook. The most specific engine setting wins:</p>
+<figure class="docs-diagram"><a href="../assets/diagrams/workflow-reference-cefaed0ca663811f.svg" data-image-viewer aria-label="Enlarge diagram: Engines and models"><img src="../assets/diagrams/workflow-reference-cefaed0ca663811f.svg" alt="Engine settings from strongest to weakest: step or hook, workflow, the run&#x27;s choice, the configured default, then the first ready engine." width="936" height="112" loading="lazy" decoding="async"></a><figcaption>Engines and models</figcaption></figure>
+<p>Engine selection follows this order: step or hook, workflow,
 the run's engine choice, then <code>defaults.engine</code> in <code>~/.stedra/config.yml</code>; if none names an
 engine, <code>engine: auto</code> selects the first ready engine in this order: Claude, Copilot, Cursor,
 Codex, Antigravity. For work-item runs, the run's engine choice is the explicit per-item
@@ -1388,7 +1397,7 @@ unknown top-level name (e.g. <code>input.spec</code>) is always an error.</li>
 <p><code>sted workflow validate</code> checks every expression's syntax and that it only names
 declared inputs and existing steps.</p>
 <h2 id="errors-pausing-and-resuming">Errors, pausing and resuming</h2>
-<p>Run states: <code>created → running → completed | paused | failed | aborted</code>.</p>
+<figure class="docs-diagram"><a href="../assets/diagrams/workflow-reference-984d9c1b1eabf10f.svg" data-image-viewer aria-label="Enlarge diagram: Errors, pausing and resuming"><img src="../assets/diagrams/workflow-reference-984d9c1b1eabf10f.svg" alt="Run states: created, running, then completed, paused, failed or aborted. Paused and failed runs can be resumed or aborted." width="1026" height="306" loading="lazy" decoding="async"></a><figcaption>Errors, pausing and resuming</figcaption></figure>
 <ul>
 <li>A step fails when its engine reports an error, a shell command exits non-zero, a limit
 or timeout is reached, or a required hook fails. The run then fails, unless the step has
@@ -1403,6 +1412,35 @@ A paused or failed run is aborted at once; an aborted run cannot be resumed.</li
 resumed.</li>
 </ul>
 <h2 id="built-in-workflows">Built-in workflows</h2>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>If you want</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a feature from one sentence, with a check on the clarifications</td>
+<td><code>automated</code></td>
+</tr>
+<tr>
+<td>a small change, with the fewest steps</td>
+<td><code>quick</code></td>
+</tr>
+<tr>
+<td>to approve the spec and the plan before any code</td>
+<td><code>full-cycle</code></td>
+</tr>
+<tr>
+<td>a bug fixed, and tested until it passes</td>
+<td><code>bugfix</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The main steps of each. Colored steps can wait for you:</p>
+<figure class="docs-diagram"><a href="../assets/diagrams/workflow-reference-15696f6dc0e07c39.svg" data-image-viewer aria-label="Enlarge diagram: Built-in workflows"><img src="../assets/diagrams/workflow-reference-15696f6dc0e07c39.svg" alt="The main steps of automated, full-cycle and bugfix, with the reviews where each can wait for a person." width="1316" height="843" loading="lazy" decoding="async"></a><figcaption>Built-in workflows</figcaption></figure>
+<p>What each one runs, in full, and the inputs it takes:</p>
 <div class="docs-table" tabindex="0"><table>
 <thead>
 <tr>
@@ -1639,7 +1677,7 @@ resumable through it, and the other way round.</p>
 <code>{&quot;detail&quot;: ...}</code>: 404 for an unknown repo, run or feature, 409 for a busy feature or a run
 in the wrong state, 422 for bad inputs or workflows. Stopping the server marks the runs it
 was executing <code>failed</code>, so they can be resumed.</p>
-</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/404eb00eaa2c442e813ecc5037e2ad166c123fa4/docs/workflow-reference.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-prev" rel="prev" href="../api/index.html"><span>Previous</span><strong>HTTP API reference</strong></a><a class="docs-step docs-step-next" rel="next" href="../deploy/index.html"><span>Next</span><strong>Deploy the Stedra server</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/0c99aeed13c2666e24526c92c7960808557c9cf4/docs/workflow-reference.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">
@@ -1651,9 +1689,17 @@ was executing <code>failed</code>, so they can be resumed.</p>
       </nav>
     </div>
   </footer>
-  <dialog class="image-viewer" id="image-viewer" aria-label="Full-size screenshot">
-    <button class="image-viewer-close" type="button" aria-label="Close full-size image">×</button>
-    <img id="image-viewer-image" alt="">
+  <a class="docs-top" href="#main" aria-label="Back to top" title="Back to top"></a>
+  <dialog class="image-viewer" id="image-viewer" aria-label="Enlarged picture">
+    <div class="image-viewer-tools">
+      <button type="button" data-zoom="out" aria-label="Zoom out">−</button>
+      <button type="button" data-zoom="reset" title="Fit to window">Fit</button>
+      <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
+      <button class="image-viewer-close" type="button" aria-label="Close full-size image">×</button>
+    </div>
+    <div class="image-viewer-stage" tabindex="0" role="group" aria-label="Picture. Scroll to move around when zoomed in.">
+      <img id="image-viewer-image" alt="" draggable="false">
+    </div>
   </dialog>
 </body>
 </html>

@@ -17,7 +17,9 @@
   <link rel="stylesheet" href="../../docs/docs.css">
   <script src="../../docs/docs-view.js" defer></script>
   <script src="../../external-links.js" defer></script>
+  <script src="../../motion.js" defer></script>
   <script src="../../docs/image-viewer.js" defer></script>
+  <script src="../../docs/reading.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -78,7 +80,7 @@
           </div>
         </div>
       </header>
-      <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li data-doc-audience="shared"><a href="#authentication-and-roles">Authentication and roles</a></li><li data-doc-audience="shared"><a href="#errors">Errors</a></li><li data-doc-audience="shared"><a href="#routes">Routes</a></li><li data-doc-audience="shared"><a href="#work-items">Work items</a></li><li data-doc-audience="shared"><a href="#dashboard-and-sample-test-matrix">Dashboard and sample test matrix</a></li><li data-doc-audience="shared"><a href="#audit">Audit</a></li><li data-doc-audience="shared"><a href="#intention-foundation-grill">Intention Foundation Grill</a></li><li data-doc-audience="shared"><a href="#example-a-run-with-a-review-gate">Example: a run with a review gate</a></li><li data-doc-audience="shared"><a href="#events">Events</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p><code>sted serve</code> serves a JSON API on <code>http://127.0.0.1:8765</code> by default. The full OpenAPI
+      <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li data-doc-audience="shared"><a href="#authentication-and-roles">Authentication and roles</a><ul><li data-doc-audience="shared"><a href="#sign-in">Sign-in</a></li><li data-doc-audience="shared"><a href="#roles">Roles</a></li><li data-doc-audience="shared"><a href="#server-me-and-members">Server, me and members</a></li><li data-doc-audience="shared"><a href="#settings">Settings</a></li></ul></li><li data-doc-audience="shared"><a href="#errors">Errors</a></li><li data-doc-audience="shared"><a href="#routes">Routes</a></li><li data-doc-audience="shared"><a href="#work-items">Work items</a><ul><li data-doc-audience="shared"><a href="#capacity-and-the-scheduler">Capacity and the scheduler</a></li></ul></li><li data-doc-audience="shared"><a href="#dashboard-and-sample-test-matrix">Dashboard and sample test matrix</a><ul><li data-doc-audience="shared"><a href="#project-backlog-integrations">Project backlog integrations</a></li><li data-doc-audience="shared"><a href="#sample-test-matrix">Sample test matrix</a></li></ul></li><li data-doc-audience="shared"><a href="#audit">Audit</a></li><li data-doc-audience="shared"><a href="#intention-foundation-grill">Intention Foundation Grill</a></li><li data-doc-audience="shared"><a href="#example-a-run-with-a-review-gate">Example: a run with a review gate</a></li><li data-doc-audience="shared"><a href="#events">Events</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p><code>sted serve</code> serves a JSON API on <code>http://127.0.0.1:8765</code> by default. The full OpenAPI
 document is served at <code>/openapi.json</code> (a copy is in <a href="../openapi.json">openapi.json</a>), with
 interactive docs at <code>/docs</code>.</p>
 <p>Runs started through the API execute inside the server. The server and the CLI share one
@@ -104,6 +106,7 @@ server:
   capacity: 3                                  # starting capacity; PUT /server/settings wins
   sample_data: false                           # sample test scores (--sample-data)
 </code></pre>
+<figure class="docs-diagram"><a href="../assets/diagrams/api-3249b6245166f477.svg" data-image-viewer aria-label="Enlarge diagram: Sign-in"><img src="../assets/diagrams/api-3249b6245166f477.svg" alt="The client reads the server&#x27;s issuer, gets an id token from Dex, and sends it to the server, which checks it against Dex&#x27;s signing keys." width="682" height="541" loading="lazy" decoding="async"></a><figcaption>Sign-in</figcaption></figure>
 <p>Clients sign in to Dex themselves (authorization code with PKCE) and send
 <code>Authorization: Bearer &lt;id token&gt;</code>. The server checks the token's signature against the
 issuer's keys, its issuer, audience (one of <code>client_ids</code>) and expiry. A person is known by
@@ -588,6 +591,7 @@ test command), the item stays pending and the 201 body carries <code>&quot;start
 </tr>
 </tbody>
 </table></div>
+<figure class="docs-diagram"><a href="../assets/diagrams/api-63de992dbcd263e6.svg" data-image-viewer aria-label="Enlarge diagram: Work items"><img src="../assets/diagrams/api-63de992dbcd263e6.svg" alt="Work-item statuses: pending, queued and started, then needs_attention, stopped, completed, blocked or buggy." width="1064" height="387" loading="lazy" decoding="async"></a><figcaption>Work items</figcaption></figure>
 <p>Archive does not change the derived status, run history or spend. The queue hides archived
 items by default and offers an Archived filter for finding and unarchiving them.
 Manual completion is recorded separately from run verification; the verification report
@@ -601,6 +605,7 @@ priority (<code>P0</code> first) and then age, while a slot is free. It looks ev
 when a run ends, an item is created, edited, unarchived, started or retried by hand, or capacity changes.
 Its starts are audited as <code>work_item_start</code> by <code>scheduler</code>, with detail <code>{&quot;auto&quot;: true}</code>, and
 the run's <code>started_by</code> is <code>scheduler</code>. Starts by hand don't wait for a slot.</p>
+<figure class="docs-diagram"><a href="../assets/diagrams/api-917cf30f909689db.svg" data-image-viewer aria-label="Enlarge diagram: Capacity and the scheduler"><img src="../assets/diagrams/api-917cf30f909689db.svg" alt="Queued automatic items start by priority and age when a slot is free. Running items hold a slot; paused and finished ones free it." width="1024" height="231" loading="lazy" decoding="async"></a><figcaption>Capacity and the scheduler</figcaption></figure>
 <p>If the scheduler's start is refused (for example a bug whose repo has no test command), the
 item becomes <code>needs_attention</code> with the refusal as its <code>reason</code> (and <code>start_error</code>), and the
 scheduler moves on to the next item. It doesn't try that item again until a person edits it
@@ -945,6 +950,7 @@ curl -s $API/repos/shop/grill | jq '.session, .spend_usd'
 <p><code>POST /repos/{repo}/builds</code> remains <code>{spec, workflow?, feature?, inputs?}</code> and starts a
 workflow run; see <a href="#work-items">Work items</a>.</p>
 <h2 id="example-a-run-with-a-review-gate">Example: a run with a review gate</h2>
+<figure class="docs-diagram"><a href="../assets/diagrams/api-5c51c9adf1bb6a5b.svg" data-image-viewer aria-label="Enlarge diagram: Example: a run with a review gate"><img src="../assets/diagrams/api-5c51c9adf1bb6a5b.svg" alt="You start a run, see it paused at the review gate, approve the gate, and read the costs when it ends." width="488" height="627" loading="lazy" decoding="async"></a><figcaption>Example: a run with a review gate</figcaption></figure>
 <pre><code class="language-bash">API=http://127.0.0.1:8765
 
 curl -s -X POST $API/repos -H 'content-type: application/json' \
@@ -980,7 +986,7 @@ line is sent every 15 seconds when nothing happens.</li>
 </code></pre>
 <p>Steps of a called workflow (<code>type: workflow</code>) are logged in that child run's own log; its
 id is in <code>children</code> of <code>GET /runs/{run}</code>.</p>
-</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/404eb00eaa2c442e813ecc5037e2ad166c123fa4/docs/api.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-prev" rel="prev" href="../cli/index.html"><span>Previous</span><strong>CLI reference</strong></a><a class="docs-step docs-step-next" rel="next" href="../workflow-reference/index.html"><span>Next</span><strong>Workflow reference</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/0c99aeed13c2666e24526c92c7960808557c9cf4/docs/api.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">
@@ -992,9 +998,17 @@ id is in <code>children</code> of <code>GET /runs/{run}</code>.</p>
       </nav>
     </div>
   </footer>
-  <dialog class="image-viewer" id="image-viewer" aria-label="Full-size screenshot">
-    <button class="image-viewer-close" type="button" aria-label="Close full-size image">×</button>
-    <img id="image-viewer-image" alt="">
+  <a class="docs-top" href="#main" aria-label="Back to top" title="Back to top"></a>
+  <dialog class="image-viewer" id="image-viewer" aria-label="Enlarged picture">
+    <div class="image-viewer-tools">
+      <button type="button" data-zoom="out" aria-label="Zoom out">−</button>
+      <button type="button" data-zoom="reset" title="Fit to window">Fit</button>
+      <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
+      <button class="image-viewer-close" type="button" aria-label="Close full-size image">×</button>
+    </div>
+    <div class="image-viewer-stage" tabindex="0" role="group" aria-label="Picture. Scroll to move around when zoomed in.">
+      <img id="image-viewer-image" alt="" draggable="false">
+    </div>
   </dialog>
 </body>
 </html>

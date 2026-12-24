@@ -17,7 +17,9 @@
   <link rel="stylesheet" href="../../docs/docs.css">
   <script src="../../docs/docs-view.js" defer></script>
   <script src="../../external-links.js" defer></script>
+  <script src="../../motion.js" defer></script>
   <script src="../../docs/image-viewer.js" defer></script>
+  <script src="../../docs/reading.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -78,139 +80,263 @@
           </div>
         </div>
       </header>
-      <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li><a href="#document-guidance">Document guidance</a></li><li><a href="#working-with-documents">Working with documents</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>The Intention Foundation is the project's set of guidance documents under <code>.intention/</code>.
-Create and update them in one shared <strong>Grill</strong> conversation with the server's configured
-coding agent: Claude Code or Copilot through their SDKs, or Cursor, Codex or Antigravity
-through their CLIs. Open <strong>Intention Foundation</strong> from the project dashboard at
-<code>/p/:repo/foundation</code>.</p>
-<p>The Grill is a coding-agent session, not a workflow run. Start with an intention, then discuss
-the project in the conversation. The agent asks focused questions and updates useful documents
-as decisions become clear. A document panel beside the conversation shows the current
-Foundation files and their contents. You can start another Grill session after the current
-session has no queued or running turns.</p>
+      <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li><a href="#how-a-session-works">How a session works</a></li><li><a href="#document-guidance">Document guidance</a></li><li><a href="#question-coverage">Question coverage</a></li><li><a href="#publishing">Publishing</a></li><li><a href="#how-later-work-uses-the-documents">How later work uses the documents</a></li><li><a href="#good-to-know">Good to know</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>The Intention Foundation is what your project has already decided: its goals, limits, vocabulary
+and standards, written down so every later feature can use them. It lives as documents under
+<code>.intention/</code>.</p>
+<p>You build it by talking. In one shared <strong>Grill</strong> conversation, the server's coding agent asks
+focused questions and updates the documents as decisions become clear. Open <strong>Intention &amp;
+Foundation</strong> from the project dashboard (<code>/p/:repo/foundation</code>).</p>
+<h2 id="how-a-session-works">How a session works</h2>
+<figure class="docs-diagram"><a href="../assets/diagrams/intention-8ee0e6df1fdbbdd4.svg" data-image-viewer aria-label="Enlarge diagram: How a session works"><img src="../assets/diagrams/intention-8ee0e6df1fdbbdd4.svg" alt="You describe the intention and answer the agent&#x27;s questions while it updates documents. Publishing to main makes them available to later work." width="1128" height="98" loading="lazy" decoding="async"></a><figcaption>How a session works</figcaption></figure>
+<p>A document panel beside the conversation shows the current files and what changed in them. The Grill
+is a coding-agent session, not a workflow run. It works with every coding agent Stedra supports. You
+can start another session once the current one has no queued or running turns.</p>
 <h2 id="document-guidance">Document guidance</h2>
-<p>Choose a preset as a starting selection, or choose <strong>Custom</strong> to edit the included documents in
-the Guidance sliding sheet opened by <strong>Review documents</strong>. The Workspace document list stays in
-the side panel. The selection is not a completion checklist or an allowlist. Included and
-not-included paths are shown in separate groups; selecting a path switches the same sheet to its
-read-only preview when content exists, and <strong>Back to Guidance</strong> returns to the list. Paths whose
-<code>.intention/</code> files already exist in the current workspace are marked <strong>Covered</strong>, regardless of
-whether they are included in the selected guidance. Apply saves a Custom selection for the current
-session, and the next Grill turns use it. A new session starts from a named preset unless you
-apply a new Custom selection.</p>
+<p>Before you start, pick which documents matter for this project. The choice is a starting point, not a completion checklist or an allowlist.</p>
 <figure class="docs-figure">
+<a href="../assets/stedra/intention-foundation.png" data-image-viewer aria-label="Open full size: Intention Foundation">
 <picture>
 <source type="image/webp" srcset="../assets/stedra/intention-foundation-640.webp 640w, ../assets/stedra/intention-foundation-960.webp 960w, ../assets/stedra/intention-foundation-1600.webp 1600w" sizes="auto, (max-width: 730px) 90vw, (max-width: 1280px) 67vw, 930px">
 <img src="../assets/stedra/intention-foundation.png" alt="Foundation conversation next to the Workspace document panel." width="1600" height="900" loading="lazy" decoding="async">
 </picture>
-<figcaption><strong>Intention Foundation</strong> <span class="docs-figure-label">Demo screenshot</span><br>Discuss project intent in the conversation, and use Workspace to inspect the guidance as it changes. <a href="../assets/stedra/intention-foundation.png" data-image-viewer aria-label="Open full size: Intention Foundation">Open full size</a></figcaption>
+</a>
+<figcaption><strong>Intention Foundation</strong> <span class="docs-figure-label">Demo screenshot</span><br>Discuss project intent in the conversation, and use Workspace to inspect the guidance as it changes.</figcaption>
 </figure>
-<p>In <strong>Optional</strong> coverage, included documents are priorities, not an allowlist: the agent should
-create only documents that fit the project and may still create an essential document outside the
-selection. In <strong>Mandatory</strong> coverage, every included document is required; not-included documents
-are not required but may still be created when useful. Changing the selection never deletes
-existing documents.</p>
-<p>Question coverage is a separate per-session choice. <strong>Optional</strong> is the default and keeps the
-adaptive conversation above. <strong>Mandatory</strong> requires the documents currently included by the
-preset or Custom selection, rather than all 21 shipped templates. Each meaningful section in
-those documents is grounded in project evidence, explicitly marked not applicable with a reason,
-or recorded as an unknown in Open Questions with why it matters and how to investigate it.
-Unknowns do not block the conversation. The choice is fixed for the session, and its internal
-coverage map is not shown as a checklist. The Grill captures application-level capabilities and
-boundaries; detailed functional requirements for individual features remain in their feature
-specifications.</p>
-<p>Paths below are relative to <code>.intention/</code>.</p>
-<h3 id="lean">Lean</h3>
-<p><strong>Include:</strong></p>
-<p><code>goal/problem.md</code>, <code>goal/stakeholders.md</code>, <code>goal/requirements.md</code>,
-<code>goal/open-questions.md</code>, <code>solution/solution.md</code>,
-<code>solution/architecture.md</code>, <code>product/prd.md</code>, <code>product/ux-standards.md</code>,
-<code>data/data-model.md</code>, <code>ops/setup-guide.md</code>,
-<code>summary.md</code>.</p>
-<p><strong>Omit from this reference:</strong> <code>goal/glossary.md</code>, <code>failures/fmea.md</code>,
-<code>product/ai-behaviour.md</code>, <code>contracts/api.md</code>,
-<code>contracts/integrations.md</code>, <code>engineering/conventions.md</code>,
-<code>quality/test-strategy.md</code>, <code>engineering/security-standards.md</code>,
-<code>ops/delivery.md</code>, <code>engineering/agent-guardrails.md</code>.</p>
-<h3 id="minimum">Minimum</h3>
-<p><strong>Include:</strong> <code>goal/problem.md</code>, <code>goal/requirements.md</code>.</p>
-<p><strong>Omit from this reference:</strong> <code>goal/stakeholders.md</code>, <code>goal/open-questions.md</code>,
-<code>goal/glossary.md</code>, <code>solution/solution.md</code>,
-<code>failures/fmea.md</code>, <code>solution/architecture.md</code>,
-<code>product/prd.md</code>, <code>product/ux-standards.md</code>, <code>product/ai-behaviour.md</code>,
-<code>contracts/api.md</code>, <code>contracts/integrations.md</code>, <code>data/data-model.md</code>,
-<code>ops/setup-guide.md</code>, <code>engineering/conventions.md</code>, <code>quality/test-strategy.md</code>,
-<code>engineering/security-standards.md</code>, <code>ops/delivery.md</code>,
-<code>engineering/agent-guardrails.md</code>, <code>summary.md</code>.</p>
-<h3 id="shipped-defaults">Shipped defaults</h3>
-<p><strong>Include:</strong> <code>goal/problem.md</code>, <code>goal/stakeholders.md</code>, <code>goal/requirements.md</code>,
-<code>goal/open-questions.md</code>, <code>solution/solution.md</code>,
-<code>solution/architecture.md</code>, <code>product/prd.md</code>,
-<code>product/ux-standards.md</code>, <code>contracts/api.md</code>, <code>data/data-model.md</code>,
-<code>ops/setup-guide.md</code>, <code>engineering/conventions.md</code>, <code>quality/test-strategy.md</code>,
-<code>engineering/agent-guardrails.md</code>, <code>summary.md</code>.</p>
-<p><strong>Omit from this reference:</strong> <code>goal/glossary.md</code>, <code>failures/fmea.md</code>,
-<code>product/ai-behaviour.md</code>, <code>contracts/integrations.md</code>,
-<code>engineering/security-standards.md</code>, <code>ops/delivery.md</code>.</p>
-<h3 id="all">All</h3>
-<p>Include all 21 document templates in the reference.</p>
-<h2 id="working-with-documents">Working with documents</h2>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Document</th>
+<th style="text-align:center">Minimum</th>
+<th style="text-align:center">Lean</th>
+<th style="text-align:center">Shipped defaults</th>
+<th style="text-align:center">All</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>goal/problem.md</code></td>
+<td style="text-align:center">✓</td>
+<td style="text-align:center">✓</td>
+<td style="text-align:center">✓</td>
+<td style="text-align:center">✓</td>
+</tr>
+<tr>
+<td><code>goal/stakeholders.md</code></td>
+<td style="text-align:center">–</td>
+<td style="text-align:center">✓</td>
+<td style="text-align:center">✓</td>
+<td style="text-align:center">✓</td>
+</tr>
+<tr>
+<td><code>goal/requirements.md</code></td>
+<td style="text-align:center">✓</td>
+<td style="text-align:center">✓</td>
+<td style="text-align:center">✓</td>
+<td style="text-align:center">✓</td>
+</tr>
+<tr>
+<td><code>goal/open-questions.md</code></td>
+<td style="text-align:center">–</td>
+<td style="text-align:center">✓</td>
+<td style="text-align:center">✓</td>
+<td style="text-align:center">✓</td>
+</tr>
+<tr>
+<td><code>goal/glossary.md</code></td>
+<td style="text-align:center">–</td>
+<td style="text-align:center">–</td>
+<td style="text-align:center">–</td>
+<td style="text-align:center">✓</td>
+</tr>
+<tr>
+<td><code>solution/solution.md</code></td>
+<td style="text-align:center">–</td>
+<td style="text-align:center">✓</td>
+<td style="text-align:center">✓</td>
+<td style="text-align:center">✓</td>
+</tr>
+<tr>
+<td><code>solution/architecture.md</code></td>
+<td style="text-align:center">–</td>
+<td style="text-align:center">✓</td>
+<td style="text-align:center">✓</td>
+<td style="text-align:center">✓</td>
+</tr>
+<tr>
+<td><code>failures/fmea.md</code></td>
+<td style="text-align:center">–</td>
+<td style="text-align:center">–</td>
+<td style="text-align:center">–</td>
+<td style="text-align:center">✓</td>
+</tr>
+<tr>
+<td><code>product/prd.md</code></td>
+<td style="text-align:center">–</td>
+<td style="text-align:center">✓</td>
+<td style="text-align:center">✓</td>
+<td style="text-align:center">✓</td>
+</tr>
+<tr>
+<td><code>product/ux-standards.md</code></td>
+<td style="text-align:center">–</td>
+<td style="text-align:center">✓</td>
+<td style="text-align:center">✓</td>
+<td style="text-align:center">✓</td>
+</tr>
+<tr>
+<td><code>product/ai-behaviour.md</code></td>
+<td style="text-align:center">–</td>
+<td style="text-align:center">–</td>
+<td style="text-align:center">–</td>
+<td style="text-align:center">✓</td>
+</tr>
+<tr>
+<td><code>contracts/api.md</code></td>
+<td style="text-align:center">–</td>
+<td style="text-align:center">–</td>
+<td style="text-align:center">✓</td>
+<td style="text-align:center">✓</td>
+</tr>
+<tr>
+<td><code>contracts/integrations.md</code></td>
+<td style="text-align:center">–</td>
+<td style="text-align:center">–</td>
+<td style="text-align:center">–</td>
+<td style="text-align:center">✓</td>
+</tr>
+<tr>
+<td><code>data/data-model.md</code></td>
+<td style="text-align:center">–</td>
+<td style="text-align:center">✓</td>
+<td style="text-align:center">✓</td>
+<td style="text-align:center">✓</td>
+</tr>
+<tr>
+<td><code>ops/setup-guide.md</code></td>
+<td style="text-align:center">–</td>
+<td style="text-align:center">✓</td>
+<td style="text-align:center">✓</td>
+<td style="text-align:center">✓</td>
+</tr>
+<tr>
+<td><code>ops/delivery.md</code></td>
+<td style="text-align:center">–</td>
+<td style="text-align:center">–</td>
+<td style="text-align:center">–</td>
+<td style="text-align:center">✓</td>
+</tr>
+<tr>
+<td><code>engineering/conventions.md</code></td>
+<td style="text-align:center">–</td>
+<td style="text-align:center">–</td>
+<td style="text-align:center">✓</td>
+<td style="text-align:center">✓</td>
+</tr>
+<tr>
+<td><code>engineering/security-standards.md</code></td>
+<td style="text-align:center">–</td>
+<td style="text-align:center">–</td>
+<td style="text-align:center">–</td>
+<td style="text-align:center">✓</td>
+</tr>
+<tr>
+<td><code>engineering/agent-guardrails.md</code></td>
+<td style="text-align:center">–</td>
+<td style="text-align:center">–</td>
+<td style="text-align:center">✓</td>
+<td style="text-align:center">✓</td>
+</tr>
+<tr>
+<td><code>quality/test-strategy.md</code></td>
+<td style="text-align:center">–</td>
+<td style="text-align:center">–</td>
+<td style="text-align:center">✓</td>
+<td style="text-align:center">✓</td>
+</tr>
+<tr>
+<td><code>summary.md</code></td>
+<td style="text-align:center">–</td>
+<td style="text-align:center">✓</td>
+<td style="text-align:center">✓</td>
+<td style="text-align:center">✓</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td style="text-align:center">2</td>
+<td style="text-align:center">11</td>
+<td style="text-align:center">15</td>
+<td style="text-align:center">21</td>
+</tr>
+</tbody>
+</table></div>
+<p>Paths are relative to <code>.intention/</code>. To choose your own set, select <strong>Custom</strong> in the sheet that
+<strong>Review documents</strong> opens, then <strong>Apply selection</strong>; the next turns use it. Documents that already
+exist are marked <strong>Covered</strong>. Changing the selection never deletes a document.</p>
+<h2 id="question-coverage">Question coverage</h2>
+<p>Coverage says how thorough the conversation should be. It is fixed for the session.</p>
+<div class="docs-table" tabindex="0"><table>
+<thead>
+<tr>
+<th></th>
+<th>Optional</th>
+<th>Mandatory</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Included documents</td>
+<td>priorities; the agent writes the ones that fit</td>
+<td>all required</td>
+</tr>
+<tr>
+<td>Other documents</td>
+<td>written when essential</td>
+<td>written when useful</td>
+</tr>
+<tr>
+<td>Each section</td>
+<td>as deep as the project needs</td>
+<td>answered from evidence, marked not applicable with a reason, or listed as an open question</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Optional</strong> is the default. <strong>Mandatory</strong> requires the documents currently included by the preset
+or Custom selection, rather than all 21 shipped templates. An unknown does not block the
+conversation: it is recorded in Open Questions with why it matters and how to find out. The agent's
+internal coverage map is not shown as a checklist.</p>
+<p>Keep the Foundation about the whole application. Detailed requirements for one feature belong in
+that feature's specification.</p>
+<h2 id="publishing">Publishing</h2>
+<p>Session work stays on its own branch, <code>intention-foundation/grill-…</code>, in its own worktree. Until you
+publish, the default branch is unchanged and workflows don't see the new documents. The panel keeps
+a warning while there is something to publish.</p>
+<figure class="docs-diagram"><a href="../assets/diagrams/intention-615cce36ee8e66e7.svg" data-image-viewer aria-label="Enlarge diagram: Publishing"><img src="../assets/diagrams/intention-615cce36ee8e66e7.svg" alt="Publishing merges the session branch into local main when it merges cleanly; otherwise main is left untouched." width="982" height="212" loading="lazy" decoding="async"></a><figcaption>Publishing</figcaption></figure>
+<p><strong>Publish to main</strong> commits the session's <code>.intention/</code> and constitution (<code>.stedra/memory/</code>)
+changes and merges them locally. Nothing is pushed. The project folder must have the default branch
+checked out, and no turn may be running.</p>
+<p>In the document list, each file shows its lines added and removed against the default branch. A
+document the default branch doesn't have yet is also tagged <strong>New</strong>.</p>
+<h2 id="how-later-work-uses-the-documents">How later work uses the documents</h2>
+<p>The agent keeps <code>.intention/index.md</code>: a short project overview, with one row per document saying
+what it settles and when to read it. Feature and bug workflows load only that index and the
+constitution, then read the documents they need. This keeps context small.</p>
+<p>By hand, <code>sted feature context</code> prints what a stage would load. Add <code>--document &lt;path&gt;</code> for one
+document. Without an index, each stage loads the documents the manifest lists for it; <code>--all</code> forces
+that.</p>
+<h2 id="good-to-know">Good to know</h2>
 <ul>
-<li>
-<p>The agent keeps <code>.intention/index.md</code> current: a short project overview and one row per
-document (what it settles, when to read it). Feature and bug workflows load only that index
-(plus the constitution) through <code>sted feature context</code>; the coding agent then reads
-other documents it needs with <code>--document &lt;path&gt;</code>. A project without an index falls back to
-the manifest's documents for each stage, and <code>--all</code> forces that.</p>
-</li>
-<li>
-<p>Templates are shipped in <code>.stedra/templates/intention/</code>. The agent should read the
-relevant template before creating a document and preserve its structure and front matter.</p>
-</li>
-<li>
-<p>Existing <code>.intention/</code> content is context to preserve, not a reason to rewrite everything.
-Surface conflicts with settled decisions instead of silently replacing them.</p>
-</li>
-<li>
-<p>Uploaded files are read-only source material. They can inform decisions but should not be
-copied wholesale into Foundation documents.</p>
-</li>
-<li>
-<p>Grill work takes place in an isolated project worktree on a
-<code>intention-foundation/grill-…</code> branch. The panel shows that worktree while a session is
-active; the default branch remains unchanged.</p>
-</li>
-<li>
-<p>When a turn completes with documents written, the chat says so under the changed files and the
-<strong>Publish to main</strong> button blinks for 5 seconds (once per new change, not when reopening).</p>
-</li>
-<li>
-<p>While the session has documents main does not (<code>unpublished</code> in the session view), the
-documents panel keeps a warning that they are not on main yet, until they are published.</p>
-</li>
-<li>
-<p>Each document in the panel shows its lines added and removed against the default branch; a document main does not have yet also carries a <strong>New</strong> tag, which goes away once the agent edits it again. Unchanged documents show nothing.</p>
-</li>
-<li>
-<p><strong>Publish to main</strong> (in the documents panel) commits the session's <code>.intention/</code> and <code>.stedra/memory/</code> (constitution) changes and
-merges the session branch into the default branch, locally. Nothing is pushed. It needs the
-project folder to have the default branch checked out and no turn running; on a conflict the
-merge is aborted and the default branch is left untouched.</p>
-</li>
-<li>
-<p>A new Grill session starts from the default branch and carries forward the <code>.intention/</code>
-documents from the latest prior Grill worktree, including documents that have not been
-committed. Other workspace changes are not carried forward, and the previous worktree is
-left unchanged.</p>
-</li>
-<li>
-<p>Grill turns, activity, attachments, and usage are persisted. A turn interrupted by a server
-restart is marked for reconciliation rather than silently replayed.</p>
-</li>
+<li><strong>Existing documents are respected.</strong> The agent adds to them and points out conflicts with settled
+decisions; it does not silently replace them.</li>
+<li><strong>Uploads are read-only source material.</strong> They inform decisions and are not copied wholesale into
+documents.</li>
+<li><strong>New sessions carry on.</strong> They start from the default branch plus the latest session's
+<code>.intention/</code> documents, published or not. Other changes stay in the earlier session.</li>
+<li><strong>Restarts are safe.</strong> Conversation, activity, attachments and usage are saved. A turn cut off by a
+server restart is marked for you to check; it is not replayed.</li>
+<li><strong>On a phone,</strong> you can hold the conversation and read the documents in the web app.</li>
+<li><strong>Templates</strong> are in <code>.stedra/templates/intention/</code>. The agent keeps their structure.</li>
 </ul>
-<p>The responsive mobile companion can inspect the conversation and documents; authoring is
-available in the desktop and web layouts.</p>
-</article><nav class="docs-actions" aria-label="Guide links"><a href="#main">Back to top ↑</a><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/404eb00eaa2c442e813ecc5037e2ad166c123fa4/docs/intention.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-prev" rel="prev" href="../demo/index.html"><span>Previous</span><strong>Try the demo</strong></a><a class="docs-step docs-step-next" rel="next" href="../software-factory/index.html"><span>Next</span><strong>How Stedra works</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/0c99aeed13c2666e24526c92c7960808557c9cf4/docs/intention.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">
@@ -222,9 +348,17 @@ available in the desktop and web layouts.</p>
       </nav>
     </div>
   </footer>
-  <dialog class="image-viewer" id="image-viewer" aria-label="Full-size screenshot">
-    <button class="image-viewer-close" type="button" aria-label="Close full-size image">×</button>
-    <img id="image-viewer-image" alt="">
+  <a class="docs-top" href="#main" aria-label="Back to top" title="Back to top"></a>
+  <dialog class="image-viewer" id="image-viewer" aria-label="Enlarged picture">
+    <div class="image-viewer-tools">
+      <button type="button" data-zoom="out" aria-label="Zoom out">−</button>
+      <button type="button" data-zoom="reset" title="Fit to window">Fit</button>
+      <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
+      <button class="image-viewer-close" type="button" aria-label="Close full-size image">×</button>
+    </div>
+    <div class="image-viewer-stage" tabindex="0" role="group" aria-label="Picture. Scroll to move around when zoomed in.">
+      <img id="image-viewer-image" alt="" draggable="false">
+    </div>
   </dialog>
 </body>
 </html>
