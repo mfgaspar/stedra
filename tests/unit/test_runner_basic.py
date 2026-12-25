@@ -10,7 +10,7 @@ from stedra.access import audit
 from stedra.core import store
 from stedra.core.config import Config, DefaultsConfig
 from stedra.core.models import ExecStatus, Feature, RunStatus
-from stedra.engines.base import Usage
+from stedra.engines.base import ToolCallEvent, ToolResultEvent, Usage
 from stedra.engines.fake import Act, Script, edit
 from stedra.engines.registry import EngineRegistry
 from stedra.runner.errors import InputError, RunError
@@ -546,6 +546,92 @@ async def test_strict_shell_passes_values_via_env(env: Env) -> None:
     )
     run = await env.runner().start(env.repo, wf)
     assert env.exec_of(run, "safe")[0].output["stdout"] == "a; rm -rf / #"  # type: ignore[index]
+
+
+async def test_shell_test_step_persists_structured_test_report(env: Env) -> None:
+    wf = env.workflow(
+        """
+        workflow: {id: test-report, name: Test report}
+        steps:
+          - id: verify
+            type: shell
+            run: |
+              mkdir -p tests
+              cat > tests/test_report.py <<'PY'
+              import unittest
+              class Evidence(unittest.TestCase):
+                  def test_report_case(self):
+                      self.assertTrue(True)
+              PY
+              python3 -m unittest discover -s tests -v
+        """
+    )
+
+    run = await env.runner().start(env.repo, wf)
+
+    report = env.exec_of(run, "verify")[0].output["test_reports"][0]  # type: ignore[index]
+    assert report["step_id"] == "verify"
+    assert report["process_status"] == "passed"
+    assert report["cases"] == [
+        {
+            "name": "test_report_case (test_report.Evidence.test_report_case)",
+            "status": "passed",
+            "detail": None,
+        }
+    ]
+
+
+async def test_engine_step_persists_call_id_matched_test_reports(env: Env) -> None:
+    unrelated_command = "npx --yes skills find python unittest"
+    env.fake.default = Script(
+        actions=[
+            Act(event=ToolCallEvent("first", "Bash", {"command": "pytest tests/a -v"})),
+            Act(event=ToolCallEvent("second", "Bash", {"command": "pytest tests/b -v"})),
+            Act(
+                event=ToolCallEvent(
+                    "search", "Bash", {"command": unrelated_command}
+                )
+            ),
+            Act(
+                event=ToolResultEvent(
+                    "second", "tests/b/test_billing.py::test_refund PASSED", is_error=False
+                )
+            ),
+            Act(
+                event=ToolResultEvent(
+                    "search", "Found skills matching python unittest", is_error=False
+                )
+            ),
+            Act(
+                event=ToolResultEvent(
+                    "first", "tests/a/test_invoice.py::test_charge FAILED", is_error=True
+                )
+            ),
+        ]
+    )
+    wf = env.workflow(
+        """
+        workflow: {id: test-report-engine, name: Test report engine}
+        steps:
+          - id: verify
+            prompt: "Run the verification commands."
+        """
+    )
+
+    run = await env.runner().start(env.repo, wf)
+
+    record = env.exec_of(run, "verify")[0]
+    assert record.output is not None, env.events
+    reports = record.output["test_reports"]
+    assert [report["id"].rsplit(":", maxsplit=1)[-1] for report in reports] == [
+        "second",
+        "first",
+    ]
+    assert [report["cases"][0]["name"] for report in reports] == [
+        "tests/b/test_billing.py::test_refund",
+        "tests/a/test_invoice.py::test_charge",
+    ]
+    assert [report["status"] for report in reports] == ["passed", "failed"]
 
 
 async def test_inputs(env: Env) -> None:

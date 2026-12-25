@@ -141,3 +141,60 @@
     scroll-behavior: auto !important;
   }
 }
+
+.print-only {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 16mm;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .test-report-sheet,
+  .test-report-sheet * {
+    visibility: visible !important;
+  }
+
+  .test-report-sheet {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    width: auto !important;
+    height: auto !important;
+    max-width: none !important;
+    overflow: visible !important;
+    transform: none !important;
+    border: 0 !important;
+    background: white !important;
+    color: black !important;
+  }
+
+  .test-report-sheet > header {
+    display: none !important;
+  }
+
+  .test-report-sheet > div {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .test-report-print-root {
+    position: static !important;
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+
+  .test-report-print-root .print-hidden {
+    display: none !important;
+  }
+
+  .test-report-print-root .print-only {
+    display: block !important;
+  }
+}

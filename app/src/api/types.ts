@@ -778,6 +778,33 @@ export interface StepRecord {
   actions: (TraceAction & { hook_exec_id?: string | null })[]
 }
 
+export type TestEvidenceGroup = 'unit' | 'integration' | 'e2e' | 'security_lint'
+export type TestEvidenceCaseStatus = 'passed' | 'failed' | 'skipped'
+export type TestEvidenceStatus = 'passed' | 'failed' | 'unknown'
+
+export interface TestCaseReport {
+  name: string
+  status: TestEvidenceCaseStatus
+  detail: string | null
+}
+
+export interface TestReport {
+  id: string
+  schema_version: number
+  step_id: string
+  group: TestEvidenceGroup
+  suite: string
+  status: TestEvidenceStatus
+  process_status: TestEvidenceStatus
+  inconsistent: boolean
+  total: number | null
+  passed: number | null
+  failed: number | null
+  skipped: number | null
+  summary: string | null
+  cases: TestCaseReport[]
+}
+
 // ------------------------------------------------------------------ workflows
 
 export interface WorkflowSummary {

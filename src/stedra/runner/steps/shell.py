@@ -12,6 +12,7 @@ from stedra.core import procs
 from stedra.core.models import StepExec
 from stedra.runner.context import Scope
 from stedra.runner.steps.base import Outcome
+from stedra.runner.test_reports import build_test_report
 from stedra.workflows.schema import ShellStep
 
 if TYPE_CHECKING:
@@ -52,6 +53,23 @@ async def execute(rc: RunContext, step: ShellStep, row: StepExec, scope: Scope) 
     if step.capture:
         output["stdout"] = _truncate(out, step.capture_max_bytes)
         output["stderr"] = _truncate(err, step.capture_max_bytes)
+    report_output = "\n".join(
+        value
+        for value in (
+            str(output.get("stdout", "")),
+            str(output.get("stderr", "")),
+        )
+        if value
+    )
+    report = build_test_report(
+        command,
+        report_output,
+        report_id=row.id,
+        step_id=row.step_id,
+        process_status="failed" if code != 0 else "passed",
+    )
+    if report:
+        output["test_reports"] = [report]
     rc.record_action(
         row.id,
         None,

@@ -347,12 +347,14 @@ is better), and Low, Medium or High for the three risk scores (lower is better).
 to the selected run and are separate from the current-branch assessment.
 
 The completed-item test matrix shows sample counts, not measured results.
-Each test-group row opens selected-run results built from captured test, security, and lint
-command output. Groups are inferred from step names, commands, and test paths; unlabeled test
-commands appear under Unit tests. Individual test names and outcomes appear when the runner
-reports them. If output contains only an aggregate summary, the drawer says individual names
-were not recorded and lets you inspect the captured output. These results are also available in
-the mobile work-item view.
+Each test-group row opens the selected run's saved evidence report. It shows suite totals,
+individual test names and outcomes, and captured failure details without exposing commands or
+raw execution logs. When output contains only an aggregate summary, the report shows the recorded
+total and says that case-level evidence was not captured; it never invents test names. If the
+case outcomes conflict with the process result, the report flags the inconsistency. Reports are
+stored with their run-step records and can be printed or saved as PDF. Historical runs without a
+structured report use their already-recorded output to build a display-safe report. These results
+are also available in the mobile work-item view.
 
 ### Step activity
 

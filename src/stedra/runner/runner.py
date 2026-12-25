@@ -6,12 +6,13 @@ import asyncio
 import getpass
 import json
 import os
+import re
 import sys
 from collections.abc import Awaitable, Callable
 from contextlib import suppress
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from stedra import notify, telemetry
 from stedra.access import audit
@@ -66,6 +67,7 @@ from stedra.runner.steps import (
     webhook,
 )
 from stedra.runner.steps.base import Outcome
+from stedra.runner.test_reports import TestReport, build_test_report, is_reportable_command
 from stedra.tracking import journal, records
 from stedra.tracking.aggregate import LEAF
 from stedra.workflows import expressions, loader, verification
@@ -185,6 +187,8 @@ class RunContext:
         self.fan_results: dict[str, list[Any]] = {}
         self._seq = files.action_count()
         self._selection_notices: set[tuple[str, str, str]] = set()
+        self._pending_test_calls: dict[tuple[str, str | None, str], tuple[str, str]] = {}
+        self._test_reports_by_step: dict[str, list[TestReport]] = {}
 
     # ------------------------------------------------------------------ helpers
 
@@ -435,6 +439,46 @@ class RunContext:
     def record_engine_event(
         self, step_exec_id: str | None, hook_exec_id: str | None, event: EngineEvent
     ) -> None:
+        if step_exec_id and isinstance(event, ToolCallEvent):
+            name = event.name.lower()
+            command = next(
+                (
+                    event.input[key]
+                    for key in ("command", "cmd", "script")
+                    if isinstance(event.input.get(key), str)
+                ),
+                None,
+            )
+            if (
+                command
+                and re.search(r"bash|shell|powershell|terminal", name)
+                and is_reportable_command(command)
+            ):
+                row = store.get(self.db, StepExec, step_exec_id)
+                if row:
+                    key = (step_exec_id, hook_exec_id, event.call_id)
+                    self._pending_test_calls[key] = (command, row.step_id)
+        elif step_exec_id and isinstance(event, ToolResultEvent):
+            key = (step_exec_id, hook_exec_id, event.call_id)
+            pending = self._pending_test_calls.pop(key, None)
+            if pending:
+                command, step_id = pending
+                exit_code = re.search(r"(?im)^\s*Exit code:\s*(-?\d+)\s*$", event.output)
+                if exit_code:
+                    process_status: Literal["failed", "passed"] = (
+                        "failed" if int(exit_code.group(1)) != 0 else "passed"
+                    )
+                else:
+                    process_status = "failed" if event.is_error else "passed"
+                report = build_test_report(
+                    command,
+                    event.output,
+                    report_id=f"{hook_exec_id or step_exec_id}:{event.call_id}",
+                    step_id=step_id,
+                    process_status=process_status,
+                )
+                if report:
+                    self._test_reports_by_step.setdefault(step_exec_id, []).append(report)
         self.emit(
             "engine_event",
             exec_id=step_exec_id,
@@ -688,8 +732,25 @@ class RunContext:
     ) -> None:
         row.status = status
         row.error = error
-        if output is not None:
-            row.output = output
+        prior_reports = (row.output or {}).get("test_reports", [])
+        next_reports = (output or {}).get("test_reports", [])
+        reports = [
+            report
+            for report in (
+                *prior_reports,
+                *next_reports,
+                *self._test_reports_by_step.pop(row.id, []),
+            )
+            if isinstance(report, dict) and isinstance(report.get("id"), str)
+        ]
+        combined_output = {**(row.output or {}), **(output or {})}
+        for key in [key for key in self._pending_test_calls if key[0] == row.id]:
+            self._pending_test_calls.pop(key, None)
+        if output is not None or row.output is not None or reports:
+            if reports:
+                unique_reports = {report["id"]: report for report in reports}
+                combined_output["test_reports"] = list(unique_reports.values())
+            row.output = combined_output
         if status is not ExecStatus.PAUSED:
             row.ended_at = utcnow()
             if row.started_at is not None:

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { qk } from '@/api/queries'
-import type { AuditEntry, RunDetail, RunEvent } from '@/api/types'
+import type { AuditEntry, RunDetail, RunEvent, TestReport } from '@/api/types'
 import { formatUsd } from '@/shell/format'
 import { DEMO_URL, fixtures } from '@/test/msw/handlers'
 import { server } from '@/test/msw/server'
@@ -142,83 +142,62 @@ function serveRun(run: RunDetail) {
   server.use(http.get(`${DEMO_URL}/runs/${run.id}`, () => HttpResponse.json(run)))
 }
 
-function serveTestOutput() {
+function serveTestOutput(overrideReports?: TestReport[]) {
   const runId = fixtures.runCompleted.id
-  const events: RunEvent[] = [
+  const reportStep = fixtures.runCompleted.steps.find((step) => step.type === 'command')!
+  const reports: TestReport[] = overrideReports ?? [
     {
-      seq: 1,
-      ts: '2026-12-23T11:00:00Z',
-      run_id: runId,
-      type: 'engine_event',
-      exec_id: 'exec_test',
-      hook_exec_id: null,
-      event: {
-        kind: 'tool_call',
-        call_id: 'test-call',
-        name: 'Bash',
-        input: { command: 'pytest tests/unit -v' },
-      },
+      id: 'unit-report',
+      schema_version: 1,
+      step_id: reportStep.step_id,
+      group: 'unit',
+      suite: 'Unit test suite',
+      status: 'passed',
+      process_status: 'passed',
+      inconsistent: false,
+      total: 2,
+      passed: 2,
+      failed: 0,
+      skipped: 0,
+      summary: '2 passed in 0.01s',
+      cases: [
+        { name: 'tests/unit/test_invoice.py::test_charge', status: 'passed', detail: null },
+        { name: 'tests/unit/test_invoice.py::test_refund', status: 'passed', detail: null },
+      ],
     },
     {
-      seq: 2,
-      ts: '2026-12-23T11:00:01Z',
-      run_id: runId,
-      type: 'engine_event',
-      exec_id: 'exec_test',
-      hook_exec_id: null,
-      event: {
-        kind: 'tool_result',
-        call_id: 'test-call',
-        output: 'tests/unit/test_invoice.py::test_charge PASSED\n2 passed in 0.01s',
-        is_error: false,
-        duration_ms: 10,
-      },
-    },
-    {
-      seq: 3,
-      ts: '2026-12-23T11:00:02Z',
-      run_id: runId,
-      type: 'engine_event',
-      exec_id: 'exec_test',
-      hook_exec_id: null,
-      event: {
-        kind: 'tool_call',
-        call_id: 'integration-call',
-        name: 'Bash',
-        input: { command: 'pytest tests/integration -v' },
-      },
-    },
-    {
-      seq: 4,
-      ts: '2026-12-23T11:00:03Z',
-      run_id: runId,
-      type: 'engine_event',
-      exec_id: 'exec_test',
-      hook_exec_id: null,
-      event: {
-        kind: 'tool_result',
-        call_id: 'integration-call',
-        output: 'tests/integration/test_invoice.py::test_refund PASSED\n1 passed in 0.01s',
-        is_error: false,
-        duration_ms: 10,
-      },
+      id: 'integration-report',
+      schema_version: 1,
+      step_id: reportStep.step_id,
+      group: 'integration',
+      suite: 'Integration suite',
+      status: 'passed',
+      process_status: 'passed',
+      inconsistent: false,
+      total: 1,
+      passed: 1,
+      failed: 0,
+      skipped: 0,
+      summary: '1 passed in 0.01s',
+      cases: [
+        { name: 'tests/integration/test_invoice.py::test_refund', status: 'passed', detail: null },
+      ],
     },
   ]
   server.use(
     http.get(`${DEMO_URL}/runs/${runId}/events`, ({ request }) => {
       const after = Number(new URL(request.url).searchParams.get('after') ?? 0)
-      const page = events.filter((event) => event.seq > after)
-      return HttpResponse.json({ run_id: runId, events: page, next: page.at(-1)?.seq ?? after })
+      return HttpResponse.json({ run_id: runId, events: [], next: after })
     }),
     http.get(`${DEMO_URL}/runs/:run/steps/:execId`, ({ params }) =>
       HttpResponse.json({
         id: String(params.execId),
         run_id: runId,
-        step_id: 'verify',
-        step_type: 'shell',
+        step_id: reportStep.step_id,
+        step_type: reportStep.type,
         status: 'completed',
-        started_at: null,
-        output: null,
+        started_at: reportStep.started_at,
+        output: String(params.execId) === reportStep.exec_id ? { test_reports: reports } : null,
         actions: [],
       }),
     ),
@@ -923,7 +902,7 @@ describe('ExecutionScreen: completed', () => {
     expect(row).toHaveTextContent(`${lint.passed} / ${lint.total}`)
   })
 
-  it('shows captured test output from the test execution matrix', async () => {
+  it('shows test evidence without execution commands or raw output', async () => {
     serveTestOutput()
     const user = userEvent.setup()
     open('CB-1')
@@ -931,18 +910,120 @@ describe('ExecutionScreen: completed', () => {
     await user.click(within(evidence).getByRole('button', { name: 'View Unit tests results' }))
 
     const sheet = await screen.findByRole('dialog', { name: 'Unit tests results' })
-    expect(within(sheet).getByText(/test matrix counts are sample data/)).toBeInTheDocument()
-    expect(within(sheet).getByText('pytest tests/unit -v')).toBeInTheDocument()
+    expect(within(sheet).getByText(/sample counts in the test matrix are separate/)).toBeInTheDocument()
+    expect(within(sheet).getByRole('heading', { name: 'Unit test suite' })).toBeInTheDocument()
     expect(within(sheet).getByText('tests/unit/test_invoice.py::test_charge')).toBeInTheDocument()
+    expect(within(sheet).getByText('tests/unit/test_invoice.py::test_refund')).toBeInTheDocument()
+    expect(within(sheet).getByText('2 tests · 2 passed')).toBeInTheDocument()
+    expect(within(sheet).queryByText('pytest tests/unit -v')).not.toBeInTheDocument()
+    expect(within(sheet).queryByText('Show recorded output')).not.toBeInTheDocument()
     expect(within(sheet).queryByText('tests/integration/test_invoice.py::test_refund')).not.toBeInTheDocument()
-    expect(within(sheet).getByText('2 passed in 0.01s')).toBeInTheDocument()
 
     await user.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Unit tests results' })).not.toBeInTheDocument())
     await user.click(within(evidence).getByRole('button', { name: 'View Integration results' }))
     const integrationSheet = await screen.findByRole('dialog', { name: 'Integration results' })
+    expect(within(integrationSheet).getByRole('heading', { name: 'Integration suite' })).toBeInTheDocument()
     expect(within(integrationSheet).getByText('tests/integration/test_invoice.py::test_refund')).toBeInTheDocument()
     expect(within(integrationSheet).queryByText('tests/unit/test_invoice.py::test_charge')).not.toBeInTheDocument()
+  })
+
+  it('shows summary-only evidence without inventing test cases', async () => {
+    serveTestOutput([{
+      id: 'summary-report',
+      schema_version: 1,
+      step_id: 'verify',
+      group: 'unit',
+      suite: 'Unit test suite',
+      status: 'passed',
+      process_status: 'passed',
+      inconsistent: false,
+      total: 9,
+      passed: null,
+      failed: null,
+      skipped: null,
+      summary: 'Ran 9 tests in 0.004s',
+      cases: [],
+    }])
+    const user = userEvent.setup()
+    open('CB-1')
+    const evidence = await screen.findByRole('complementary', { name: 'Verification evidence' })
+    await user.click(within(evidence).getByRole('button', { name: 'View Unit tests results' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Unit tests results' })
+
+    expect(within(sheet).getByText('9 tests')).toBeInTheDocument()
+    expect(within(sheet).getByText('Individual test names and outcomes were not captured for 9 tests.')).toBeInTheDocument()
+    expect(within(sheet).queryByText(/test_invoice.py::/)).not.toBeInTheDocument()
+  })
+
+  it('labels partial case-level evidence', async () => {
+    serveTestOutput([{
+      id: 'partial-report',
+      schema_version: 1,
+      step_id: 'verify',
+      group: 'unit',
+      suite: 'Unit test suite',
+      status: 'passed',
+      process_status: 'passed',
+      inconsistent: false,
+      total: 9,
+      passed: null,
+      failed: null,
+      skipped: null,
+      summary: 'Ran 9 tests in 0.004s',
+      cases: [{ name: 'tests/unit/test_invoice.py::test_charge', status: 'passed', detail: null }],
+    }])
+    const user = userEvent.setup()
+    open('CB-1')
+    const evidence = await screen.findByRole('complementary', { name: 'Verification evidence' })
+    await user.click(within(evidence).getByRole('button', { name: 'View Unit tests results' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Unit tests results' })
+
+    expect(within(sheet).getByText('Case-level details were captured for 1 of 9 tests.')).toBeInTheDocument()
+    expect(within(sheet).getByText('tests/unit/test_invoice.py::test_charge')).toBeInTheDocument()
+  })
+
+  it('flags a conflict between test cases and the process result', async () => {
+    serveTestOutput([{
+      id: 'conflict-report',
+      schema_version: 1,
+      step_id: 'verify',
+      group: 'unit',
+      suite: 'Unit test suite',
+      status: 'failed',
+      process_status: 'passed',
+      inconsistent: true,
+      total: 1,
+      passed: 0,
+      failed: 1,
+      skipped: 0,
+      summary: null,
+      cases: [{ name: 'tests/unit/test_invoice.py::test_charge', status: 'failed', detail: 'assertion failed' }],
+    }])
+    const user = userEvent.setup()
+    open('CB-1')
+    const evidence = await screen.findByRole('complementary', { name: 'Verification evidence' })
+    await user.click(within(evidence).getByRole('button', { name: 'View Unit tests results' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Unit tests results' })
+
+    expect(within(sheet).getByRole('alert')).toHaveTextContent(
+      'Recorded test case outcomes conflict with the test process result.',
+    )
+    expect(within(sheet).getByText('assertion failed')).toBeInTheDocument()
+  })
+
+  it('prints the test evidence report for PDF export', async () => {
+    serveTestOutput()
+    const print = vi.spyOn(window, 'print').mockImplementation(() => {})
+    const user = userEvent.setup()
+    open('CB-1')
+    const evidence = await screen.findByRole('complementary', { name: 'Verification evidence' })
+    await user.click(within(evidence).getByRole('button', { name: 'View Unit tests results' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Unit tests results' })
+
+    await user.click(within(sheet).getByRole('button', { name: 'Print / Save as PDF' }))
+
+    expect(print).toHaveBeenCalledOnce()
   })
 
   it('shows selected-run scores with directional accessible bars and focus descriptions', async () => {

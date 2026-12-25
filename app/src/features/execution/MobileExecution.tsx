@@ -169,7 +169,9 @@ export function MobileExecution({ repo, x }: { repo: string; x: Execution }) {
         onOpenChange={(open) => { if (!open) setTestsGroup(null) }}
         runId={x.runId}
         events={x.events}
-        shellExecIds={x.run.data?.steps.filter((step) => step.type === 'shell').map((step) => step.exec_id) ?? []}
+        stepExecIds={x.run.data?.steps
+          .filter((step) => ['shell', 'command', 'prompt'].includes(step.type))
+          .map((step) => step.exec_id) ?? []}
         group={testsGroup ?? 'unit'}
       />
     </div>
