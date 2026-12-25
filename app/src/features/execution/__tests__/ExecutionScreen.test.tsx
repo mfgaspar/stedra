@@ -148,8 +148,13 @@ function serveTestOutput(overrideReports?: TestReport[]) {
   const reports: TestReport[] = overrideReports ?? [
     {
       id: 'unit-report',
-      schema_version: 1,
+      schema_version: 2,
+      run_id: runId,
       step_id: reportStep.step_id,
+      evidence_source: 'framework',
+      report_state: 'generated',
+      framework: 'pytest',
+      reporter: 'JUnit XML',
       group: 'unit',
       suite: 'Unit test suite',
       status: 'passed',
@@ -167,8 +172,13 @@ function serveTestOutput(overrideReports?: TestReport[]) {
     },
     {
       id: 'integration-report',
-      schema_version: 1,
+      schema_version: 2,
+      run_id: runId,
       step_id: reportStep.step_id,
+      evidence_source: 'framework',
+      report_state: 'generated',
+      framework: 'pytest',
+      reporter: 'JUnit XML',
       group: 'integration',
       suite: 'Integration suite',
       status: 'passed',
@@ -912,6 +922,9 @@ describe('ExecutionScreen: completed', () => {
     const sheet = await screen.findByRole('dialog', { name: 'Unit tests results' })
     expect(within(sheet).getByText(/sample counts in the test matrix are separate/)).toBeInTheDocument()
     expect(within(sheet).getByRole('heading', { name: 'Unit test suite' })).toBeInTheDocument()
+    expect(within(sheet).getByText('Framework-generated · pytest · JUnit XML')).toBeInTheDocument()
+    expect(within(sheet).getByText(`Step: ${fixtures.runCompleted.steps.find((step) => step.type === 'command')!.step_id}`))
+      .toBeInTheDocument()
     expect(within(sheet).getByText('tests/unit/test_invoice.py::test_charge')).toBeInTheDocument()
     expect(within(sheet).getByText('tests/unit/test_invoice.py::test_refund')).toBeInTheDocument()
     expect(within(sheet).getByText('2 tests · 2 passed')).toBeInTheDocument()
@@ -953,6 +966,7 @@ describe('ExecutionScreen: completed', () => {
 
     expect(within(sheet).getByText('9 tests')).toBeInTheDocument()
     expect(within(sheet).getByText('Individual test names and outcomes were not captured for 9 tests.')).toBeInTheDocument()
+    expect(within(sheet).getByText('Historical output-derived evidence')).toBeInTheDocument()
     expect(within(sheet).queryByText(/test_invoice.py::/)).not.toBeInTheDocument()
   })
 
@@ -1010,6 +1024,42 @@ describe('ExecutionScreen: completed', () => {
       'Recorded test case outcomes conflict with the test process result.',
     )
     expect(within(sheet).getByText('assertion failed')).toBeInTheDocument()
+  })
+
+  it('explains unavailable framework evidence without showing unverified cases', async () => {
+    serveTestOutput([{
+      id: 'unavailable-report',
+      schema_version: 2,
+      run_id: fixtures.runCompleted.id,
+      step_id: 'verify',
+      evidence_source: 'unavailable',
+      report_state: 'unsupported',
+      framework: 'cargo',
+      reporter: null,
+      group: 'unit',
+      suite: 'cargo',
+      status: 'unknown',
+      process_status: 'passed',
+      inconsistent: false,
+      total: null,
+      passed: null,
+      failed: null,
+      skipped: null,
+      summary: 'No supported framework report was produced.',
+      cases: [{ name: 'not-verified', status: 'passed', detail: null }],
+    }])
+    const user = userEvent.setup()
+    open('CB-1')
+    const evidence = await screen.findByRole('complementary', { name: 'Verification evidence' })
+    await user.click(within(evidence).getByRole('button', { name: 'View Unit tests results' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Unit tests results' })
+
+    expect(within(sheet).getByText('Framework report unavailable')).toBeInTheDocument()
+    expect(within(sheet).getByText(
+      'No supported machine-readable framework report was produced for this step.',
+    )).toBeInTheDocument()
+    expect(within(sheet).getByText('No validated test outcomes')).toBeInTheDocument()
+    expect(within(sheet).queryByText('not-verified')).not.toBeInTheDocument()
   })
 
   it('prints the test evidence report for PDF export', async () => {

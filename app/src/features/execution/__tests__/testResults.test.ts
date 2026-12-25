@@ -4,8 +4,13 @@ import { collectExecutedTests, parseTestCases } from '../testResults'
 
 const report: TestReport = {
   id: 'report-1',
-  schema_version: 1,
+  schema_version: 2,
+  run_id: 'run',
   step_id: 'verify',
+  evidence_source: 'framework',
+  report_state: 'generated',
+  framework: 'pytest',
+  reporter: 'JUnit XML',
   group: 'unit',
   suite: 'verify',
   status: 'failed',
@@ -154,6 +159,70 @@ describe('collectExecutedTests', () => {
     } satisfies StepRecord
 
     expect(collectExecutedTests(events, [record])).toEqual([{ ...report, at: record.started_at }])
+  })
+
+  it('classifies schema-v1 reports as historical output-derived evidence', () => {
+    const record = {
+      id: 'exec',
+      run_id: 'run',
+      step_id: 'verify',
+      step_type: 'command',
+      parent_exec_id: null,
+      iteration: null,
+      attempt: 1,
+      status: 'completed',
+      started_at: '2026-01-01T00:00:00Z',
+      ended_at: null,
+      duration_ms: 10,
+      output: { test_reports: [{ ...report, schema_version: 1 }] },
+      error: null,
+      changes: [],
+      hooks: [],
+      actions: [],
+    } satisfies StepRecord
+
+    expect(collectExecutedTests([], [record])).toMatchObject([{
+      schema_version: 1,
+      evidence_source: 'output_derived',
+      report_state: 'generated',
+      framework: null,
+      reporter: null,
+    }])
+  })
+
+  it('downgrades malformed schema-v2 provenance to unavailable evidence', () => {
+    const record = {
+      id: 'exec',
+      run_id: 'run',
+      step_id: 'verify',
+      step_type: 'command',
+      parent_exec_id: null,
+      iteration: null,
+      attempt: 1,
+      status: 'completed',
+      started_at: '2026-01-01T00:00:00Z',
+      ended_at: null,
+      duration_ms: 10,
+      output: {
+        test_reports: [{
+          ...report,
+          evidence_source: 'invented',
+          cases: [{ name: 'unverified', status: 'passed', detail: null }],
+        }],
+      },
+      error: null,
+      changes: [],
+      hooks: [],
+      actions: [],
+    } satisfies StepRecord
+
+    expect(collectExecutedTests([], [record])).toMatchObject([{
+      evidence_source: 'unavailable',
+      report_state: 'invalid',
+      status: 'unknown',
+      cases: [],
+      total: null,
+    }])
   })
 
   it('reconstructs a suite report from a legacy shell record', () => {

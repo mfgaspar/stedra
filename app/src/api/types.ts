@@ -781,6 +781,8 @@ export interface StepRecord {
 export type TestEvidenceGroup = 'unit' | 'integration' | 'e2e' | 'security_lint'
 export type TestEvidenceCaseStatus = 'passed' | 'failed' | 'skipped'
 export type TestEvidenceStatus = 'passed' | 'failed' | 'unknown'
+export type TestEvidenceSource = 'framework' | 'output_derived' | 'unavailable'
+export type TestReportState = 'generated' | 'unsupported' | 'invalid' | 'interrupted'
 
 export interface TestCaseReport {
   name: string
@@ -791,7 +793,12 @@ export interface TestCaseReport {
 export interface TestReport {
   id: string
   schema_version: number
+  run_id?: string | null
   step_id: string
+  evidence_source?: TestEvidenceSource
+  report_state?: TestReportState
+  framework?: string | null
+  reporter?: string | null
   group: TestEvidenceGroup
   suite: string
   status: TestEvidenceStatus

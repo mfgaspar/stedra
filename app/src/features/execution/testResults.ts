@@ -3,7 +3,9 @@ import type {
   StepRecord,
   TestCaseReport,
   TestEvidenceCaseStatus,
+  TestEvidenceSource,
   TestEvidenceStatus,
+  TestReportState,
   TestReport,
 } from '@/api/types'
 
@@ -15,7 +17,13 @@ export const TEST_GROUPS = {
 } as const
 
 export type TestGroup = keyof typeof TEST_GROUPS
-export type CollectedTestReport = TestReport & { at: string | null }
+export type CollectedTestReport = TestReport & {
+  at: string | null
+  evidence_source: TestEvidenceSource
+  report_state: TestReportState
+  framework: string | null
+  reporter: string | null
+}
 
 const TEST_RUNNERS = new Set([
   'pytest',
@@ -225,7 +233,12 @@ function legacyReport(
   return {
     id,
     schema_version: 0,
+    run_id: null,
     step_id: stepId,
+    evidence_source: 'output_derived',
+    report_state: 'generated',
+    framework: null,
+    reporter: null,
     group,
     suite: stepId || 'Tests',
     status,
@@ -270,9 +283,58 @@ function isTestReport(value: unknown): value is TestReport {
     && report.cases.every(isTestCaseReport)
 }
 
-function structuredReports(record: StepRecord): TestReport[] {
+function normalizedReport(report: TestReport): Omit<CollectedTestReport, 'at'> {
+  const source = report.evidence_source
+  const state = report.report_state
+  if (report.schema_version < 2 || source === 'output_derived') {
+    return {
+      ...report,
+      evidence_source: 'output_derived',
+      report_state: 'generated',
+      framework: null,
+      reporter: null,
+    }
+  }
+  if (
+    (source === 'framework' || source === 'unavailable')
+    && state
+    && ['generated', 'unsupported', 'invalid', 'interrupted'].includes(state)
+    && ((source === 'framework' && state === 'generated')
+      || (source === 'unavailable' && state !== 'generated'))
+    && (report.framework === null || typeof report.framework === 'string')
+    && (report.reporter === null || typeof report.reporter === 'string')
+  ) {
+    return {
+      ...report,
+      evidence_source: source,
+      report_state: state,
+      framework: report.framework ?? null,
+      reporter: report.reporter ?? null,
+    }
+  }
+  return {
+    ...report,
+    evidence_source: 'unavailable',
+    report_state: 'invalid',
+    framework: null,
+    reporter: null,
+    status: 'unknown',
+    process_status: report.process_status,
+    inconsistent: false,
+    total: null,
+    passed: null,
+    failed: null,
+    skipped: null,
+    summary: 'The saved report provenance could not be validated.',
+    cases: [],
+  }
+}
+
+function structuredReports(record: StepRecord): Omit<CollectedTestReport, 'at'>[] {
   const reports = record.output?.test_reports
-  return Array.isArray(reports) ? reports.filter(isTestReport) : []
+  return Array.isArray(reports)
+    ? reports.filter(isTestReport).map(normalizedReport)
+    : []
 }
 
 /** Prefer persisted reports; derive a display-safe report from durable legacy output if needed. */

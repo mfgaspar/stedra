@@ -349,12 +349,15 @@ to the selected run and are separate from the current-branch assessment.
 The completed-item test matrix shows sample counts, not measured results.
 Each test-group row opens the selected run's saved evidence report. It shows suite totals,
 individual test names and outcomes, and captured failure details without exposing commands or
-raw execution logs. When output contains only an aggregate summary, the report shows the recorded
-total and says that case-level evidence was not captured; it never invents test names. If the
-case outcomes conflict with the process result, the report flags the inconsistency. Reports are
-stored with their run-step records and can be printed or saved as PDF. Historical runs without a
-structured report use their already-recorded output to build a display-safe report. These results
-are also available in the mobile work-item view.
+raw execution logs. Supported test frameworks emit machine-readable reports during execution;
+the saved report identifies its framework, reporter, run and workflow step. This includes Python
+`unittest`/pytest, Go, common JavaScript runners, .NET, Maven, Gradle and nose. The report is stored
+with its run-step record, so the audit view does not reconstruct framework-generated cases from
+console output. Unsupported runners, invalid artifacts and interrupted reports are explicitly
+labeled, and unvalidated cases are not shown as verified. Older records that only contain
+output-derived evidence are labeled as historical; they are not presented as framework-generated.
+If case outcomes conflict with the process result, the report flags the inconsistency. Reports can
+be printed or saved as PDF. These results are also available in the mobile work-item view.
 
 ### Step activity
 

@@ -21,7 +21,12 @@ class TestCaseReport(TypedDict):
 class TestReport(TypedDict):
     id: str
     schema_version: int
+    run_id: str | None
     step_id: str
+    evidence_source: Literal["framework", "output_derived", "unavailable"]
+    report_state: Literal["generated", "unsupported", "invalid", "interrupted"]
+    framework: str | None
+    reporter: str | None
     group: TestGroup
     suite: str
     status: TestReportStatus
@@ -296,6 +301,11 @@ def is_reportable_command(command: str) -> bool:
     return _is_test_command(command) or _is_security_lint_command(command)
 
 
+def is_test_command(command: str) -> bool:
+    """Whether a command invokes a recognized test runner."""
+    return _is_test_command(command)
+
+
 def build_test_report(
     command: str,
     output: str,
@@ -303,8 +313,9 @@ def build_test_report(
     report_id: str,
     step_id: str,
     process_status: ProcessStatus,
+    run_id: str | None = None,
 ) -> TestReport | None:
-    """Create a report only for a recognized check command; omit commands and raw output."""
+    """Create a legacy output-derived report; never treat it as framework evidence."""
     if not is_reportable_command(command):
         return None
 
@@ -356,7 +367,12 @@ def build_test_report(
     return {
         "id": report_id,
         "schema_version": 1,
+        "run_id": run_id,
         "step_id": step_id,
+        "evidence_source": "output_derived",
+        "report_state": "generated",
+        "framework": None,
+        "reporter": None,
         "group": _group(command, output, step_id),
         "suite": suite,
         "status": status,

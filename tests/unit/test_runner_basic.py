@@ -570,45 +570,49 @@ async def test_shell_test_step_persists_structured_test_report(env: Env) -> None
     run = await env.runner().start(env.repo, wf)
 
     report = env.exec_of(run, "verify")[0].output["test_reports"][0]  # type: ignore[index]
+    assert report["run_id"] == run.id
     assert report["step_id"] == "verify"
+    assert report["evidence_source"] == "framework"
+    assert report["framework"] == "unittest"
     assert report["process_status"] == "passed"
     assert report["cases"] == [
         {
-            "name": "test_report_case (test_report.Evidence.test_report_case)",
+            "name": "test_report.Evidence.test_report_case",
             "status": "passed",
             "detail": None,
         }
     ]
 
 
-async def test_engine_step_persists_call_id_matched_test_reports(env: Env) -> None:
+async def test_engine_step_persists_framework_reports(env: Env) -> None:
     unrelated_command = "npx --yes skills find python unittest"
-    env.fake.default = Script(
-        actions=[
-            Act(event=ToolCallEvent("first", "Bash", {"command": "pytest tests/a -v"})),
-            Act(event=ToolCallEvent("second", "Bash", {"command": "pytest tests/b -v"})),
-            Act(
-                event=ToolCallEvent(
-                    "search", "Bash", {"command": unrelated_command}
-                )
-            ),
-            Act(
-                event=ToolResultEvent(
-                    "second", "tests/b/test_billing.py::test_refund PASSED", is_error=False
-                )
-            ),
-            Act(
-                event=ToolResultEvent(
-                    "search", "Found skills matching python unittest", is_error=False
-                )
-            ),
-            Act(
-                event=ToolResultEvent(
-                    "first", "tests/a/test_invoice.py::test_charge FAILED", is_error=True
-                )
-            ),
-        ]
-    )
+
+    def script_for_test_reports(task, cwd, options):
+        report_dir = Path(options.env["STEDRA_TEST_REPORT_DIR"])
+        report_dir.mkdir(parents=True, exist_ok=True)
+        (report_dir / "pytest-a.xml").write_text(
+            '<testsuite name="first">'
+            '<testcase classname="tests.a" name="test_charge" /></testsuite>',
+            encoding="utf-8",
+        )
+        (report_dir / "pytest-b.xml").write_text(
+            '<testsuite name="second"><testcase classname="tests.b" name="test_refund">'
+            "<failure message=\"wrong amount\">assertion failed</failure>"
+            "</testcase></testsuite>",
+            encoding="utf-8",
+        )
+        return Script(
+            actions=[
+                Act(event=ToolCallEvent("first", "Bash", {"command": "pytest tests/a -q"})),
+                Act(event=ToolCallEvent("second", "Bash", {"command": "pytest tests/b -q"})),
+                Act(event=ToolCallEvent("search", "Bash", {"command": unrelated_command})),
+                Act(event=ToolResultEvent("second", "summary only", is_error=True)),
+                Act(event=ToolResultEvent("search", "No skills found", is_error=False)),
+                Act(event=ToolResultEvent("first", "summary only", is_error=False)),
+            ]
+        )
+
+    env.fake.scripts = script_for_test_reports
     wf = env.workflow(
         """
         workflow: {id: test-report-engine, name: Test report engine}
@@ -623,15 +627,13 @@ async def test_engine_step_persists_call_id_matched_test_reports(env: Env) -> No
     record = env.exec_of(run, "verify")[0]
     assert record.output is not None, env.events
     reports = record.output["test_reports"]
-    assert [report["id"].rsplit(":", maxsplit=1)[-1] for report in reports] == [
-        "second",
-        "first",
-    ]
+    assert [report["id"] for report in reports] == ["pytest-a", "pytest-b"]
     assert [report["cases"][0]["name"] for report in reports] == [
-        "tests/b/test_billing.py::test_refund",
-        "tests/a/test_invoice.py::test_charge",
+        "tests.a.test_charge",
+        "tests.b.test_refund",
     ]
     assert [report["status"] for report in reports] == ["passed", "failed"]
+    assert all(report["evidence_source"] == "framework" for report in reports)
 
 
 async def test_inputs(env: Env) -> None:

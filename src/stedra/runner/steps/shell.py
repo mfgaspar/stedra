@@ -5,14 +5,17 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import tempfile
 from contextlib import suppress
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from stedra.core import procs
 from stedra.core.models import StepExec
 from stedra.runner.context import Scope
 from stedra.runner.steps.base import Outcome
-from stedra.runner.test_reports import build_test_report
+from stedra.runner.test_report_adapters import create_test_report_session
+from stedra.runner.test_reports import build_test_report, is_reportable_command
 from stedra.workflows.schema import ShellStep
 
 if TYPE_CHECKING:
@@ -48,8 +51,27 @@ async def execute(rc: RunContext, step: ShellStep, row: StepExec, scope: Scope) 
     command = step.run if step.strict else rc.render_text(step.run, scope)
     env = {key: rc.render_text(value, scope) for key, value in step.env.items()}
     rc.record_action(row.id, None, kind="tool_call", tool_name="shell", input_summary=command)
-    code, out, err = await run_shell(rc, command, env)
+    effective_env = {**os.environ, **rc.env(), **env}
+    with tempfile.TemporaryDirectory(prefix="stedra-test-report-") as report_path:
+        report_session = create_test_report_session(
+            command,
+            report_dir=Path(report_path),
+            env=effective_env,
+        )
+        command_env = {**env, **(report_session.env if report_session else {})}
+        code, out, err = await run_shell(rc, command, command_env)
+        reports = (
+            report_session.collect(
+                rc.run.id,
+                row.step_id,
+                "failed" if code != 0 else "passed",
+            )
+            if report_session
+            else []
+        )
     output: dict[str, object] = {"exit_code": code}
+    if reports:
+        output["test_reports"] = reports
     if step.capture:
         output["stdout"] = _truncate(out, step.capture_max_bytes)
         output["stderr"] = _truncate(err, step.capture_max_bytes)
@@ -61,12 +83,17 @@ async def execute(rc: RunContext, step: ShellStep, row: StepExec, scope: Scope) 
         )
         if value
     )
-    report = build_test_report(
-        command,
-        report_output,
-        report_id=row.id,
-        step_id=row.step_id,
-        process_status="failed" if code != 0 else "passed",
+    report = (
+        build_test_report(
+            command,
+            report_output,
+            report_id=row.id,
+            step_id=row.step_id,
+            process_status="failed" if code != 0 else "passed",
+            run_id=rc.run.id,
+        )
+        if not reports and is_reportable_command(command)
+        else None
     )
     if report:
         output["test_reports"] = [report]

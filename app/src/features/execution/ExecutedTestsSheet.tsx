@@ -5,6 +5,7 @@ import type { RunEvent } from '@/api/types'
 import { collectExecutedTests, TEST_GROUPS, type TestGroup } from './testResults'
 
 function reportCounts(report: ReturnType<typeof collectExecutedTests>[number]): string {
+  if (report.status === 'unknown') return 'No validated test outcomes'
   const counts = [
     report.total === null ? null : `${report.total} ${report.total === 1 ? 'test' : 'tests'}`,
     report.passed === null || report.passed === 0 ? null : `${report.passed} passed`,
@@ -12,6 +13,33 @@ function reportCounts(report: ReturnType<typeof collectExecutedTests>[number]): 
     report.skipped === null || report.skipped === 0 ? null : `${report.skipped} skipped`,
   ].filter((count): count is string => count !== null)
   return counts.join(' · ') || 'Test outcome recorded'
+}
+
+function evidenceLabel(report: ReturnType<typeof collectExecutedTests>[number]): string {
+  if (report.evidence_source === 'framework') {
+    const reporter = report.reporter ? ` · ${report.reporter}` : ''
+    return `Framework-generated · ${report.framework ?? 'unknown framework'}${reporter}`
+  }
+  if (report.evidence_source === 'output_derived') {
+    return report.schema_version < 2
+      ? 'Historical output-derived evidence'
+      : 'Output-derived evidence (not framework-generated)'
+  }
+  return {
+    unsupported: 'Framework report unavailable',
+    invalid: 'Framework report invalid',
+    interrupted: 'Framework report interrupted',
+    generated: 'Framework report unavailable',
+  }[report.report_state]
+}
+
+function unavailableReason(report: ReturnType<typeof collectExecutedTests>[number]): string {
+  return {
+    unsupported: 'No supported machine-readable framework report was produced for this step.',
+    invalid: 'The report could not be validated, so no test cases are shown as verified.',
+    interrupted: 'Execution ended before the framework report was completed.',
+    generated: 'No validated framework report is available for this step.',
+  }[report.report_state]
 }
 
 export function ExecutedTestsSheet({
@@ -74,13 +102,22 @@ export function ExecutedTestsSheet({
                       {test.status === 'unknown' ? 'outcome unavailable' : test.status}
                     </Badge>
                   </div>
+                  <p className="mt-2 text-sm text-muted">
+                    Evidence: <span className="font-medium text-ink">{evidenceLabel(test)}</span>
+                  </p>
+                  <p className="mt-1 font-mono text-xs text-muted">
+                    Step: {test.step_id || 'Unavailable'}
+                  </p>
                   <p className="mt-2 font-mono text-xs text-muted">{reportCounts(test)}</p>
+                  {test.evidence_source === 'unavailable' && (
+                    <p className="mt-3 text-sm text-muted">{unavailableReason(test)}</p>
+                  )}
                   {test.inconsistent && (
                     <ErrorNote>
                       Recorded test case outcomes conflict with the test process result.
                     </ErrorNote>
                   )}
-                  {test.cases.length > 0 ? (
+                  {test.evidence_source === 'unavailable' ? null : test.cases.length > 0 ? (
                     <ul className="mt-3 divide-y divide-line border-t border-line">
                       {test.cases.map((testCase) => (
                         <li key={`${testCase.name}-${testCase.status}`} className="flex flex-col gap-1 py-2">

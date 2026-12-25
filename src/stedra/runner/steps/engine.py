@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import os
+import tempfile
 from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from stedra.core.models import Metrics, StepExec
@@ -16,6 +19,7 @@ from stedra.engines.base import (
 from stedra.runner.context import Scope
 from stedra.runner.errors import LimitExceeded
 from stedra.runner.steps.base import Outcome
+from stedra.runner.test_report_adapters import create_test_report_session
 from stedra.workflows.schema import CommandStep, EngineSettings, Limits, PromptStep
 
 if TYPE_CHECKING:
@@ -51,13 +55,26 @@ async def run_engine(
     if run_cap is not None:
         budgets.append(max(run_cap - rc.shared.spent_usd, 0.0))
     caps = [b for b in budgets if b is not None]
+    report_env: dict[str, str] = {}
+    if step_exec_id:
+        tempdir = tempfile.TemporaryDirectory(prefix="stedra-test-report-")
+        report_session = create_test_report_session(
+            None,
+            report_dir=Path(tempdir.name),
+            env={**os.environ, **rc.env(), **(env or {})},
+        )
+        if report_session:
+            rc.register_test_report_session(step_exec_id, report_session, tempdir)
+            report_env = report_session.env
+        else:
+            tempdir.cleanup()
     options = EngineOptions(
         model=settings.model,
         reasoning_effort=settings.reasoning_effort,
         max_turns=limits.max_turns,
         max_cost_usd=min(caps) if caps else None,
         engine_options=settings.engine_options,
-        env={**rc.env(), **(env or {})},
+        env={**rc.env(), **(env or {}), **report_env},
         transcript=rc.files.transcript(hook_exec_id or step_exec_id or "run"),
         resume_session=resume_session,
     )

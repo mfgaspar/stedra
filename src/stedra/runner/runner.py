@@ -67,7 +67,8 @@ from stedra.runner.steps import (
     webhook,
 )
 from stedra.runner.steps.base import Outcome
-from stedra.runner.test_reports import TestReport, build_test_report, is_reportable_command
+from stedra.runner.test_report_adapters import TestReportSession
+from stedra.runner.test_reports import TestReport, is_test_command
 from stedra.tracking import journal, records
 from stedra.tracking.aggregate import LEAF
 from stedra.workflows import expressions, loader, verification
@@ -187,8 +188,9 @@ class RunContext:
         self.fan_results: dict[str, list[Any]] = {}
         self._seq = files.action_count()
         self._selection_notices: set[tuple[str, str, str]] = set()
-        self._pending_test_calls: dict[tuple[str, str | None, str], tuple[str, str]] = {}
         self._test_reports_by_step: dict[str, list[TestReport]] = {}
+        self._test_report_sessions_by_step: dict[str, list[TestReportSession]] = {}
+        self._test_report_tempdirs_by_step: dict[str, list[Any]] = {}
 
     # ------------------------------------------------------------------ helpers
 
@@ -452,33 +454,10 @@ class RunContext:
             if (
                 command
                 and re.search(r"bash|shell|powershell|terminal", name)
-                and is_reportable_command(command)
+                and is_test_command(command)
             ):
-                row = store.get(self.db, StepExec, step_exec_id)
-                if row:
-                    key = (step_exec_id, hook_exec_id, event.call_id)
-                    self._pending_test_calls[key] = (command, row.step_id)
-        elif step_exec_id and isinstance(event, ToolResultEvent):
-            key = (step_exec_id, hook_exec_id, event.call_id)
-            pending = self._pending_test_calls.pop(key, None)
-            if pending:
-                command, step_id = pending
-                exit_code = re.search(r"(?im)^\s*Exit code:\s*(-?\d+)\s*$", event.output)
-                if exit_code:
-                    process_status: Literal["failed", "passed"] = (
-                        "failed" if int(exit_code.group(1)) != 0 else "passed"
-                    )
-                else:
-                    process_status = "failed" if event.is_error else "passed"
-                report = build_test_report(
-                    command,
-                    event.output,
-                    report_id=f"{hook_exec_id or step_exec_id}:{event.call_id}",
-                    step_id=step_id,
-                    process_status=process_status,
-                )
-                if report:
-                    self._test_reports_by_step.setdefault(step_exec_id, []).append(report)
+                for session in self._test_report_sessions_by_step.get(step_exec_id, []):
+                    session.observe_command(command)
         self.emit(
             "engine_event",
             exec_id=step_exec_id,
@@ -508,6 +487,15 @@ class RunContext:
             )
         elif isinstance(event, UsageEvent):
             pass  # kept in the event log; totals go on the execution row
+
+    def register_test_report_session(
+        self,
+        step_exec_id: str,
+        session: TestReportSession,
+        tempdir: Any,
+    ) -> None:
+        self._test_report_sessions_by_step.setdefault(step_exec_id, []).append(session)
+        self._test_report_tempdirs_by_step.setdefault(step_exec_id, []).append(tempdir)
 
     # ---------------------------------------------------------------- execution
 
@@ -734,7 +722,7 @@ class RunContext:
         row.error = error
         prior_reports = (row.output or {}).get("test_reports", [])
         next_reports = (output or {}).get("test_reports", [])
-        reports = [
+        reports: list[Any] = [
             report
             for report in (
                 *prior_reports,
@@ -744,8 +732,22 @@ class RunContext:
             if isinstance(report, dict) and isinstance(report.get("id"), str)
         ]
         combined_output = {**(row.output or {}), **(output or {})}
-        for key in [key for key in self._pending_test_calls if key[0] == row.id]:
-            self._pending_test_calls.pop(key, None)
+        report_status: Literal["passed", "failed", "unknown"] = (
+            "passed"
+            if status is ExecStatus.COMPLETED
+            else "failed"
+            if status is ExecStatus.FAILED
+            else "unknown"
+        )
+        for session in self._test_report_sessions_by_step.pop(row.id, []):
+            reports.extend(session.collect(self.run.id, row.step_id, report_status))
+        for tempdir in self._test_report_tempdirs_by_step.pop(row.id, []):
+            tempdir.cleanup()
+        reports = [
+            report
+            for report in reports
+            if isinstance(report, dict) and isinstance(report.get("id"), str)
+        ]
         if output is not None or row.output is not None or reports:
             if reports:
                 unique_reports = {report["id"]: report for report in reports}
