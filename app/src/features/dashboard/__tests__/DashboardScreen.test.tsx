@@ -85,6 +85,90 @@ describe('DashboardScreen (desktop)', () => {
     expect(within(await table()).getByRole('button', { name: 'Review Plan CB-6' })).toBeInTheDocument()
   })
 
+  it('shows an initial queue error instead of skeletons and retries successfully', async () => {
+    const user = userEvent.setup()
+    let requests = 0
+    server.use(
+      http.get(`${DEMO_URL}/repos/:repo/work-items`, () => {
+        requests += 1
+        return requests === 1
+          ? HttpResponse.json({ detail: 'Unavailable' }, { status: 503 })
+          : HttpResponse.json(fixtures.workItems)
+      }),
+    )
+
+    render()
+
+    expect(await screen.findByRole('heading', { name: "Can't load work items" })).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('Unavailable')
+    expect(screen.queryByRole('table', { name: 'Work item queue' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+
+    expect(await table()).toBeVisible()
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
+  })
+
+  it('shows the queue error on the mobile companion', async () => {
+    mockViewport(true)
+    server.use(
+      http.get(`${DEMO_URL}/repos/:repo/work-items`, () =>
+        HttpResponse.json({ detail: 'Unavailable' }, { status: 503 }),
+      ),
+    )
+
+    render()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Unavailable')
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Work items' })).not.toBeInTheDocument()
+  })
+
+  it('retains stale rows and retry after a failed filtered refresh', async () => {
+    const user = userEvent.setup()
+    const staleItem = fixtures.workItems.find((item) => item.status !== 'completed' && !item.archived)!
+    server.use(
+      http.get(`${DEMO_URL}/repos/:repo/work-items`, ({ request }) =>
+        new URL(request.url).searchParams.get('type') === 'bug'
+          ? HttpResponse.json({ detail: 'Unavailable' }, { status: 503 })
+          : HttpResponse.json(fixtures.workItems),
+      ),
+    )
+
+    render()
+    expect(await screen.findByText(staleItem.title)).toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: 'Bugs' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Unavailable')
+    expect(screen.getByText(staleItem.title)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled()
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled())
+    expect(screen.getByRole('alert')).toHaveTextContent('Unavailable')
+    expect(screen.getByText(staleItem.title)).toBeInTheDocument()
+  })
+
+  it('does not show an empty state after a failed refresh of an empty queue', async () => {
+    const user = userEvent.setup()
+    server.use(
+      http.get(`${DEMO_URL}/repos/:repo/work-items`, ({ request }) =>
+        new URL(request.url).searchParams.get('type') === 'bug'
+          ? HttpResponse.json({ detail: 'Unavailable' }, { status: 503 })
+          : HttpResponse.json([]),
+      ),
+    )
+
+    render()
+    expect(await screen.findByText('No work items yet')).toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: 'Bugs' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Unavailable')
+    expect(screen.queryByText('No work items match')).not.toBeInTheDocument()
+    expect(screen.queryByText('No work items yet')).not.toBeInTheDocument()
+  })
+
   it('starts collapsed, expands and collapses the spend breakdown, and follows the date range', async () => {
     const user = userEvent.setup()
     const requested: string[] = []

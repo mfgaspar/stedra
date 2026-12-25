@@ -1,6 +1,7 @@
 import { LightningBoltIcon, PlusIcon } from '@radix-ui/react-icons'
 import * as ToggleGroupPrimitive from '@radix-ui/react-toggle-group'
 import { Link, useParams } from 'react-router-dom'
+import { errorMessage } from '@/api/client'
 import { useRepoDashboard, useWorkItems } from '@/api/queries'
 import type { WorkItemType } from '@/api/types'
 import { useDateRange } from '@/shell/dateRange'
@@ -11,9 +12,11 @@ import { useIsMobile } from '@/shell/useIsMobile'
 import {
   Button,
   EmptyState,
+  ErrorNote,
   Eyebrow,
   Field,
   Input,
+  Panel,
   Skeleton,
   STATUS_META,
   Switch,
@@ -96,6 +99,31 @@ export function DashboardScreen() {
       )
     ) : null
 
+  const retryQueueButton = (
+    <Button
+      size="sm"
+      variant="secondary"
+      loading={items.isFetching}
+      onClick={() => void items.refetch()}
+    >
+      Try again
+    </Button>
+  )
+  const initialQueueError =
+    items.isError && rows === undefined ? (
+      <Panel title="Can't load work items">
+        <ErrorNote className="font-mono">Couldn&apos;t load work items: {errorMessage(items.error)}</ErrorNote>
+        <div className="mt-4">{retryQueueButton}</div>
+      </Panel>
+    ) : null
+  const refreshQueueError =
+    items.isError && rows !== undefined ? (
+      <div className="flex flex-wrap items-center gap-3">
+        <ErrorNote className="min-w-0 flex-1">Couldn&apos;t refresh work items: {errorMessage(items.error)}</ErrorNote>
+        {retryQueueButton}
+      </div>
+    ) : null
+
   return (
     <ItemActionsProvider repo={repo}>
       <Page fill className="flex flex-col gap-5">
@@ -151,7 +179,16 @@ export function DashboardScreen() {
                   </Field>
                 </div>
               </div>
-              {empty ?? <MobileQueue repo={repo} items={visibleRows} actionableRows={advisory.lists.forYou} />}
+              {initialQueueError ? (
+                initialQueueError
+              ) : (
+                <>
+                  {refreshQueueError}
+                  {empty && !items.isError ? empty : (
+                    <MobileQueue repo={repo} items={visibleRows} actionableRows={advisory.lists.forYou} />
+                  )}
+                </>
+              )}
             </section>
           </>
         ) : (
@@ -211,16 +248,23 @@ export function DashboardScreen() {
                     </Field>
                   </div>
                 </div>
-                {empty ? (
-                  <div className="p-4">{empty}</div>
+                {initialQueueError ? (
+                  <div className="p-4">{initialQueueError}</div>
                 ) : (
-                  <QueueTable
-                    repo={repo}
-                    items={visibleRows}
-                    actionableRows={advisory.lists.forYou}
-                    onShowMe={showMe}
-                    loading={(items.isFetching && !items.data) || (filters.forYou && advisory.loading)}
-                  />
+                  <>
+                    {refreshQueueError && <div className="border-b border-line px-4 py-3">{refreshQueueError}</div>}
+                    {empty && !items.isError ? (
+                      <div className="p-4">{empty}</div>
+                    ) : (
+                      <QueueTable
+                        repo={repo}
+                        items={visibleRows}
+                        actionableRows={advisory.lists.forYou}
+                        onShowMe={showMe}
+                        loading={(items.isFetching && !items.data) || (filters.forYou && advisory.loading)}
+                      />
+                    )}
+                  </>
                 )}
               </div>
             </section>
