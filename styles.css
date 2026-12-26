@@ -389,6 +389,7 @@ h3 { font-size: 1.3rem; font-weight: 600; line-height: 1.25; letter-spacing: -.0
 /* Workflow */
 
 .section { padding-block: var(--section); }
+.promo-section { padding-bottom: 0; }
 
 .section-intro {
   display: grid;
