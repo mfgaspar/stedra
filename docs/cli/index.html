@@ -343,7 +343,13 @@ each connection's <code>secret_env</code> name and the matching server environme
 On the server host, GitHub <code>gh</code>, Atlassian <code>acli</code>, or Azure <code>az</code> CLI authentication is preferred
 when available; otherwise Jira, Azure DevOps and GitHub use <code>secret_env</code>. A desktop CLI login is
 not sent to a remote server. Jira's account email is only required when falling back to an API
-token. Webhook authentication remains optional. Settings never return credential values. Jira
+token. Webhook authentication remains optional.</p>
+<p>On a server with sign-in or a token, a project may use only what the server's operator lists for it
+under <code>credentials.integrations</code> in <code>config.yml</code>: the <code>secret_env</code> names, and the repositories or
+projects that the server's own CLI sign-in may read for it. Anything else is refused, so an existing
+connection shows as incomplete until it is listed. A server with neither has a single user and needs
+no list.</p>
+<p>Settings never return credential values. Jira
 accepts an optional bounded JQL condition, Azure DevOps
 an optional bounded condition within its project-scoped WIQL query, and GitHub supports open
 (default), closed or all issue states.</p>
@@ -388,8 +394,20 @@ engines:                     # default engine_options per engine
   claude:
     transport: cli           # cli (claude -p, stream-json) or sdk (Claude Agent SDK)
   copilot:
-    permission_mode: allow-all  # allow-all (default), assisted or rules
+    permission_mode: allow-tools  # allow-tools (default), allow-all, assisted or rules
+limits:
+  default_run_cost_usd: 50   # cap of a run whose workflow sets no limits.max_cost_usd; null: none
+  max_run_cost_usd: 200      # the most a workflow's own cap can allow; null: any amount
+credentials:                 # what workflows and projects may use of the server's credentials
+  webhook_tokens:            # variables a webhook step may send, each with its allowed hosts
+    STEDRA_WEBHOOK_TOKEN: [hooks.example.com]
+  integrations:              # per project name; see &quot;Project backlog connections&quot;
+    shop:
+      secrets: [STEDRA_INTEGRATION_SHOP_JIRA]
+      cli: [&quot;github:acme/shop&quot;, &quot;jira:acme.atlassian.net/SHOP&quot;, &quot;azure_devops:acme/Shop&quot;]
 </code></pre>
+<p>A run that reaches its cost cap fails; raise the cap and resume it. Cursor, Codex and Antigravity
+report no cost, so no cap can stop them.</p>
 <p><code>engine: auto</code> selects the first ready engine in this order: Claude, Copilot, Cursor, Codex,
 Antigravity. <code>model: auto</code> omits a model argument and lets that engine choose. An explicitly
 configured unavailable engine falls back to the first ready engine; an unavailable or unverified
@@ -401,6 +419,21 @@ back. The server scans before scheduling work, then refreshes at the configured 
 <p>Inside a run, steps and hooks see <code>STEDRA_RUN_ID</code>, <code>STEDRA_REPO</code>, <code>STEDRA_SCOPE</code>
 (<code>feature</code> or <code>repo</code>), <code>STEDRA_FEATURE</code> (feature runs only) and
 <code>STEDRA_WORKFLOW_DIR</code>.</p>
+<p>They do <strong>not</strong> inherit the rest of the server's (or your shell's) environment. Shell steps and
+hooks get what build tools need: <code>PATH</code>, <code>HOME</code>, locale, proxy and certificate settings, git
+identity, and the usual toolchain folders (<code>JAVA_HOME</code>, <code>NVM_DIR</code>, <code>VIRTUAL_ENV</code>…). An engine also
+gets its own sign-in and settings (<code>ANTHROPIC_*</code> and <code>CLAUDE_*</code> for Claude, <code>COPILOT_*</code> and <code>GH_*</code>
+for Copilot, and so on), never another engine's. To pass more, such as a package registry token or
+<code>SSH_AUTH_SOCK</code>, name the variables in the server's or your shell's environment:</p>
+<pre><code class="language-sh">export STEDRA_ENV_PASSTHROUGH=NPM_TOKEN,SSH_AUTH_SOCK
+</code></pre>
+<p>Every workflow of every project can then read them. <code>STEDRA_API_TOKEN</code> and
+<code>STEDRA_INTEGRATION_*</code> are never passed on, even when listed.</p>
+<p>Stedra's own <code>git</code> and <code>gh</code> commands get this environment too, with the <code>GIT_*</code> and SSH agent
+variables, because a repository's hooks run inside them. <code>GH_TOKEN</code> is added only to clone, push
+and open pull requests; a push with it skips the repository's <code>pre-push</code> hook, which a run could
+have written. A repository that uses Git LFS therefore needs a git credential of its own (not
+<code>GH_TOKEN</code>) for its objects to be pushed.</p>
 <h3 id="opentelemetry">OpenTelemetry</h3>
 <p>Set <code>telemetry: {enabled: true}</code> and install the extra (<code>pip install 'stedra[otel]'</code>) to
 export runs over OTLP/HTTP. Where they go is set by the standard environment variables
@@ -470,7 +503,7 @@ events) is in the run folder, so a run is traced from its id: <code>~/.stedra/ru
 Detail files are read and written through one storage interface, so they can move to blob
 storage later. The database is SQLite by default; <code>STEDRA_DATABASE_URL=&lt;scheme&gt;://…</code>
 selects another registered backend (only <code>sqlite</code> ships today).</p>
-</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-prev" rel="prev" href="../troubleshooting/index.html"><span>Previous</span><strong>Troubleshooting</strong></a><a class="docs-step docs-step-next" rel="next" href="../workflow-reference/index.html"><span>Next</span><strong>Workflow reference</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/6cd3c43ed2659583cc9fb55a483963eabd9734c4/docs/cli.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-prev" rel="prev" href="../troubleshooting/index.html"><span>Previous</span><strong>Troubleshooting</strong></a><a class="docs-step docs-step-next" rel="next" href="../workflow-reference/index.html"><span>Next</span><strong>Workflow reference</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/eadd34a19bda689c1babf191802570feb30389e2/docs/cli.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">

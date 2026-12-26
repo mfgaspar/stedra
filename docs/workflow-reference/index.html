@@ -459,7 +459,7 @@ step, with <code>run:</code> a <code>shell</code> step.</p>
   timeout: 600
   output_format: text            # or json: stdout is parsed into output.data
   capture: true                  # keep stdout/stderr in the output (default true)
-  capture_max_bytes: 1000000
+  capture_max_bytes: 1000000   # per stream, up to 10 MiB; the rest is dropped
 </code></pre>
 <p>Values from <code>{{ }}</code> are substituted into <code>run</code> <strong>as plain text, without shell escaping</strong>.
 To pass untrusted values safely, set <code>strict: true</code> (which forbids <code>{{ }}</code> in <code>run</code>) and pass
@@ -510,7 +510,13 @@ allowed for localhost or a loopback IP; credentials and fragments in URLs are re
 Set the environment variable named by <code>token_env</code> on the <strong>server or CLI process running
 the workflow</strong>, not its value in workflow YAML: its value becomes
 the <code>Authorization: Bearer</code> header. The token and request body are not recorded in step
-activity or output. The graph and inspector display the configured URL, payload and
+activity or output. The server's operator must also list the variable, with the hosts it may be
+sent to, under <code>credentials.webhook_tokens</code> in <a href="../cli/index.html">config.yml</a>; otherwise the step fails:</p>
+<pre><code class="language-yaml">credentials:
+  webhook_tokens:
+    STEDRA_WEBHOOK_TOKEN: [hooks.example.com]
+</code></pre>
+<p>The graph and inspector display the configured URL, payload and
 environment-variable name, so do not put literal secrets in the YAML.</p>
 <p>Any 2xx response completes the step with <code>output.status_code</code>. A non-2xx response,
 missing token, invalid JSON payload, URL error, or network error fails the step; HTTP
@@ -555,7 +561,7 @@ so the next resume must give a new answer.</li>
   ask: true                      # default; false only counts
   holding_kinds: [setup, gap, conflict, review]   # default: every kind but approval
 </code></pre>
-<p>The file has the format of <a href="https://github.com/mfgaspar/stedra/blob/6cd3c43ed2659583cc9fb55a483963eabd9734c4/src/stedra/runner/questionnaire.py">the workflow questionnaire schema</a>.
+<p>The file has the format of <a href="https://github.com/mfgaspar/stedra/blob/eadd34a19bda689c1babf191802570feb30389e2/src/stedra/runner/questionnaire.py">the workflow questionnaire schema</a>.
 The step
 looks at its pending questions:</p>
 <ul>
@@ -627,6 +633,7 @@ are still pending; answers already given are kept.</li>
   output:
     count: &quot;{{ fan_in.results | length }}&quot;
 </code></pre>
+<p>A fan-out takes at most 1,000 items; a longer list fails the step.</p>
 <p><code>item</code> is the current item inside the fan-out's template step. All items share the
 feature worktree, so file changes are recorded against the fan-out step as a whole;
 actions and cost are still recorded per item. In a fan-in step, <code>fan_in.&lt;step-id&gt;</code> is the
@@ -905,7 +912,9 @@ execution gets a record.</li>
 recorded as <code>skipped</code>.</li>
 <li>Hooks' actions, tokens, cost and file changes are added to the step they surround (so
 <code>steps.&lt;id&gt;.cost_usd</code> includes them); traces still show each hook separately. Hook cost
-counts toward the run's <code>max_cost_usd</code>; step <code>limits</code> apply to the step only.</li>
+counts toward the run's <code>max_cost_usd</code>; step <code>limits</code> apply to the step only. A workflow
+without <code>max_cost_usd</code> gets the server's (<code>limits.default_run_cost_usd</code>, $50), and none can
+exceed <code>limits.max_run_cost_usd</code> ($200). Steps that run at once split what is left.</li>
 <li>Hooks don't run around control-flow steps themselves (<code>if</code>, <code>switch</code>, loops, <code>fan-out</code>,
 <code>fan-in</code>, <code>workflow</code>), only around the steps inside them; <code>before_&lt;id&gt;</code> / <code>after_&lt;id&gt;</code>
 naming a control-flow step is a validation error. The exception is the fan-out
@@ -1067,8 +1076,8 @@ the prompt on stdin, in the same worktree and with the same skills (installed in
 <tbody>
 <tr>
 <td><code>permission_mode</code></td>
-<td><code>allow-all</code></td>
-<td><code>allow-all</code> approves every tool and every path, so an unattended run is never blocked. <code>assisted</code> has Copilot's approval judge review each action; it can refuse ordinary edits or copies, and a refusal is final since nobody can answer. <code>rules</code> allows only <code>allowed_tools</code>; anything else is refused, since nobody can answer</td>
+<td><code>allow-tools</code></td>
+<td><code>allow-tools</code> approves every tool, but Copilot refuses paths outside the worktree, the temporary directory and <code>add_dirs</code> (a workflow whose prompts use files of its own folder adds <code>&quot;{{ context.workflow_dir }}&quot;</code>). <code>allow-all</code> approves every path too. <code>assisted</code> has Copilot's approval judge review each action; it can refuse ordinary edits or copies, and a refusal is final since nobody can answer. <code>rules</code> allows only <code>allowed_tools</code>; anything else is refused, since nobody can answer</td>
 </tr>
 <tr>
 <td><code>allowed_tools</code></td>
@@ -1256,8 +1265,8 @@ as it is written.</p>
 <tbody>
 <tr>
 <td><code>permission_mode</code></td>
-<td><code>skip</code></td>
-<td><code>skip</code> approves every tool call (<code>--dangerously-skip-permissions</code>); deny rules still apply. <code>sandbox</code> does the same inside Antigravity's terminal sandbox. <code>rules</code> uses your Antigravity settings plus <code>allowed_tools</code>; anything that needs approval is refused, since nobody can answer</td>
+<td><code>sandbox</code></td>
+<td><code>sandbox</code> approves every tool call (<code>--dangerously-skip-permissions</code>) inside Antigravity's terminal sandbox; deny rules still apply. <code>skip</code> does the same without the sandbox. <code>rules</code> uses your Antigravity settings plus <code>allowed_tools</code>; anything that needs approval is refused, since nobody can answer</td>
 </tr>
 <tr>
 <td><code>allowed_tools</code></td>
@@ -1657,7 +1666,7 @@ resumable through it, and the other way round.</p>
 <code>{&quot;detail&quot;: ...}</code>: 404 for an unknown repo, run or feature, 409 for a busy feature or a run
 in the wrong state, 422 for bad inputs or workflows. Stopping the server marks the runs it
 was executing <code>failed</code>, so they can be resumed.</p>
-</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-prev" rel="prev" href="../cli/index.html"><span>Previous</span><strong>CLI reference</strong></a><a class="docs-step docs-step-next" rel="next" href="../api/index.html"><span>Next</span><strong>HTTP API reference</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/6cd3c43ed2659583cc9fb55a483963eabd9734c4/docs/workflow-reference.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-prev" rel="prev" href="../cli/index.html"><span>Previous</span><strong>CLI reference</strong></a><a class="docs-step docs-step-next" rel="next" href="../api/index.html"><span>Next</span><strong>HTTP API reference</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/eadd34a19bda689c1babf191802570feb30389e2/docs/workflow-reference.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">

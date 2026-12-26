@@ -139,7 +139,8 @@ steps:
 <code>sted resume &lt;run&gt; --choice approve</code>, the API's <code>POST /runs/{run}/gates/review-plan</code>,
 or the prompt on a terminal. <code>-i plan_verdict=approve</code> answers it in advance.</li>
 <li><code>on_reject</code> is <code>abort</code>, <code>skip</code> (carry on) or <code>retry</code> (pause again for a new answer).</li>
-<li><code>limits.max_cost_usd</code> on the workflow caps the whole run; on a step, just that step.
+<li><code>limits.max_cost_usd</code> on the workflow caps the whole run (the server's default is $50); on a
+step, just that step.
 The engine is stopped when a cap is reached and the step fails; resume after raising it.</li>
 </ul>
 <h2 id="3-let-implement-run-your-tools">3. Let implement run your tools</h2>
@@ -148,7 +149,7 @@ Code in auto mode (<code>permission_mode: auto</code>), where Claude Code approv
 action itself, so implement can run your tests and build without a list. To pin exactly
 what runs, set another <code>permission_mode</code> (<code>acceptEdits</code> allows edits only) and list the
 commands in <code>engine_options.allowed_tools</code>, fixed or from an input. Copilot has the same
-three choices under other names (<code>assisted</code>, <code>allow-all</code>, <code>rules</code>) and takes the same
+three choices under other names (<code>assisted</code>, <code>allow-tools</code> or <code>allow-all</code>, <code>rules</code>) and takes the same
 <code>allowed_tools</code> list:</p>
 <pre><code class="language-yaml">schema_version: &quot;1.0&quot;
 workflow:
@@ -289,7 +290,7 @@ branch to GitHub. For another per-step commit, add a <code>shell</code> step or 
 <li>Use <code>{{ context.feature.dir }}</code> for the feature's specs folder, and <code>steps.&lt;id&gt;.cost_usd</code>
 or <code>steps.&lt;id&gt;.changes.files</code> to branch on what a step did.</li>
 </ul>
-</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-prev" rel="prev" href="../coding-agents/index.html"><span>Previous</span><strong>Choose your coding agent</strong></a><a class="docs-step docs-step-next" rel="next" href="../troubleshooting/index.html"><span>Next</span><strong>Troubleshooting</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/6cd3c43ed2659583cc9fb55a483963eabd9734c4/docs/custom-workflows.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-prev" rel="prev" href="../coding-agents/index.html"><span>Previous</span><strong>Choose your coding agent</strong></a><a class="docs-step docs-step-next" rel="next" href="../troubleshooting/index.html"><span>Next</span><strong>Troubleshooting</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/eadd34a19bda689c1babf191802570feb30389e2/docs/custom-workflows.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">

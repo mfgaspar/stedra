@@ -159,7 +159,7 @@ on screen.</p>
 </figure>
 <p>Whether you sign in depends on the server. Without an <code>auth.issuer</code> there is no sign-in and every
 request acts as <code>local</code>, an Admin. With one, people sign in through the server's Dex:</p>
-<figure class="docs-diagram"><a href="../assets/diagrams/app-2854630f94ed6a9b.svg" data-image-viewer aria-label="Enlarge diagram: Servers and sign-in"><img src="../assets/diagrams/app-2854630f94ed6a9b.svg" alt="The app asks the server for its sign-in details, you sign in through Dex, and the app sends the id token with each request." width="888" height="541" loading="lazy" decoding="async"></a><figcaption>Servers and sign-in</figcaption></figure>
+<figure class="docs-diagram"><a href="../assets/diagrams/app-2854630f94ed6a9b.svg" data-image-viewer aria-label="Enlarge diagram: Servers and sign-in"><img src="../assets/diagrams/app-2854630f94ed6a9b.svg" alt="The app asks the server for its sign-in details, you sign in through Dex, and the app sends the id token with each request." width="888" height="525" loading="lazy" decoding="async"></a><figcaption>Servers and sign-in</figcaption></figure>
 <p>Setting up sign-in for a server? See <a href="../deploy/index.html#sign-in-for-the-app">Sign-in for the app</a>.</p>
 <p><strong>&quot;Another sign-in is in progress or port 53682 is in use&quot;.</strong> Another program, or a sign-in still
 waiting in a second app window, is using the port. Close it, or start a new sign-in, which cancels
@@ -410,7 +410,8 @@ connections appear in backlog setup and import.</p>
 <p>Each returns at most 500 issues.</p>
 <p><strong>Signing in to a provider.</strong> The server first uses a <code>gh</code>, <code>acli</code> or <code>az</code> sign-in on <strong>its own
 host</strong>; a sign-in on your desktop is not sent to it. Otherwise it uses <code>secret_env</code>: the name, never
-the value, of a server environment variable starting with <code>STEDRA_INTEGRATION_</code>. Jira needs an
+the value, of a server environment variable starting with <code>STEDRA_INTEGRATION_</code>. On a shared server,
+both work only for what its operator <a href="../cli/index.html#project-backlog-connections">listed for the project</a>. Jira needs an
 account email only with an API token. References with an older prefix are rejected; rename both the
 reference and the variable.</p>
 <p><strong>Upgrading.</strong> The global <code>server.backlog_hooks</code> setting is retired, and the server won't start with
@@ -698,7 +699,7 @@ the <strong>Light</strong> and <strong>Dark</strong> choice; until you pick one,
 <li><strong>Not available yet:</strong> Visual Builder editing, editing Foundation documents by hand, and an AI
 &quot;Enhance&quot; button on the work item form.</li>
 </ul>
-</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-prev" rel="prev" href="../software-factory/index.html"><span>Previous</span><strong>How Stedra works</strong></a><a class="docs-step docs-step-next" rel="next" href="../intention/index.html"><span>Next</span><strong>Intention Foundation</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/6cd3c43ed2659583cc9fb55a483963eabd9734c4/docs/app.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-prev" rel="prev" href="../software-factory/index.html"><span>Previous</span><strong>How Stedra works</strong></a><a class="docs-step docs-step-next" rel="next" href="../intention/index.html"><span>Next</span><strong>Intention Foundation</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/eadd34a19bda689c1babf191802570feb30389e2/docs/app.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">

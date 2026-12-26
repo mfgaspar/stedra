@@ -237,10 +237,9 @@ h3 { font-size: 1.3rem; font-weight: 600; line-height: 1.25; letter-spacing: -.0
   background: var(--canvas);
 }
 
-.promo-video figcaption {
-  margin-top: 10px;
+.promo-video-status {
+  margin-block: 12px 0;
   color: var(--muted);
-  font-size: .95rem;
 }
 
 /* The run: ink is agent work, the decide color is a gate. */

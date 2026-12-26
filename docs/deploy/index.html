@@ -60,7 +60,7 @@
           
         </div>
       </header>
-      <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li data-doc-audience="shared"><a href="#docker-compose">Docker Compose</a></li><li data-doc-audience="shared"><a href="#kubernetes">Kubernetes</a></li><li data-doc-audience="shared"><a href="#helm">Helm</a></li><li data-doc-audience="shared"><a href="#secrets-each-server-needs">Secrets each server needs</a></li><li data-doc-audience="shared"><a href="#rotating-secrets">Rotating secrets</a><ul><li data-doc-audience="shared"><a href="#docker-compose-1">Docker Compose</a></li><li data-doc-audience="shared"><a href="#kubernetes-1">Kubernetes</a></li><li data-doc-audience="shared"><a href="#helm-1">Helm</a></li></ul></li><li data-doc-audience="shared"><a href="#sign-in-for-the-app">Sign-in for the app</a></li><li data-doc-audience="shared"><a href="#several-servers-one-dex">Several servers, one Dex</a></li><li data-doc-audience="shared"><a href="#one-server-is-one-replica">One server is one replica</a></li><li data-doc-audience="shared"><a href="#keep-the-data">Keep the data</a></li><li data-doc-audience="shared"><a href="#the-first-admin">The first Admin</a></li><li data-doc-audience="shared"><a href="#back-up">Back up</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>The server ships as one container image built from the repository <code>Dockerfile</code>: the API, the
+      <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li data-doc-audience="shared"><a href="#docker-compose">Docker Compose</a></li><li data-doc-audience="shared"><a href="#kubernetes">Kubernetes</a></li><li data-doc-audience="shared"><a href="#helm">Helm</a></li><li data-doc-audience="shared"><a href="#secrets-each-server-needs">Secrets each server needs</a></li><li data-doc-audience="shared"><a href="#updating-the-engine-clis">Updating the engine CLIs</a></li><li data-doc-audience="shared"><a href="#rotating-secrets">Rotating secrets</a><ul><li data-doc-audience="shared"><a href="#docker-compose-1">Docker Compose</a></li><li data-doc-audience="shared"><a href="#kubernetes-1">Kubernetes</a></li><li data-doc-audience="shared"><a href="#helm-1">Helm</a></li></ul></li><li data-doc-audience="shared"><a href="#sign-in-for-the-app">Sign-in for the app</a></li><li data-doc-audience="shared"><a href="#several-servers-one-dex">Several servers, one Dex</a></li><li data-doc-audience="shared"><a href="#one-server-is-one-replica">One server is one replica</a></li><li data-doc-audience="shared"><a href="#keep-the-data">Keep the data</a></li><li data-doc-audience="shared"><a href="#the-first-admin">The first Admin</a></li><li data-doc-audience="shared"><a href="#back-up">Back up</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>The server ships as one container image built from the repository <code>Dockerfile</code>: the API, the
 scheduler and every engine's CLI (Claude Code, GitHub Copilot, OpenAI Codex, Cursor and
 Antigravity, each the latest at build time; rebuild to update them). The image is: non-root
 (uid 10001), port 8765, state under <code>/data</code>, <code>GET /health</code>. Each engine signs in from an
@@ -154,11 +154,31 @@ ingress host. Enable the bundled Dex subchart with <code>dex.enabled=true</code>
 <td>The Antigravity engine, signed in with a Gemini API key. Antigravity reads the key only when its model provider is <code>gemini</code>, so also set <code>engines: {antigravity: {model_provider: gemini}}</code> in the server config (Helm: <code>engines</code> in the values).</td>
 </tr>
 <tr>
+<td><code>DEX_ADMIN_PASSWORD_HASH</code></td>
+<td>Kubernetes manifests only: the bcrypt hash for Dex's password user. Dex doesn't start without it.</td>
+</tr>
+<tr>
 <td><code>GIT_USER_NAME</code>, <code>GIT_USER_EMAIL</code></td>
 <td>Identity for commits the engines make.</td>
 </tr>
 </tbody>
 </table></div>
+<p>Workflow commands and engines don't inherit these: each engine gets its own key only. See
+<a href="../cli/index.html">the environment of a run</a> for <code>STEDRA_ENV_PASSTHROUGH</code>, and <code>credentials</code> there for what
+webhook steps and project integrations may use. They still run as the server's user, so they can
+read files that user can read; <a href="../secure-environment/index.html">Secure environment</a> describes the separate
+runner that closes this.</p>
+<h2 id="updating-the-engine-clis">Updating the engine CLIs</h2>
+<p>The image installs pinned releases and fails to build when a download doesn't match its digest.</p>
+<ul>
+<li><strong>Claude Code, Copilot, Codex</strong>: change the versions in <code>deploy/engines/package.json</code>, then run
+<code>npm install --package-lock-only --ignore-scripts</code> in that folder and commit both files.</li>
+<li><strong>Cursor</strong>: take the version from <code>https://cursor.com/install</code> and both digests from
+<code>https://downloads.cursor.com/lab/&lt;version&gt;/linux/&lt;x64|arm64&gt;/agent-cli-package.tar.gz.sha256</code>.</li>
+<li><strong>Antigravity</strong>: take the version and digests from the <code>linux_amd64</code> and <code>linux_arm64</code> manifests
+that <code>https://antigravity.google/cli/install.sh</code> reads.</li>
+</ul>
+<p>Set the Cursor and Antigravity values in the <code>Dockerfile</code>, build, and try a run before you publish.</p>
 <h2 id="rotating-secrets">Rotating secrets</h2>
 <p>The server reads <code>STEDRA_API_TOKEN</code> and the engine keys from its environment when it starts, and Dex reads its config when it starts. A changed value takes effect only once
 the container or pod restarts; a restart stops runs in flight (they show Needs Attention,
@@ -173,7 +193,8 @@ stops working at the restart.</li>
 restart, check a run, then revoke the old key. <code>GH_TOKEN</code> is read by the git credential
 helper when git asks, so nothing else (no <code>.git/config</code>, no remote URL) holds the old one.</li>
 <li><strong>Dex static password</strong>: put a new bcrypt hash
-(<code>htpasswd -bnBC 10 &quot;&quot; 'new-password' | tr -d ':\n'</code>) in <code>staticPasswords</code>, then restart Dex.</li>
+(<code>htpasswd -nBC 10 &quot;&quot; | tr -d ':\n'</code>) in <code>staticPasswords</code> (Compose, Helm) or in the Secret's
+<code>DEX_ADMIN_PASSWORD_HASH</code> (Kubernetes), then restart Dex.</li>
 <li><strong>Dex client secrets</strong>: Stedra's own clients (<code>stedra-desktop</code>, <code>stedra-web</code>) are public and
 have none. A connector's <code>clientSecret</code> (GitHub, a company OIDC IdP, LDAP's <code>bindPW</code>) is
 rotated at that provider first, then in the Dex config, then Dex restarts. People already
@@ -190,7 +211,7 @@ docker compose restart dex
 <h3 id="kubernetes-1">Kubernetes</h3>
 <pre><code class="language-sh">kubectl -n stedra edit secret stedra-secrets  # or re-apply your stedra-secret.yaml
 kubectl -n stedra rollout restart deployment/stedra
-kubectl -n stedra edit configmap dex           # static password hash or connector secret
+kubectl -n stedra edit configmap dex           # connector secret (the password hash is in the Secret)
 kubectl -n stedra rollout restart deployment/dex
 </code></pre>
 <p>A changed Secret or ConfigMap does not restart a pod by itself: environment variables are read
@@ -298,7 +319,7 @@ to make the first Superuser for a repo: <code>PUT /repos/&lt;repo&gt;/members/&l
 snapshot the volume, or <code>tar</code> it from a pod or container that mounts it (for Docker Compose, see
 <code>deploy/docker-compose/README.md</code>). Dex's own state matters only for stored sessions; static
 clients and users live in its config.</p>
-</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-prev" rel="prev" href="../api/index.html"><span>Previous</span><strong>HTTP API reference</strong></a><a class="docs-step docs-step-next" rel="next" href="../secure-environment/index.html"><span>Next</span><strong>Secure environment architecture</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/6cd3c43ed2659583cc9fb55a483963eabd9734c4/docs/deploy.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-prev" rel="prev" href="../api/index.html"><span>Previous</span><strong>HTTP API reference</strong></a><a class="docs-step docs-step-next" rel="next" href="../secure-environment/index.html"><span>Next</span><strong>Secure environment architecture</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/eadd34a19bda689c1babf191802570feb30389e2/docs/deploy.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">
