@@ -3,7 +3,8 @@
  *   servers.json       the server list (no secrets)
  *   tokens.json        { [serverId]: base64(safeStorage ciphertext of the TokenSet JSON) }
  *   window-state.json  the window's last bounds
- * When the OS can't encrypt (safeStorage unavailable, e.g. Linux without a keyring), sign-ins
+ * When the OS can't keep a secret (safeStorage unavailable, or Linux without a keyring, where
+ * Electron falls back to a fixed password), sign-ins
  * stay in memory only: never written in clear text.
  *
  * Electron's safeStorage is passed in, so this module has no Electron imports.
@@ -14,6 +15,8 @@ import type { ServerConn, TokenSet } from '../src/platform/bridge'
 
 export interface Cipher {
   isEncryptionAvailable(): boolean
+  /** Linux only: where the key is kept. `basic_text` is a fixed password, not a secret store. */
+  getSelectedStorageBackend?(): string
   encryptString(plain: string): Buffer
   decryptString(encrypted: Buffer): string
 }
@@ -72,9 +75,12 @@ export class DesktopStore {
   }
 
   private encrypted(): boolean {
-    const ok = this.cipher.isEncryptionAvailable()
+    const basicText = this.cipher.getSelectedStorageBackend?.() === 'basic_text'
+    const ok = this.cipher.isEncryptionAvailable() && !basicText
     if (!ok && !this.warned) {
       this.warned = true
+      // what an earlier version saved this way is readable by anyone with the file
+      if (basicText) void this.enqueue(() => fs.rm(this.tokensFile, { force: true })).catch(() => {})
       this.warn('safeStorage encryption is unavailable: sign-ins are kept in memory only and end when the app quits.')
     }
     return ok
@@ -104,7 +110,7 @@ export class DesktopStore {
 
   clearTokens(serverId: string): Promise<void> {
     this.memoryTokens.delete(serverId)
-    if (!this.cipher.isEncryptionAvailable()) return Promise.resolve()
+    if (!this.encrypted()) return Promise.resolve()
     return this.updateTokens((all) => {
       delete all[serverId]
     })

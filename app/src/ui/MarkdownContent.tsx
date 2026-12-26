@@ -49,7 +49,23 @@ function CodeBlock({ children }: { children?: ReactNode }) {
   return isMermaid ? <MermaidDiagram source={code} fallback={block} /> : block
 }
 
+/**
+ * An image as its description: loading it would tell its host who is reading, and the text can
+ * come from anyone (a repository, a teammate, an agent). The interactive form links to it.
+ */
+function ImageText({ alt }: { alt?: string }) {
+  return <>[Image{alt ? `: ${alt}` : ''}]</>
+}
+
 const components: Components = {
+  img: ({ alt, src }) =>
+    typeof src === 'string' && /^https?:/i.test(src) ? (
+      <a className="text-link underline underline-offset-2" href={src} rel="noreferrer">
+        <ImageText alt={alt} />
+      </a>
+    ) : (
+      <ImageText alt={alt} />
+    ),
   h1: ({ className, ...props }) => (
     <h1 className={cn('text-2xl font-bold leading-tight', className)} {...props} />
   ),
@@ -85,12 +101,14 @@ const components: Components = {
 
 const textLinkComponents: Components = {
   ...components,
+  img: ({ alt }) => <ImageText alt={alt} />,
   a: ({ className, children }) => (
     <span className={cn('text-link underline underline-offset-2', className)}>{children}</span>
   ),
 }
 
 const inlineComponents: Components = {
+  img: ({ alt }) => <ImageText alt={alt} />,
   p: ({ children }) => <>{children}</>,
   a: ({ children }) => <span className="text-link underline underline-offset-2">{children}</span>,
   pre: ({ children }) => <span className="font-mono text-[0.9em]">{children}</span>,

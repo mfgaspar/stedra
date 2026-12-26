@@ -20,3 +20,9 @@ data:
     {{- with .Values.engines }}
     engines: {{ toJson . }}
     {{- end }}
+    {{- with .Values.credentials }}
+    credentials: {{ toJson . }}
+    {{- end }}
+    {{- with .Values.limits }}
+    limits: {{ toJson . }}
+    {{- end }}

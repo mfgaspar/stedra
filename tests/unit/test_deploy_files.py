@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import json
 import re
 import shutil
 import subprocess
+import tomllib
 from pathlib import Path
 from typing import Any
 
@@ -82,6 +84,12 @@ def test_dockerfile_runs_as_non_root() -> None:
     text = (ROOT / "Dockerfile").read_text()
     assert re.search(r"^USER stedra$", text, re.MULTILINE)
     assert "10001" in text
+
+
+def test_the_image_starts_an_executable_the_package_installs() -> None:
+    (command,) = re.findall(r"^CMD (\[.*\])$", (ROOT / "Dockerfile").read_text(), re.MULTILINE)
+    scripts = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["scripts"]
+    assert json.loads(command)[0] in scripts
 
 
 def test_env_example_has_no_real_secrets() -> None:
@@ -302,6 +310,17 @@ def test_helm_lint_and_template() -> None:
     refused = subprocess.run(["helm", "template", "r", chart], capture_output=True, text=True)
     assert refused.returncode != 0  # no apiToken, no existingSecret
 
+    def ingress(*values: str) -> subprocess.CompletedProcess[str]:
+        sets = [arg for v in ("secrets.apiToken=x", "ingress.enabled=true", *values)
+                for arg in ("--set", v)]  # fmt: skip
+        return subprocess.run(
+            ["helm", "template", "r", chart, *sets], capture_output=True, text=True
+        )
+
+    assert "ingress.tls" in ingress().stderr  # tokens never over plain HTTP
+    assert ingress("ingress.tls[0].secretName=t").returncode == 0
+    assert ingress("ingress.tlsTerminatedUpstream=true").returncode == 0
+
 
 def test_capacity_is_configured_everywhere() -> None:
     """The starting capacity is ``server.capacity`` in each deployment's config.yml."""
@@ -345,3 +364,31 @@ def test_helm_secret_change_restarts_the_pod() -> None:
     assert checksum in deployment
     guard = deployment.index("{{- if not .Values.secrets.existingSecret }}")
     assert guard < deployment.index(checksum) < deployment.index("{{- end }}", guard)
+
+
+def test_kubernetes_ships_no_password() -> None:
+    """Dex refuses to start without the hash (checked against a live Dex v2.41.1)."""
+    configs = {d["metadata"]["name"]: d for d in _k8s_docs() if d["kind"] == "ConfigMap"}
+    (user,) = yaml.safe_load(configs["dex"]["data"]["config.yml"])["staticPasswords"]
+    assert "hash" not in user
+    env = {
+        e["name"]: e["valueFrom"]["secretKeyRef"]
+        for e in _deployment("dex")["spec"]["template"]["spec"]["containers"][0]["env"]
+    }
+    assert not env[user["hashFromEnv"]].get("optional")
+
+
+def test_pods_get_no_service_account_token() -> None:
+    pod = _deployment("stedra")["spec"]["template"]["spec"]
+    assert pod["automountServiceAccountToken"] is False
+    helm = (HELM / "templates" / "deployment.yaml").read_text()
+    assert "automountServiceAccountToken: false" in helm
+
+
+def test_engine_clis_are_pinned() -> None:
+    text = (ROOT / "Dockerfile").read_text()
+    assert "npm ci" in text and "npm install" not in text
+    assert "cursor.com/install" not in text and "install.sh" not in text
+    lock = json.loads((ROOT / "deploy" / "engines" / "package-lock.json").read_text())
+    packages = {name: p for name, p in lock["packages"].items() if name}
+    assert packages and all(p.get("integrity") for p in packages.values())

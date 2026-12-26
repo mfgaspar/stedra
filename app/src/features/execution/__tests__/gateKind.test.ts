@@ -8,6 +8,7 @@ describe('gateKind', () => {
     expect(gateKind('review-plan').clarify).toBe(false)
     expect(gateKind('review-assessment').title).toBe('Bug assessment')
     expect(gateKind('custom-gate').doc).toBeNull()
+    expect(gateKind('__proto__').title).toBe('Step output')
   })
 
   it('finds the reviewed document from changed files, then the message', () => {

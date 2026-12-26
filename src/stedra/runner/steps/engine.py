@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-import os
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from stedra.core.child_env import child_env
 from stedra.core.models import Metrics, StepExec
 from stedra.engines.base import (
     EngineOptions,
@@ -50,18 +50,16 @@ async def run_engine(
     """Run one engine task, streaming its events into the trace and usage into ``record``."""
     settings = rc.engine_settings(settings_from, scope)
     engine = rc.runner.engines.get(settings.engine)
-    budgets = [limits.max_cost_usd]
-    run_cap = rc.shared.run_limits.max_cost_usd
-    if run_cap is not None:
-        budgets.append(max(run_cap - rc.shared.spent_usd, 0.0))
-    caps = [b for b in budgets if b is not None]
+    exec_id = hook_exec_id or step_exec_id or rc.run.id
+    share = rc.shared.reserve(exec_id, scope.parallel if scope else 1)
+    caps = [b for b in (limits.max_cost_usd, share) if b is not None]
     report_env: dict[str, str] = {}
     if step_exec_id:
         tempdir = tempfile.TemporaryDirectory(prefix="stedra-test-report-")
         report_session = create_test_report_session(
             None,
             report_dir=Path(tempdir.name),
-            env={**os.environ, **rc.env(), **(env or {})},
+            env={**child_env(settings.engine), **rc.env(), **(env or {})},
         )
         if report_session:
             rc.register_test_report_session(step_exec_id, report_session, tempdir)
@@ -73,6 +71,8 @@ async def run_engine(
         reasoning_effort=settings.reasoning_effort,
         max_turns=limits.max_turns,
         max_cost_usd=min(caps) if caps else None,
+        default_budget=limits.max_cost_usd is None
+        and rc.definition.workflow.limits.max_cost_usd is None,
         engine_options=settings.engine_options,
         env={**rc.env(), **(env or {}), **report_env},
         transcript=rc.files.transcript(hook_exec_id or step_exec_id or "run"),
@@ -97,7 +97,7 @@ async def run_engine(
             if isinstance(event, UsageEvent):
                 usage = event.usage
                 apply_usage(record, usage)
-                rc.check_limits(limits, usage)
+                rc.check_limits(limits, usage, share)
     except LimitExceeded as exc:
         limit_error = str(exc)
         await run.stop()
@@ -108,6 +108,7 @@ async def run_engine(
     if result.usage.cost_usd >= usage.cost_usd:
         usage = result.usage
     apply_usage(record, usage)
+    rc.shared.finish(exec_id, usage.cost_usd)
     record.session_id = result.session_id
     record.model = result.model or record.model
     if limit_error:

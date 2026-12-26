@@ -88,7 +88,7 @@ def test_demo_fixture_transport_does_not_allow_local_urls_in_production(
     )
 
     from stedra.access.models import RepoIntegration
-    from stedra.workitems.integrations import IntegrationError, fetch_backlog
+    from stedra.workitems.integrations import IntegrationAccess, IntegrationError, fetch_backlog
     from stedra.workitems.integrations import http as integration_http
 
     original_request_json = integration_http.request_json
@@ -120,7 +120,8 @@ def test_demo_fixture_transport_does_not_allow_local_urls_in_production(
             },
         )
 
-        result = fetch_backlog(integration, "billing-engine-v2")
+        access = IntegrationAccess("billing-engine-v2", restricted=False)
+        result = fetch_backlog(integration, "billing-engine-v2", access)
         assert [item["source_key"] for item in result["items"]] == ["PLN-1", "PLN-2"]
         with pytest.raises(IntegrationError, match="must use HTTPS"):
             integration_http.request_json(
@@ -201,6 +202,7 @@ def test_seed_only_does_not_bind_the_normal_api_port(tmp_path: Path) -> None:
     from stedra.core.db import open_database
     from stedra.core.home import ensure_home
     from stedra.repos import registry
+    from stedra.workitems.integrations import IntegrationAccess
 
     db = open_database(ensure_home(tmp_path))
     try:
@@ -210,7 +212,8 @@ def test_seed_only_does_not_bind_the_normal_api_port(tmp_path: Path) -> None:
         assert connections[0].name == "Planning API"
         assert connections[0].kind == "webhook"
         assert connections[0].config["url"] == "https://planning.example.test/api/issues"
-        assert integrations.is_complete(connections[0])
+        access = IntegrationAccess(BILLING, restricted=False)
+        assert integrations.is_complete(connections[0], access)
     finally:
         db.close()
 

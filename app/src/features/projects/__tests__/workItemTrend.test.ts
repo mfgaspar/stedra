@@ -53,6 +53,28 @@ describe('buildWorkItemTrend', () => {
     expect(result.buckets.length).toBeLessThanOrEqual(7)
   })
 
+  it('does not build a bucket per day for a range of centuries', () => {
+    const end = new Date(2026, 10, 27)
+    const result = buildWorkItemTrend(
+      [item('feature', new Date(2026, 10, 26, 9)), item('bug', new Date(1500, 0, 1))],
+      { since: '0100-01-01T00:00:00Z', until: end.toISOString() },
+    )
+
+    expect(result.buckets.length).toBeLessThanOrEqual(7)
+    expect(result.buckets.at(-1)?.features).toBe(1)
+    expect(result.buckets.reduce((sum, bucket) => sum + bucket.bugs, 0)).toBe(1)
+  })
+
+  it('puts items in the right day across a clock change', () => {
+    const days = Array.from({ length: 10 }, (_, index) => new Date(2026, 2, 25 + index, 0, 30))
+    const result = buildWorkItemTrend(days.map((day) => item('feature', day)), {
+      since: new Date(2026, 2, 25).toISOString(),
+      until: new Date(2026, 3, 4).toISOString(),
+    })
+
+    expect(result.buckets.map((bucket) => bucket.features)).toEqual(Array(10).fill(1))
+  })
+
   it('covers all work items from the oldest creation date through now', () => {
     const now = new Date(2026, 10, 27, 12)
     const result = buildWorkItemTrend(

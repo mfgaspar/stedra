@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import asyncio
-import os
+import tempfile
 import time
 from collections.abc import AsyncIterator, Callable
+from pathlib import Path
 from typing import Any
 
 from copilot import CopilotClient, RuntimeConnection
@@ -29,6 +30,7 @@ from copilot.session_events import (
     PermissionCompletedData,
     PermissionRequest,
     PermissionRequestRead,
+    PermissionRequestWrite,
     SessionAutopilotStoppedData,
     SessionErrorData,
     SessionEvent,
@@ -48,18 +50,49 @@ from copilot.session_events import (
     ToolExecutionStartData,
 )
 
+from stedra.core.child_env import child_env
 from stedra.engines.base import EngineEvent, EngineResult, Transcript
 from stedra.engines.copilot.cli import CopilotOptions, result_entry
 from stedra.engines.copilot.mapping import CopilotMapper
 from stedra.engines.draft_permissions import is_attachment_path_allowed
 
 
+def _worktree_only(
+    cwd: Path,
+) -> Callable[[PermissionRequest, PermissionInvocation], PermissionRequestResult]:
+    """Approve every request but a file read or write outside ``cwd`` and the temporary
+    directory. A shell command is approved like any other tool: this limits Copilot's file
+    tools and is not a sandbox."""
+    roots = (cwd.resolve(), Path(tempfile.gettempdir()).resolve())
+
+    def inside(path: str) -> bool:
+        target = (cwd / path).resolve()
+        return any(target.is_relative_to(root) for root in roots)
+
+    def handle(
+        request: PermissionRequest, invocation: PermissionInvocation
+    ) -> PermissionRequestResult:
+        paths: list[str | None] = []
+        if isinstance(request, PermissionRequestRead):
+            paths = [request.path, request.resolved_path]
+        elif isinstance(request, PermissionRequestWrite):
+            paths = [request.file_name, request.resolved_path]
+        if not all(inside(path) for path in paths if path is not None):
+            return PermissionDecisionUserNotAvailable()
+        return PermissionHandler.approve_all(request, invocation)
+
+    return handle
+
+
 def draft_permission_handler(
     options: CopilotOptions,
 ) -> Callable[[PermissionRequest, PermissionInvocation], PermissionRequestResult]:
-    """Grant a drafting session read-only access to its temporary attachments only."""
+    """Grant a drafting session read-only access to its temporary attachments only, and any
+    other session its worktree (every path with ``permission_mode: allow-all``)."""
     if not options.draft_read_only:
-        return PermissionHandler.approve_all
+        if options.permission_mode == "allow-all":
+            return PermissionHandler.approve_all
+        return _worktree_only(options.cwd)
 
     def handle(
         request: PermissionRequest, _invocation: PermissionInvocation
@@ -106,7 +139,7 @@ class CopilotSdkRun:
     async def events(self) -> AsyncIterator[EngineEvent]:
         runtime = RuntimeConnection.for_spawned_stdio(
             path=self.options.cli_path,
-            env={**os.environ, **self.options.env},
+            env={**child_env("copilot"), **self.options.env},
             working_directory=str(self.options.cwd),
         )
         started = time.monotonic()

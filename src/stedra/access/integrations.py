@@ -7,6 +7,7 @@ from typing import cast
 from stedra.access.models import RepoIntegration
 from stedra.core import store
 from stedra.core.db import Database
+from stedra.workitems.integrations.access import IntegrationAccess
 from stedra.workitems.integrations.cli_auth import provider_cli_available
 from stedra.workitems.integrations.config import IntegrationError, IntegrationKind, parse_config
 from stedra.workitems.integrations.secrets import resolve_secret
@@ -45,13 +46,18 @@ def delete_for_repo(db: Database, repo_id: str, integration_id: str) -> bool:
     return result.rowcount == 1
 
 
-def is_complete(integration: RepoIntegration) -> bool:
-    """Whether an integration has valid configuration and a configured credential source."""
+def is_complete(integration: RepoIntegration, access: IntegrationAccess) -> bool:
+    """Whether an integration has valid configuration and a credential source that is
+    configured and its project's to use."""
     try:
         parse_config(cast(IntegrationKind, integration.kind), integration.config)
+        access.check_secret(integration.secret_env)
         secret = resolve_secret(integration.secret_env, required=False)
+        cli = access.allows_cli(integration)
     except IntegrationError:
         return False
     if integration.kind == "webhook":
         return integration.secret_env is None or secret is not None
-    return secret is not None or provider_cli_available(cast(IntegrationKind, integration.kind))
+    return secret is not None or (
+        cli and provider_cli_available(cast(IntegrationKind, integration.kind))
+    )

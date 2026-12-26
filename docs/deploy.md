@@ -74,7 +74,27 @@ ingress host. Enable the bundled Dex subchart with `dex.enabled=true`.
 | `CURSOR_API_KEY` | The Cursor engine (a Cursor API key). |
 | `CODEX_API_KEY` | The OpenAI Codex engine (an OpenAI API key). |
 | `GEMINI_API_KEY` | The Antigravity engine, signed in with a Gemini API key. Antigravity reads the key only when its model provider is `gemini`, so also set `engines: {antigravity: {model_provider: gemini}}` in the server config (Helm: `engines` in the values). |
+| `DEX_ADMIN_PASSWORD_HASH` | Kubernetes manifests only: the bcrypt hash for Dex's password user. Dex doesn't start without it. |
 | `GIT_USER_NAME`, `GIT_USER_EMAIL` | Identity for commits the engines make. |
+
+Workflow commands and engines don't inherit these: each engine gets its own key only. See
+[the environment of a run](cli.md) for `STEDRA_ENV_PASSTHROUGH`, and `credentials` there for what
+webhook steps and project integrations may use. They still run as the server's user, so they can
+read files that user can read; [Secure environment](secure-environment.md) describes the separate
+runner that closes this.
+
+## Updating the engine CLIs
+
+The image installs pinned releases and fails to build when a download doesn't match its digest.
+
+- **Claude Code, Copilot, Codex**: change the versions in `deploy/engines/package.json`, then run
+  `npm install --package-lock-only --ignore-scripts` in that folder and commit both files.
+- **Cursor**: take the version from `https://cursor.com/install` and both digests from
+  `https://downloads.cursor.com/lab/<version>/linux/<x64|arm64>/agent-cli-package.tar.gz.sha256`.
+- **Antigravity**: take the version and digests from the `linux_amd64` and `linux_arm64` manifests
+  that `https://antigravity.google/cli/install.sh` reads.
+
+Set the Cursor and Antigravity values in the `Dockerfile`, build, and try a run before you publish.
 
 ## Rotating secrets
 
@@ -98,7 +118,8 @@ flowchart LR
   restart, check a run, then revoke the old key. `GH_TOKEN` is read by the git credential
   helper when git asks, so nothing else (no `.git/config`, no remote URL) holds the old one.
 - **Dex static password**: put a new bcrypt hash
-  (`htpasswd -bnBC 10 "" 'new-password' | tr -d ':\n'`) in `staticPasswords`, then restart Dex.
+  (`htpasswd -nBC 10 "" | tr -d ':\n'`) in `staticPasswords` (Compose, Helm) or in the Secret's
+  `DEX_ADMIN_PASSWORD_HASH` (Kubernetes), then restart Dex.
 - **Dex client secrets**: Stedra's own clients (`stedra-desktop`, `stedra-web`) are public and
   have none. A connector's `clientSecret` (GitHub, a company OIDC IdP, LDAP's `bindPW`) is
   rotated at that provider first, then in the Dex config, then Dex restarts. People already
@@ -120,7 +141,7 @@ docker compose restart dex
 ```sh
 kubectl -n stedra edit secret stedra-secrets  # or re-apply your stedra-secret.yaml
 kubectl -n stedra rollout restart deployment/stedra
-kubectl -n stedra edit configmap dex           # static password hash or connector secret
+kubectl -n stedra edit configmap dex           # connector secret (the password hash is in the Secret)
 kubectl -n stedra rollout restart deployment/dex
 ```
 

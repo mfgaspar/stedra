@@ -121,6 +121,12 @@ def test_attachments_enforce_count_individual_and_total_limits(
     assert list_attachments(db, session.id) == []
 
 
+@pytest.mark.parametrize("path", ["C:notes.md", "docs/notes.md:hidden.md"])
+def test_uploads_reject_windows_drives_and_streams(path: str) -> None:
+    with pytest.raises(GrillAttachmentError, match="colon"):
+        validate_uploads([AttachmentInput(path, b"x")])
+
+
 def test_validate_uploads_returns_normalized_relative_paths() -> None:
     uploads = [AttachmentInput("design/notes.md", b"notes", "text/markdown")]
 

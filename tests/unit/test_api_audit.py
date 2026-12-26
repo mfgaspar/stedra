@@ -206,6 +206,11 @@ def test_csv_neutralises_formulas() -> None:
     text = "\n".join(rows)
     assert "'=HYPERLINK" in text and ",'+cmd," in text and ",'-1," in text
     assert ",'@r," in text and "'\tx" in text
+    spaced = [AuditEntry(actor_id="x", actor_name=name, action="a")
+              for name in (" =1+1", "\u200b@SUM(A1)", "\n=1")]  # fmt: skip
+    assert audit.to_csv(spaced).count("'") == 3
+    plain = AuditEntry(actor_id="x", actor_name="Ana - QA", action="a")
+    assert "'" not in audit.to_csv([plain])
 
 
 def test_csv_pages_with_next_before(client: TestClient, repo: str, admin: dict[str, str]) -> None:

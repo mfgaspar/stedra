@@ -43,6 +43,25 @@ describe('Changed files on a work item', () => {
     expect(await within(binary).findByText(/binary file \(2\.0 KB\)/)).toBeInTheDocument()
   })
 
+  it('renders a very long list in steps', async () => {
+    const user = userEvent.setup()
+    server.use(
+      http.get(`${DEMO_URL}/repos/:repo/work-items/:key/files`, () => HttpResponse.json({
+        ...fixtures.itemFiles,
+        files: Array.from({ length: 450 }, (_, i) => ({ path: `f${i}.txt`, old_path: null, status: 'A', added: 1, removed: 0 })),
+        totals: { files: 450, added: 450, removed: 0 },
+      })),
+    )
+    renderApp(null, { route: `/p/${REPO}/items/${fixtures.items.completed.key}` })
+    const panel = await screen.findByRole('region', { name: 'Changed files' })
+    expect(await within(panel).findByText('200 of 450 files')).toBeInTheDocument()
+    expect(within(panel).getAllByRole('listitem')).toHaveLength(200)
+    await user.click(within(panel).getByRole('button', { name: 'Show more' }))
+    await user.click(within(panel).getByRole('button', { name: 'Show more' }))
+    expect(within(panel).getAllByRole('listitem')).toHaveLength(450)
+    expect(within(panel).queryByRole('button', { name: 'Show more' })).not.toBeInTheDocument()
+  })
+
   it('renders Markdown files and provides raw content', async () => {
     const user = userEvent.setup()
     const key = fixtures.items.completed.key

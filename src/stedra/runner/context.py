@@ -19,6 +19,8 @@ class Scope:
     iteration: int | None = None
     # inside a fan-out item: the worktree is shared, so changes belong to the fan-out
     shared_worktree: bool = False
+    # how many engine calls may run at once here, so that they split the run's budget
+    parallel: int = 1
 
     def key(self, step_id: str) -> str:
         return f"{self.prefix}{step_id}"
@@ -31,6 +33,7 @@ class Scope:
         extras: dict[str, Any] | None = None,
         iteration: int | None = None,
         shared_worktree: bool | None = None,
+        parallel: int | None = None,
     ) -> Scope:
         return Scope(
             prefix=self.prefix if prefix is None else prefix,
@@ -38,6 +41,7 @@ class Scope:
             parent_exec_id=parent_exec_id,
             iteration=self.iteration if iteration is None else iteration,
             shared_worktree=self.shared_worktree if shared_worktree is None else shared_worktree,
+            parallel=self.parallel if parallel is None else parallel,
         )
 
 

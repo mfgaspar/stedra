@@ -124,8 +124,11 @@ export function ImportPanel({ repo }: { repo: string }) {
     setEngineOverride(choice.value === defaultEngine ? null : choice.value)
   }
   const importedKeys = useMemo(() => new Set(importedBacklog.data ?? []), [importedBacklog.data])
+  // keys come from the backlog, so one can be the name of an inherited property
+  const ownReviewState = (key: string): ReviewState | undefined =>
+    Object.hasOwn(reviewStates, key) ? reviewStates[key] : undefined
   const reviewStateFor = (key: string): ReviewState | undefined =>
-    importedKeys.has(key) ? { status: 'imported' } : reviewStates[key]
+    importedKeys.has(key) ? { status: 'imported' } : ownReviewState(key)
   const activeDetail = items.find((item) => item.source_key === (clarificationKey ?? expanded))
   const clarificationActive = clarificationKey ? activeDetail : undefined
   const activeReview = clarificationActive ? reviewStateFor(clarificationActive.source_key) : undefined
@@ -251,7 +254,7 @@ export function ImportPanel({ repo }: { repo: string }) {
   }
 
   function startClarification() {
-    const first = items.find((item) => reviewStates[item.source_key]?.status === 'needs_discussion')
+    const first = items.find((item) => ownReviewState(item.source_key)?.status === 'needs_discussion')
     if (!first) return
     setClarificationKey(first.source_key)
     setExpanded(first.source_key)
@@ -262,7 +265,7 @@ export function ImportPanel({ repo }: { repo: string }) {
     const currentIndex = items.findIndex((item) => item.source_key === key)
     const next = items
       .slice(currentIndex + 1)
-      .find((item) => reviewStates[item.source_key]?.status === 'needs_discussion')
+      .find((item) => ownReviewState(item.source_key)?.status === 'needs_discussion')
     setClarificationKey(next?.source_key ?? null)
     setExpanded(next?.source_key ?? null)
   }

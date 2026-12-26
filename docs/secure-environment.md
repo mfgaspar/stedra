@@ -467,12 +467,12 @@ What the code does today, checked against this architecture:
 | # | Today | Risk | Needed |
 | --- | --- | --- | --- |
 | 1 | Engines and shell steps run as **child processes of the server**, in the same container, on the same `/data` volume (`src/stedra/engines/cli_agent.py`, `src/stedra/runner/steps/shell.py`). | A compromised run can read or change the SQLite store, audit trail, `config.yml` and other projects' repositories and worktrees. | The runner split in [section 6](#6-agent-zone): a runner protocol (register, claim, events, result), job tokens, and a Git endpoint. |
-| 2 | Child processes inherit the **whole server environment** (`env={**os.environ, ...}`), which includes `STEDRA_API_TOKEN`, every provider key and `GH_TOKEN`. | Any prompt-injected tool call can read the Admin token and every key. | Build the child environment from an allow-list. Small, and valuable even before the runner split. |
+| 2 | Child processes get an **allow-listed environment** (`src/stedra/core/child_env.py`), and on Linux can't read the server's through `/proc`. An engine still holds its own provider key. | A prompt-injected tool call can read that key, and files of the server's user such as `config.yml`. | The model gateway (gap 4) and the runner split (gap 1). Keep the Admin token in the environment, not in `config.yml`. |
 | 3 | Skills call the **local `sted` CLI**, which opens the store under `STEDRA_HOME` directly (`RunContext.env` in `src/stedra/runner/runner.py`). | Agents need write access to the store. | In the agent zone, the CLI talks to the server API with the job token instead of opening the store. |
 | 4 | Engines reach model providers **directly** with keys in their environment. | Keys are exposed to agents; egress cannot be limited to the server. | Model gateway and package proxy; engine base-URL / proxy settings per engine. |
 | 5 | The Docker Compose example ships a **placeholder Dex password** and enables the password DB. | Weak sign-in if exposed. | Configuration only: company IdP connector, `enablePasswordDB: false`. |
 | 6 | One shared **Admin token** with no scopes or expiry. | High-value credential. | Configuration: keep it out of every client and agent. Code: scoped, expiring service tokens. |
-| 7 | Engine CLIs are installed at **latest** at build time. | Unreviewed supply-chain changes. | Pin versions in the `Dockerfile`; rebuild deliberately. |
+| 7 | Engine CLIs are **pinned** by version and digest (`Dockerfile`, `deploy/engines`). | Pins go stale. | Update them deliberately ([Updating the engine CLIs](deploy.md#updating-the-engine-clis)). |
 | 8 | Hooks, webhooks and PR steps run on the server. | Webhooks and PRs belong there; **hooks that run repository code** do not. | Hooks that execute commands move to the runner with shell steps. |
 
 What is already in place and should be kept: OIDC verification with issuer, audience, key

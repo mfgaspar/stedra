@@ -313,7 +313,7 @@ step, with `run:` a `shell` step.
   timeout: 600
   output_format: text            # or json: stdout is parsed into output.data
   capture: true                  # keep stdout/stderr in the output (default true)
-  capture_max_bytes: 1000000
+  capture_max_bytes: 1000000   # per stream, up to 10 MiB; the rest is dropped
 ```
 
 Values from `{{ }}` are substituted into `run` **as plain text, without shell escaping**.
@@ -377,7 +377,16 @@ allowed for localhost or a loopback IP; credentials and fragments in URLs are re
 Set the environment variable named by `token_env` on the **server or CLI process running
 the workflow**, not its value in workflow YAML: its value becomes
 the `Authorization: Bearer` header. The token and request body are not recorded in step
-activity or output. The graph and inspector display the configured URL, payload and
+activity or output. The server's operator must also list the variable, with the hosts it may be
+sent to, under `credentials.webhook_tokens` in [config.yml](cli.md); otherwise the step fails:
+
+```yaml
+credentials:
+  webhook_tokens:
+    STEDRA_WEBHOOK_TOKEN: [hooks.example.com]
+```
+
+The graph and inspector display the configured URL, payload and
 environment-variable name, so do not put literal secrets in the YAML.
 
 Any 2xx response completes the step with `output.status_code`. A non-2xx response,
@@ -529,6 +538,8 @@ The expression's value is converted to text and compared with the case keys.
     count: "{{ fan_in.results | length }}"
 ```
 
+A fan-out takes at most 1,000 items; a longer list fails the step.
+
 `item` is the current item inside the fan-out's template step. All items share the
 feature worktree, so file changes are recorded against the fan-out step as a whole;
 actions and cost are still recorded per item. In a fan-in step, `fan_in.<step-id>` is the
@@ -665,7 +676,9 @@ Semantics:
   recorded as `skipped`.
 - Hooks' actions, tokens, cost and file changes are added to the step they surround (so
   `steps.<id>.cost_usd` includes them); traces still show each hook separately. Hook cost
-  counts toward the run's `max_cost_usd`; step `limits` apply to the step only.
+  counts toward the run's `max_cost_usd`; step `limits` apply to the step only. A workflow
+  without `max_cost_usd` gets the server's (`limits.default_run_cost_usd`, $50), and none can
+  exceed `limits.max_run_cost_usd` ($200). Steps that run at once split what is left.
 - Hooks don't run around control-flow steps themselves (`if`, `switch`, loops, `fan-out`,
   `fan-in`, `workflow`), only around the steps inside them; `before_<id>` / `after_<id>`
   naming a control-flow step is a validation error. The exception is the fan-out
@@ -813,7 +826,7 @@ the prompt on stdin, in the same worktree and with the same skills (installed in
 
 | `engine_options` key | Default | Meaning |
 |---|---|---|
-| `permission_mode` | `allow-all` | `allow-all` approves every tool and every path, so an unattended run is never blocked. `assisted` has Copilot's approval judge review each action; it can refuse ordinary edits or copies, and a refusal is final since nobody can answer. `rules` allows only `allowed_tools`; anything else is refused, since nobody can answer |
+| `permission_mode` | `allow-tools` | `allow-tools` approves every tool, but Copilot refuses paths outside the worktree, the temporary directory and `add_dirs` (a workflow whose prompts use files of its own folder adds `"{{ context.workflow_dir }}"`). `allow-all` approves every path too. `assisted` has Copilot's approval judge review each action; it can refuse ordinary edits or copies, and a refusal is final since nobody can answer. `rules` allows only `allowed_tools`; anything else is refused, since nobody can answer |
 | `allowed_tools` | `sted` CLI only | tools allowed without asking, in Copilot's form (`shell(npm test)`, `shell(npm:*)`, `write`) or Claude Code's (`Bash(npm test)`, `Edit`, `Read`), which is translated; added to `shell(sted:*)` |
 | `disallowed_tools` | none | tools never allowed, in either form; these win over every allow |
 | `allowed_urls` | none | URLs or domains Copilot may fetch without asking |
@@ -898,7 +911,7 @@ stream-json --output-format stream-json` and sends the prompt as one `user` line
 
 | `engine_options` key | Default | Meaning |
 |---|---|---|
-| `permission_mode` | `skip` | `skip` approves every tool call (`--dangerously-skip-permissions`); deny rules still apply. `sandbox` does the same inside Antigravity's terminal sandbox. `rules` uses your Antigravity settings plus `allowed_tools`; anything that needs approval is refused, since nobody can answer |
+| `permission_mode` | `sandbox` | `sandbox` approves every tool call (`--dangerously-skip-permissions`) inside Antigravity's terminal sandbox; deny rules still apply. `skip` does the same without the sandbox. `rules` uses your Antigravity settings plus `allowed_tools`; anything that needs approval is refused, since nobody can answer |
 | `allowed_tools` | none (`sted` CLI in `rules` mode) | allow rules for this run only, in Antigravity's form (`command(npm test)`, `write_file(/tmp)`) or Claude Code's (`Bash(npm test)`, `Edit`), which is translated |
 | `disallowed_tools` | none | deny rules for this run only, in either form; these win over every allow |
 | `add_dirs` | none | extra workspace directories |

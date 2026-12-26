@@ -72,6 +72,36 @@ class AuthConfig(_Section):
     groups_claim: str = "groups"
 
 
+class IntegrationGrant(_Section):
+    """What one project's backlog integrations may use of the server's own access."""
+
+    secrets: list[str] = Field(default_factory=list)  # STEDRA_INTEGRATION_* variable names
+    # what the server's signed-in gh, az and acli may read for the project:
+    # github:OWNER/REPO, azure_devops:ORGANIZATION/PROJECT, jira:HOST/PROJECT_KEY
+    cli: list[str] = Field(default_factory=list)
+
+
+class CredentialsConfig(_Section):
+    # server environment variables a webhook step may send as its Bearer token, each with
+    # the hosts it may be sent to; a variable that isn't listed is refused
+    webhook_tokens: dict[str, list[str]] = Field(default_factory=dict)
+    # per project name. A server with sign-in or a token refuses what isn't listed; one
+    # without either has a single user, whose integrations may use any
+    integrations: dict[str, IntegrationGrant] = Field(default_factory=dict)
+
+
+class LimitsConfig(_Section):
+    # what a run may spend when its workflow sets no limits.max_cost_usd; null: no cap
+    default_run_cost_usd: float | None = Field(default=50.0, gt=0)
+    # the most a workflow's own limits.max_cost_usd can allow; null: any amount
+    max_run_cost_usd: float | None = Field(default=200.0, gt=0)
+
+    def run_cap(self, wanted: float | None) -> float | None:
+        """The cap of a run whose workflow asks for ``wanted``."""
+        caps = [wanted or self.default_run_cost_usd, self.max_run_cost_usd]
+        return min((cap for cap in caps if cap is not None), default=None)
+
+
 class DefaultsConfig(_Section):
     engine: str = "auto"
     model: str = "auto"
@@ -102,12 +132,19 @@ class Config(_Section):
     server: ServerConfig = Field(default_factory=ServerConfig)
     auth: AuthConfig = Field(default_factory=AuthConfig)
     defaults: DefaultsConfig = Field(default_factory=DefaultsConfig)
+    credentials: CredentialsConfig = Field(default_factory=CredentialsConfig)
+    limits: LimitsConfig = Field(default_factory=LimitsConfig)
     agent_discovery: AgentDiscoveryConfig = Field(default_factory=AgentDiscoveryConfig)
     features: FeaturesConfig = Field(default_factory=FeaturesConfig)
     notifications: NotificationsConfig = Field(default_factory=NotificationsConfig)
     telemetry: TelemetryConfig = Field(default_factory=TelemetryConfig)
     # default engine_options per engine, under the workflow's and step's own
     engines: dict[str, dict[str, Any]] = Field(default_factory=dict)
+
+
+def is_shared(config: Config) -> bool:
+    """Whether several people may use this server: it has sign-in or a token."""
+    return bool(config.auth.issuer or config.server.token)
 
 
 def _format_validation_error(path: Path, err: ValidationError) -> str:

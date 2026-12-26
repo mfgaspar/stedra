@@ -23,13 +23,17 @@ import re
 from pathlib import Path
 from typing import Any
 
-from stedra.engines.base import EngineOptions, EngineRun, EngineTask, Transcript
+from stedra.engines.base import EngineOptions, EngineRun, EngineTask, Transcript, skill_file
 from stedra.engines.copilot import install as installer
-from stedra.engines.copilot.cli import PERMISSION_FLAGS, CopilotOptions, CopilotRun
+from stedra.engines.copilot.cli import (
+    DEFAULT_PERMISSION_MODE,
+    PERMISSION_FLAGS,
+    CopilotOptions,
+    CopilotRun,
+)
 from stedra.engines.copilot.mapping import credits_for
 from stedra.engines.registry import EngineError
 
-DEFAULT_PERMISSION_MODE = "allow-all"
 # Stedra's skills locate features through the sted CLI; headless runs can't ask
 ALWAYS_ALLOWED = ["shell(sted:*)"]
 EFFORTS = ("none", "minimal", "low", "medium", "high", "xhigh", "max")
@@ -37,7 +41,8 @@ EFFORTS = ("none", "minimal", "low", "medium", "high", "xhigh", "max")
 # engine_options a workflow may set for Copilot (workflow, step or hook level)
 ENGINE_OPTIONS = {
     "transport": "how Stedra runs Copilot: cli (default) or sdk",
-    "permission_mode": "permission mode: " + ", ".join(PERMISSION_FLAGS),
+    "permission_mode": "permission mode: " + ", ".join(PERMISSION_FLAGS)
+    + f" (default {DEFAULT_PERMISSION_MODE})",
     "allowed_tools": "tools allowed without asking (list)",
     "disallowed_tools": "tools never allowed (list)",
     "allowed_urls": "URLs or domains Copilot may fetch without asking (list)",
@@ -79,16 +84,14 @@ def tool_rule(rule: str) -> str:
 
 def skill_text(cwd: Path, name: str) -> str | None:
     """The instructions of an installed skill (its SKILL.md without the front matter)."""
-    roots = [cwd / d for d in SKILL_DIRS] + [Path.home() / d for d in PERSONAL_SKILL_DIRS]
-    for root in roots:
-        file = root / name / "SKILL.md"
-        if file.is_file():
-            text = file.read_text(encoding="utf-8")
-            if text.startswith("---"):
-                _, _, rest = text[3:].partition("\n---")
-                text = rest.partition("\n")[2] if rest else text
-            return text.strip()
-    return None
+    file = skill_file(cwd, SKILL_DIRS, PERSONAL_SKILL_DIRS, name)
+    if file is None:
+        return None
+    text = file.read_text(encoding="utf-8")
+    if text.startswith("---"):
+        _, _, rest = text[3:].partition("\n---")
+        text = rest.partition("\n")[2] if rest else text
+    return text.strip()
 
 
 def by_name(task: EngineTask) -> str:
@@ -148,6 +151,8 @@ def build_options(cwd: Path, options: EngineOptions) -> CopilotOptions:
     if effort is not None and effort not in EFFORTS:
         raise EngineError(f"reasoning_effort {effort!r} is not one of {', '.join(EFFORTS)}")
     cap = options.max_cost_usd
+    if options.default_budget and extra.get("transport") == "sdk":
+        cap = None  # the SDK takes no credit limit; Stedra still checks what the step cost
     allowed = [*ALWAYS_ALLOWED, *_rules(extra.get("allowed_tools", []), "allowed_tools")]
     return CopilotOptions(
         cwd=cwd,
@@ -181,8 +186,10 @@ class CopilotEngine:
         if options.engine_options.get("transport") == "sdk":
             from stedra.engines.copilot.sdk import CopilotSdkRun
 
-            if configured.permission_mode != "allow-all":
-                raise EngineError("Copilot SDK Foundation chat requires allow-all permission mode")
+            if configured.permission_mode not in ("allow-tools", "allow-all"):
+                raise EngineError(
+                    "Copilot SDK Foundation chat requires allow-tools or allow-all permission mode"
+                )
             if options.engine_options.get("allowed_tools") or configured.disallowed_tools:
                 raise EngineError("Copilot SDK transport does not support CLI tool rules")
             if (

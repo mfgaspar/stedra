@@ -869,6 +869,20 @@ describe('Import tab', () => {
     expect(screen.getByRole('button', { name: /Review selected/ })).toBeEnabled()
   })
 
+  it('reviews an issue whose key names an inherited property', async () => {
+    const user = userEvent.setup()
+    server.use(
+      http.get(`${DEMO_URL}/repos/:repo/backlog`, () =>
+        HttpResponse.json({ ...fixtures.backlog, items: [{ ...items[0], source_key: 'constructor' }] }),
+      ),
+    )
+    renderApp(null, { route: `${NEW}?tab=import` })
+
+    await user.click(await screen.findByRole('checkbox', { name: 'Select constructor' }))
+    expect(rowForSourceKey('constructor').getByText('Not reviewed')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Review/ })).toBeEnabled()
+  })
+
   it('reviews selected issues with their complete specs and shows each result', async () => {
     const user = userEvent.setup()
     const reviews: Record<string, unknown>[] = []

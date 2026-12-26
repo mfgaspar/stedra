@@ -40,7 +40,7 @@ async def execute(rc: RunContext, step: WorkflowCallStep, row: StepExec, scope: 
         rc.state.children[key] = child.id
         rc.save_state()
         child_id = child.id
-    child_run = await rc.runner.execute_child(rc, child_id)
+    child_run = await rc.runner.execute_child(rc, child_id, parallel=scope.parallel)
     if child_run.status is RunStatus.COMPLETED:
         report = verification_report(child_run.outputs)
         if report is not None and report["outcome"] == "buggy":

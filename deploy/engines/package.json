@@ -1,0 +1,10 @@
+{
+  "name": "stedra-engines",
+  "private": true,
+  "description": "The npm-distributed engine CLIs of the server image, pinned by package-lock.json",
+  "dependencies": {
+    "@anthropic-ai/claude-code": "2.1.358",
+    "@github/copilot": "1.0.129",
+    "@openai/codex": "0.180.0"
+  }
+}

@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import os
 from collections import deque
 from collections.abc import AsyncIterator
 from contextlib import suppress
@@ -18,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from stedra.core import procs
+from stedra.core.child_env import child_env
 from stedra.engines.base import EngineEvent, EngineResult, Transcript
 from stedra.engines.copilot import install as installer
 from stedra.engines.copilot.mapping import CopilotMapper
@@ -30,10 +30,14 @@ STDERR_LINES = 20
 # how each permission mode is asked for on the command line
 PERMISSION_FLAGS: dict[str, list[str]] = {
     "assisted": ["--assisted-approval"],
-    # tools and paths: a headless run cannot answer "may I work outside the worktree?"
+    # every tool, but only the worktree, the temporary directory and add_dirs: what is outside
+    # them is refused, as a headless run can't be asked
+    "allow-tools": ["--allow-all-tools"],
     "allow-all": ["--allow-all-tools", "--allow-all-paths"],
     "rules": [],
 }
+
+DEFAULT_PERMISSION_MODE = "allow-tools"
 
 
 @dataclass(frozen=True)
@@ -41,7 +45,7 @@ class CopilotOptions:
     """Everything one ``copilot`` process is started with."""
 
     cwd: Path
-    permission_mode: str = "allow-all"
+    permission_mode: str = DEFAULT_PERMISSION_MODE
     model: str | None = None
     reasoning_effort: str | None = None
     max_ai_credits: int | None = None
@@ -128,7 +132,7 @@ def result_entry(result: EngineResult) -> dict[str, Any]:
 
 
 def build_env(options: CopilotOptions) -> dict[str, str]:
-    return {**os.environ, **{k: str(v) for k, v in options.env.items()}}
+    return {**child_env("copilot"), **{k: str(v) for k, v in options.env.items()}}
 
 
 class CopilotRun:

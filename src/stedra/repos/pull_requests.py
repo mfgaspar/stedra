@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
 
+from stedra.core.child_env import git_env
 from stedra.repos import git
 
 
@@ -45,6 +46,7 @@ def _run_gh(
         text=True,
         check=False,
         timeout=120,
+        env=git_env(network=True),
     )
 
 

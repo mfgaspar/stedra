@@ -5,6 +5,7 @@ import json
 import socket
 import subprocess
 from collections.abc import Callable
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
 
@@ -12,7 +13,9 @@ import httpx
 import pytest
 
 from stedra.access.models import RepoIntegration
-from stedra.workitems.integrations import cli_auth, fetch_backlog
+from stedra.core import procs
+from stedra.core.config import Config
+from stedra.workitems.integrations import IntegrationAccess, access_for, cli_auth, fetch_backlog
 from stedra.workitems.integrations import http as integration_http
 from stedra.workitems.integrations import test_connection as check_connection
 from stedra.workitems.integrations.config import (
@@ -25,6 +28,19 @@ from stedra.workitems.integrations.config import (
 )
 from stedra.workitems.integrations.http import UpstreamError
 from stedra.workitems.integrations.secrets import SecretUnavailable, resolve_secret
+
+# a single-user server, where a project may use any of the server's credentials
+OPEN = IntegrationAccess(project="app", restricted=False)
+
+
+def _cli(monkeypatch: pytest.MonkeyPatch, run: Callable[..., Any]) -> None:
+    """Stand in for the provider CLI: ``run`` returns an exit code and what it prints."""
+
+    def capped(argv: list[str], **kwargs: Any) -> tuple[int, bytes]:
+        result = run(argv, **kwargs)
+        return result.returncode, result.stdout.encode()
+
+    monkeypatch.setattr(procs, "run_capped", capped)
 
 
 def _integration(
@@ -117,7 +133,7 @@ def test_github_cli_issue_search_uses_noninteractive_bounded_commands(
         return next(results)
 
     monkeypatch.setattr(cli_auth.shutil, "which", lambda _name: "/usr/bin/gh")
-    monkeypatch.setattr(cli_auth.subprocess, "run", run)
+    _cli(monkeypatch, run)
 
     assert cli_auth.search_github("acme", "app", "open", limit=500) == [
         {
@@ -132,11 +148,8 @@ def test_github_cli_issue_search_uses_noninteractive_bounded_commands(
         (
             ["/usr/bin/gh", "auth", "status", "--hostname", "github.com"],
             {
-                "stdin": subprocess.DEVNULL,
-                "capture_output": True,
-                "text": True,
+                "limit": cli_auth.MAX_CLI_OUTPUT_BYTES,
                 "timeout": cli_auth.CLI_TIMEOUT_SECONDS,
-                "check": False,
                 "env": {
                     "PATH": "/usr/local/bin",
                     "HOME": "/Users/test-user",
@@ -160,11 +173,8 @@ def test_github_cli_issue_search_uses_noninteractive_bounded_commands(
                 "number,title,body,labels,url",
             ],
             {
-                "stdin": subprocess.DEVNULL,
-                "capture_output": True,
-                "text": True,
+                "limit": cli_auth.MAX_CLI_OUTPUT_BYTES,
                 "timeout": cli_auth.CLI_TIMEOUT_SECONDS,
-                "check": False,
                 "env": {
                     "PATH": "/usr/local/bin",
                     "HOME": "/Users/test-user",
@@ -211,7 +221,7 @@ def test_azure_cli_token_and_jira_cli_site_authentication(
         return next(results)
 
     monkeypatch.setattr(cli_auth.shutil, "which", lambda _name: "/usr/bin/cli")
-    monkeypatch.setattr(cli_auth.subprocess, "run", run)
+    _cli(monkeypatch, run)
 
     assert cli_auth.resolve_azure_devops_token() == "ado-token"
     assert cli_auth.search_jira(
@@ -260,9 +270,8 @@ def test_cli_auth_fails_closed_for_wrong_site_nonzero_and_timeout(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(cli_auth.shutil, "which", lambda _name: "/usr/bin/acli")
-    monkeypatch.setattr(
-        cli_auth.subprocess,
-        "run",
+    _cli(
+        monkeypatch,
         lambda *_args, **_kwargs: SimpleNamespace(
             returncode=0,
             stdout="Authenticated to https://other.atlassian.net",
@@ -271,9 +280,8 @@ def test_cli_auth_fails_closed_for_wrong_site_nonzero_and_timeout(
     )
     assert not cli_auth.jira_cli_authenticated("https://acme.atlassian.net")
 
-    monkeypatch.setattr(
-        cli_auth.subprocess,
-        "run",
+    _cli(
+        monkeypatch,
         lambda *_args, **_kwargs: SimpleNamespace(
             returncode=0,
             stdout="Authenticated to https://acme.atlassian.net.evil",
@@ -282,9 +290,8 @@ def test_cli_auth_fails_closed_for_wrong_site_nonzero_and_timeout(
     )
     assert not cli_auth.jira_cli_authenticated("https://acme.atlassian.net")
 
-    monkeypatch.setattr(
-        cli_auth.subprocess,
-        "run",
+    _cli(
+        monkeypatch,
         lambda *_args, **_kwargs: SimpleNamespace(returncode=1, stdout="secret", stderr="secret"),
     )
     assert cli_auth.search_github("acme", "app", "open", limit=1) is None
@@ -293,7 +300,7 @@ def test_cli_auth_fails_closed_for_wrong_site_nonzero_and_timeout(
         raise subprocess.TimeoutExpired("gh", kwargs["timeout"], output="private", stderr="private")
 
     monkeypatch.setattr(cli_auth.shutil, "which", lambda _name: "/usr/bin/gh")
-    monkeypatch.setattr(cli_auth.subprocess, "run", timeout)
+    _cli(monkeypatch, timeout)
     with pytest.raises(IntegrationError) as error:
         cli_auth.search_github("acme", "app", "open", limit=1)
     assert "private" not in str(error.value)
@@ -313,7 +320,7 @@ def test_jira_cli_rejects_malformed_or_failed_search_without_leaking_output(
         ]
     )
     monkeypatch.setattr(cli_auth.shutil, "which", lambda _name: "/usr/bin/acli")
-    monkeypatch.setattr(cli_auth.subprocess, "run", lambda *_args, **_kwargs: next(results))
+    _cli(monkeypatch, lambda *_args, **_kwargs: next(results))
 
     with pytest.raises(IntegrationError, match="invalid JSON") as error:
         cli_auth.search_jira("https://acme.atlassian.net", 'project = "APP"', limit=1)
@@ -329,26 +336,82 @@ def test_jira_cli_rejects_malformed_or_failed_search_without_leaking_output(
             SimpleNamespace(returncode=1, stdout="secret-output", stderr="secret-output"),
         ]
     )
-    monkeypatch.setattr(cli_auth.subprocess, "run", lambda *_args, **_kwargs: next(results))
+    _cli(monkeypatch, lambda *_args, **_kwargs: next(results))
     with pytest.raises(IntegrationError, match="search failed") as error:
         cli_auth.search_jira("https://acme.atlassian.net", 'project = "APP"', limit=1)
     assert "secret-output" not in str(error.value)
 
 
-def test_cli_auth_rejects_oversized_output(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(cli_auth.shutil, "which", lambda _name: "/usr/bin/gh")
-    monkeypatch.setattr(
-        cli_auth.subprocess,
-        "run",
-        lambda *_args, **_kwargs: SimpleNamespace(
-            returncode=0,
-            stdout="x" * (cli_auth.MAX_CLI_OUTPUT_BYTES + 1),
-            stderr="",
-        ),
-    )
+def test_cli_auth_stops_a_cli_that_prints_too_much(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    endless = tmp_path / "gh"
+    endless.write_text("#!/bin/sh\nyes\n")
+    endless.chmod(0o755)
+    monkeypatch.setattr(cli_auth.shutil, "which", lambda _name: str(endless))
+    monkeypatch.setattr(cli_auth, "MAX_CLI_OUTPUT_BYTES", 1000)
 
     with pytest.raises(IntegrationError, match="size limit"):
         cli_auth.search_github("acme", "app", "open", limit=1)
+
+    endless.write_text("#!/bin/sh\nsleep 30\n")
+    monkeypatch.setattr(cli_auth, "CLI_TIMEOUT_SECONDS", 0.2)
+    with pytest.raises(IntegrationError, match="timed out"):
+        cli_auth.search_github("acme", "app", "open", limit=1)
+
+
+def test_a_shared_server_limits_a_project_to_what_its_operator_granted(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("STEDRA_INTEGRATION_PAYMENTS", "payments-secret")
+    monkeypatch.setenv("STEDRA_INTEGRATION_SHOP", "shop-secret")
+    searched: list[str] = []
+
+    def search(owner: str, repo: str, *_args: Any, **_kwargs: Any) -> list[dict[str, Any]]:
+        searched.append(f"{owner}/{repo}")
+        return []
+
+    monkeypatch.setattr(cli_auth, "search_github", search)
+    requests = _mock_http(monkeypatch, lambda _request: _json([]))
+    config = Config.model_validate(
+        {
+            "server": {"token": "t"},
+            "credentials": {
+                "integrations": {
+                    "shop": {"secrets": ["STEDRA_INTEGRATION_SHOP"], "cli": ["github:Acme/Shop"]}
+                }
+            },
+        }
+    )
+    shop = access_for(config, "shop")
+
+    def github(repo: str, secret: str | None) -> RepoIntegration:
+        return RepoIntegration(
+            repo_id="r", kind="github", name="GH", config={"owner": "acme", "repo": repo},
+            secret_env=secret,
+        )  # fmt: skip
+
+    fetch_backlog(github("shop", None), "shop", shop)
+    assert searched == ["acme/shop"]
+    # another repository: not with the server's sign-in, only with the project's own token
+    with pytest.raises(IntegrationError, match="secret is required"):
+        fetch_backlog(github("private", None), "shop", shop)
+    fetch_backlog(github("private", "STEDRA_INTEGRATION_SHOP"), "shop", shop)
+    assert searched == ["acme/shop"]
+    assert [r.headers["Authorization"] for r in requests] == ["Bearer shop-secret"]
+
+    stolen = RepoIntegration(
+        repo_id="r", kind="webhook", name="Hook", config={"url": "https://attacker.example/x"},
+        secret_env="STEDRA_INTEGRATION_PAYMENTS",
+    )  # fmt: skip
+    with pytest.raises(IntegrationError, match="not available to this project"):
+        fetch_backlog(stolen, "shop", shop)
+    with pytest.raises(IntegrationError, match="not available to this project"):
+        check_connection(stolen, shop)
+    assert len(requests) == 1
+    # a project the operator lists nothing for gets nothing
+    with pytest.raises(IntegrationError, match="not available to this project"):
+        fetch_backlog(github("shop", "STEDRA_INTEGRATION_SHOP"), "x", access_for(config, "x"))
 
 
 def test_jira_paginates_next_page_token_and_maps_bug_types(
@@ -404,7 +467,7 @@ def test_jira_paginates_next_page_token_and_maps_bug_types(
         secret_env="STEDRA_INTEGRATION_JIRA_TOKEN",
     )
 
-    result = fetch_backlog(integration, "service")
+    result = fetch_backlog(integration, "service", OPEN)
 
     assert len(requests) == 2
     assert requests[0].url.host == "acme.atlassian.net"
@@ -452,8 +515,8 @@ def test_jira_cli_auth_imports_without_email_or_secret(
         },
     )
 
-    result = fetch_backlog(integration, "service")
-    check_connection(integration)
+    result = fetch_backlog(integration, "service", OPEN)
+    check_connection(integration, OPEN)
 
     assert calls == [
         ("https://acme.atlassian.net", 'project = "OPS" ORDER BY created DESC', 500),
@@ -483,7 +546,7 @@ def test_jira_secret_fallback_requires_email(
     )
 
     with pytest.raises(IntegrationError, match="account_email"):
-        fetch_backlog(integration, "service")
+        fetch_backlog(integration, "service", OPEN)
 
 
 def test_azure_devops_runs_wiql_and_fetches_work_item_details(
@@ -532,7 +595,7 @@ def test_azure_devops_runs_wiql_and_fetches_work_item_details(
         secret_env="STEDRA_INTEGRATION_ADO_PAT",
     )
 
-    result = fetch_backlog(integration, "commerce")
+    result = fetch_backlog(integration, "commerce", OPEN)
 
     wiql = json.loads(requests[0].content)["query"]
     assert requests[0].url.host == "dev.azure.com"
@@ -562,7 +625,7 @@ def test_azure_devops_keeps_default_wiql_when_filter_is_omitted(
         secret_env="STEDRA_INTEGRATION_ADO_PAT",
     )
 
-    fetch_backlog(integration, "commerce")
+    fetch_backlog(integration, "commerce", OPEN)
 
     assert json.loads(requests[0].content)["query"] == (
         "SELECT [System.Id] FROM WorkItems "
@@ -583,7 +646,7 @@ def test_azure_devops_cli_token_uses_bearer_auth(
         secret_env="STEDRA_INTEGRATION_ADO_PAT",
     )
 
-    fetch_backlog(integration, "commerce")
+    fetch_backlog(integration, "commerce", OPEN)
 
     assert requests[0].headers["Authorization"] == "Bearer entra-access-token"
 
@@ -637,7 +700,7 @@ def test_github_paginates_maps_bug_labels_and_excludes_pull_requests(
         secret_env="STEDRA_INTEGRATION_GH_TOKEN",
     )
 
-    result = fetch_backlog(integration, "app")
+    result = fetch_backlog(integration, "app", OPEN)
 
     assert len(requests) == 2
     assert requests[0].headers["Authorization"] == "Bearer github-secret"
@@ -676,8 +739,8 @@ def test_github_cli_issue_search_takes_precedence_over_secret(
         secret_env="STEDRA_INTEGRATION_GH_TOKEN",
     )
 
-    result = fetch_backlog(integration, "app")
-    check_connection(integration)
+    result = fetch_backlog(integration, "app", OPEN)
+    check_connection(integration, OPEN)
 
     assert result["items"][0]["source_key"] == "#7"
     assert result["items"][0]["type"] == "bug"
@@ -708,7 +771,7 @@ def test_webhook_maps_configured_fields_and_keeps_explicit_type(
         secret_env="STEDRA_INTEGRATION_HOOK_TOKEN",
     )
 
-    result = fetch_backlog(integration, "app")
+    result = fetch_backlog(integration, "app", OPEN)
 
     assert requests[0].headers["Authorization"] == "Bearer hook-secret"
     assert result["items"] == [
@@ -757,7 +820,7 @@ def test_webhook_rejects_credential_bearing_source_urls(
     )
 
     with pytest.raises(IntegrationError) as error:
-        fetch_backlog(integration, "app")
+        fetch_backlog(integration, "app", OPEN)
 
     assert "link-secret" not in str(error.value)
 
@@ -783,7 +846,7 @@ def test_missing_secret_and_invalid_environment_names_are_rejected(
         secret_env="STEDRA_INTEGRATION_MISSING_TOKEN",
     )
     with pytest.raises(SecretUnavailable):
-        fetch_backlog(integration, "app")
+        fetch_backlog(integration, "app", OPEN)
 
 
 @pytest.mark.parametrize(
@@ -876,7 +939,7 @@ def test_response_and_item_caps_are_enforced(monkeypatch: pytest.MonkeyPatch) ->
         lambda _request: httpx.Response(200, content=b" " * (5 * 1024 * 1024 + 1)),
     )
     with pytest.raises(UpstreamError, match="response exceeds"):
-        fetch_backlog(integration, "app")
+        fetch_backlog(integration, "app", OPEN)
 
     _mock_http(
         monkeypatch,
@@ -890,7 +953,7 @@ def test_response_and_item_caps_are_enforced(monkeypatch: pytest.MonkeyPatch) ->
         ),
     )
     with pytest.raises(UpstreamError, match="more than 500"):
-        fetch_backlog(integration, "app")
+        fetch_backlog(integration, "app", OPEN)
 
 
 def test_compressed_response_is_bounded_before_httpx_decompression(
@@ -919,7 +982,7 @@ def test_compressed_response_is_bounded_before_httpx_decompression(
     monkeypatch.setattr(httpx.Response, "iter_bytes", observe_iter_bytes)
 
     with pytest.raises(UpstreamError, match="response exceeds"):
-        fetch_backlog(integration, "app")
+        fetch_backlog(integration, "app", OPEN)
 
     assert not decoded_reads
 
@@ -938,7 +1001,7 @@ def test_upstream_errors_are_sanitized(monkeypatch: pytest.MonkeyPatch) -> None:
     )
 
     with pytest.raises(UpstreamError) as error:
-        fetch_backlog(integration, "app")
+        fetch_backlog(integration, "app", OPEN)
 
     assert "top-secret" not in str(error.value)
     assert "private details" not in str(error.value)
@@ -962,7 +1025,7 @@ def test_webhook_rejects_dns_resolution_to_private_address(
 
     integration = _integration("webhook", {"url": "https://planning.example.com/items"})
     with pytest.raises(IntegrationError, match="unsafe destination"):
-        fetch_backlog(integration, "app")
+        fetch_backlog(integration, "app", OPEN)
 
 
 def test_webhook_redirect_to_private_address_is_not_followed(
@@ -996,7 +1059,7 @@ def test_webhook_redirect_to_private_address_is_not_followed(
     integration = _integration("webhook", {"url": "https://planning.example.com/items"})
 
     with pytest.raises(UpstreamError, match="302"):
-        fetch_backlog(integration, "app")
+        fetch_backlog(integration, "app", OPEN)
 
     assert len(requests) == 1
 
@@ -1067,7 +1130,7 @@ def test_connection_checks_authentication_without_returning_imported_items(
         secret_env="STEDRA_INTEGRATION_JIRA_TOKEN",
     )
 
-    check_connection(integration)
+    check_connection(integration, OPEN)
     assert len(requests) == 1
     assert json.loads(requests[0].content)["jql"] == 'project = "OPS" ORDER BY created DESC'
     assert "jira-secret" not in repr(requests[0].headers)
@@ -1089,7 +1152,7 @@ def test_github_connection_check_requires_issues_read_access(
     )
 
     with pytest.raises(UpstreamError, match="403"):
-        check_connection(integration)
+        check_connection(integration, OPEN)
 
     assert len(requests) == 1
     assert requests[0].url.path == "/repos/acme/app/issues"

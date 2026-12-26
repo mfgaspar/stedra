@@ -12,11 +12,11 @@ How it differs from Claude Code, handled here:
 - A skill task is sent as the skill's own text with its arguments in place, and slash
   commands are turned off so text in a prompt is never run as one. Skills are installed in
   ``.agents/skills``.
-- A headless run cannot answer "may I run this?", so by default it runs with
-  ``--dangerously-skip-permissions``. Tool rules go to Antigravity for this run only
-  (``--settings``): ``allowed_tools`` and ``disallowed_tools`` in Claude Code's form are
-  translated, ``Bash(npm test)`` becoming ``command(npm test)``; Antigravity applies deny
-  rules in every mode.
+- A headless run cannot answer "may I run this?", so by default every tool call is approved
+  (``--dangerously-skip-permissions``) with the terminal inside Antigravity's sandbox. Tool
+  rules go to Antigravity for this run only (``--settings``): ``allowed_tools`` and
+  ``disallowed_tools`` in Claude Code's form are translated, ``Bash(npm test)`` becoming
+  ``command(npm test)``; Antigravity applies deny rules in every mode.
 - Antigravity reports tokens but no cost, so dollar budgets and turn limits are not
   enforced. ``timeout`` stops a run that goes on too long.
 """
@@ -35,17 +35,20 @@ from stedra.engines.discovery import query_native_models
 from stedra.engines.registry import EngineError
 
 # Stedra's skills locate features through the sted CLI; headless runs can't ask
-ALWAYS_ALLOWED = ["command(stedra)"]
+ALWAYS_ALLOWED = ["command(sted)"]
 EFFORTS = ("low", "medium", "high", "xhigh", "max")
 PERMISSION_MODES: dict[str, list[str]] = {
     "skip": ["--dangerously-skip-permissions"],  # approve every tool call (deny rules hold)
     "sandbox": ["--dangerously-skip-permissions", "--sandbox"],  # and sandbox the terminal
     "rules": [],  # the person's settings decide; what needs approval is refused
 }
+DEFAULT_PERMISSION_MODE = "sandbox"
 
 ENGINE_OPTIONS = {
     **cli_agent.COMPATIBLE_OPTIONS,
-    "permission_mode": "permission mode: " + ", ".join(PERMISSION_MODES) + " (default skip)",
+    "permission_mode": "permission mode: "
+    + ", ".join(PERMISSION_MODES)
+    + f" (default {DEFAULT_PERMISSION_MODE})",
     "allowed_tools": "tools allowed without asking (list)",
     "disallowed_tools": "tools never allowed (list)",
     "add_dirs": "extra workspace directories (list)",
@@ -92,6 +95,7 @@ def cli_path() -> str | None:
 def check() -> list[str]:
     return cli_agent.check_cli(
         cli_path(),
+        engine="antigravity",
         product="Antigravity CLI",
         binary="agy",
         version_args=["--version"],
@@ -120,7 +124,10 @@ def build_command(prompt: str, cwd: Path, options: EngineOptions) -> cli_agent.A
     extra = dict(options.engine_options)
     cli_agent.check_options("Antigravity", extra, ENGINE_OPTIONS)
     mode = cli_agent.choice(
-        extra.get("permission_mode"), "permission_mode", tuple(PERMISSION_MODES), "skip"
+        extra.get("permission_mode"),
+        "permission_mode",
+        tuple(PERMISSION_MODES),
+        DEFAULT_PERMISSION_MODE,
     )
     effort = options.reasoning_effort
     if effort is not None and effort not in EFFORTS:
@@ -204,6 +211,7 @@ class AntigravityEngine:
         return query_native_models(
             cli_path(),
             ("models", "--output-format", "json"),
+            engine="antigravity",
             product="Antigravity CLI",
             json_output=True,
         )

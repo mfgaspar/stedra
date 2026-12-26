@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import asyncio
 import json
-import os
 import tempfile
 from contextlib import suppress
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from stedra.core import procs
+from stedra.core.child_env import child_env
 from stedra.core.models import StepExec
 from stedra.runner.context import Scope
 from stedra.runner.steps.base import Outcome
@@ -22,23 +22,29 @@ if TYPE_CHECKING:
     from stedra.runner.runner import RunContext
 
 
+MAX_OUTPUT_BYTES = 10 * 1024 * 1024  # of each stream held in memory, whatever a step captures
+
+
 def _truncate(data: bytes, limit: int) -> str:
     text = data[:limit].decode(errors="replace")
     return text + ("\n[truncated]" if len(data) > limit else "")
 
 
-async def run_shell(rc: RunContext, command: str, env: dict[str, str]) -> tuple[int, bytes, bytes]:
-    """Run ``command`` in the worktree; kill its process group if cancelled."""
+async def run_shell(
+    rc: RunContext, command: str, env: dict[str, str], *, limit: int = MAX_OUTPUT_BYTES
+) -> tuple[int, bytes, bytes]:
+    """Run ``command`` in the worktree; kill its process group if cancelled. Output past
+    ``limit`` bytes per stream is dropped (at most ``limit + 1`` are returned)."""
     proc = await procs.start_shell(
         command,
         cwd=rc.worktree,
-        env={**os.environ, **rc.env(), **env},
+        env={**child_env(), **rc.env(), **env},
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
         **procs.group_kwargs(),
     )
     try:
-        out, err = await proc.communicate()
+        out, err = await procs.communicate_capped(proc, limit)
     except BaseException:
         procs.signal_tree(proc.pid, force=True)
         with suppress(Exception):
@@ -51,7 +57,7 @@ async def execute(rc: RunContext, step: ShellStep, row: StepExec, scope: Scope) 
     command = step.run if step.strict else rc.render_text(step.run, scope)
     env = {key: rc.render_text(value, scope) for key, value in step.env.items()}
     rc.record_action(row.id, None, kind="tool_call", tool_name="shell", input_summary=command)
-    effective_env = {**os.environ, **rc.env(), **env}
+    effective_env = {**child_env(), **rc.env(), **env}
     with tempfile.TemporaryDirectory(prefix="stedra-test-report-") as report_path:
         report_session = create_test_report_session(
             command,
@@ -59,7 +65,12 @@ async def execute(rc: RunContext, step: ShellStep, row: StepExec, scope: Scope) 
             env=effective_env,
         )
         command_env = {**env, **(report_session.env if report_session else {})}
-        code, out, err = await run_shell(rc, command, command_env)
+        limit = (
+            MAX_OUTPUT_BYTES
+            if step.output_format == "json"
+            else min(step.capture_max_bytes, MAX_OUTPUT_BYTES)
+        )
+        code, out, err = await run_shell(rc, command, command_env, limit=limit)
         reports = (
             report_session.collect(
                 rc.run.id,
@@ -73,8 +84,8 @@ async def execute(rc: RunContext, step: ShellStep, row: StepExec, scope: Scope) 
     if reports:
         output["test_reports"] = reports
     if step.capture:
-        output["stdout"] = _truncate(out, step.capture_max_bytes)
-        output["stderr"] = _truncate(err, step.capture_max_bytes)
+        output["stdout"] = _truncate(out, min(step.capture_max_bytes, MAX_OUTPUT_BYTES))
+        output["stderr"] = _truncate(err, min(step.capture_max_bytes, MAX_OUTPUT_BYTES))
     report_output = "\n".join(
         value
         for value in (
@@ -106,6 +117,8 @@ async def execute(rc: RunContext, step: ShellStep, row: StepExec, scope: Scope) 
         is_error=code != 0,
     )
     if step.output_format == "json" and code == 0:
+        if len(out) > MAX_OUTPUT_BYTES:
+            return Outcome.failed(f"JSON output exceeds {MAX_OUTPUT_BYTES} bytes", **output)
         try:
             output["data"] = json.loads(out.decode() or "null")
         except json.JSONDecodeError as exc:

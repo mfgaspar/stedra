@@ -26,7 +26,12 @@ from stedra.workitems.draft import (
     DraftError,
     assess_backlog_item,
 )
-from stedra.workitems.integrations import IntegrationError, fetch_backlog
+from stedra.workitems.integrations import (
+    IntegrationAccess,
+    IntegrationError,
+    access_for,
+    fetch_backlog,
+)
 from stedra.workitems.models import EngineName, ItemType, StartMode, WorkItem
 
 router = APIRouter(tags=["dashboard"])
@@ -274,21 +279,21 @@ def repo_spend(
 
 
 def _require_project_integration(
-    server: S, repo_id: str, integration_id: str
+    server: S, repo: Repo, integration_id: str
 ) -> RepoIntegration:
-    integration = repo_integrations.get_for_repo(server.db, repo_id, integration_id)
+    integration = repo_integrations.get_for_repo(server.db, repo.id, integration_id)
     if integration is None:
         raise HTTPException(404, "Integration not found")
-    if not repo_integrations.is_complete(integration):
+    if not repo_integrations.is_complete(integration, access_for(server.config, repo.name)):
         raise HTTPException(409, "Backlog integration is incomplete; update it in project settings")
     return integration
 
 
 def _backlog_data(
-    repo_name: str, integration: RepoIntegration
+    repo_name: str, integration: RepoIntegration, access: IntegrationAccess
 ) -> dict[str, Any]:
     try:
-        return fetch_backlog(integration, repo_name)
+        return fetch_backlog(integration, repo_name, access)
     except IntegrationError as exc:
         raise HTTPException(502, str(exc)) from exc
 
@@ -298,8 +303,10 @@ def backlog(repo: str, provider: str, server: S, p: P) -> dict[str, Any]:
     """Return a live backlog for one project connection."""
     found = registry.get_repo(server.db, repo)
     require(server.db, p, Action.WORK, found)
-    integration = _require_project_integration(server, found.id, provider)
-    return _backlog_data(found.name, integration)
+    integration = _require_project_integration(server, found, provider)
+    return _backlog_data(
+        found.name, integration, access_for(server.config, found.name)
+    )
 
 
 @router.get("/repos/{repo}/backlog/imported")
@@ -307,7 +314,7 @@ def imported_backlog_keys(repo: str, provider: str, server: S, p: P) -> list[str
     """Return imported source keys recorded for this project connection."""
     found = registry.get_repo(server.db, repo)
     require(server.db, p, Action.WORK, found)
-    integration = _require_project_integration(server, found.id, provider)
+    integration = _require_project_integration(server, found, provider)
     imported: set[str] = set()
     before: str | None = None
     page_size = 500
@@ -344,7 +351,7 @@ def import_items(repo: str, body: Import, server: S, p: P) -> list[dict[str, Any
     """Create work items from a selected project integration backlog."""
     found = registry.get_repo(server.db, repo)
     require(server.db, p, Action.WORK, found)
-    integration = _require_project_integration(server, found.id, body.provider)
+    integration = _require_project_integration(server, found, body.provider)
     repo_defaults = access_settings.repo_settings(server.db, found.id)
 
     keys = list(dict.fromkeys(body.source_keys))
@@ -401,7 +408,9 @@ def import_items(repo: str, body: Import, server: S, p: P) -> list[dict[str, Any
     else:
         payload_hash = None
 
-    backlog_data = _backlog_data(found.name, integration)
+    backlog_data = _backlog_data(
+        found.name, integration, access_for(server.config, found.name)
+    )
     available = {i["source_key"]: i for i in backlog_data["items"]}
     unknown = [k for k in keys if k not in available]
     if unknown:
@@ -514,7 +523,7 @@ async def review_import_item(repo: str, body: ImportReview, server: S, p: P) -> 
     """Assess one complete upstream item and create it immediately if it is ready."""
     found = registry.get_repo(server.db, repo)
     require(server.db, p, Action.WORK, found)
-    integration = _require_project_integration(server, found.id, body.provider)
+    integration = _require_project_integration(server, found, body.provider)
     repo_defaults = access_settings.repo_settings(server.db, found.id)
     workflow = (
         body.workflow

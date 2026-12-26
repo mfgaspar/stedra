@@ -107,7 +107,8 @@ flowchart LR
   `sted resume <run> --choice approve`, the API's `POST /runs/{run}/gates/review-plan`,
   or the prompt on a terminal. `-i plan_verdict=approve` answers it in advance.
 - `on_reject` is `abort`, `skip` (carry on) or `retry` (pause again for a new answer).
-- `limits.max_cost_usd` on the workflow caps the whole run; on a step, just that step.
+- `limits.max_cost_usd` on the workflow caps the whole run (the server's default is $50); on a
+  step, just that step.
   The engine is stopped when a cap is reached and the step fails; resume after raising it.
 
 ## 3. Let implement run your tools
@@ -117,7 +118,7 @@ Code in auto mode (`permission_mode: auto`), where Claude Code approves or block
 action itself, so implement can run your tests and build without a list. To pin exactly
 what runs, set another `permission_mode` (`acceptEdits` allows edits only) and list the
 commands in `engine_options.allowed_tools`, fixed or from an input. Copilot has the same
-three choices under other names (`assisted`, `allow-all`, `rules`) and takes the same
+three choices under other names (`assisted`, `allow-tools` or `allow-all`, `rules`) and takes the same
 `allowed_tools` list:
 
 ```yaml

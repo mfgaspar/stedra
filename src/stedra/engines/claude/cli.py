@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import os
 from collections import deque
 from collections.abc import AsyncIterator
 from contextlib import suppress
@@ -19,6 +18,7 @@ from typing import Any
 from claude_agent_sdk import ClaudeAgentOptions
 
 from stedra.core import procs
+from stedra.core.child_env import child_env
 from stedra.engines.base import EngineEvent, EngineResult, Transcript
 from stedra.engines.claude import install as installer
 from stedra.engines.claude.mapping import EventMapper
@@ -82,7 +82,7 @@ def task_entry(
 
 
 def build_env(options: ClaudeAgentOptions) -> dict[str, str]:
-    env = {k: v for k, v in os.environ.items() if k not in DROPPED_ENV}
+    env = {k: v for k, v in child_env("claude").items() if k not in DROPPED_ENV}
     env.update({k: str(v) for k, v in dict(options.env).items()})
     return env
 

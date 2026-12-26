@@ -8,6 +8,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from stedra.core.child_env import child_env
 from stedra.repos.git import git, run_git
 
 ASSETS = Path(__file__).resolve().parents[2] / "assets"
@@ -132,7 +133,12 @@ def check() -> list[str]:
         return ["Claude Code is not installed (no bundled CLI and no `claude` on PATH)"]
     try:
         version = subprocess.run(
-            [cli, "--version"], capture_output=True, text=True, timeout=30, check=False
+            [cli, "--version"],
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+            env=child_env("claude"),
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
         return [f"cannot run {cli}: {exc}"]
@@ -142,7 +148,12 @@ def check() -> list[str]:
         return []
     try:
         status = subprocess.run(
-            [cli, "auth", "status"], capture_output=True, text=True, timeout=30, check=False
+            [cli, "auth", "status"],
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+            env=child_env("claude"),
         )
         logged_in = bool(json.loads(status.stdout or "{}").get("loggedIn"))
     except (OSError, subprocess.TimeoutExpired, json.JSONDecodeError):

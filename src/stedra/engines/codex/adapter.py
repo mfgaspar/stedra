@@ -57,6 +57,7 @@ def cli_path() -> str | None:
 def check() -> list[str]:
     return cli_agent.check_cli(
         cli_path(),
+        engine="codex",
         product="Codex CLI",
         binary="codex",
         version_args=["--version"],

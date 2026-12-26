@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import Any, Literal, Protocol
 
 from stedra.core import procs
+from stedra.core.child_env import child_env
 from stedra.engines.base import (
     EngineEvent,
     EngineOptions,
@@ -35,6 +36,7 @@ from stedra.engines.base import (
     PlanEvent,
     PlanItem,
     Transcript,
+    skill_file,
 )
 from stedra.engines.claude import install as _claude
 from stedra.engines.registry import EngineError
@@ -66,16 +68,14 @@ def install(path: Path, *, worktree: bool = False) -> list[Path]:
 
 def skill_text(cwd: Path, name: str) -> str | None:
     """The instructions of an installed skill (its SKILL.md without the front matter)."""
-    roots = [cwd / d for d in SKILL_DIRS] + [Path.home() / d for d in PERSONAL_SKILL_DIRS]
-    for root in roots:
-        file = root / name / "SKILL.md"
-        if file.is_file():
-            text = file.read_text(encoding="utf-8")
-            if text.startswith("---"):
-                _, _, rest = text[3:].partition("\n---")
-                text = rest.partition("\n")[2] if rest else text
-            return text.strip()
-    return None
+    file = skill_file(cwd, SKILL_DIRS, PERSONAL_SKILL_DIRS, name)
+    if file is None:
+        return None
+    text = file.read_text(encoding="utf-8")
+    if text.startswith("---"):
+        _, _, rest = text[3:].partition("\n---")
+        text = rest.partition("\n")[2] if rest else text
+    return text.strip()
 
 
 def prompt_for(task: EngineTask, cwd: Path) -> str:
@@ -135,7 +135,7 @@ def choice(value: Any, name: str, allowed: tuple[str, ...], default: str) -> str
 def unenforced_limits(product: str, options: EngineOptions) -> list[NoticeEvent]:
     """Notices for limits the agent cannot keep: it reports no cost and has no turn cap."""
     notices = []
-    if options.max_cost_usd is not None:
+    if options.max_cost_usd is not None and not options.default_budget:
         notices.append(
             NoticeEvent(
                 "limit",
@@ -163,6 +163,7 @@ def unenforced_limits(product: str, options: EngineOptions) -> list[NoticeEvent]
 def check_cli(
     cli: str | None,
     *,
+    engine: str,
     product: str,
     binary: str,
     version_args: list[str] | None,
@@ -178,7 +179,12 @@ def check_cli(
     def run(args: list[str]) -> subprocess.CompletedProcess[str] | str:
         try:
             return subprocess.run(
-                [cli, *args], capture_output=True, text=True, timeout=30, check=False
+                [cli, *args],
+                capture_output=True,
+                text=True,
+                timeout=30,
+                check=False,
+                env=child_env(engine),
             )
         except (OSError, subprocess.TimeoutExpired) as exc:
             return f"cannot run {cli}: {exc}"
@@ -332,7 +338,10 @@ class AgentRun:
             proc = await asyncio.create_subprocess_exec(
                 *command.argv,
                 cwd=str(command.cwd),
-                env={**os.environ, **{k: str(v) for k, v in command.env.items()}},
+                env={
+                    **child_env(command.transport),
+                    **{k: str(v) for k, v in command.env.items()},
+                },
                 stdin=asyncio.subprocess.PIPE,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,

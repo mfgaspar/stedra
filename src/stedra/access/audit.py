@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import re
 from collections.abc import Sequence
 from datetime import datetime
 from typing import Any
@@ -133,9 +134,14 @@ CSV_COLUMNS = (
 )  # fmt: skip
 
 
+# = + - @ and their full-width forms, after anything that isn't a visible character
+_FORMULA = re.compile(r"[\t\r\n]|[\s\x00-\x1f\x7f-\xa0\u200b-\u200f\u2060\ufeff]*[=+\-@＝＋－＠]")
+
+
 def _safe_cell(value: str) -> str:
-    """Stop a spreadsheet reading the cell as a formula."""
-    return "'" + value if value.startswith(("=", "+", "-", "@", "\t", "\r")) else value
+    """Stop a spreadsheet reading the cell as a formula, also after leading spaces, control or
+    invisible characters, which some of them skip."""
+    return "'" + value if _FORMULA.match(value) else value
 
 
 def to_csv(entries: Sequence[AuditEntry]) -> str:

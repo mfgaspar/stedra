@@ -12,6 +12,8 @@ export interface WorkItemTrend {
   buckets: WorkItemTrendBucket[]
 }
 
+const DAY_MS = 86_400_000
+
 const dateKey = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 
@@ -40,39 +42,38 @@ export function buildWorkItemTrend(items: WorkItem[], window: DateWindow, now = 
 
   const firstDay = new Date(startTime)
   firstDay.setHours(0, 0, 0, 0)
-  const daily: WorkItemTrendBucket[] = []
-  for (const cursor = new Date(firstDay); cursor.getTime() < endTime; cursor.setDate(cursor.getDate() + 1)) {
-    daily.push({
-      date: dateKey(cursor),
-      label: shortDate(cursor),
+  // whole local days between two dates; rounding absorbs the hour a clock change adds or takes
+  const dayIndex = (time: number) => {
+    const day = new Date(time)
+    day.setHours(0, 0, 0, 0)
+    return Math.round((day.getTime() - firstDay.getTime()) / DAY_MS)
+  }
+  const dayAt = (index: number) => {
+    const day = new Date(firstDay)
+    day.setDate(day.getDate() + index)
+    return day
+  }
+
+  // straight into the buckets shown: a range can span centuries, so never one per day
+  const days = dayIndex(endTime - 1) + 1
+  const interval = days <= 14 ? 'day' : days <= 84 ? 'week' : 'period'
+  const bucketSize = interval === 'day' ? 1 : interval === 'week' ? 7 : Math.ceil(days / 7)
+  const buckets: WorkItemTrendBucket[] = []
+  for (let index = 0; index < days; index += bucketSize) {
+    const first = dayAt(index)
+    const last = dayAt(Math.min(index + bucketSize, days) - 1)
+    buckets.push({
+      date: dateKey(first),
+      label: interval === 'day' ? shortDate(first) : `${shortDate(first)} – ${shortDate(last)}`,
       features: 0,
       bugs: 0,
     })
   }
 
-  const byDate = new Map(daily.map((bucket) => [bucket.date, bucket]))
   for (const item of items) {
     const created = Date.parse(item.created_at)
     if (!Number.isFinite(created) || created < startTime || created >= endTime) continue
-    const bucket = byDate.get(dateKey(new Date(created)))
-    if (bucket) bucket[item.type === 'feature' ? 'features' : 'bugs']++
+    buckets[Math.floor(dayIndex(created) / bucketSize)][item.type === 'feature' ? 'features' : 'bugs']++
   }
-
-  if (daily.length <= 14) return { interval: 'day', buckets: daily }
-
-  const interval = daily.length <= 84 ? 'week' : 'period'
-  const bucketSize = interval === 'week' ? 7 : Math.ceil(daily.length / 7)
-  const aggregated: WorkItemTrendBucket[] = []
-  for (let index = 0; index < daily.length; index += bucketSize) {
-    const group = daily.slice(index, index + bucketSize)
-    const first = group[0]
-    const last = group[group.length - 1]
-    aggregated.push({
-      date: first.date,
-      label: `${first.label} – ${last.label}`,
-      features: group.reduce((sum, bucket) => sum + bucket.features, 0),
-      bugs: group.reduce((sum, bucket) => sum + bucket.bugs, 0),
-    })
-  }
-  return { interval, buckets: aggregated }
+  return { interval, buckets }
 }

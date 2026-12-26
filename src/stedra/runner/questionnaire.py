@@ -21,6 +21,8 @@ from stedra.runner.errors import InputError
 from stedra.runner.state import atomic_write
 
 QUESTIONS_FILE = "questions.yml"
+MAX_FILE_BYTES = 1024 * 1024
+MAX_REPAIRED_OPTIONS = 100
 Kind = Literal["setup", "gap", "conflict", "review", "approval"]
 KIND_ORDER: dict[str, int] = {"setup": 0, "gap": 1, "conflict": 1, "review": 2, "approval": 3}
 APPROVAL_OPTIONS = ("approve", "reject")
@@ -76,7 +78,11 @@ def _read(path: Path) -> tuple[str, dict[str, Any]]:
     """The file's leading comment block and its parsed mapping (empty when missing)."""
     if not path.is_file():
         return "", {"questions": []}
-    text = path.read_text(encoding="utf-8")
+    with path.open("rb") as file:
+        raw = file.read(MAX_FILE_BYTES + 1)
+    if len(raw) > MAX_FILE_BYTES:
+        raise InputError(f"{path}: larger than {MAX_FILE_BYTES} bytes")
+    text = raw.decode("utf-8").replace("\r\n", "\n")
     header = []
     for line in text.splitlines(keepends=True):
         if not line.startswith("#"):
@@ -115,6 +121,22 @@ def _unlabel(value: Any) -> Any:
     return value
 
 
+def _joined_until(options: list[Any], start: int, text: str) -> int | None:
+    """Where the options from ``start`` that make up ``text`` when joined with ``", "`` end."""
+    at = 0
+    for index in range(start, len(options)):
+        option = options[index]
+        if not isinstance(option, str) or not text.startswith(option, at):
+            return None
+        at += len(option)
+        if at == len(text):
+            return index + 1 if index > start else None
+        if not text.startswith(", ", at):
+            return None
+        at += 2
+    return None
+
+
 def _repair(item: Any) -> None:
     """Undo the usual slips of a hand-written entry, in place, so a re-save persists the fix.
 
@@ -138,16 +160,17 @@ def _repair(item: Any) -> None:
         return
     options = [_unlabel(_as_text(o)) for o in options]
     recommended = item.get("recommended")
-    if isinstance(recommended, str) and recommended not in options and ", " in recommended:
+    if (
+        isinstance(recommended, str)
+        and recommended not in options
+        and ", " in recommended
+        and len(options) <= MAX_REPAIRED_OPTIONS
+    ):
         for start in range(len(options)):
-            for end in range(start + 2, len(options) + 1):
-                parts = options[start:end]
-                if all(isinstance(p, str) for p in parts) and ", ".join(parts) == recommended:
-                    options[start:end] = [recommended]
-                    break
-            else:
-                continue
-            break
+            end = _joined_until(options, start, recommended)
+            if end is not None:
+                options[start:end] = [recommended]
+                break
     item["options"] = options
 
 

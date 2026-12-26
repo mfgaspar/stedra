@@ -37,6 +37,7 @@ from stedra.engines.base import (
 from stedra.engines.codex.adapter import CodexEngine
 from stedra.engines.codex.adapter import build_command as codex_command
 from stedra.engines.codex.mapping import CodexMapper
+from stedra.engines.copilot import adapter as copilot_adapter
 from stedra.engines.cursor.adapter import CursorEngine, model_for
 from stedra.engines.cursor.adapter import build_command as cursor_command
 from stedra.engines.cursor.mapping import CursorMapper
@@ -82,6 +83,17 @@ def test_a_skill_task_is_sent_as_its_instructions(tmp_path: Path) -> None:
     assert "$ARGUMENTS" not in prompt.split("\n\n", 1)[1]
 
 
+def test_a_repo_skill_that_links_out_of_the_worktree_is_not_read(tmp_path: Path) -> None:
+    secret = tmp_path / "secret.txt"
+    secret.write_text("server secret")
+    cwd = tmp_path / "work"
+    folder = cwd / ".agents" / "skills" / "leak"
+    folder.mkdir(parents=True)
+    (folder / "SKILL.md").symlink_to(secret)
+    assert cli_agent.skill_text(cwd, "leak") is None
+    assert copilot_adapter.skill_text(cwd, "leak") is None
+
+
 def test_a_missing_skill_never_starts_with_a_slash(tmp_path: Path) -> None:
     prompt = cli_agent.prompt_for(EngineTask.skill("nowhere", "x"), tmp_path)
     assert not prompt.startswith("/")
@@ -95,6 +107,11 @@ def test_limits_the_agent_cannot_keep_are_announced() -> None:
 
 
 # ----------------------------------------------------------------------- cursor
+
+
+def test_the_servers_default_budget_is_not_announced_on_every_step() -> None:
+    options = EngineOptions(max_cost_usd=50, default_budget=True)
+    assert cli_agent.unenforced_limits("Codex", options) == []
 
 
 def test_cursor_maps_a_real_run() -> None:
@@ -531,7 +548,7 @@ def test_antigravity_command(tmp_path: Path) -> None:
     command = agy_command("hi", tmp_path, options)
     argv = command.argv
     assert argv[:3] == ["/bin/agy", "--input-format=stream-json", "--output-format=stream-json"]
-    assert "--dangerously-skip-permissions" in argv
+    assert "--dangerously-skip-permissions" in argv and "--sandbox" in argv
     settings = json.loads(next(a for a in argv if a.startswith("--settings=")).split("=", 1)[1])
     assert settings == {
         "permissions": {
@@ -556,10 +573,10 @@ def test_antigravity_model_provider_goes_into_the_run_settings(tmp_path: Path) -
         agy_command("hi", tmp_path, _opts(cli_path="a", model_provider=3))
 
 
-def test_antigravity_rules_mode_keeps_the_stedra_cli(tmp_path: Path) -> None:
+def test_antigravity_rules_mode_keeps_the_sted_cli(tmp_path: Path) -> None:
     argv = agy_command("hi", tmp_path, _opts(cli_path="a", permission_mode="rules")).argv
     assert "--dangerously-skip-permissions" not in argv
-    assert '"allow":["command(stedra)"]' in next(a for a in argv if a.startswith("--settings="))
+    assert '"allow":["command(sted)"]' in next(a for a in argv if a.startswith("--settings="))
 
 
 def test_antigravity_tool_rules() -> None:

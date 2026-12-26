@@ -13,11 +13,11 @@ from stedra.workitems.integrations.http import MAX_ITEMS, check_item_count, requ
 from stedra.workitems.integrations.secrets import resolve_secret
 
 
-def fetch(integration: RepoIntegration, repo_name: str) -> dict[str, Any]:
+def fetch(integration: RepoIntegration, repo_name: str, *, cli: bool) -> dict[str, Any]:
     config = _config(integration)
     token = resolve_secret(integration.secret_env, required=False)
     jql = _jql(config)
-    cli_issues = cli_auth.search_jira(config.base_url, jql, limit=MAX_ITEMS)
+    cli_issues = cli_auth.search_jira(config.base_url, jql, limit=MAX_ITEMS) if cli else None
     if cli_issues is not None:
         check_item_count("jira", len(cli_issues))
         return _result(
@@ -66,11 +66,11 @@ def fetch(integration: RepoIntegration, repo_name: str) -> dict[str, Any]:
     return _result(integration, repo_name, items)
 
 
-def test_connection(integration: RepoIntegration) -> None:
+def test_connection(integration: RepoIntegration, *, cli: bool) -> None:
     config = _config(integration)
     jql = _jql(config)
     token = resolve_secret(integration.secret_env, required=False)
-    cli_issues = cli_auth.search_jira(config.base_url, jql, limit=1)
+    cli_issues = cli_auth.search_jira(config.base_url, jql, limit=1) if cli else None
     if cli_issues is not None:
         check_item_count("jira", len(cli_issues))
         return

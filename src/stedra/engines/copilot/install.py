@@ -11,6 +11,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from stedra.core.child_env import child_env
 from stedra.engines.claude import install as _claude
 
 __all__ = ["SKILLS_DIR", "check", "cli_path", "install", "version"]
@@ -39,7 +40,12 @@ def check() -> list[str]:
         return ["GitHub Copilot CLI is not installed (no `copilot` on PATH)"]
     try:
         proc = subprocess.run(
-            [cli, "--version"], capture_output=True, text=True, timeout=30, check=False
+            [cli, "--version"],
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+            env=child_env("copilot"),
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
         return [f"cannot run {cli}: {exc}"]

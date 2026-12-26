@@ -146,6 +146,15 @@ async def test_archived_auto_pending_waits_until_unarchived(env: Env, server: Se
     await _drain(server)
 
 
+async def test_a_long_queue_is_read_in_batches(
+    env: Env, server: Server, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _install(env, QUICK)
+    monkeypatch.setattr(scheduling, "BATCH", 2)
+    items = [_item(env) for _ in range(4)]
+    assert [i.id for i in scheduling.candidates(env.db)] == [i.id for i in items[:2]]
+
+
 async def test_priority_then_age_order(env: Env, server: Server) -> None:
     _install(env, QUICK)
     oldest_p2 = _item(env, title="old P2")

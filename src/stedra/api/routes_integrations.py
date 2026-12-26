@@ -11,7 +11,13 @@ from stedra.access.principal import Action, Principal, require
 from stedra.api.deps import P, S
 from stedra.core.db import utcnow
 from stedra.repos import registry
-from stedra.workitems.integrations import IntegrationError, IntegrationKind, test_connection
+from stedra.workitems.integrations import (
+    IntegrationAccess,
+    IntegrationError,
+    IntegrationKind,
+    access_for,
+    test_connection,
+)
 from stedra.workitems.integrations.config import parse_config, validate_secret_env
 from stedra.workitems.integrations.secrets import resolve_secret
 
@@ -35,23 +41,24 @@ class IntegrationBody(BaseModel):
         return value
 
 
-def _validated(body: IntegrationBody) -> IntegrationBody:
+def _validated(body: IntegrationBody, access: IntegrationAccess) -> IntegrationBody:
     try:
         parse_config(body.kind, body.config)
         validate_secret_env(body.secret_env)
+        access.check_secret(body.secret_env)
     except IntegrationError as exc:
         raise HTTPException(422, str(exc)) from None
     return body
 
 
-def _shown(integration: RepoIntegration) -> dict[str, Any]:
+def _shown(integration: RepoIntegration, access: IntegrationAccess) -> dict[str, Any]:
     return {
         "id": integration.id,
         "kind": integration.kind,
         "name": integration.name,
         "config": integration.config,
         "secret_env": integration.secret_env,
-        "complete": integrations.is_complete(integration),
+        "complete": integrations.is_complete(integration, access),
     }
 
 
@@ -77,14 +84,16 @@ def _record(
 def list_integrations(repo: str, server: S, p: P) -> list[dict[str, Any]]:
     found = registry.get_repo(server.db, repo)
     require(server.db, p, Action.REPO_SETTINGS, found)
-    return [_shown(item) for item in integrations.list_for_repo(server.db, found.id)]
+    access = access_for(server.config, found.name)
+    return [_shown(item, access) for item in integrations.list_for_repo(server.db, found.id)]
 
 
 @router.post("/repos/{repo}/integrations", status_code=201)
 def create_integration(repo: str, body: IntegrationBody, server: S, p: P) -> dict[str, str]:
     found = registry.get_repo(server.db, repo)
     require(server.db, p, Action.REPO_SETTINGS, found)
-    validated = _validated(body)
+    access = access_for(server.config, found.name)
+    validated = _validated(body, access)
     integration = RepoIntegration(
         repo_id=found.id,
         kind=validated.kind,
@@ -110,7 +119,8 @@ def update_integration(
     current = integrations.get_for_repo(server.db, found.id, integration_id)
     if current is None:
         raise HTTPException(404, "Integration not found")
-    validated = _validated(body)
+    access = access_for(server.config, found.name)
+    validated = _validated(body, access)
     updated = current.model_copy(
         update={
             "kind": validated.kind,
@@ -122,7 +132,7 @@ def update_integration(
     )
     integrations.save(server.db, updated)
     _record(server, p, "update", found.id, updated.id, updated.kind)
-    return _shown(updated)
+    return _shown(updated, access)
 
 
 @router.delete("/repos/{repo}/integrations/{integration_id}", status_code=204)
@@ -146,7 +156,7 @@ def test_integration(repo: str, integration_id: str, server: S, p: P) -> dict[st
     if integration is None:
         raise HTTPException(404, "Integration not found")
     try:
-        test_connection(integration)
+        test_connection(integration, access_for(server.config, found.name))
     except IntegrationError as exc:
         message = str(exc)
         try:
@@ -168,6 +178,7 @@ def test_integration(repo: str, integration_id: str, server: S, p: P) -> dict[st
 def backlog_providers(repo: str, server: S, p: P) -> list[dict[str, Any]]:
     """Complete project connections safe to show participants."""
     found = registry.get_repo(server.db, repo)
+    access = access_for(server.config, found.name)
     return [
         {
             "id": integration.id,
@@ -176,5 +187,5 @@ def backlog_providers(repo: str, server: S, p: P) -> list[dict[str, Any]]:
             "complete": True,
         }
         for integration in integrations.list_for_repo(server.db, found.id)
-        if integrations.is_complete(integration)
+        if integrations.is_complete(integration, access)
     ]

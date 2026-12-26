@@ -304,7 +304,7 @@ def _close(rc: RunContext, row: HookExec) -> HookExec:
     row.ended_at = utcnow()
     if row.started_at is not None:
         row.duration_ms = int((row.ended_at - row.started_at).total_seconds() * 1000)
-    rc.shared.spent_usd += row.cost_usd
+    rc.shared.close(row.id, row.cost_usd)
     store.update(rc.db, row)
     rc.emit(
         "hook_finished",

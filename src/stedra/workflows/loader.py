@@ -7,6 +7,7 @@ A path to a ``.yml`` file or a workflow folder is loaded directly.
 
 from __future__ import annotations
 
+import re
 import shutil
 from dataclasses import dataclass
 from pathlib import Path
@@ -17,7 +18,12 @@ import yaml
 from pydantic import ValidationError
 
 from stedra.core.home import home_root
-from stedra.workflows.schema import BUILTIN_TRACKING_HOOKS, Workflow
+from stedra.workflows.schema import (
+    BUILTIN_TRACKING_HOOKS,
+    GateStep,
+    Workflow,
+    WorkflowCallStep,
+)
 
 BUILTIN_DIR = Path(__file__).parent / "builtins"
 REPO_WORKFLOWS_DIR = Path(".stedra") / "workflows"
@@ -114,6 +120,34 @@ def resolve(ref: str, repo_root: Path | None) -> LoadedWorkflow:
     found = find(ref, repo_root)
     if found is None:
         raise WorkflowError(f"No workflow {ref!r} (see `sted workflow list`)")
+    return found
+
+
+_INPUT_REFERENCE = re.compile(r"\binputs\s*(?:\.\s*|\[\s*['\"])([A-Za-z_][\w-]*)")
+
+
+def gate_inputs(
+    definition: Workflow, repo_root: Path | None, _seen: frozenset[str] = frozenset()
+) -> set[str]:
+    """Inputs of a workflow that answer a gate before it is asked: its own gates'
+    ``verdict_input`` and what it passes on to those of the workflows it calls."""
+    found: set[str] = set()
+    for _, step, _ in definition.iter_steps():
+        if isinstance(step, GateStep) and step.verdict_input:
+            found.add(step.verdict_input)
+        elif isinstance(step, WorkflowCallStep):
+            called: set[str] | None = None  # which one is known only at run time
+            if "{{" not in step.workflow:
+                if step.workflow in _seen:
+                    continue
+                try:
+                    child = resolve(step.workflow, repo_root).definition
+                except WorkflowError:
+                    continue  # the step fails when it runs
+                called = gate_inputs(child, repo_root, _seen | {definition.id})
+            for name, value in step.input.items():
+                if called is None or name in called:
+                    found.update(_INPUT_REFERENCE.findall(str(value)))
     return found
 
 

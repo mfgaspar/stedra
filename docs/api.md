@@ -132,8 +132,8 @@ A run that starts returns 202 with the run brief plus `run_id` and any applicabl
 | `GET /repos/{repo}/workflows/{id}` | definition (with `stages`, null when the workflow declares none, see [Stages](workflow-reference.md#stages)) and effective hooks |
 | `GET /repos/{repo}/features` | features with run counts |
 | `GET /repos/{repo}/features/{feature}` | paths, which spec files exist, worktree, runs, totals |
-| `POST /repos/{repo}/runs` | `{workflow, feature?, inputs}`: start a run (202, with `warnings`). `test_command` or `allowed_tools` in `inputs` needs the Superuser role (they are the repo's settings), as on `/builds` and `/runs/{run}/resume` |
-| `GET /runs?repo=&feature=&status=&since=&limit=` | root runs, newest first, with cost |
+| `POST /repos/{repo}/runs` | `{workflow, feature?, inputs}`: start a run (202, with `warnings`). `test_command` or `allowed_tools` in `inputs` needs the Superuser role (they are the repo's settings), as on `/builds` and `/runs/{run}/resume`; an input that answers a gate in advance (`verdict_input`) needs the Tech lead role |
+| `GET /runs?repo=&feature=&status=&since=&limit=` | root runs, newest first, with cost (`limit` 1 to 1000, default 50) |
 | `GET /runs/{run}` | status, current step, `waiting` (the gate or questions step it's paused at; at a skills gate, `waiting.skills` lists eligible `{package, description}` suggestions; at a questions step, `waiting.questions` lists the pending questions it waits for), every step, totals and worktree |
 | `GET /runs/{run}/steps/{exec_id}` | one step execution: totals, hooks, files, actions |
 | `GET /runs/{run}/trace?step=` | actions per step, hooks nested |
@@ -357,7 +357,10 @@ Create requests use `{kind, name, config, secret_env?}`. Example provider config
 
 `secret_env` is the name of an environment variable, not the secret value. Use a variable name
 matching `STEDRA_INTEGRATION_[A-Za-z0-9_]+`, and set its value in the Stedra server process
-environment. References outside this namespace are rejected for every integration kind. Jira,
+environment. References outside this namespace are rejected for every integration kind. On a server
+with sign-in or a token, the operator must also list the name, or for CLI authentication what it may
+read, under `credentials.integrations.<project>` in [config.yml](cli.md); otherwise saving a
+`secret_env` returns 422 and the connection is incomplete. Jira,
 Azure DevOps and GitHub can use their provider CLI on the same host as the Stedra server; when
 that CLI is installed, its authentication is preferred over `secret_env`. If CLI authentication
 is unavailable, the server falls back to `secret_env`. CLI credentials on a desktop are not

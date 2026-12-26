@@ -26,9 +26,9 @@ _FIELDS = (
 )
 
 
-def fetch(integration: RepoIntegration, repo_name: str) -> dict[str, Any]:
+def fetch(integration: RepoIntegration, repo_name: str, *, cli: bool) -> dict[str, Any]:
     config = _config(integration)
-    headers = _headers(integration)
+    headers = _headers(integration, cli=cli)
     query_url = _wiql_url(config)
     query = _wiql(config)
     payload, _ = request_json(
@@ -69,13 +69,13 @@ def fetch(integration: RepoIntegration, repo_name: str) -> dict[str, Any]:
     return _result(integration, repo_name, items)
 
 
-def test_connection(integration: RepoIntegration) -> None:
+def test_connection(integration: RepoIntegration, *, cli: bool) -> None:
     config = _config(integration)
     payload, _ = request_json(
         "POST",
         _wiql_url(config, top=1),
         kind="azure_devops",
-        headers=_headers(integration),
+        headers=_headers(integration, cli=cli),
         json_body={"query": _wiql(config)},
     )
     if not isinstance(payload, dict) or not isinstance(payload.get("workItems"), list):
@@ -89,9 +89,9 @@ def _config(integration: RepoIntegration) -> AzureDevOpsConfig:
     return config
 
 
-def _headers(integration: RepoIntegration) -> dict[str, str]:
+def _headers(integration: RepoIntegration, *, cli: bool) -> dict[str, str]:
     secret = resolve_secret(integration.secret_env, required=False)
-    token = cli_auth.resolve_azure_devops_token()
+    token = cli_auth.resolve_azure_devops_token() if cli else None
     if token:
         return {"Accept": "application/json", "Authorization": f"Bearer {token}"}
     token = secret or resolve_secret(integration.secret_env, required=True)

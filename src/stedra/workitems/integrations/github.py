@@ -17,7 +17,7 @@ from stedra.workitems.integrations.http import (
 from stedra.workitems.integrations.secrets import resolve_secret
 
 
-def fetch(integration: RepoIntegration, repo_name: str) -> dict[str, Any]:
+def fetch(integration: RepoIntegration, repo_name: str, *, cli: bool) -> dict[str, Any]:
     config = _config(integration)
     secret = resolve_secret(integration.secret_env, required=False)
     cli_issues = cli_auth.search_github(
@@ -25,7 +25,7 @@ def fetch(integration: RepoIntegration, repo_name: str) -> dict[str, Any]:
         config.repo,
         config.state,
         limit=MAX_ITEMS,
-    )
+    ) if cli else None
     if cli_issues is not None:
         check_item_count("github", len(cli_issues))
         normalized_cli_items = [
@@ -67,7 +67,7 @@ def fetch(integration: RepoIntegration, repo_name: str) -> dict[str, Any]:
     return _result(integration, repo_name, items)
 
 
-def test_connection(integration: RepoIntegration) -> None:
+def test_connection(integration: RepoIntegration, *, cli: bool) -> None:
     config = _config(integration)
     secret = resolve_secret(integration.secret_env, required=False)
     cli_issues = cli_auth.search_github(
@@ -75,7 +75,7 @@ def test_connection(integration: RepoIntegration) -> None:
         config.repo,
         config.state,
         limit=1,
-    )
+    ) if cli else None
     if cli_issues is not None:
         check_item_count("github", len(cli_issues))
         return

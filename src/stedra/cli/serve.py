@@ -5,6 +5,7 @@ from __future__ import annotations
 import typer
 
 from stedra.cli.common import err_console, handle_errors, open_store
+from stedra.core import procs
 from stedra.core.config import load_config
 
 LOCAL_HOSTS = ("127.0.0.1", "localhost", "::1")
@@ -39,6 +40,7 @@ def serve(
             " reach it can start runs. Set server.token in config.yml or STEDRA_API_TOKEN.",
             highlight=False,
         )
+    procs.hide_from_children()
     uvicorn.run(
         create_app(home, sample_data=sample_data or None),
         host=bind,

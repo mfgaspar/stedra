@@ -67,6 +67,20 @@ describe('DesktopStore', () => {
   })
 })
 
+describe('a Linux desktop without a keyring', () => {
+  const basicText = (): Cipher => ({ ...fakeCipher(), getSelectedStorageBackend: () => 'basic_text' })
+
+  it('keeps tokens in memory only and removes those saved with the fixed password', async () => {
+    const dir = tmp()
+    const file = path.join(dir, 'tokens.json')
+    await new DesktopStore(dir, fakeCipher()).setTokens('a', tokens)
+    const store = new DesktopStore(dir, basicText(), vi.fn())
+    await store.setTokens('b', tokens)
+    expect(await store.getTokens('b')).toEqual(tokens)
+    await vi.waitFor(() => expect(() => readFileSync(file)).toThrow())
+  })
+})
+
 describe('window bounds', () => {
   it('round-trips and ignores junk', async () => {
     const dir = tmp()

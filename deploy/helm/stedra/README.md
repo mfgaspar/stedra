@@ -10,7 +10,8 @@ helm install shop deploy/helm/stedra -n stedra --create-namespace \
   --set secrets.anthropicApiKey=... --set secrets.ghToken=... \
   --set auth.issuer=https://dex.example.com/dex \
   --set corsOrigins={https://shop.example.com} \
-  --set ingress.enabled=true,ingress.host=shop.example.com
+  --set ingress.enabled=true,ingress.host=shop.example.com \
+  --set 'ingress.tls[0].secretName=shop-tls,ingress.tls[0].hosts[0]=shop.example.com'
 ```
 
 - `helm dependency update` is required before `helm lint`, `helm template` and `helm install`,
@@ -22,6 +23,11 @@ helm install shop deploy/helm/stedra -n stedra --create-namespace \
   refuses to render. To keep tokens out of Helm values, create a Secret with the keys
   `STEDRA_API_TOKEN`, `ANTHROPIC_API_KEY`, `GH_TOKEN`, `GIT_USER_NAME`, `GIT_USER_EMAIL` and set
   `secrets.existingSecret`.
+- `ingress.tls` is required with `ingress.enabled=true`: requests carry tokens, so the chart
+  refuses to render an HTTP-only ingress. When a proxy in front of the ingress terminates TLS and
+  refuses or redirects plain HTTP, set `ingress.tlsTerminatedUpstream=true` instead. ingress-nginx
+  redirects HTTP to HTTPS once `tls` is set; for another controller set its redirect through
+  `ingress.annotations`.
 - `auth.issuer` is the public Dex URL (browsers and the pod both reach it). Leave it empty for
   token-only access. With `dex.enabled=true` the Dex subchart (version range `0.19.x`) is
   installed; configure it under `dex.config` and make its `issuer` equal `auth.issuer`.

@@ -233,6 +233,8 @@ class SqliteDatabase(Database):
     def _conn(self) -> sqlite3.Connection:
         conn: sqlite3.Connection | None = getattr(self._local, "conn", None)
         if conn is None:
+            if not self.path.exists():  # its -wal and -shm files take the same mode
+                os.close(os.open(self.path, os.O_CREAT | os.O_RDWR, 0o600))
             conn = sqlite3.connect(self.path, isolation_level=None, timeout=BUSY_TIMEOUT_MS / 1000)
             conn.execute(f"PRAGMA busy_timeout={BUSY_TIMEOUT_MS}")
             _with_retry(lambda: conn.execute("PRAGMA journal_mode=WAL"))

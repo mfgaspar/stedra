@@ -252,7 +252,15 @@ each connection's `secret_env` name and the matching server environment variable
 On the server host, GitHub `gh`, Atlassian `acli`, or Azure `az` CLI authentication is preferred
 when available; otherwise Jira, Azure DevOps and GitHub use `secret_env`. A desktop CLI login is
 not sent to a remote server. Jira's account email is only required when falling back to an API
-token. Webhook authentication remains optional. Settings never return credential values. Jira
+token. Webhook authentication remains optional.
+
+On a server with sign-in or a token, a project may use only what the server's operator lists for it
+under `credentials.integrations` in `config.yml`: the `secret_env` names, and the repositories or
+projects that the server's own CLI sign-in may read for it. Anything else is refused, so an existing
+connection shows as incomplete until it is listed. A server with neither has a single user and needs
+no list.
+
+ Settings never return credential values. Jira
 accepts an optional bounded JQL condition, Azure DevOps
 an optional bounded condition within its project-scoped WIQL query, and GitHub supports open
 (default), closed or all issue states.
@@ -303,8 +311,21 @@ engines:                     # default engine_options per engine
   claude:
     transport: cli           # cli (claude -p, stream-json) or sdk (Claude Agent SDK)
   copilot:
-    permission_mode: allow-all  # allow-all (default), assisted or rules
+    permission_mode: allow-tools  # allow-tools (default), allow-all, assisted or rules
+limits:
+  default_run_cost_usd: 50   # cap of a run whose workflow sets no limits.max_cost_usd; null: none
+  max_run_cost_usd: 200      # the most a workflow's own cap can allow; null: any amount
+credentials:                 # what workflows and projects may use of the server's credentials
+  webhook_tokens:            # variables a webhook step may send, each with its allowed hosts
+    STEDRA_WEBHOOK_TOKEN: [hooks.example.com]
+  integrations:              # per project name; see "Project backlog connections"
+    shop:
+      secrets: [STEDRA_INTEGRATION_SHOP_JIRA]
+      cli: ["github:acme/shop", "jira:acme.atlassian.net/SHOP", "azure_devops:acme/Shop"]
 ```
+
+A run that reaches its cost cap fails; raise the cap and resume it. Cursor, Codex and Antigravity
+report no cost, so no cap can stop them.
 
 `engine: auto` selects the first ready engine in this order: Claude, Copilot, Cursor, Codex,
 Antigravity. `model: auto` omits a model argument and lets that engine choose. An explicitly
@@ -318,6 +339,26 @@ back. The server scans before scheduling work, then refreshes at the configured 
 Inside a run, steps and hooks see `STEDRA_RUN_ID`, `STEDRA_REPO`, `STEDRA_SCOPE`
 (`feature` or `repo`), `STEDRA_FEATURE` (feature runs only) and
 `STEDRA_WORKFLOW_DIR`.
+
+They do **not** inherit the rest of the server's (or your shell's) environment. Shell steps and
+hooks get what build tools need: `PATH`, `HOME`, locale, proxy and certificate settings, git
+identity, and the usual toolchain folders (`JAVA_HOME`, `NVM_DIR`, `VIRTUAL_ENV`…). An engine also
+gets its own sign-in and settings (`ANTHROPIC_*` and `CLAUDE_*` for Claude, `COPILOT_*` and `GH_*`
+for Copilot, and so on), never another engine's. To pass more, such as a package registry token or
+`SSH_AUTH_SOCK`, name the variables in the server's or your shell's environment:
+
+```sh
+export STEDRA_ENV_PASSTHROUGH=NPM_TOKEN,SSH_AUTH_SOCK
+```
+
+Every workflow of every project can then read them. `STEDRA_API_TOKEN` and
+`STEDRA_INTEGRATION_*` are never passed on, even when listed.
+
+Stedra's own `git` and `gh` commands get this environment too, with the `GIT_*` and SSH agent
+variables, because a repository's hooks run inside them. `GH_TOKEN` is added only to clone, push
+and open pull requests; a push with it skips the repository's `pre-push` hook, which a run could
+have written. A repository that uses Git LFS therefore needs a git credential of its own (not
+`GH_TOKEN`) for its objects to be pushed.
 
 ### OpenTelemetry
 

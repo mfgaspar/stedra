@@ -14,6 +14,8 @@ from stedra.repos import files, git
 MANIFEST = Path(__file__).parent / "assets" / "templates" / "intention" / "manifest.yml"
 PURPOSES = frozenset({"specify", "clarify", "plan", "tasks", "implement", "analyze"})
 MAX_DOCUMENT_CHARS = 16_000
+MAX_CONTEXT_CHARS = 1_000_000  # of all the documents read at once
+MAX_DECISIONS = 200
 _TOKEN = re.compile(r"[a-z0-9]+")
 _GENERIC = frozenset(
     {
@@ -45,6 +47,10 @@ _GENERIC = frozenset(
     }
 )
 _ADR_PATH = re.compile(r"^decisions/ADR-\d+[^/]*\.md$")
+
+
+class FoundationTooLarge(ValueError):
+    """The documents asked for are too many or too long to read at once."""
 
 
 @dataclass(frozen=True)
@@ -161,12 +167,20 @@ def read_foundation_context(
             tree = git.run_git(
                 root, "ls-tree", "-r", "--name-only", ref, "--", ".intention/decisions"
             )
-            for path in tree.stdout.splitlines():
-                relative = path.removeprefix(".intention/")
-                if _ADR_PATH.fullmatch(relative):
-                    selected[relative] = adr
+            decisions = [
+                relative
+                for path in tree.stdout.splitlines()
+                if _ADR_PATH.fullmatch(relative := path.removeprefix(".intention/"))
+            ]
+            if len(decisions) > MAX_DECISIONS:
+                raise FoundationTooLarge(
+                    f"The Foundation has {len(decisions)} decision records; at most"
+                    f" {MAX_DECISIONS} can be read at once. Name the ones needed with --document"
+                )
+            selected.update(dict.fromkeys(decisions, adr))
 
     found = []
+    total = 0
     for relative, metadata in selected.items():
         try:
             clean = files.clean_path(f".intention/{relative}").removeprefix(".intention/")
@@ -175,4 +189,10 @@ def read_foundation_context(
         document = _read_document(root, ref, clean, metadata)
         if document is not None:
             found.append(document)
+            total += len(document.content)
+            if total > MAX_CONTEXT_CHARS:
+                raise FoundationTooLarge(
+                    f"The selected Foundation documents exceed {MAX_CONTEXT_CHARS} characters."
+                    " Name the ones needed with --document"
+                )
     return sorted(found, key=lambda document: document.path)

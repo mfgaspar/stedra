@@ -3,7 +3,7 @@ import { errorMessage } from '@/api/client'
 import { useItemFileContent, useItemFiles } from '@/api/queries'
 import type { ChangedFile, FileChangeStatus, StepChanges } from '@/api/types'
 import { cn } from '@/lib/cn'
-import { Badge, type BadgeVariant, Panel, Skeleton, Tip } from '@/ui'
+import { Badge, type BadgeVariant, Button, Panel, Skeleton, Tip } from '@/ui'
 import { FileViewer } from './FileViewer'
 
 const STATUS: Record<FileChangeStatus, { label: string; letter: string; variant: BadgeVariant }> = {
@@ -14,6 +14,9 @@ const STATUS: Record<FileChangeStatus, { label: string; letter: string; variant:
   C: { label: 'Copied', letter: 'C', variant: 'neutral' },
   T: { label: 'Type changed', letter: 'T', variant: 'neutral' },
 }
+
+/** Rows shown at first, and added by each Show more: a run can change any number of files. */
+const ROWS = 200
 
 function Counts({ file }: { file: ChangedFile }) {
   if (file.added === null && file.removed === null) return <span className="text-muted">binary</span>
@@ -112,9 +115,7 @@ export function ChangedFiles({
                     {execution.iteration !== null ? ` · iteration ${execution.iteration}` : ''}
                   </p>
                 )}
-                <ul className="max-h-80 overflow-y-auto">
-                  {executionFiles.map(({ file }) => <FileRow key={`${execution.exec_id}:${file.path}`} file={file} open={open} onOpen={setOpen} />)}
-                </ul>
+                <FileRows files={executionFiles.map(({ file }) => file)} open={open} onOpen={setOpen} />
                 {index < step.executions.length - 1 && <div className="border-t border-line" />}
               </div>
             )
@@ -127,13 +128,40 @@ export function ChangedFiles({
       ) : (
         <>
           {where && <p className="border-b border-line px-4 py-2 font-mono text-xs text-muted">{where}</p>}
-          <ul className="max-h-80 overflow-y-auto">
-            {data?.files.map((file) => <FileRow key={file.path} file={file} open={open} onOpen={setOpen} />)}
-          </ul>
+          <FileRows files={data?.files ?? []} open={open} onOpen={setOpen} />
         </>
       )}
       <FileViewer path={visibleOpen} content={content} onClose={() => setOpen(null)} />
     </Panel>
+  )
+}
+
+function FileRows({
+  files,
+  open,
+  onOpen,
+}: {
+  files: ChangedFile[]
+  open: string | null
+  onOpen: (path: string) => void
+}) {
+  const [shown, setShown] = useState(ROWS)
+  return (
+    <>
+      <ul className="max-h-80 overflow-y-auto">
+        {files.slice(0, shown).map((file) => <FileRow key={file.path} file={file} open={open} onOpen={onOpen} />)}
+      </ul>
+      {files.length > shown && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-2">
+          <p className="font-mono text-xs text-muted" aria-live="polite">
+            {shown} of {files.length} files
+          </p>
+          <Button size="sm" variant="secondary" onClick={() => setShown((count) => count + ROWS)}>
+            Show more
+          </Button>
+        </div>
+      )}
+    </>
   )
 }
 

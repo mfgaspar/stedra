@@ -275,7 +275,10 @@ export class ServerStore {
 
   async setTokens(id: string, tokens: TokenSet) {
     // A renewal keeps the cache; a sign-in (perhaps as someone else) starts afresh.
-    if (identity(this.state.tokens[id]) !== identity(tokens)) this.identityChanged(id)
+    if (identity(this.state.tokens[id]) !== identity(tokens)) {
+      this.identityChanged(id)
+      this.refreshing.delete(id)
+    }
     this.set({ tokens: { ...this.state.tokens, [id]: tokens } })
     try {
       await this.platform.saveTokens(id, tokens)
@@ -287,6 +290,7 @@ export class ServerStore {
 
   async signOut(id: string) {
     this.clearTimer(id)
+    this.refreshing.delete(id)
     this.retries.delete(id)
     this.identityChanged(id)
     const reconnecting = { ...this.state.reconnecting }
@@ -332,21 +336,26 @@ export class ServerStore {
       }
       try {
         const next = await refreshSignIn(s, t, this.platform)
+        // signed out (or in again) meanwhile: this renewal belongs to the session that ended
+        if (this.state.tokens[id] !== t) return false
         this.retries.delete(id)
         this.setReconnecting(id, false)
         await this.setTokens(id, next)
         return true
       } catch (err) {
+        if (this.state.tokens[id] !== t) return false
         if (isRefusedGrant(err)) {
           await this.signOut(id)
           return false
         }
-        if (this.state.tokens[id]) this.retryLater(id)
+        this.retryLater(id)
         return false
       }
     })()
     this.refreshing.set(id, job)
-    void job.finally(() => this.refreshing.delete(id))
+    void job.finally(() => {
+      if (this.refreshing.get(id) === job) this.refreshing.delete(id)
+    })
     return job
   }
 

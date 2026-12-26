@@ -90,7 +90,8 @@ lockup reuses that same tile.
   reused; keep feature-only structure in the feature.
 - `RadioGroupItem` has a `segmented` variant for compact, button-like single-choice rows; use the
   default variant when options need a label and description. `MarkdownInlineContent` renders
-  inline-only Markdown (no block elements) inside labels and descriptions. `ErrorNote` is the
+  inline-only Markdown (no block elements) inside labels and descriptions. Neither loads images:
+  they show the description, linked to the source, so content can't track its readers. `ErrorNote` is the
   shared `role="alert"` block for recoverable inline errors; do not restyle it per feature.
 - Each local echo clears at most one matching server event, so repeated identical sends are
   kept in order. A pending echo counts as in-flight work for conversation status. The

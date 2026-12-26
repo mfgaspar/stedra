@@ -23,7 +23,7 @@ from pydantic import (
 from stedra.engines.base import Engine, EngineOptions, EngineTask, ToolCallEvent
 from stedra.engines.draft_permissions import is_attachment_path_allowed
 from stedra.engines.registry import EngineError
-from stedra.foundation_context import read_foundation_context
+from stedra.foundation_context import FoundationTooLarge, read_foundation_context
 from stedra.grill.attachments import AttachmentInput, validate_uploads
 from stedra.repos import files, git
 from stedra.workitems import service
@@ -190,8 +190,11 @@ def parse_reply(text: str, kind: ItemKind) -> dict[str, object]:
 
 def project_context(server: Server, repo: Repo, idea: str) -> str:
     root = Path(repo.path)
-    documents = read_foundation_context(root, "specify", idea, everything=True)
-    sections = [f"Committed Foundation {doc.path}:\n{doc.content[:5_000]}" for doc in documents]
+    try:
+        documents = read_foundation_context(root, "specify", idea, everything=True)
+        sections = [f"Committed Foundation {doc.path}:\n{doc.content[:5_000]}" for doc in documents]
+    except FoundationTooLarge as exc:
+        sections = [f"The committed Foundation is not included: {exc}"]
     words = {
         word
         for word in re.findall(r"[a-z0-9]{4,}", idea.lower())

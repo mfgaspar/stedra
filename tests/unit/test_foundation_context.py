@@ -2,7 +2,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from stedra.foundation_context import read_foundation_context
+import pytest
+
+from stedra import foundation_context
+from stedra.foundation_context import FoundationTooLarge, read_foundation_context
 
 
 def test_read_foundation_context_reads_committed_intention_documents(
@@ -46,3 +49,18 @@ def test_the_index_replaces_the_documents_and_others_are_read_on_request(
     assert [d.path for d in asked] == ["index.md", "goal/problem.md"]
     everything = read_foundation_context(git_repo, "specify", everything=True)
     assert "index.md" not in [d.path for d in everything]
+
+
+def test_reading_everything_is_bounded(
+    git_repo: Path, run_git, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    decisions = {f"decisions/ADR-{n:03}-x.md": "# Decision\n" for n in range(4)}
+    _commit(git_repo, run_git, decisions)
+    assert len(read_foundation_context(git_repo, "analyze", everything=True)) == 4
+    monkeypatch.setattr(foundation_context, "MAX_DECISIONS", 3)
+    with pytest.raises(FoundationTooLarge, match="4 decision records"):
+        read_foundation_context(git_repo, "analyze", everything=True)
+    monkeypatch.setattr(foundation_context, "MAX_DECISIONS", 10)
+    monkeypatch.setattr(foundation_context, "MAX_CONTEXT_CHARS", 20)
+    with pytest.raises(FoundationTooLarge, match="20 characters"):
+        read_foundation_context(git_repo, "analyze", everything=True)

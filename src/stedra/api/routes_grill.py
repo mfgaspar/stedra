@@ -331,9 +331,19 @@ async def upload_attachments(
 ) -> list[dict[str, Any]]:
     found = _repo(server, p, repo, Action.WORK)
     session = _session(server, found, session_id)
+    if len(files) > attachments.MAX_ATTACHMENT_FILES:
+        raise HTTPException(
+            422, f"Attach at most {attachments.MAX_ATTACHMENT_FILES} files at once"
+        )
     uploads: list[AttachmentInput] = []
+    left = attachments.MAX_REQUEST_SIZE
     for file in files:
-        data = await file.read(attachments.MAX_ATTACHMENT_SIZE + 1)
+        data = await file.read(min(attachments.MAX_ATTACHMENT_SIZE, left) + 1)
+        if len(data) > attachments.MAX_ATTACHMENT_SIZE:
+            raise HTTPException(413, f"{file.filename!r} exceeds the 10 MiB per-file limit")
+        left -= len(data)
+        if left < 0:
+            raise HTTPException(413, "The attachment batch exceeds the 25 MiB total limit")
         uploads.append(AttachmentInput(file.filename or "", data, file.content_type))
     try:
         saved = attachments.attach_files(server.db, server.home, session, uploads, by=p.name)

@@ -24,6 +24,16 @@ corsOrigins: []
 #   engines: {antigravity: {model_provider: gemini}}
 engines: {}
 
+# which of the server's credentials webhook steps and project integrations may use, e.g.
+#   credentials:
+#     webhook_tokens: {STEDRA_WEBHOOK_TOKEN: [hooks.example.com]}
+#     integrations: {shop: {secrets: [STEDRA_INTEGRATION_SHOP_JIRA], cli: ["github:acme/shop"]}}
+# What isn't listed is refused (docs/cli.md).
+credentials: {}
+
+# cost caps per run, e.g. {default_run_cost_usd: 50, max_run_cost_usd: 200} (the defaults)
+limits: {}
+
 # The chart's claim is kept on `helm uninstall` (helm.sh/resource-policy: keep). Set
 # `existingClaim` to mount a claim you manage instead (size and storageClass are then unused),
 # e.g. the one a previous release left behind.
@@ -36,7 +46,13 @@ ingress:
   enabled: false
   className: ""
   host: stedra.example.com
+  # required with ingress.enabled: requests carry sign-in and API tokens
   tls: []        # e.g. [{secretName: stedra-tls, hosts: [stedra.example.com]}]
+  # true: a proxy in front of the ingress terminates TLS and refuses or redirects plain HTTP
+  tlsTerminatedUpstream: false
+  # ingress-nginx redirects HTTP to HTTPS once tls is set; other controllers need to be told,
+  # e.g. {traefik.ingress.kubernetes.io/router.entrypoints: websecure}
+  annotations: {}
 
 # Set `existingSecret` to use a Secret you manage (keys: STEDRA_API_TOKEN, ANTHROPIC_API_KEY,
 # GH_TOKEN, GIT_USER_NAME, GIT_USER_EMAIL, and optionally CURSOR_API_KEY, CODEX_API_KEY,

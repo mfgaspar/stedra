@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 from typing import TYPE_CHECKING, Any
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -61,6 +62,13 @@ async def execute(rc: RunContext, step: WebhookStep, row: StepExec, scope: Scope
 
     headers = {"Content-Type": "application/json"}
     if step.token_env:
+        hosts = rc.runner.config.credentials.webhook_tokens.get(step.token_env, [])
+        host = (urlsplit(url).hostname or "").lower()
+        if host not in {allowed.lower() for allowed in hosts}:
+            return failed(
+                f"{step.token_env} may not be sent to {host}: an operator must list it with that"
+                " host under credentials.webhook_tokens in the Stedra config"
+            )
         token = os.environ.get(step.token_env)
         if not token:
             return failed(f"webhook requires environment variable {step.token_env}")

@@ -17,6 +17,8 @@ spec:
       labels:
         app: stedra
     spec:
+      # the server doesn't call the Kubernetes API, and what it runs must not either
+      automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001

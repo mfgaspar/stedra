@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 import pytest
 
 from stedra.core.config import ConfigError, load_config
+from stedra.core.db import open_database
 from stedra.core.home import Home, ensure_home, home_root
 
 
@@ -90,3 +92,15 @@ def test_config_errors(home: Home, content: str, expected: str) -> None:
         load_config(home)
     assert expected in str(err.value)
     assert str(home.config_path) in str(err.value)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX modes")
+def test_the_home_is_private_even_when_it_was_not(tmp_path: Path) -> None:
+    root = tmp_path / "h"
+    (root / "runs").mkdir(parents=True)
+    root.chmod(0o755)
+    home = ensure_home(root)
+    open_database(home).close()
+    for path in (home.root, home.runs, home.repos, home.worktrees):
+        assert path.stat().st_mode & 0o077 == 0, path
+    assert home.db_path.stat().st_mode & 0o077 == 0

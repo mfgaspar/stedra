@@ -6,6 +6,8 @@ path, a symlink pointing out) or goes into ``.git`` is refused with :class:`File
 
 from __future__ import annotations
 
+import os
+import stat
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -13,6 +15,7 @@ from typing import Any
 from stedra.repos import git
 
 MAX_TEXT_BYTES = 512 * 1024  # longer files are cut here (``truncated``)
+MAX_COUNTED_BYTES = 32 * 1024 * 1024  # lines of a larger new file are not counted
 DOCUMENT_FOLDERS = ("docs/", "specs/", ".intention/", ".clarity/", ".stedra/memory/")
 DOCUMENT_EXTENSIONS = (
     ".md", ".markdown", ".txt", ".rst", ".adoc", ".pdf", ".docx", ".csv", ".json", ".yaml",
@@ -73,6 +76,29 @@ def clean_path(path: str) -> str:
     return pure.as_posix()
 
 
+def count_lines(path: Path) -> int | None:
+    """Lines in a regular file; None for a binary, unreadable or special one, a symbolic link
+    (it can lead anywhere) and one larger than :data:`MAX_COUNTED_BYTES`."""
+    # O_NONBLOCK: opening a FIFO must not wait for a writer
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    lines, last, left = 0, b"\n", MAX_COUNTED_BYTES
+    try:
+        if path.is_symlink():
+            return None
+        with open(os.open(path, flags | getattr(os, "O_BINARY", 0)), "rb") as f:
+            info = os.fstat(f.fileno())
+            if not stat.S_ISREG(info.st_mode) or info.st_size > MAX_COUNTED_BYTES:
+                return None
+            while left > 0 and (chunk := f.read(min(left, 1024 * 1024))):
+                if left == MAX_COUNTED_BYTES and b"\0" in chunk[:8192]:
+                    return None
+                lines += chunk.count(b"\n")
+                last, left = chunk[-1:], left - len(chunk)
+    except OSError:
+        return None
+    return lines + (last != b"\n")
+
+
 def _decode(data: bytes, *, path: str, source: str, size: int) -> FileContent:
     head = data[:MAX_TEXT_BYTES]
     if b"\0" in head[:8192]:
@@ -104,5 +130,5 @@ def read_commit(repo: Path, ref: str, path: str, *, source: str) -> FileContent 
     if kind.returncode != 0 or kind.stdout.strip() != "blob":
         return None
     size = int(git.git(repo, "cat-file", "-s", spec))
-    proc = git.run_git_bytes(repo, "cat-file", "blob", spec)
+    proc = git.run_git_bytes(repo, "cat-file", "blob", spec, limit=MAX_TEXT_BYTES + 1)
     return _decode(proc, path=rel, source=source, size=size)

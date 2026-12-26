@@ -95,6 +95,8 @@ def attach_files(
             relative = PurePosixPath(rel_path)
             source = source_dir.joinpath(*relative.parts)
             materialized = workspace_dir.joinpath(*relative.parts)
+            _check_target(source_dir, source)
+            _check_target(workspace_dir, materialized)
             source.parent.mkdir(parents=True, exist_ok=True)
             materialized.parent.mkdir(parents=True, exist_ok=True)
             source.write_bytes(upload.data)
@@ -152,6 +154,8 @@ def validate_uploads(uploads: list[AttachmentInput]) -> list[tuple[str, Attachme
             path = repo_files.clean_path(upload.relative_path)
         except repo_files.FileError as exc:
             raise GrillAttachmentError(str(exc)) from exc
+        if ":" in path:  # a drive or an alternate data stream on Windows
+            raise GrillAttachmentError(f"{path!r} must not contain a colon")
         if not path.lower().endswith(repo_files.DOCUMENT_EXTENSIONS):
             raise GrillAttachmentError(
                 f"{path!r} has an unsupported file type; use a supported document format"

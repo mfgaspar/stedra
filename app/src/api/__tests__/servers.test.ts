@@ -161,6 +161,30 @@ describe('ServerStore', () => {
       store.dispose()
     })
 
+    it('does not restore a session that was signed out during its renewal', async () => {
+      let answer = () => {}
+      const asked = new Promise<void>((resolve) => {
+        dex()
+        server.use(
+          http.post('https://dex.test/token', () => {
+            resolve()
+            return new Promise<Response>((send) => {
+              answer = () => send(HttpResponse.json({ id_token: jwt('ana', 'new'), refresh_token: 'r2', expires_in: 3600 }))
+            })
+          }),
+        )
+      })
+      const { store, platform } = await signedIn()
+      const renewal = store.refresh('srv_r')
+      await asked
+      await store.signOut('srv_r')
+      answer()
+      await expect(renewal).resolves.toBe(false)
+      expect(store.session('srv_r')).toBe('signed_out')
+      expect(platform.saved.tokens.srv_r).toBeUndefined()
+      store.dispose()
+    })
+
     it('signs out on a 401 from the token endpoint', async () => {
       dex(() => HttpResponse.json({ error: 'invalid_client' }, { status: 401 }))
       const { store } = await signedIn()

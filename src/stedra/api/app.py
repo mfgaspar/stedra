@@ -56,6 +56,7 @@ from stedra.tracking import records, views
 from stedra.workflows import loader, publish
 from stedra.workflows.inputs import build_description_inputs
 from stedra.workflows.loader import WorkflowError
+from stedra.workflows.schema import Workflow
 from stedra.workitems import service as work_items
 from stedra.workitems.scheduler import Scheduler, fail_unlaunched_runs
 from stedra.workitems.service import REPO_OWNED_INPUTS, WorkItemError
@@ -426,6 +427,19 @@ def create_app(
         if REPO_OWNED_INPUTS & set(inputs):
             require(server.db, p, Action.REPO_SETTINGS, repo)
 
+    def gate_answers(
+        server: Server,
+        p: Principal,
+        repo: Repo | None,
+        definition: Workflow,
+        inputs: dict[str, Any],
+    ) -> None:
+        """An input that answers a gate in advance is that gate's decision, so it needs the
+        role that decides gates."""
+        given = {name for name, value in inputs.items() if value not in (None, "")}
+        if given & loader.gate_inputs(definition, Path(repo.path) if repo else None):
+            require(server.db, p, Action.APPROVE, repo)
+
     def run_repo(server: Server, run_id: str) -> tuple[Run, Repo | None]:
         """The run (404 when unknown) and the repo it belongs to."""
         run = views.get_run(server.db, run_id)
@@ -638,7 +652,7 @@ def create_app(
                 name: (files_dir / f"{name}.md").exists() for name in ("spec", "plan", "tasks")
             },
             "runs": (
-                views.list_runs(server.db, repo=found, feature=record, limit=None) if record else []
+                views.list_runs(server.db, repo=found, feature=record, limit=1000) if record else []
             ),
             "totals": (
                 views.cost(server.db, "feature", repo=found, feature=record)["total"]
@@ -671,6 +685,7 @@ def create_app(
         owned_inputs(server, p, found, body.inputs)
         requested = body.workflow or server.config.defaults.workflow
         workflow = loader.resolve(requested, Path(found.path))
+        gate_answers(server, p, found, workflow.definition, body.inputs)
         runner = server.runner()
         run = runner.create_run(
             found, workflow, body.inputs, feature=body.feature, started_by=speaker(p, None)
@@ -688,6 +703,7 @@ def create_app(
         requested = body.workflow or server.config.defaults.workflow
         loaded = loader.resolve(requested, Path(found.path))
         inputs = build_description_inputs(loaded.definition, body.spec, body.inputs)
+        gate_answers(server, p, found, loaded.definition, inputs)
         run = runner.create_run(
             found, loaded, inputs, feature=body.feature, started_by=speaker(p, None)
         )
@@ -701,7 +717,7 @@ def create_app(
         feature: str | None = None,
         status: RunStatusName | None = None,
         since: datetime | None = None,
-        limit: Annotated[int, Query(ge=0, le=1000)] = 50,
+        limit: Annotated[int, Query(ge=1, le=1000)] = 50,
     ) -> list[dict[str, Any]]:
         """Root runs, newest first. ``feature`` needs ``repo``."""
         found = registry.get_repo(server.db, repo) if repo else None
@@ -716,7 +732,7 @@ def create_app(
             feature=feat,
             status=RunStatus(status) if status else None,
             since=since,
-            limit=limit or None,
+            limit=limit,
         )
 
     @app.get("/runs/{run_id}", tags=["runs"], dependencies=auth)
@@ -776,6 +792,15 @@ def create_app(
         _, found = run_repo(server, run_id)
         require(server.db, p, Action.WORK if body.choice is None else Action.APPROVE, found)
         owned_inputs(server, p, found, body.inputs)
+        if body.inputs:
+            definition = RunFiles(server.home.run_dir(run_id)).definition
+            gate_answers(
+                server,
+                p,
+                found,
+                loader.parse_workflow(definition.read_text(), str(definition)),
+                body.inputs,
+            )
         inputs = body.inputs
         item = work_items.for_run(server.db, run_id)
         if item is not None:  # a work item's runs take these from the repo's settings

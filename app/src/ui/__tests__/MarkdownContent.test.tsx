@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ToastProvider } from '../Toast'
-import { MarkdownContent } from '../MarkdownContent'
+import { MarkdownContent, MarkdownInlineContent } from '../MarkdownContent'
 
 describe('MarkdownContent', () => {
   it('renders_markdown_and_gfm', () => {
@@ -16,6 +16,20 @@ describe('MarkdownContent', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(2)
     expect(screen.getByText('removed').tagName).toBe('DEL')
     expect(screen.getByRole('table')).toBeInTheDocument()
+  })
+
+  it('never_loads_images', () => {
+    const { container } = render(
+      <>
+        <MarkdownContent text="![Build status](https://tracker.example/a.png)" />
+        <MarkdownContent linkBehavior="text" text="![](https://tracker.example/b.png)" />
+        <MarkdownInlineContent text="![c](https://tracker.example/c.png)" />
+      </>,
+    )
+
+    expect(container.querySelector('img')).toBeNull()
+    expect(screen.getByRole('link', { name: '[Image: Build status]' })).toHaveAttribute('rel', 'noreferrer')
+    expect(screen.getAllByRole('link')).toHaveLength(1)
   })
 
   it('does_not_execute_raw_html_and_copies_fenced_code', async () => {

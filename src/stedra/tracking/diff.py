@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from stedra.core.models import FileStatus
+from stedra.repos.files import count_lines
 from stedra.repos.git import git
 
 _DIFF = ("diff", "--no-ext-diff", "--no-textconv", "--no-color", "-M", "-z")
@@ -94,16 +95,5 @@ def diff_checkout(worktree: Path, base: str) -> list[Change]:
     for path in filter(None, untracked):
         if path in seen:
             continue
-        changes.append(Change(path, FileStatus.ADDED, None, _line_count(worktree / path), 0))
+        changes.append(Change(path, FileStatus.ADDED, None, count_lines(worktree / path), 0))
     return sorted(changes, key=lambda c: c.path)
-
-
-def _line_count(path: Path) -> int | None:
-    """Lines in a new file, None for a binary (or unreadable) one."""
-    try:
-        data = path.read_bytes()
-    except OSError:
-        return None
-    if b"\0" in data[:8192]:
-        return None
-    return data.count(b"\n") + (0 if not data or data.endswith(b"\n") else 1)

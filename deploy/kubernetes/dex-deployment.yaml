@@ -23,6 +23,12 @@ spec:
         - name: dex
           image: ghcr.io/dexidp/dex:v2.41.1
           command: ["dex", "serve", "/etc/dex/config.yml"]
+          env:
+            - name: DEX_ADMIN_PASSWORD_HASH
+              valueFrom:
+                secretKeyRef:
+                  name: stedra-secrets
+                  key: DEX_ADMIN_PASSWORD_HASH
           ports:
             - name: http
               containerPort: 5556

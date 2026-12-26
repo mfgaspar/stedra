@@ -15,6 +15,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import AsyncIterator
 from contextlib import suppress
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, cast, get_args
 
@@ -33,6 +34,7 @@ from claude_agent_sdk.types import (
     ToolPermissionContext,
 )
 
+from stedra.core.child_env import blanked_env
 from stedra.engines.base import (
     EngineEvent,
     EngineOptions,
@@ -182,7 +184,9 @@ class ClaudeRun:
         return self.mapper.unfinished(status, None if self._stopped else "no result reported")
 
     async def events(self) -> AsyncIterator[EngineEvent]:
-        client = ClaudeSDKClient(self.options)
+        # the SDK merges these over the whole server environment
+        env = {**blanked_env("claude"), **self.options.env}
+        client = ClaudeSDKClient(replace(self.options, env=env))
         self._client = client
         try:
             await client.connect()

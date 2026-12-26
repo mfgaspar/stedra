@@ -11,6 +11,7 @@ from stedra.access.models import RepoIntegration
 from stedra.api import routes_integrations
 from stedra.core import store
 from stedra.core.models import Repo
+from stedra.workitems.integrations import IntegrationAccess
 from stedra.workitems.integrations.config import IntegrationError
 from tests.unit.oidc_helpers import FakeIssuer
 from tests.unit.test_api_access import db_of, grant, ok
@@ -24,6 +25,7 @@ from tests.unit.test_api_work_items import (  # noqa: F401  (fixtures)
 )
 
 GITHUB_CONFIG = {"owner": "acme", "repo": "app"}
+OPEN = IntegrationAccess(project="app", restricted=False)
 
 
 def test_integration_crud_is_superuser_only_and_never_returns_secret_values(
@@ -326,10 +328,10 @@ def test_cli_only_provider_is_complete_when_its_cli_is_installed(
         repo_integrations, "provider_cli_available", lambda kind: kind == "github"
     )
 
-    assert repo_integrations.is_complete(integration)
+    assert repo_integrations.is_complete(integration, OPEN)
 
     monkeypatch.setattr(repo_integrations, "provider_cli_available", lambda _kind: False)
-    assert not repo_integrations.is_complete(integration)
+    assert not repo_integrations.is_complete(integration, OPEN)
 
 
 def test_connection_test_returns_secret_free_success_or_failure(
@@ -352,7 +354,7 @@ def test_connection_test_returns_secret_free_success_or_failure(
         ),
         201,
     )
-    monkeypatch.setattr(routes_integrations, "test_connection", lambda _integration: None)
+    monkeypatch.setattr(routes_integrations, "test_connection", lambda *_args: None)
     tested = ok(
         client.post(
             f"/repos/{repo}/integrations/{created['id']}/test", headers=admin
@@ -361,7 +363,7 @@ def test_connection_test_returns_secret_free_success_or_failure(
     assert tested == {"ok": True}
     assert "connection-secret" not in repr(tested)
 
-    def fail_connection(_integration: RepoIntegration) -> None:
+    def fail_connection(*_args: object) -> None:
         raise IntegrationError("Provider returned connection-secret while testing")
 
     monkeypatch.setattr(routes_integrations, "test_connection", fail_connection)

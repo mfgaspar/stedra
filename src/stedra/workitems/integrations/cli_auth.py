@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlsplit
 
+from stedra.core import procs
 from stedra.workitems.integrations.config import IntegrationError, IntegrationKind
 
 CLI_TIMEOUT_SECONDS = 10
@@ -144,26 +145,23 @@ def _run_cli(*argv: str) -> _CommandResult | None:
         return None
     command = [executable, *argv[1:]]
     try:
-        result = subprocess.run(
+        returncode, output = procs.run_capped(
             command,
-            env=_cli_environment(),
-            stdin=subprocess.DEVNULL,
-            capture_output=True,
-            text=True,
+            limit=MAX_CLI_OUTPUT_BYTES,
             timeout=CLI_TIMEOUT_SECONDS,
-            check=False,
+            env=_cli_environment(),
         )
     except FileNotFoundError:
         return None
     except subprocess.TimeoutExpired:
         raise IntegrationError(f"{argv[0]} CLI command timed out") from None
+    except procs.OutputTooLarge:
+        raise IntegrationError(f"{argv[0]} CLI output exceeds the size limit") from None
     except OSError as exc:
         raise IntegrationError(
             f"{argv[0]} CLI could not be started ({type(exc).__name__})"
         ) from None
-    if len(result.stdout.encode("utf-8")) > MAX_CLI_OUTPUT_BYTES:
-        raise IntegrationError(f"{argv[0]} CLI output exceeds the size limit")
-    return _CommandResult(returncode=result.returncode, stdout=result.stdout)
+    return _CommandResult(returncode=returncode, stdout=output.decode("utf-8", errors="replace"))
 
 
 def _cli_environment() -> dict[str, str]:

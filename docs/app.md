@@ -305,7 +305,8 @@ Each returns at most 500 issues.
 
 **Signing in to a provider.** The server first uses a `gh`, `acli` or `az` sign-in on **its own
 host**; a sign-in on your desktop is not sent to it. Otherwise it uses `secret_env`: the name, never
-the value, of a server environment variable starting with `STEDRA_INTEGRATION_`. Jira needs an
+the value, of a server environment variable starting with `STEDRA_INTEGRATION_`. On a shared server,
+both work only for what its operator [listed for the project](cli.md#project-backlog-connections). Jira needs an
 account email only with an API token. References with an older prefix are rejected; rename both the
 reference and the variable.
 

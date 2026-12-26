@@ -115,9 +115,12 @@ export default function GrillScreen() {
   const eventStream = useGrillEvents(repo, session?.id ?? null)
   const events = useMemo(() => {
     const bySeq = new Map<number, GrillEvent>()
-    for (const event of [...(view?.events ?? []), ...eventStream.events]) bySeq.set(event.seq, event)
+    // once the stream left earlier events out, those of the first load would leave a gap
+    const first = eventStream.trimmed ? eventStream.events[0].seq : 0
+    const loaded = (view?.events ?? []).filter((event) => event.seq >= first)
+    for (const event of [...loaded, ...eventStream.events]) bySeq.set(event.seq, event)
     return [...bySeq.values()].sort((a, b) => a.seq - b.seq)
-  }, [eventStream.events, view?.events])
+  }, [eventStream.events, eventStream.trimmed, view?.events])
   const submittedAnswerEvents = useMemo(
     () =>
       events.flatMap((event) => {
@@ -653,6 +656,11 @@ export default function GrillScreen() {
                       <p className="max-w-prose text-sm text-muted">
                         Start with your project intention. The agent will ask focused questions and update the documents as the project takes shape.
                       </p>
+                    )}
+                    {eventStream.trimmed && (
+                      <Button size="sm" variant="secondary" className="self-center" onClick={eventStream.loadOlder}>
+                        Load older
+                      </Button>
                     )}
                     {conversationEntries.map((entry) =>
                       entry.kind === 'optimistic-message'

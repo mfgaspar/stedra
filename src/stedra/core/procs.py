@@ -9,16 +9,19 @@ Win32 API (``os.kill(pid, 0)`` there would send a Ctrl+C instead of probing).
 from __future__ import annotations
 
 import asyncio
+import logging
 import os
 import shutil
 import signal
 import subprocess
 import sys
+import threading
 from contextlib import suppress
 from pathlib import Path
 from typing import Any
 
 WINDOWS = sys.platform == "win32"
+log = logging.getLogger(__name__)
 
 
 def group_kwargs() -> dict[str, Any]:
@@ -107,6 +110,84 @@ def posix_shell() -> str | None:
         if candidate.is_file():
             return str(candidate)
     return None
+
+
+class OutputTooLarge(Exception):
+    """A command printed more than its caller accepts; it was killed."""
+
+
+def run_capped(
+    command: list[str], *, limit: int, timeout: float, env: dict[str, str]
+) -> tuple[int, bytes]:
+    """Run ``command`` and return its exit code and stdout (stderr is discarded). It is killed
+    as soon as it has printed more than ``limit`` bytes (:class:`OutputTooLarge`) or run for
+    ``timeout`` seconds (``subprocess.TimeoutExpired``)."""
+    proc = subprocess.Popen(
+        command,
+        env=env,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        **group_kwargs(),
+    )
+    expired = threading.Event()
+
+    def expire() -> None:
+        expired.set()
+        signal_tree(proc.pid, force=True)
+
+    timer = threading.Timer(timeout, expire)
+    timer.start()
+    try:
+        assert proc.stdout is not None
+        with proc.stdout as stdout:
+            output = stdout.read(limit + 1)
+        if len(output) > limit:
+            raise OutputTooLarge
+        code = proc.wait()
+    finally:
+        if proc.poll() is None:
+            signal_tree(proc.pid, force=True)
+            proc.wait()
+        timer.cancel()
+    if expired.is_set():
+        raise subprocess.TimeoutExpired(command[0], timeout)
+    return code, output
+
+
+def hide_from_children() -> None:
+    """Keep this process's memory and environment from other processes of the same user.
+
+    On Linux they could otherwise read them in ``/proc/<pid>/environ`` and ``/proc/<pid>/mem``,
+    so a workflow command could take the secrets that its own environment leaves out. Other
+    systems have no such switch.
+    """
+    if not sys.platform.startswith("linux"):
+        return
+    import ctypes
+
+    pr_set_dumpable = 4
+    libc = ctypes.CDLL(None, use_errno=True)
+    if libc.prctl(pr_set_dumpable, 0, 0, 0, 0) != 0:  # pragma: no cover - never refused
+        log.warning("could not hide the server's memory from the commands it runs")
+
+
+async def communicate_capped(
+    proc: asyncio.subprocess.Process, limit: int
+) -> tuple[bytes, bytes]:
+    """Like ``proc.communicate()``, keeping at most ``limit + 1`` bytes of each stream (the
+    extra byte tells a caller there was more). The rest is read and dropped, so a chatty
+    process neither blocks on a full pipe nor fills the server's memory."""
+
+    async def read(stream: asyncio.StreamReader | None) -> bytes:
+        kept = bytearray()
+        while stream is not None and (chunk := await stream.read(64 * 1024)):
+            kept += chunk[: max(limit + 1 - len(kept), 0)]
+        return bytes(kept)
+
+    out, err = await asyncio.gather(read(proc.stdout), read(proc.stderr))
+    await proc.wait()
+    return out, err
 
 
 async def start_shell(command: str, **kwargs: Any) -> asyncio.subprocess.Process:

@@ -15,8 +15,10 @@ config: .intention/config.yml
 config_template: config.yml
 
 # Body hash: the fingerprint of everything after a document's front matter. Every skill
-# computes hashes with exactly this command, replacing FILE with the document's path.
-hash_command: "awk 'n>=2; /^---$/ && n<2 {n++}' FILE | git hash-object --stdin"
+# computes hashes with exactly this command, run with the document's path in the environment
+# variable FILE. The path is data: never paste it into the command's text, and refuse one that
+# holds anything but letters, digits, spaces and . _ - / (a project's config.yml can name any).
+hash_command: 'awk ''n>=2; /^---$/ && n<2 {n++}'' < "$FILE" | git hash-object --stdin'
 
 # Text that marks a document as still a template. Any occurrence means "draft".
 placeholder_markers:

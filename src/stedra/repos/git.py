@@ -4,9 +4,14 @@ from __future__ import annotations
 
 import os
 import subprocess
+import tempfile
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+
+from stedra.core.child_env import git_env
+
+_NETWORK = (("clone",), ("fetch",), ("pull",), ("push",))
 
 
 class GitError(Exception):
@@ -27,15 +32,18 @@ def run_git(
     env: Mapping[str, str] | None = None,
     input_: str | None = None,
 ) -> subprocess.CompletedProcess[str]:
-    full_env = None
-    if env is not None:
-        full_env = {**os.environ, **env}
+    network = args[:1] in _NETWORK
+    base = git_env(network=network)
+    options: list[str] = []
+    if network and any(base.get(name) for name in ("GH_TOKEN", "GITHUB_TOKEN")):
+        # a run can write the repository's hooks, and they would get the token
+        options = ["-c", f"core.hooksPath={os.devnull}", "-c", "core.fsmonitor=false"]
     proc = subprocess.run(
-        ["git", *args],
+        ["git", *options, *args],
         cwd=cwd,
         capture_output=True,
         text=True,
-        env=full_env,
+        env={**base, **(env or {})},
         input=input_,
     )
     if check and proc.returncode != 0:
@@ -43,12 +51,27 @@ def run_git(
     return proc
 
 
-def run_git_bytes(cwd: Path, *args: str) -> bytes:
-    """Run git and return its raw stdout (file contents); raise :class:`GitError` on failure."""
-    proc = subprocess.run(["git", *args], cwd=cwd, capture_output=True)
-    if proc.returncode != 0:
-        raise GitError(args, proc.returncode, proc.stderr.decode("utf-8", errors="replace"))
-    return proc.stdout
+def run_git_bytes(cwd: Path, *args: str, limit: int) -> bytes:
+    """Run git and return its raw stdout (file contents), at most ``limit`` bytes of it; raise
+    :class:`GitError` on failure."""
+    with tempfile.TemporaryFile() as stderr:
+        with subprocess.Popen(
+            ["git", *args],
+            cwd=cwd,
+            stdout=subprocess.PIPE,
+            stderr=stderr,
+            env=git_env(network=False),
+        ) as proc:
+            assert proc.stdout is not None
+            data = proc.stdout.read(limit)
+            if len(data) == limit:  # git needn't write the rest
+                proc.kill()
+                return data
+        if proc.returncode != 0:
+            stderr.seek(0)
+            detail = stderr.read(64 * 1024).decode("utf-8", errors="replace")
+            raise GitError(args, proc.returncode, detail)
+    return data
 
 
 def git(cwd: Path, *args: str, env: Mapping[str, str] | None = None) -> str:

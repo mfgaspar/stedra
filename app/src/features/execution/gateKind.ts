@@ -26,7 +26,7 @@ const KINDS: Record<string, GateKind> = {
 }
 
 export function gateKind(stepId: string | null): GateKind {
-  if (stepId && KINDS[stepId]) return KINDS[stepId]
+  if (stepId && Object.hasOwn(KINDS, stepId)) return KINDS[stepId]
   return { title: 'Step output', doc: null, clarify: false, noteLabel: 'Review note or abort reason' }
 }
 

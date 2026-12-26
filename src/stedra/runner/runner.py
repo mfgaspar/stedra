@@ -152,7 +152,38 @@ class Shared:
     abort_event: asyncio.Event = field(default_factory=asyncio.Event)
     stop_by: str | None = None  # set with abort_event when a person stopped the run instead
     spent_usd: float = 0.0
+    # running engine calls, by step or hook execution: the budget set aside for each, and how
+    # many calls could run at once where it started
+    active: dict[str, tuple[float, int]] = field(default_factory=dict)
+    # what finished calls spent, until their execution closes and spent_usd takes it over
+    unclosed: dict[str, float] = field(default_factory=dict)
     call_stack: list[str] = field(default_factory=list)
+
+    def reserve(self, exec_id: str, parallel: int) -> float | None:
+        """Set aside a share of what is left of the run's budget for one engine call, so that
+        concurrent calls can't each spend all of it. None when the run has no cap."""
+        cap = self.run_limits.max_cost_usd
+        if cap is None:
+            return None
+        held = sum(share for share, _ in self.active.values())
+        left = cap - self.spent_usd - sum(self.unclosed.values()) - held
+        if left <= 0:
+            raise LimitExceeded(f"the run has no budget left of max_cost_usd ${cap}")
+        # nested fan-outs differ in how many calls they run: leave room for the widest
+        width = max([parallel, *(width for _, width in self.active.values())])
+        share = left / max(width - len(self.active), 1)
+        self.active[exec_id] = (share, parallel)
+        return share
+
+    def finish(self, exec_id: str, cost_usd: float) -> None:
+        """An engine call ended: give back what it left of its share."""
+        if self.active.pop(exec_id, None) is not None:
+            self.unclosed[exec_id] = cost_usd
+
+    def close(self, exec_id: str, cost_usd: float) -> None:
+        self.active.pop(exec_id, None)
+        self.unclosed.pop(exec_id, None)
+        self.spent_usd += cost_usd
 
 
 def _summary(value: Any) -> str:
@@ -218,7 +249,7 @@ class RunContext:
             env["STEDRA_FEATURE"] = self.feature.name
         # skills call the sted CLI: make sure the one running this run is found first
         bin_dir = Path(sys.executable).parent
-        if (bin_dir / "stedra").exists():
+        if (bin_dir / "sted").exists():
             env["PATH"] = f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}"
         return env
 
@@ -376,16 +407,21 @@ class RunContext:
             return {k: self._render_option(v, scope) for k, v in value.items()}
         return value
 
-    def check_limits(self, limits: Limits, usage: Usage) -> None:
+    def check_limits(self, limits: Limits, usage: Usage, share: float | None) -> None:
         if limits.max_cost_usd is not None and usage.cost_usd > limits.max_cost_usd:
             raise LimitExceeded(
                 f"step cost ${usage.cost_usd:.4f} exceeds max_cost_usd ${limits.max_cost_usd}"
             )
         if limits.max_turns is not None and usage.turns > limits.max_turns:
             raise LimitExceeded(f"{usage.turns} turns exceeds max_turns {limits.max_turns}")
-        run_cap = self.shared.run_limits.max_cost_usd
-        if run_cap is not None and self.shared.spent_usd + usage.cost_usd > run_cap:
+        if share is not None and usage.cost_usd > share:
+            run_cap = self.shared.run_limits.max_cost_usd
             total = self.shared.spent_usd + usage.cost_usd
+            if len(self.shared.active) > 1:
+                raise LimitExceeded(
+                    f"step cost ${usage.cost_usd:.4f} exceeds its ${share:.4f} share of the run's"
+                    f" max_cost_usd ${run_cap}"
+                )
             raise LimitExceeded(f"run cost ${total:.4f} exceeds max_cost_usd ${run_cap}")
 
     def clear_input(self, name: str | None) -> None:
@@ -758,7 +794,7 @@ class RunContext:
             if row.started_at is not None:
                 row.duration_ms = int((row.ended_at - row.started_at).total_seconds() * 1000)
         if leaf:
-            self.shared.spent_usd += row.cost_usd  # hooks were counted as they finished
+            self.shared.close(row.id, row.cost_usd)  # hooks were counted as they finished
         elif status is not ExecStatus.PAUSED:
             self._roll_up(row)
         if status is not ExecStatus.PAUSED:
@@ -1157,7 +1193,13 @@ class Runner:
             self._set_status(run, state, files, RunStatus.RUNNING)
             shared = Shared(
                 root_run_id=run.id,
-                run_limits=definition.workflow.limits,
+                run_limits=definition.workflow.limits.model_copy(
+                    update={
+                        "max_cost_usd": self.config.limits.run_cap(
+                            definition.workflow.limits.max_cost_usd
+                        )
+                    }
+                ),
                 spent_usd=self._spent(run.id),
                 call_stack=[definition.id],
             )
@@ -1199,7 +1241,9 @@ class Runner:
         except locks.LockHeld as exc:
             raise RunError(f"{busy} already has an active run ({exc.info.run_id})") from exc
 
-    async def execute_child(self, parent: RunContext, child_id: str) -> Run:
+    async def execute_child(
+        self, parent: RunContext, child_id: str, *, parallel: int = 1
+    ) -> Run:
         run, files, state, definition = self._load(child_id)
         if run.status is RunStatus.COMPLETED:
             return run
@@ -1223,22 +1267,25 @@ class Runner:
                 parent.shared,
             )
             rc.emit("run_started", parent_run_id=parent.run.id)
-            await self._drive(rc, raise_on_stop=True)
+            await self._drive(rc, raise_on_stop=True, parallel=parallel)
         finally:
             parent.shared.call_stack.pop()
         return rc.run
 
-    async def _drive(self, rc: RunContext, *, raise_on_stop: bool = False) -> None:
+    async def _drive(
+        self, rc: RunContext, *, raise_on_stop: bool = False, parallel: int = 1
+    ) -> None:
         run, state, files = rc.run, rc.state, rc.files
+        scope = Scope(parallel=parallel)
         try:
             done = hooks.completed_keys(self.db, run.id, None)
             before = hooks.run_hooks(rc.definition, "before")
-            error = await hooks.run_group(rc, before, None, Scope(), skip=done)
+            error = await hooks.run_group(rc, before, None, scope, skip=done)
             if error is not None:
                 raise RunHookFailed(error)
-            await rc.run_steps(rc.definition.steps, Scope())
+            await rc.run_steps(rc.definition.steps, scope)
             after = hooks.run_hooks(rc.definition, "after")
-            error = await hooks.run_group(rc, after, None, Scope(), skip=done)
+            error = await hooks.run_group(rc, after, None, scope, skip=done)
             if error is not None:
                 raise RunHookFailed(error)
             outputs = {

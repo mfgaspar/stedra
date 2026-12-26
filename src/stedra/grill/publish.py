@@ -49,6 +49,13 @@ def publish(repo_root: Path, worktree: Path, session_branch: str, default_branch
         )
     if git.is_ancestor(repo_root, session_branch, default_branch):
         return Published(default_branch, changed, merged=False)
+    others = _other_changes(repo_root, session_branch, default_branch)
+    if others:
+        shown = ", ".join(others[:5]) + (f" and {len(others) - 5} more" if len(others) > 5 else "")
+        raise PublishError(
+            f"The session's branch also changes files that aren't Foundation documents: {shown}."
+            f" Nothing was merged; review {session_branch} and merge it yourself if they belong"
+        )
     try:
         git.merge(repo_root, session_branch)
     except git.GitError as exc:
@@ -59,6 +66,22 @@ def publish(repo_root: Path, worktree: Path, session_branch: str, default_branch
             f"Could not merge into {default_branch}: {detail}. Nothing was changed on it"
         ) from exc
     return Published(default_branch, changed, merged=True)
+
+
+def _other_changes(repo_root: Path, session_branch: str, default_branch: str) -> list[str]:
+    """Files outside the document folders that merging the session's branch would change."""
+    out = git.run_git(
+        repo_root,
+        "diff",
+        "--name-only",
+        "--no-renames",
+        "-z",
+        f"{default_branch}...{session_branch}",
+        "--",
+        ".",
+        *(f":(exclude){folder}" for folder in DOCS),
+    ).stdout
+    return [path for path in out.split("\0") if path]
 
 
 def _present(worktree: Path) -> list[str]:

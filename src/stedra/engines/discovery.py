@@ -8,6 +8,8 @@ import subprocess
 from dataclasses import dataclass
 from typing import Any
 
+from stedra.core.child_env import child_env
+
 
 @dataclass(frozen=True)
 class EngineStatus:
@@ -68,6 +70,7 @@ def query_native_models(
     cli: str | None,
     args: tuple[str, ...],
     *,
+    engine: str,
     product: str,
     json_output: bool = False,
 ) -> tuple[frozenset[str] | None, str | None]:
@@ -82,6 +85,7 @@ def query_native_models(
             text=True,
             timeout=_MODEL_TIMEOUT_SECONDS,
             check=False,
+            env=child_env(engine),
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
         return None, f"cannot query {product} models with `{' '.join(command)}`: {exc}"

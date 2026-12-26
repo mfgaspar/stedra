@@ -96,6 +96,9 @@ def slot_holders(db: Database, *statuses: RunStatus) -> list[Run]:
     )
 
 
+BATCH = 100  # more than the highest capacity (50), so refused items don't stall it
+
+
 def _waiting(item: WorkItem) -> bool:
     """Whether the scheduler may start the item: auto, never started, no refused start."""
     return (
@@ -108,17 +111,17 @@ def _waiting(item: WorkItem) -> bool:
 
 
 def candidates(db: Database) -> list[WorkItem]:
-    """Items the scheduler may start, in the order it starts them: priority, then age."""
+    """The next items the scheduler may start, in the order it starts them: priority, then
+    age. At most :data:`BATCH`, however long the queue is: later ticks take the rest."""
     found = store.select(
         db,
         WorkItem,
-        "start_mode = ? AND queued = 1 AND start_error IS NULL AND archived = 0",
+        "start_mode = ? AND queued = 1 AND start_error IS NULL AND archived = 0"
+        " AND json_array_length(run_ids_json) = 0",
         ("auto",),
+        f"priority, created_at, number LIMIT {BATCH}",
     )
-    return sorted(
-        (item for item in found if _waiting(item)),
-        key=lambda item: (item.priority, item.created_at, item.number),
-    )
+    return [item for item in found if _waiting(item)]
 
 
 class Scheduler:

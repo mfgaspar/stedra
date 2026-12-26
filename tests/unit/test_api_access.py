@@ -31,6 +31,16 @@ auth:
   issuer: https://dex.test
   client_ids: [stedra-desktop]
   admin_groups: [stedra-admins]
+credentials:
+  integrations:
+    app:
+      secrets:
+        - STEDRA_INTEGRATION_GH_TOKEN
+        - STEDRA_INTEGRATION_MISSING
+        - STEDRA_INTEGRATION_MISSING_TOKEN
+        - STEDRA_INTEGRATION_TEST_BACKLOG_TOKEN
+        - STEDRA_INTEGRATION_TEST_GITHUB_TOKEN
+      cli: [github:example/app, github:acme/app]
 """
 
 
@@ -394,6 +404,46 @@ def test_member_cannot_set_repo_owned_inputs(
     boss = grant(client, issuer, admin, "sue", "superuser")
     body = {"workflow": "demo", "inputs": inputs}
     assert client.post("/repos/app/runs", json=body, headers=boss).status_code != 403
+
+
+def test_answering_a_gate_in_advance_needs_the_role_that_decides_it(
+    client: TestClient, repo: str, git_repo: Path, issuer: FakeIssuer, admin: dict[str, str]
+) -> None:
+    folder = git_repo / ".stedra" / "workflows"
+    for name, body in (
+        (
+            "inner",
+            "workflow: {id: inner, name: Inner}\ninputs: {verdict: {type: string, default: ''}}\n"
+            "steps:\n  - {id: ok, type: gate, message: Decide, options: [approve, reject],"
+            " verdict_input: verdict}\n",
+        ),
+        (
+            "outer",
+            "workflow: {id: outer, name: Outer}\ninputs:\n  decided: {type: string, default: ''}\n"
+            "  other: {type: string, default: ''}\nsteps:\n  - {id: call, type: workflow,"
+            " workflow: inner, input: {verdict: '{{ inputs.decided }}'}}\n",
+        ),
+    ):
+        (folder / name).mkdir()
+        (folder / name / "workflow.yml").write_text(body)
+    member = grant(client, issuer, admin, "mia", "member")
+    lead = grant(client, issuer, admin, "leo", "tech_lead")
+
+    def start(headers: dict[str, str], workflow: str, **inputs: str) -> Any:
+        body = {"workflow": workflow, "inputs": inputs}
+        return client.post("/repos/app/runs", json=body, headers=headers)
+
+    refused = start(member, "inner", verdict="approve")
+    assert refused.status_code == 403, refused.text
+    assert start(member, "outer", decided="approve").status_code == 403
+    waiting = ok(start(member, "outer", decided="", other="x"), 202)["run_id"]
+    wait(client, waiting, "paused")
+    resumed = client.post(
+        f"/runs/{waiting}/resume", json={"inputs": {"decided": "approve"}}, headers=member
+    )
+    assert resumed.status_code == 403
+    done = ok(start(lead, "outer", decided="approve"), 202)["run_id"]
+    wait(client, done, "completed")
 
 
 def test_view_needs_no_role(client: TestClient, repo: str, issuer: FakeIssuer) -> None:

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 
+from stedra.core.config import LimitsConfig
 from stedra.core.models import ExecStatus, RunStatus
 from stedra.engines.base import Usage
 from stedra.engines.fake import Act, Script, edit
@@ -338,3 +339,100 @@ async def test_limits(env: Env) -> None:
     run3 = await env.runner().start(env.repo, turns)
     assert "3 turns exceeds max_turns 2" in (env.exec_of(run3, "a")[0].error or "")
     assert env.fake.calls[-1][2].max_turns == 2
+
+
+async def test_concurrent_items_share_the_run_budget(env: Env) -> None:
+    env.fake.default = Script([Act(sleep=0.05), Act(usage=Usage(cost_usd=0.9, turns=1))])
+    wf = env.workflow(
+        """
+        workflow: {id: split, name: Split, limits: {max_cost_usd: 1.0}}
+        steps:
+          - id: each
+            type: fan-out
+            items: "{{ '1,2,3,4' | split(',') }}"
+            max_concurrency: 4
+            step: {id: work, prompt: "{{ item }}"}
+        """
+    )
+    run = await env.runner().start(env.repo, wf)
+    assert run.status is RunStatus.FAILED
+    budgets = [options.max_cost_usd or 0 for _, _, options in env.fake.calls]
+    assert len(budgets) == 4 and sum(budgets) <= 1.0 + 1e-9
+
+
+async def test_a_run_without_limits_gets_the_servers_cap(env: Env) -> None:
+    env.fake.default = Script([Act(usage=Usage(cost_usd=3.0, turns=1))])
+    body = """
+        workflow: {id: %s, name: X%s}
+        steps: [{id: work, prompt: x}]
+        """
+    runner = env.runner()
+    runner.config.limits = LimitsConfig(default_run_cost_usd=2.0, max_run_cost_usd=2.5)
+    capped = await runner.start(env.repo, env.workflow(body % ("plain", ""), "plain"))
+    assert capped.status is RunStatus.FAILED and "max_cost_usd $2.0" in (capped.error or "")
+    greedy = env.workflow(body % ("greedy", ", limits: {max_cost_usd: 1000}"), "greedy")
+    run = await runner.start(env.repo, greedy)
+    assert run.status is RunStatus.FAILED and "max_cost_usd $2.5" in (run.error or "")
+    runner.config.limits = LimitsConfig(default_run_cost_usd=None, max_run_cost_usd=None)
+    free = await runner.start(env.repo, env.workflow(body % ("free", ""), "free"))
+    assert free.status is RunStatus.COMPLETED, free.error
+
+
+async def test_fan_out_refuses_too_many_items(env: Env) -> None:
+    wf = env.workflow(
+        """
+        workflow: {id: many, name: Many}
+        inputs: {names: {type: string, required: true}}
+        steps:
+          - id: each
+            type: fan-out
+            items: "{{ inputs.names | split(',') }}"
+            step: {id: work, run: "true"}
+        """
+    )
+    run = await env.runner().start(env.repo, wf, {"names": ",".join("x" * 1001)})
+    assert run.status is RunStatus.FAILED and "the most is 1000" in (run.error or "")
+    assert env.exec_of(run, "work") == []
+
+
+async def test_hooks_and_child_workflows_in_a_fan_out_split_the_budget(env: Env) -> None:
+    env.fake.default = Script([Act(sleep=0.02), Act(usage=Usage(cost_usd=0.01, turns=1))])
+    hooked = env.workflow(
+        """
+        workflow: {id: hooked, name: Hooked}
+        hooks: {after_work: {prompt: "check it"}}
+        steps:
+          - id: each
+            type: fan-out
+            items: "{{ '1,2,3,4,5,6' | split(',') }}"
+            max_concurrency: 3
+            step: {id: work, prompt: "{{ item }}"}
+        """,
+        name="hooked",
+    )
+    run = await env.runner().start(env.repo, hooked)
+    assert run.status is RunStatus.COMPLETED, run.error
+    assert len(env.fake.calls) == 12
+
+    for name in ("one", "two"):
+        folder = env.repo_path / ".stedra" / "workflows" / name
+        folder.mkdir(parents=True)
+        (folder / "workflow.yml").write_text(
+            f"workflow: {{id: {name}, name: {name}}}\nsteps: [{{id: go, prompt: {name}}}]\n"
+        )
+    env.fake.calls.clear()
+    parent = env.workflow(
+        """
+        workflow: {id: parent, name: Parent}
+        steps:
+          - id: each
+            type: fan-out
+            items: "{{ 'one,two' | split(',') }}"
+            max_concurrency: 2
+            step: {id: call, type: workflow, workflow: "{{ item }}"}
+        """,
+        name="parent",
+    )
+    run = await env.runner().start(env.repo, parent)
+    assert run.status is RunStatus.COMPLETED, run.error
+    assert [options.max_cost_usd for _, _, options in env.fake.calls] == [25.0, 25.0]

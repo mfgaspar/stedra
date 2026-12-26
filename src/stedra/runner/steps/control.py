@@ -69,11 +69,17 @@ async def execute_loop(
             return Outcome.ok(iterations=iterations, exhausted=True)
 
 
+MAX_FAN_OUT_ITEMS = 1000  # each item is a task and a recorded step execution
+
+
 async def execute_fan_out(rc: RunContext, step: FanOutStep, row: StepExec, scope: Scope) -> Outcome:
     items = rc.render(step.items, scope)
     if not isinstance(items, list):
         return Outcome.failed(f"items must evaluate to a list, got {type(items).__name__}")
+    if len(items) > MAX_FAN_OUT_ITEMS:
+        return Outcome.failed(f"items has {len(items)} entries; the most is {MAX_FAN_OUT_ITEMS}")
     semaphore = asyncio.Semaphore(step.max_concurrency)
+    parallel = scope.parallel * max(min(step.max_concurrency, len(items)), 1)
 
     async def one(index: int, item: Any) -> dict[str, Any]:
         async with semaphore:
@@ -83,6 +89,7 @@ async def execute_fan_out(rc: RunContext, step: FanOutStep, row: StepExec, scope
                 extras={"item": item},
                 iteration=index,
                 shared_worktree=True,
+                parallel=parallel,
             )
             return await rc.run_step(step.step, child)
 

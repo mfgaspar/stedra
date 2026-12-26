@@ -180,7 +180,7 @@ def sample_data(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture(autouse=True)
 def fake_backlog_connections(monkeypatch: pytest.MonkeyPatch) -> None:
-    def fetch(integration: RepoIntegration, repo_name: str) -> dict[str, object]:
+    def fetch(integration: RepoIntegration, repo_name: str, access: object) -> dict[str, object]:
         return {
             "provider": integration.kind,
             "name": integration.name,
@@ -543,7 +543,7 @@ def test_same_provider_connections_keep_import_provenance_and_keys_separate(
     integrations.save(db, first)
     integrations.save(db, second)
 
-    def fetch(integration: RepoIntegration, repo_name: str) -> dict[str, object]:
+    def fetch(integration: RepoIntegration, repo_name: str, access: object) -> dict[str, object]:
         return {
             "provider": integration.kind,
             "connected": True,
@@ -653,7 +653,7 @@ def test_import_idempotency_includes_connection_id(
     monkeypatch.setattr(
         routes_dashboard,
         "fetch_backlog",
-        lambda integration, repo_name: {
+        lambda integration, repo_name, access: {
             "items": [
                 {
                     "source_key": "#17",
@@ -1286,7 +1286,7 @@ def test_rest_import_review_uses_full_mapped_spec(
     monkeypatch.setattr(
         routes_dashboard,
         "fetch_backlog",
-        lambda integration, repo_name: {
+        lambda integration, repo_name, access: {
             "provider": integration.kind,
             "connected": True,
             "sample": False,
@@ -1336,7 +1336,7 @@ def test_rest_web_hook_lists_fetches_and_imports_features_and_bugs(
     monkeypatch.setattr(
         routes_dashboard,
         "fetch_backlog",
-        lambda integration, repo_name: {
+        lambda integration, repo_name, access: {
             "provider": integration.kind,
             "connected": True,
             "sample": False,

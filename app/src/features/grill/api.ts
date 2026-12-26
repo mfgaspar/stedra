@@ -166,30 +166,40 @@ export function usePublishGrill(repo: string) {
 }
 
 export interface GrillEventsState {
+  /** The latest events, oldest first. */
   events: GrillEvent[]
+  /** Earlier events were left out; `loadOlder` keeps more of them. */
+  trimmed: boolean
+  loadOlder: () => void
   live: boolean
   ended: boolean
   error: string | null
   reconnect: () => void
 }
 
+/** Events kept at first, and added by each `loadOlder`: a session can record any number. */
+export const EVENT_WINDOW = 5_000
 const BACKOFF_MS = [1_000, 2_000, 4_000, 8_000, 15_000]
+
+const NO_HISTORY = { events: [], trimmed: false }
 
 export function useGrillEvents(repo: string, sessionId: string | null): GrillEventsState {
   const { conn, enabled: connected } = useConn()
-  const [events, setEvents] = useState<GrillEvent[]>([])
+  const [{ events, trimmed }, setHistory] = useState<{ events: GrillEvent[]; trimmed: boolean }>(NO_HISTORY)
   const [live, setLive] = useState(false)
   const [ended, setEnded] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [generation, setGeneration] = useState(0)
   const lastSeq = useRef(0)
+  const limit = useRef(EVENT_WINDOW)
   const api = conn?.api
   const serverId = conn?.serverId
   const enabled = connected && !!api && !!repo && !!sessionId
 
   useEffect(() => {
     lastSeq.current = 0
-    setEvents([])
+    limit.current = EVENT_WINDOW
+    setHistory(NO_HISTORY)
     setEnded(false)
     setError(null)
   }, [repo, sessionId, serverId])
@@ -239,10 +249,14 @@ export function useGrillEvents(repo: string, sessionId: string | null): GrillEve
             }
             if (batch.length) {
               attempt = 0
-              setEvents((current) => {
-                const bySeq = new Map(current.map((event) => [event.seq, event]))
+              setHistory((current) => {
+                const bySeq = new Map(current.events.map((event) => [event.seq, event]))
                 batch.forEach((event) => bySeq.set(event.seq, event))
-                return [...bySeq.values()].sort((a, b) => a.seq - b.seq)
+                const all = [...bySeq.values()].sort((a, b) => a.seq - b.seq)
+                return {
+                  events: all.slice(-limit.current),
+                  trimmed: current.trimmed || all.length > limit.current,
+                }
               })
             }
           }
@@ -274,5 +288,13 @@ export function useGrillEvents(repo: string, sessionId: string | null): GrillEve
     setGeneration((value) => value + 1)
   }, [])
 
-  return { events, live, ended, error, reconnect }
+  // the stream only goes forward, so read it again from the start with a larger window
+  const loadOlder = useCallback(() => {
+    limit.current += EVENT_WINDOW
+    lastSeq.current = 0
+    setHistory(NO_HISTORY)
+    reconnect()
+  }, [reconnect])
+
+  return { events, trimmed, loadOlder, live, ended, error, reconnect }
 }

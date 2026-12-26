@@ -125,15 +125,17 @@ def test_native_model_query_runs_metadata_command_without_prompt(
         return Result()
 
     monkeypatch.setattr(discovery.subprocess, "run", run)
+    monkeypatch.setattr(discovery, "child_env", lambda engine: {"FOR": engine})
     models, problem = discovery.query_native_models(
-        "/usr/bin/cursor-agent", ("models",), product="Cursor CLI"
+        "/usr/bin/cursor-agent", ("models",), engine="cursor", product="Cursor CLI"
     )
     assert models == frozenset({"claude-sonnet-4-5", "claude-opus-4-1"})
     assert problem is None
     assert calls == [
         (
             ["/usr/bin/cursor-agent", "models"],
-            {"capture_output": True, "text": True, "timeout": 15, "check": False},
+            {"capture_output": True, "text": True, "timeout": 15, "check": False,
+             "env": {"FOR": "cursor"}},
         )
     ]
 
@@ -148,6 +150,7 @@ def test_native_model_query_failure_keeps_diagnostic(monkeypatch: pytest.MonkeyP
     models, problem = discovery.query_native_models(
         "/usr/bin/agy",
         ("models", "--output-format", "json"),
+        engine="antigravity",
         product="Antigravity CLI",
         json_output=True,
     )
@@ -167,6 +170,7 @@ def test_json_model_query_preserves_authoritative_empty_list(
     models, problem = discovery.query_native_models(
         "/usr/bin/agy",
         ("models", "--output-format", "json"),
+        engine="antigravity",
         product="Antigravity CLI",
         json_output=True,
     )

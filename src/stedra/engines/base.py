@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import json
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal, Protocol, runtime_checkable
@@ -44,12 +44,31 @@ class EngineOptions:
     reasoning_effort: str | None = None
     max_turns: int | None = None
     max_cost_usd: float | None = None  # budget for this task (step limit or what the run has left)
+    # max_cost_usd comes from the server's default, not from the workflow or step
+    default_budget: bool = False
     engine_options: dict[str, Any] = field(default_factory=dict)
     env: dict[str, str] = field(default_factory=dict)
     # where the engine appends its whole session, one JSON object per line (kept for good)
     transcript: Path | None = None
     # an earlier session to continue (its id); only engines with resumes_sessions honour it
     resume_session: str | None = None
+
+
+def skill_file(
+    cwd: Path, project: Sequence[str], personal: Sequence[str], name: str
+) -> Path | None:
+    """A skill's SKILL.md, from the first project then personal folder that has it. A
+    repository's own must stay inside its checkout: a link out of it is not a skill (its text
+    goes to a model and into the transcript)."""
+    for folder in project:
+        file = cwd / folder / name / "SKILL.md"
+        if file.is_file() and file.resolve().is_relative_to(cwd.resolve()):
+            return file
+    for folder in personal:
+        file = Path.home() / folder / name / "SKILL.md"
+        if file.is_file():
+            return file
+    return None
 
 
 class Transcript:

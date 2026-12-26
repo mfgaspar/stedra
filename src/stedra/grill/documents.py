@@ -61,11 +61,10 @@ def _line_changes(checkout: Path, repo: Repo) -> dict[str, dict[str, Any]]:
             checkout, "ls-files", "--others", "--exclude-standard", "--", ".intention"
         ).stdout.splitlines()
         for path in untracked:
-            try:
-                text = (checkout / path).read_text(encoding="utf-8", errors="replace")
-            except OSError:
+            added_lines = repo_files.count_lines(checkout / path)
+            if added_lines is None:
                 continue
-            changes[path] = {"added": len(text.splitlines()), "removed": 0, "new": True}
+            changes[path] = {"added": added_lines, "removed": 0, "new": True}
         return changes
     except (git.GitError, ValueError, OSError):
         return {}

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import sys
 import time
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
@@ -210,7 +211,6 @@ def test_command_line(tmp_path: Path) -> None:
         "--no-auto-update",
         "--trust-folder",  # a fresh session; a resumed one leaves it out
         "--allow-all-tools",
-        "--allow-all-paths",
         "--model=gpt-5.5",
         "--reasoning-effort=high",
         "--max-ai-credits=250",
@@ -228,11 +228,49 @@ def test_permission_modes(tmp_path: Path) -> None:
         extra = {"permission_mode": mode, "cli_path": "/opt/copilot"}
         return build_command(build_options(tmp_path, EngineOptions(engine_options=extra)))
 
-    assert "--allow-all-tools" in flags("allow-all")
+    assert "--allow-all-tools" in flags("allow-all") and "--allow-all-paths" in flags("allow-all")
+    assert "--allow-all-paths" not in flags("allow-tools")
     rules = flags("rules")
     assert "--allow-all-tools" not in rules and "--assisted-approval" not in rules
     with pytest.raises(EngineError, match="permission_mode"):
         flags("auto")
+
+
+def test_the_servers_default_budget_leaves_the_sdk_usable(tmp_path: Path) -> None:
+    options = EngineOptions(
+        env={"STEDRA_WORKFLOW_DIR": "/data/workflows/x"},
+        max_cost_usd=50,
+        default_budget=True,
+        engine_options={"cli_path": "/opt/copilot"},
+    )
+    # the folder of the workflow's definition can be shared by every project
+    assert not [a for a in build_command(build_options(tmp_path, options)) if "add-dir" in a]
+    # the server's default budget doesn't make an SDK step fail: the SDK takes no credit limit
+    sdk = replace(options, engine_options={"transport": "sdk"})
+    CopilotEngine().start(EngineTask.prompt("hello"), tmp_path, sdk)
+    with pytest.raises(EngineError, match="credit rules"):
+        CopilotEngine().start(
+            EngineTask.prompt("hello"), tmp_path, replace(sdk, default_budget=False)
+        )
+
+
+def test_sdk_file_tools_stay_in_the_worktree(tmp_path: Path) -> None:
+    from stedra.engines.copilot.sdk import draft_permission_handler
+
+    # not under the temporary directory, which sessions may use
+    cwd = Path("/srv/stedra/worktree")
+    handler = draft_permission_handler(CopilotOptions(cwd=cwd))
+
+    def read(path: str, resolved: str | None = None) -> bool:
+        request = PermissionRequestRead(intention="read", path=path, resolved_path=resolved)
+        return not isinstance(handler(request, {}), PermissionDecisionUserNotAvailable)
+
+    assert read("src/app.py") and read(str(cwd / "a.txt")) and read(str(tmp_path / "scratch"))
+    assert not read("../other/secret.txt") and not read("/srv/stedra/config.yml")
+    assert not read("link.md", "/srv/stedra/config.yml")
+    anywhere = draft_permission_handler(CopilotOptions(cwd=cwd, permission_mode="allow-all"))
+    outside = PermissionRequestRead(intention="read", path="/srv/stedra/config.yml")
+    assert not isinstance(anywhere(outside, {}), PermissionDecisionUserNotAvailable)
 
 
 def test_rejects_what_copilot_cannot_take(tmp_path: Path) -> None:

@@ -59,6 +59,7 @@ def cli_path() -> str | None:
 def check() -> list[str]:
     return cli_agent.check_cli(
         cli_path(),
+        engine="cursor",
         product="Cursor CLI",
         binary="cursor-agent",
         version_args=["--version"],
@@ -155,5 +156,6 @@ class CursorEngine:
         return query_native_models(
             cli_path(),
             ("models",),
+            engine="cursor",
             product="Cursor CLI",
         )

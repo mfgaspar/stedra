@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from pathlib import Path
 
+import pytest
 import yaml
 
 from stedra.core.models import Run, RunStatus
 from stedra.engines.fake import Script, edit
 from stedra.repos import git
 from stedra.runner import questionnaire as questions
+from stedra.runner.errors import InputError
 from stedra.runner.questionnaire import Question
 from stedra.tracking import views
 from stedra.workflows import loader
@@ -150,3 +153,13 @@ async def test_other_repo_runs_dont_commit(env: Env) -> None:
     run = await env.runner().start(env.repo, _workflow(env))
     assert run.status is RunStatus.PAUSED
     assert git.changed_paths(env.worktree(run), ".intention") != []
+
+
+def test_repairing_a_split_option_is_bounded(tmp_path: Path) -> None:
+    path = tmp_path / "questions.yml"
+    entry = {"id": "q", "kind": "gap", "question": "?", "options": ["Yes", "a", "b", "a, c", "No"]}
+    path.write_text(yaml.safe_dump({"questions": [{**entry, "recommended": "a, b, a, c"}]}))
+    assert questions.load(path)[0].options == ["Yes", "a, b, a, c", "No"]
+    path.write_text("questions: []\n" + "#" * questions.MAX_FILE_BYTES)
+    with pytest.raises(InputError, match="larger than"):
+        questions.load(path)
