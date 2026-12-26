@@ -95,6 +95,8 @@ code { font-family: var(--mono); font-size: .92em; }
 
 /* Header and footer */
 
+.site-header { border-block: 1px solid var(--line); }
+
 .header-inner {
   min-height: 76px;
   display: grid;
@@ -332,8 +334,6 @@ h3 { font-size: 1.3rem; font-weight: 600; line-height: 1.25; letter-spacing: -.0
 .run figcaption { margin-top: 10px; color: var(--muted); font-size: .95rem; }
 
 /* Engines */
-
-.engines { border-block: 1px solid var(--line); }
 
 .engines-inner {
   display: flex;
