@@ -90,4 +90,26 @@ describe('ProjectsScreen', () => {
     expect(router.state.location.pathname).toBe('/p/billing-engine-v2/new')
     expect(await screen.findByRole('heading', { level: 1, name: 'New Feature / Bug' })).toBeInTheDocument()
   })
+
+  it('disables the project add action when the user cannot work in that project', async () => {
+    server.use(
+      http.get(`${DEMO_URL}/me`, () =>
+        HttpResponse.json({ ...fixtures.me, admin: false, repos: {} }),
+      ),
+    )
+    const user = userEvent.setup()
+    const { router } = renderApp(null, { route: '/' })
+    const project = await card()
+    const add = await within(project).findByRole('button', {
+      name: 'Add a feature or bug to billing-engine-v2',
+    })
+
+    expect(add).toBeDisabled()
+    await user.hover(add)
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      'Changing work needs the Member role on billing-engine-v2',
+    )
+    await user.click(add)
+    expect(router.state.location.pathname).toBe('/')
+  })
 })

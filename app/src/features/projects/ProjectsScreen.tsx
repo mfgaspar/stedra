@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { errorMessage } from '@/api/client'
 import { useServers } from '@/api/ServersProvider'
 import { useDashboard, useRepoDashboards, useRepoWorkItems, useRepos } from '@/api/queries'
+import { useCan } from '@/api/access'
 import type { Dashboard, Repo } from '@/api/types'
 import { cn } from '@/lib/cn'
 import { useDateRange } from '@/shell/dateRange'
@@ -14,7 +15,7 @@ import { ProjectAdvisory } from '@/features/advisory/ProjectAdvisory'
 import { useStartTour } from '@/features/advisory/toTourStart'
 import { useAdvisory } from '@/features/advisory/useAdvisory'
 import { WorkItemTrendChart } from '@/features/projects/WorkItemTrendChart'
-import { Badge, Button, EmptyState, Eyebrow, IconButton, Panel, Skeleton, WORK_ITEM_STATUSES } from '@/ui'
+import { Badge, Button, EmptyState, Eyebrow, IconButton, Panel, Skeleton, Tip, WORK_ITEM_STATUSES } from '@/ui'
 
 const total = (counts: Dashboard['counts']) => WORK_ITEM_STATUSES.reduce((n, s) => n + counts[s].total, 0)
 
@@ -49,6 +50,8 @@ function ProjectCard({
   onShowMe?: (row: AdvisoryRow) => void
   search: string
 }) {
+  const { can } = useCan()
+  const access = can('work', repo.name)
   const href = projectPath(repo.name) + search
   const newItemHref = projectPath(repo.name, 'new') + search
   const attention = needYou ?? 0
@@ -80,16 +83,29 @@ function ProjectCard({
             ) : (
               <Skeleton className="h-5 w-20" />
             )}
-            <IconButton
-              asChild
-              size="sm"
-              variant="tertiary"
-              aria-label={`Add a feature or bug to ${repo.name}`}
-            >
-              <Link to={newItemHref}>
-                <PlusIcon aria-hidden />
-              </Link>
-            </IconButton>
+            <Tip content={access.allowed ? undefined : (access.reason ?? undefined)}>
+              {access.allowed ? (
+                <IconButton
+                  asChild
+                  size="sm"
+                  variant="tertiary"
+                  aria-label={`Add a feature or bug to ${repo.name}`}
+                >
+                  <Link to={newItemHref}>
+                    <PlusIcon aria-hidden />
+                  </Link>
+                </IconButton>
+              ) : (
+                <IconButton
+                  size="sm"
+                  variant="tertiary"
+                  aria-label={`Add a feature or bug to ${repo.name}`}
+                  disabled
+                >
+                  <PlusIcon aria-hidden />
+                </IconButton>
+              )}
+            </Tip>
           </div>
         </header>
 
@@ -272,7 +288,7 @@ function OverviewMetric({
   return (
     <div className="min-w-0 xl:px-4 xl:first:pl-0 xl:last:pr-0">
       <dt className="font-mono text-caption font-semibold tracking-wider text-muted uppercase">{label}</dt>
-      <dd className={cn('mt-1 truncate font-sans text-2xl font-semibold tabular-nums', toneClass)}>
+      <dd className={cn('mt-1 truncate font-sans text-heading font-semibold tabular-nums', toneClass)}>
         {value === undefined ? <Skeleton className="h-6 w-20" /> : value}
       </dd>
       <p className="mt-1 truncate font-mono text-xs text-muted">{detail}</p>

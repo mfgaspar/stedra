@@ -42,6 +42,50 @@ const nodeIds = (container: HTMLElement) =>
     .map((b) => b.getAttribute('data-step-id'))
 
 describe('WorkflowsScreen', () => {
+  it('retries loading the workflow list after a request failure', async () => {
+    let attempts = 0
+    server.use(
+      http.get(`${DEMO_URL}/workflows`, () => {
+        attempts++
+        return attempts === 1
+          ? HttpResponse.error()
+          : HttpResponse.json(fixtures.workflows.filter((w) => w.source !== 'repo'))
+      }),
+    )
+    const user = userEvent.setup()
+    render()
+
+    expect(await screen.findByRole('heading', { name: "Can't load the workflows" })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+
+    expect(await screen.findByRole('list', { name: 'Workflow steps' })).toBeInTheDocument()
+    expect(attempts).toBe(2)
+  })
+
+  it('retries loading the selected workflow after a request failure', async () => {
+    let attempts = 0
+    server.use(
+      http.get(`${DEMO_URL}/workflows/automated`, () => {
+        attempts++
+        return attempts === 1
+          ? HttpResponse.error()
+          : HttpResponse.json({
+              ...fixtures.workflowAutomated,
+              yaml: stringify(readableDefinition(fixtures.workflowAutomated.definition), { lineWidth: 100 }),
+              revision: 'fixture-r1',
+            })
+      }),
+    )
+    const user = userEvent.setup()
+    render()
+
+    expect(await screen.findByRole('heading', { name: "Can't load this workflow" })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+
+    expect(await screen.findByRole('list', { name: 'Workflow steps' })).toBeInTheDocument()
+    expect(attempts).toBe(2)
+  })
+
   it('draws the automated workflow’s steps in order, with if, gate and do-while nodes', async () => {
     render()
     const graph = await screen.findByRole('list', { name: 'Workflow steps' })

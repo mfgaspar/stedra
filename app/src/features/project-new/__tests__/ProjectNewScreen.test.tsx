@@ -99,6 +99,7 @@ describe('New project', () => {
     await waitFor(() =>
       expect(screen.getByRole('button', { name: /Open Intention & Foundation/ })).toBeEnabled(),
     )
+    expect(screen.getByRole('button', { name: 'Save & Exit' })).toBeInTheDocument()
   })
 
   it('shows the server refusal inline', async () => {
@@ -117,10 +118,11 @@ describe('New project', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Create project' })).toBeDisabled())
   })
 
-  it('Save & Exit goes home before the project exists', async () => {
+  it('labels leaving an uncreated project as cancel setup', async () => {
     const user = userEvent.setup()
     const { router } = renderApp(null, { route: '/new-project' })
-    await user.click(await screen.findByRole('button', { name: 'Save & Exit' }))
+    await user.type(await screen.findByLabelText(/Project Name/), 'unfinished-project')
+    await user.click(screen.getByRole('button', { name: 'Cancel setup' }))
     await waitFor(() => expect(router.state.location.pathname).not.toBe('/new-project'))
   })
 

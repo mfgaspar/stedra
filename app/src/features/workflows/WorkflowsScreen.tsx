@@ -297,13 +297,23 @@ function WorkflowsDesktop() {
 
       {list.isError ? (
         <Panel title="Can't load the workflows">
-          <p className="font-mono text-sm text-critical-ink">{errorMessage(list.error)}</p>
+          <div className="flex flex-col items-start gap-3">
+            <ErrorNote className="font-mono">{errorMessage(list.error)}</ErrorNote>
+            <Button variant="secondary" size="sm" loading={list.isFetching} onClick={() => void list.refetch()}>
+              Try again
+            </Button>
+          </div>
         </Panel>
       ) : !workflowId && !list.isPending ? (
         <EmptyState title="No workflows" description="This server has no built-in or installed workflows." />
       ) : detail.isError ? (
         <Panel title="Can't load this workflow">
-          <p className="font-mono text-sm text-critical-ink">{errorMessage(detail.error)}</p>
+          <div className="flex flex-col items-start gap-3">
+            <ErrorNote className="font-mono">{errorMessage(detail.error)}</ErrorNote>
+            <Button variant="secondary" size="sm" loading={detail.isFetching} onClick={() => void detail.refetch()}>
+              Try again
+            </Button>
+          </div>
         </Panel>
       ) : !detail.data || !definition ? (
         <div role="status" aria-label="Loading the workflow" className="grid grid-cols-[1fr_360px] gap-4">

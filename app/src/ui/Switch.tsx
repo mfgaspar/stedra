@@ -12,6 +12,7 @@ export const Switch = forwardRef<HTMLButtonElement, ComponentPropsWithoutRef<typ
         ref={ref}
         className={cn(
           'relative inline-flex h-6 w-10 shrink-0 items-center rounded-control border border-control-edge bg-paper-2 transition-tone',
+          "pointer-coarse:before:absolute pointer-coarse:before:-inset-y-2.5 pointer-coarse:before:-inset-x-0.5 pointer-coarse:before:content-['']",
           'data-[state=checked]:border-ink data-[state=checked]:bg-ink',
           'disabled:cursor-not-allowed disabled:opacity-60',
           className,

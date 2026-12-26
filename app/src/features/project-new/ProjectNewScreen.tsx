@@ -181,7 +181,7 @@ function ProjectNew() {
 
           <footer className="flex flex-wrap items-center justify-end gap-3 border-t border-line pt-5">
             <Button variant="secondary" onClick={saveAndExit}>
-              Save &amp; Exit
+              {exists ? 'Save & Exit' : 'Cancel setup'}
             </Button>
             <Tip content={forwardReason}>
               <Button

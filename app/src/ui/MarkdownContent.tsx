@@ -67,13 +67,13 @@ const components: Components = {
       <ImageText alt={alt} />
     ),
   h1: ({ className, ...props }) => (
-    <h1 className={cn('text-2xl font-bold leading-tight', className)} {...props} />
+    <h1 className={cn('text-heading font-bold leading-tight', className)} {...props} />
   ),
   h2: ({ className, ...props }) => (
-    <h2 className={cn('text-xl font-bold leading-tight', className)} {...props} />
+    <h2 className={cn('text-base font-bold leading-tight', className)} {...props} />
   ),
   h3: ({ className, ...props }) => (
-    <h3 className={cn('text-lg font-bold leading-tight', className)} {...props} />
+    <h3 className={cn('text-sm font-bold leading-tight', className)} {...props} />
   ),
   p: ({ className, ...props }) => <p className={cn('leading-6', className)} {...props} />,
   ul: ({ className, ...props }) => <ul className={cn('list-disc space-y-1 pl-6', className)} {...props} />,
