@@ -67,31 +67,29 @@
           <div class="docs-filters"><fieldset class="docs-os" hidden><legend>Your system</legend><div><label><input type="radio" name="docs-os" value="all" checked><span>All</span></label><label><input type="radio" name="docs-os" value="windows"><span>Windows</span></label><label><input type="radio" name="docs-os" value="macos"><span>macOS</span></label><label><input type="radio" name="docs-os" value="linux"><span>Linux</span></label></div></fieldset></div><p class="docs-filter-note" hidden><span role="status"></span> <button type="button">Show all</button></p>
         </div>
       </header>
-      <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li data-doc-audience="shared"><a href="#before-you-start">Before you start</a></li><li data-doc-audience="shared"><a href="#1-install">1. Install</a></li><li data-doc-audience="shared"><a href="#2-sign-in-to-your-coding-agent">2. Sign in to your coding agent</a></li><li data-doc-audience="shared"><a href="#3-check-that-it-works">3. Check that it works</a></li><li data-doc-audience="app"><a href="#use-the-app">Use the app</a><ul><li data-doc-audience="app"><a href="#start-the-server">Start the server</a></li><li data-doc-audience="app"><a href="#get-the-app">Get the app</a></li><li data-doc-audience="app"><a href="#connect-the-app-to-the-server">Connect the app to the server</a></li></ul></li><li data-doc-audience="shared"><a href="#update-later">Update later</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>Stedra runs on your computer, beside your code. It drives a coding agent you already use, and you follow along in a terminal or in the app.</p>
-<figure class="docs-diagram"><a href="../assets/diagrams/install-7cd4961ca38ad73a.svg" data-image-viewer aria-label="Enlarge diagram: Install Stedra"><img src="../assets/diagrams/install-7cd4961ca38ad73a.svg" alt="You use the terminal or the Stedra app. Both talk to Stedra, which drives your coding agent in your Git repository." width="936" height="152" loading="lazy" decoding="async"></a><figcaption>Install Stedra</figcaption></figure>
-<p><strong>Does your team already run a Stedra server?</strong> Then you only need <a href="#use-the-app">the app</a>, from a <a href="#1-install">downloaded copy of Stedra</a>, and the server's address.</p>
+      <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li data-doc-audience="shared"><a href="#before-you-start">Before you start</a></li><li data-doc-audience="shared"><a href="#1-download-the-cli-and-server">1. Download the CLI and server</a></li><li data-doc-audience="shared"><a href="#2-sign-in-to-your-coding-agent">2. Sign in to your coding agent</a></li><li data-doc-audience="shared"><a href="#3-check-the-setup">3. Check the setup</a></li><li data-doc-audience="shared"><a href="#use-the-web-app">Use the web app</a></li><li data-doc-audience="shared"><a href="#get-the-desktop-app">Get the Desktop app</a></li><li data-doc-audience="shared"><a href="#update-later">Update later</a></li><li data-doc-audience="shared"><a href="#advanced-install-from-a-source-checkout">Advanced: install from a source checkout</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>Stedra runs on your computer, beside your code. The <strong>Server</strong> download includes the <code>sted</code> CLI and serves the web app. The <strong>Desktop</strong> download is a separate, optional client. You do not need to clone the repository to install either one.</p>
+<figure class="docs-diagram"><a href="../assets/diagrams/install-7909680ac9df1ce7.svg" data-image-viewer aria-label="Enlarge diagram: Install Stedra"><img src="../assets/diagrams/install-7909680ac9df1ce7.svg" alt="You use the terminal or the Stedra app. Both talk to Stedra, which drives your coding agent in your Git repository." width="936" height="264" loading="lazy" decoding="async"></a><figcaption>Install Stedra</figcaption></figure>
+<p><strong>Does your team already run a Stedra server?</strong> Skip to <a href="#get-the-desktop-app">get the Desktop app</a> or open the server's web address in your browser.</p>
 <h2 id="before-you-start">Before you start</h2>
-<p>You need <a href="https://git-scm.com/downloads">Git</a> and an account with one coding agent: Claude Code, GitHub Copilot, Cursor, OpenAI Codex or Google Antigravity. To use the app, you also need <a href="https://nodejs.org/">Node.js</a>.</p>
+<p>You need <a href="https://git-scm.com/downloads">Git</a> and an account with one coding agent: Claude Code, GitHub Copilot, Cursor, OpenAI Codex or Google Antigravity. The release packages include the runtime; you do not need to install Python or Node.js.</p>
 <div data-doc-os="windows">
 <p>On Windows, use <a href="https://git-scm.com/download/win">Git for Windows</a>. Stedra runs some steps with the shell that comes with it.</p>
 </div>
-<h2 id="1-install">1. Install</h2>
-<p>Download Stedra and run its installer. It asks before adding anything it needs.</p>
+<h2 id="1-download-the-cli-and-server">1. Download the CLI and server</h2>
+<p>Open <a href="https://github.com/mfgaspar/stedra/releases">Stedra Releases</a> and download the <strong>Server</strong> archive for your operating system and processor. The Server archive includes the full <code>sted</code> CLI and the server that serves the web app. The Desktop installer does not include the CLI or server.</p>
+<p>The current <a href="https://github.com/mfgaspar/stedra/releases/tag/v0.1.1">v0.1.1 release</a> is marked as a pre-release. Check the release notes for platform-specific notices before installing.</p>
+<p>Extract the archive. Keep the <code>_internal</code> folder beside the executable inside the extracted <code>sted</code> folder.</p>
 <div data-doc-os="macos linux">
-<p>On macOS and Linux:</p>
-<pre><code class="language-bash">git clone https://github.com/mfgaspar/stedra.git
-cd stedra
-./install.sh
+<p>Open a terminal in the extracted <code>sted</code> folder:</p>
+<pre><code class="language-bash">./sted --help
 </code></pre>
 </div>
 <div data-doc-os="windows">
-<p>On Windows, in PowerShell:</p>
-<pre><code class="language-powershell">git clone https://github.com/mfgaspar/stedra.git
-cd stedra
-.\install.ps1
+<p>On Windows, open PowerShell in the extracted <code>sted</code> folder:</p>
+<pre><code class="language-powershell">.\sted.exe --help
 </code></pre>
 </div>
-<p>You now have the <code>sted</code> command. If your terminal can't find it, run <code>uv tool update-shell</code> and open a new terminal.</p>
+<p>To use <code>sted</code> from any project folder, add the extracted <code>sted</code> folder to your <code>PATH</code> and open a new terminal. Otherwise, run the executable from its folder.</p>
 <h2 id="2-sign-in-to-your-coding-agent">2. Sign in to your coding agent</h2>
 <p>Install your agent's command-line tool if you don't have it, then sign in once:</p>
 <div class="docs-table" tabindex="0"><table>
@@ -125,33 +123,30 @@ cd stedra
 </tbody>
 </table></div>
 <p>Have more than one? Stedra uses the first that is ready, in this order. You can <a href="../coding-agents/index.html">choose another</a>.</p>
-<h2 id="3-check-that-it-works">3. Check that it works</h2>
-<pre><code class="language-bash">sted check
+<h2 id="3-check-the-setup">3. Check the setup</h2>
+<p>From the extracted <code>sted</code> folder, run:</p>
+<div data-doc-os="macos linux">
+<pre><code class="language-bash">./sted check
 </code></pre>
+</div>
+<div data-doc-os="windows">
+<pre><code class="language-powershell">.\sted.exe check
+</code></pre>
+</div>
 <p>It looks for Git and your agent, and tells you how to fix anything missing. When it passes, you are ready for <a href="../first-build/index.html">your first build</a>.</p>
-<div class="docs-scoped-section" data-doc-audience="app">
-<h2 id="use-the-app">Use the app</h2>
-<p class="docs-section-audience"><span class="docs-audience">App</span></p>
-<p>Prefer the terminal? Skip this. The app shows the same work on a screen, and it needs Stedra's server running first.</p>
-</div>
-<div class="docs-scoped-section" data-doc-audience="app">
-<h3 id="start-the-server">Start the server</h3>
-<pre><code class="language-bash">sted serve
+<h2 id="use-the-web-app">Use the web app</h2>
+<p>Start the server from the extracted <code>sted</code> folder:</p>
+<div data-doc-os="macos linux">
+<pre><code class="language-bash">./sted serve
 </code></pre>
-<p>Leave it running. If your team already has a server, skip this step.</p>
 </div>
-<div class="docs-scoped-section" data-doc-audience="app">
-<h3 id="get-the-app">Get the app</h3>
-<p>In a second terminal, go to the <code>stedra</code> folder you downloaded and build the desktop app:</p>
-<pre><code class="language-bash">cd app
-npm install
-npm run desktop:dist
+<div data-doc-os="windows">
+<pre><code class="language-powershell">.\sted.exe serve
 </code></pre>
-<p>Then install it from <code>app/release/</code>.</p>
 </div>
-<div class="docs-scoped-section" data-doc-audience="app">
-<h3 id="connect-the-app-to-the-server">Connect the app to the server</h3>
-<p>Open the app and add <code>http://127.0.0.1:8765</code> on <strong>Connect</strong>. For a team server, use its address and sign in when asked.</p>
+<p>Leave the server running, then open <a href="http://127.0.0.1:8765">http://127.0.0.1:8765</a> in your browser. On the same computer, the Desktop app can connect to this address too.</p>
+<h2 id="get-the-desktop-app">Get the Desktop app</h2>
+<p>If you prefer a separate app window, download the <strong>Desktop</strong> installer for your operating system from <a href="https://github.com/mfgaspar/stedra/releases">Stedra Releases</a>. It is a client: connect it to the server you started above, or to your team's server address. It does not install the <code>sted</code> CLI.</p>
 <figure class="docs-figure">
 <a href="../assets/stedra/connect.png" data-image-viewer aria-label="Open full size: Connect">
 <picture>
@@ -161,9 +156,29 @@ npm run desktop:dist
 </a>
 <figcaption><strong>Connect</strong> <span class="docs-figure-label">Demo screenshot</span><br>Enter the Stedra server URL in Add Server, then select the server before opening a project.</figcaption>
 </figure>
-</div>
 <h2 id="update-later">Update later</h2>
-<p>In the <code>stedra</code> folder, run <code>git pull</code>, then the installer again. Your projects and run history stay.</p>
+<p>Download and extract the newer <strong>Server</strong> archive from <a href="https://github.com/mfgaspar/stedra/releases">Stedra Releases</a>, keeping <code>_internal</code> beside the executable. If you installed the Desktop app, download its newer installer separately.</p>
+<h2 id="advanced-install-from-a-source-checkout">Advanced: install from a source checkout</h2>
+<p>Use this route if you need to install from a local checkout or a Git URL instead of a packaged release. It requires cloning the repository.</p>
+<div data-doc-os="macos linux">
+<pre><code class="language-bash">git clone https://github.com/mfgaspar/stedra.git
+cd stedra
+./install.sh
+</code></pre>
+</div>
+<div data-doc-os="windows">
+<p>In PowerShell:</p>
+<pre><code class="language-powershell">git clone https://github.com/mfgaspar/stedra.git
+cd stedra
+.\install.ps1
+</code></pre>
+</div>
+<p>The installer checks for Git, offers to install <code>uv</code> if needed, installs the CLI from the checkout, and runs <code>sted check</code>. To build the Desktop app from source, install <a href="https://nodejs.org/">Node.js</a>, then from the checkout run:</p>
+<pre><code class="language-bash">cd app
+npm install
+npm run desktop:dist
+</code></pre>
+<p>Install the built app from <code>app/release/</code>.</p>
 </article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-next" rel="next" href="../first-build/index.html"><span>Next</span><strong>Your first build</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a></nav></div>
     </main>
   </div>
