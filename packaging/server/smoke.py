@@ -138,6 +138,9 @@ def smoke(sted: Path, version: str, desktop: Path | None) -> None:
             if not key.upper().startswith(("STEDRA_", "PYTHON", "VITE_STEDRA_", "STED_", "GIT_"))
         }
         env["STEDRA_HOME"] = str(cwd / "data")
+        env.pop("FORCE_COLOR", None)
+        env.pop("CLICOLOR_FORCE", None)
+        env.update(NO_COLOR="1", TERM="dumb")
         assert cli([binary, "--version"], cwd, env) == f"sted {version}"
         assert "--port" in cli([binary, "serve", "--help"], cwd, env)
         token = secrets.token_urlsafe()

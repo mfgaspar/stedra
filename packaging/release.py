@@ -94,7 +94,8 @@ def installed_desktop(installer: Path, target: str, scratch: Path) -> Iterator[P
         finally:
             uninstaller = install / "Uninstall Stedra.exe"
             if uninstaller.is_file():
-                subprocess.run([str(uninstaller), "/S"], check=True, timeout=90)
+                # Run in place so NSIS does not spawn a detached copy during cleanup.
+                subprocess.run(f'"{uninstaller}" /S _?={install}', check=True, timeout=90)
     else:
         with (scratch / "appimage.log").open("w+", encoding="utf-8") as log:
             result = subprocess.run(
