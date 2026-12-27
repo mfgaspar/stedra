@@ -49,12 +49,22 @@ on a phone for following work and answering gates. See the
 Get the prebuilt packages from [GitHub Releases](https://github.com/mfgaspar/stedra/releases).
 **Desktop** and **Server** are separate downloads for Windows x64, macOS Apple Silicon and
 Intel, and Linux x64. Neither needs a Stedra checkout, a source build, Python, or Node.js.
-Install Desktop to connect to an existing server, or extract Server and run `sted serve`
-(`.\sted.exe serve` in Windows PowerShell). See [how to install and connect](docs/app.md#download-and-install).
+
+- **Desktop** is the graphical client. It connects to a local or remote Stedra server and
+  does not include the `sted` CLI.
+- **Server** includes the full [`sted` CLI](docs/cli.md), even if you don't plan to run a
+  server. Extract it and run `./sted --help` on macOS or Linux, or `.\sted.exe --help` in
+  Windows PowerShell, from the extracted `sted` folder. Use `serve` instead of `--help` to
+  start the server. Keep the `_internal` folder next to the executable.
+
+To use `sted` from any directory, add the extracted `sted` folder to your `PATH`. Running
+workflows still requires Git and a [configured coding agent](#1-sign-in-to-a-coding-agent).
+See [how to install and connect](docs/app.md#download-and-install) for platform-specific steps.
 
 ## Install
 
-You need Python 3.11+, [uv](https://docs.astral.sh/uv/), git, and one coding agent.
+Prefer to clone the Stedra repository and install from source? The steps below use Git and
+[uv](https://docs.astral.sh/uv/), which installs the Python version Stedra needs.
 
 ### 1. Sign in to a coding agent
 
@@ -80,9 +90,15 @@ If the one you chose is unavailable, Stedra falls back to a ready one and says s
 
 ### 2. Install Stedra
 
-From a checkout, the install scripts set everything up: they check git, install
-[uv](https://docs.astral.sh/uv/) if it is missing (asking first; `--yes`/`-Yes` skips
-the question), install Stedra with the Python it needs, and run `sted check`.
+If you don't already have a checkout, clone the repository first:
+
+```sh
+git clone https://github.com/mfgaspar/stedra.git
+cd stedra
+```
+
+From the checkout, the install scripts check Git, install uv if it is missing (asking first;
+`--yes`/`-Yes` skips the question), install Stedra with the Python it needs, and run `sted check`.
 
 <!-- docs-os:linux,macos -->
 

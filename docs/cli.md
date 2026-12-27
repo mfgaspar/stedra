@@ -1,5 +1,10 @@
 # CLI reference
 
+The **Server** archive from [GitHub Releases](https://github.com/mfgaspar/stedra/releases)
+includes the full `sted` CLI; the **Desktop** installer does not. See the
+[prebuilt download instructions](../README.md#download-stedra) or
+[install from a checkout](../README.md#install).
+
 Every command that reports something takes `--json` and prints a stable JSON shape (the
 same as the [HTTP API](api.md)). `--repo` defaults to the registered repo containing the
 current directory. `sted <command> --help` shows the same options.

@@ -9,7 +9,10 @@ It comes as a **web app** and as an **Electron desktop app**. Both have the same
 ## Download and install
 
 The [GitHub release assets](https://github.com/mfgaspar/stedra/releases) contain two independent
-downloads. You only need **Desktop** if someone already runs a Stedra server for you.
+downloads. **Desktop** is the graphical client and does not include the CLI. The **Server**
+archive contains the full [`sted` CLI](cli.md); `sted serve` is just one of its commands.
+Download Server even if you only want the CLI, or download Desktop alone if you only want
+to connect to a server someone else runs.
 
 | Platform | Desktop client | Server and CLI |
 | --- | --- | --- |
@@ -24,6 +27,9 @@ Desktop's **Connect** screen. For remote use, configure [HTTPS and authenticatio
 before exposing the server to other machines. Running workflows still requires Git and a
 configured [coding agent](../README.md#1-sign-in-to-a-coding-agent) on the **server** machine.
 Projects may also require their own toolchains.
+
+Prefer a checkout? See [installing Stedra from source](../README.md#install) and
+[running or packaging Desktop from source](../app/README.md#run-and-package-from-source).
 
 Compare the download against the release's `SHA256SUMS` using `Get-FileHash -Algorithm SHA256`
 on Windows, `shasum -a 256` on macOS, or `sha256sum` on Linux. Preview builds are not
