@@ -3,6 +3,9 @@
 The desktop (Electron) and web app for Stedra servers. See [docs/app.md](../docs/app.md) for
 the screens, sign-in, several servers and what's sample or not built yet.
 
+To install without a checkout, use the [prebuilt Desktop download](../docs/app.md#download-and-install).
+It connects to a separately installed Stedra Server.
+
 ```sh
 npm install
 uv run python dev/demo_server.py                         # a seeded server, http://127.0.0.1:8765 (see dev/README.md)
@@ -18,7 +21,7 @@ Code: `src/ui` (the Radix-based components, gallery at `/dev/ui` in `npm run dev
 switchers), `src/features/*` (one folder per screen), `src/api` (client, queries, servers and
 sign-in), `electron/` (main process), `e2e/` (Playwright), `dev/` (demo server and fixtures).
 
-## Run and package it
+## Run and package from source
 
 Everything runs from `app/` (`npm install` first).
 

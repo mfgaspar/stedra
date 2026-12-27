@@ -44,6 +44,14 @@ changes and audit history, and holds the Intention Foundation conversation. The 
 on a phone for following work and answering gates. See the
 [Desktop and web app guide](docs/app.md).
 
+## Download Stedra
+
+Get the prebuilt packages from [GitHub Releases](https://github.com/mfgaspar/stedra/releases).
+**Desktop** and **Server** are separate downloads for Windows x64, macOS Apple Silicon and
+Intel, and Linux x64. Neither needs a Stedra checkout, a source build, Python, or Node.js.
+Install Desktop to connect to an existing server, or extract Server and run `sted serve`
+(`.\sted.exe serve` in Windows PowerShell). See [how to install and connect](docs/app.md#download-and-install).
+
 ## Install
 
 You need Python 3.11+, [uv](https://docs.astral.sh/uv/), git, and one coding agent.

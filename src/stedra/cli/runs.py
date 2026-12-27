@@ -653,14 +653,19 @@ def spawn(home: Home, run_id: str, cwd: Path) -> int:
     """Execute a run in a background process that outlives this command."""
     log = home.run_dir(run_id) / "process.log"
     log.parent.mkdir(parents=True, exist_ok=True)
+    frozen = getattr(sys, "frozen", False)
+    command = [sys.executable, *([] if frozen else ["-m", "stedra.cli.app"]), "_execute", run_id]
+    env = os.environ.copy()
+    if frozen:
+        env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
     with log.open("ab") as out:
         process = subprocess.Popen(
-            [sys.executable, "-m", "stedra.cli.app", "_execute", run_id],
+            command,
             cwd=cwd,
             stdin=subprocess.DEVNULL,
             stdout=out,
             stderr=subprocess.STDOUT,
-            env=os.environ.copy(),
+            env=env,
             **procs.detached_kwargs(),
         )
     return process.pid

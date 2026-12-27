@@ -6,6 +6,30 @@ Stedra servers (`sted serve`, see [HTTP API](api.md)).
 
 It comes as a **web app** and as an **Electron desktop app**. Both have the same screens.
 
+## Download and install
+
+The [GitHub release assets](https://github.com/mfgaspar/stedra/releases) contain two independent
+downloads. You only need **Desktop** if someone already runs a Stedra server for you.
+
+| Platform | Desktop client | Server and CLI |
+| --- | --- | --- |
+| Windows x64 (Windows 11 target) | Run the `stedra-desktop-…-windows-x64.exe` installer. | Extract `stedra-server-…-windows-x64.zip` and run `.\sted.exe serve` from the extracted `sted` folder in PowerShell. |
+| macOS 15+ (Apple Silicon or Intel) | Open the `stedra-desktop-…-macos-arm64.dmg` or `…-macos-x64.dmg` and drag Stedra to Applications. | Extract the matching `stedra-server-…-macos-arm64.tar.gz` or `…-macos-x64.tar.gz` and run `./sted serve` from the extracted `sted` folder. |
+| Linux x64 (Ubuntu 24.04 LTS target) | Make the `stedra-desktop-…-linux-x64.AppImage` executable (`chmod +x`), then run it. Ubuntu may need the `libfuse2t64` package for AppImages. | Extract `stedra-server-…-linux-x64.tar.gz` and run `./sted serve` from the extracted `sted` folder. |
+
+Keep the `sted` executable and its companion `_internal` folder together. The server keeps
+its data in `~/.stedra`, not inside the download. Desktop does not start or stop the server.
+When running both locally, keep the server process open and enter `http://127.0.0.1:8765` in
+Desktop's **Connect** screen. For remote use, configure [HTTPS and authentication](deploy.md)
+before exposing the server to other machines. Running workflows still requires Git and a
+configured [coding agent](../README.md#1-sign-in-to-a-coding-agent) on the **server** machine.
+Projects may also require their own toolchains.
+
+Compare the download against the release's `SHA256SUMS` using `Get-FileHash -Algorithm SHA256`
+on Windows, `shasum -a 256` on macOS, or `sha256sum` on Linux. Preview builds are not
+Windows-signed or Apple-notarized; operating systems and managed-device policies may warn
+or block them.
+
 ## How the app connects
 
 The server owns the registered repositories and runs workflows with the coding agent. The app is
@@ -36,7 +60,7 @@ flowchart LR
 
 ## Start here
 
-- No server yet? [Install Stedra and open the app](../app/README.md), or [try the demo](../app/dev/README.md).
+- No server yet? [Download Server and Desktop](#download-and-install), or [try the demo](../app/dev/README.md).
 - Have a server URL? [Connect and sign in](#servers-and-sign-in).
 - Then [create](#new-work-item) or [import](#backlog-import) work, and
   [follow the run](#run-details).

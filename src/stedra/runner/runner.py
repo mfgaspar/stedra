@@ -249,7 +249,8 @@ class RunContext:
             env["STEDRA_FEATURE"] = self.feature.name
         # skills call the sted CLI: make sure the one running this run is found first
         bin_dir = Path(sys.executable).parent
-        if (bin_dir / "sted").exists():
+        cli_name = "sted.exe" if sys.platform == "win32" else "sted"
+        if (bin_dir / cli_name).exists():
             env["PATH"] = f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}"
         return env
 

@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import json
 import subprocess
+import sys
 import time
 from collections.abc import Callable, Iterator
 from io import StringIO
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -97,6 +99,24 @@ def workflows(tmp_path: Path) -> Iterator[dict[str, Path]]:
 def as_json(result: Result) -> Any:
     assert result.output.strip(), result.output
     return json.loads(result.output)
+
+
+@pytest.mark.parametrize("frozen", [False, True])
+def test_background_run_restarts_the_current_cli(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, frozen: bool
+) -> None:
+    args = []
+
+    def start(command: list[str], **_kwargs: Any) -> SimpleNamespace:
+        args.extend(command)
+        return SimpleNamespace(pid=123)
+
+    monkeypatch.setattr(sys, "frozen", frozen, raising=False)
+    monkeypatch.setattr(subprocess, "Popen", start)
+
+    assert runs.spawn(Home(tmp_path), "run-1", tmp_path) == 123
+    module_args = [] if frozen else ["-m", "stedra.cli.app"]
+    assert args == [sys.executable, *module_args, "_execute", "run-1"]
 
 
 def test_progress_prints_fallback_notices() -> None:

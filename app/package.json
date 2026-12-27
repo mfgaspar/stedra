@@ -1,7 +1,7 @@
 {
   "name": "stedra-app",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Stedra desktop and web app",
   "main": "dist-electron/main.cjs",
   "type": "module",

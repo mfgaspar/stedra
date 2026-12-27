@@ -1,0 +1,108 @@
+name: Desktop and Server downloads
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'release/prebuilt-*'
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Package and verify ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: windows-x64
+            runner: windows-2025
+            desktop: --win nsis --x64
+          - target: macos-arm64
+            runner: macos-15
+            desktop: --mac dmg --arm64
+          - target: macos-x64
+            runner: macos-15-intel
+            desktop: --mac dmg --x64
+          - target: linux-x64
+            runner: ubuntu-24.04
+            desktop: --linux AppImage --x64
+    defaults:
+      run:
+        shell: bash
+    env:
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Resolve package version
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            tag="$GITHUB_REF_NAME"
+          else
+            tag="v$(python -c 'from runpy import run_path; print(run_path("src/stedra/__init__.py")["__version__"])')"
+          fi
+          printf 'RELEASE_TAG=%s\n' "$tag" >> "$GITHUB_ENV"
+      - name: Freeze Server
+        run: uv run --locked --no-dev --group packaging pyinstaller --noconfirm --distpath dist/server --workpath build/server packaging/server/sted.spec
+      - name: Build Desktop installer
+        working-directory: app
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          npm ci
+          npm run desktop:dist -- ${{ matrix.desktop }} --publish never
+      - name: Stage both downloads
+        run: python packaging/release.py stage "$TARGET" "$RELEASE_TAG" app/release dist/server/sted dist/downloads
+      - name: Test the extracted downloads together
+        run: |
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            xvfb-run -a python packaging/release.py verify "$TARGET" "$RELEASE_TAG" dist/downloads
+          else
+            python packaging/release.py verify "$TARGET" "$RELEASE_TAG" dist/downloads
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stedra-${{ matrix.target }}
+          path: dist/downloads/*
+          if-no-files-found: error
+
+  publish:
+    name: Publish verified prerelease
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      RELEASE_TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: stedra-*
+          path: dist/downloads
+      - name: Check all release assets and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 packaging/release.py manifest "$RELEASE_TAG" SHA256SUMS dist/downloads/stedra-*/*
+          gh release create "$RELEASE_TAG" dist/downloads/stedra-*/* SHA256SUMS \
+            --verify-tag --prerelease --generate-notes --title "Stedra $RELEASE_TAG"
