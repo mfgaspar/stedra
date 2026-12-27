@@ -17,6 +17,7 @@ from pathlib import Path
 from server.smoke import smoke
 
 ROOT = Path(__file__).resolve().parents[1]
+SERVER_README = ROOT / "packaging/server/README.md"
 TARGETS = {
     "windows-x64": ("exe", "zip"),
     "macos-arm64": ("dmg", "tar.gz"),
@@ -45,6 +46,7 @@ def stage(target: str, tag: str, desktop: Path, server: Path, output: Path) -> N
         raise ValueError(f"Server output must contain {executable.name} and _internal: {server}")
 
     output.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(SERVER_README, server / "README.md")
     shutil.copy2(installers[0], output / desktop_name)
     fmt = "zip" if target.startswith("windows-") else "gztar"
     archive_base = output / server_name.removesuffix(f".{server_ext}")
@@ -118,6 +120,9 @@ def verify(target: str, tag: str, directory: Path) -> None:
         fmt = "zip" if target.startswith("windows-") else "gztar"
         archive_filter = "data" if fmt == "gztar" else None
         shutil.unpack_archive(directory / server, path, fmt, filter=archive_filter)
+        readme = path / "sted/README.md"
+        if not readme.is_file() or readme.read_bytes() != SERVER_README.read_bytes():
+            raise ValueError(f"{server} must include the current Server README at sted/README.md")
         executable = path / "sted" / ("sted.exe" if fmt == "zip" else "sted")
         with installed_desktop(directory / desktop, target, path) as installed:
             smoke(executable, tag.removeprefix("v"), installed)

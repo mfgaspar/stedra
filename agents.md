@@ -8,3 +8,11 @@ Electron desktop, web, and the responsive mobile companion.
 Treat native-mobile guidance as future-facing only; no native mobile client is currently
 implemented. Keep shared tokens and components grounded in `app/src/styles/` and `app/src/ui/`,
 and update the relevant guide when shipped UI conventions change.
+
+## Releases
+
+Every prebuilt Server ZIP or tar.gz must include [the Server README](packaging/server/README.md)
+as `sted/README.md` next to the `sted` executable. Keep its installation and configuration
+instructions current, and verify the extracted archives contain it before publishing.
+Use the [release packaging script](packaging/release.py) so this requirement applies to
+every supported platform; the Desktop installer does not include the Server or CLI.
