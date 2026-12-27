@@ -59,7 +59,13 @@ jobs:
           fi
           printf 'RELEASE_TAG=%s\n' "$tag" >> "$GITHUB_ENV"
       - name: Freeze Server
-        run: uv run --locked --no-dev --group packaging pyinstaller --noconfirm --distpath dist/server --workpath build/server packaging/server/sted.spec
+        run: |
+          if [[ "$TARGET" == macos-x64 ]]; then
+            # cryptography builds from source on Intel; don't bundle two incompatible libssl dylibs.
+            OPENSSL_DIR="$(brew --prefix openssl@3)"
+            export OPENSSL_DIR OPENSSL_STATIC=1 UV_NO_CACHE=1
+          fi
+          uv run --locked --no-dev --group packaging pyinstaller --noconfirm --distpath dist/server --workpath build/server packaging/server/sted.spec
       - name: Build Desktop installer
         working-directory: app
         env:
