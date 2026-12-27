@@ -12,6 +12,13 @@
   <meta property="og:title" content="HTTP API reference | Stedra Docs">
   <meta property="og:description" content="Authentication, endpoints, live events, and the downloadable OpenAPI definition.">
   <meta property="og:url" content="https://mfgaspar.github.io/stedra/docs/api/">
+  <meta property="og:image" content="https://mfgaspar.github.io/stedra/assets/stedra_github_social_preview.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="Stedra social preview: reliable AI coding, human on the loop.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://mfgaspar.github.io/stedra/assets/stedra_github_social_preview.png">
+  <meta name="twitter:image:alt" content="Stedra social preview: reliable AI coding, human on the loop.">
   <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../../styles.css">
   <link rel="stylesheet" href="../../docs/docs.css">
@@ -86,7 +93,7 @@ server:
   capacity: 3                                  # starting capacity; PUT /server/settings wins
   sample_data: false                           # sample test scores (--sample-data)
 </code></pre>
-<figure class="docs-diagram"><a href="../assets/diagrams/api-3249b6245166f477.svg" data-image-viewer aria-label="Enlarge diagram: Sign-in"><img src="../assets/diagrams/api-3249b6245166f477.svg" alt="The client reads the server&#x27;s issuer, gets an id token from Dex, and sends it to the server, which checks it against Dex&#x27;s signing keys." width="682" height="525" loading="lazy" decoding="async"></a><figcaption>Sign-in</figcaption></figure>
+<figure class="docs-diagram"><a href="../assets/diagrams/api-3249b6245166f477.svg" data-image-viewer aria-label="Enlarge diagram: Sign-in"><img src="../assets/diagrams/api-3249b6245166f477.svg" alt="The client reads the server&#x27;s issuer, gets an id token from Dex, and sends it to the server, which checks it against Dex&#x27;s signing keys." width="682" height="541" loading="lazy" decoding="async"></a><figcaption>Sign-in</figcaption></figure>
 <p>Clients sign in to Dex themselves (authorization code with PKCE) and send
 <code>Authorization: Bearer &lt;id token&gt;</code>. The server checks the token's signature against the
 issuer's keys, its issuer, audience (one of <code>client_ids</code>) and expiry. A person is known by
@@ -933,7 +940,7 @@ curl -s $API/repos/shop/grill | jq '.session, .spend_usd'
 <p><code>POST /repos/{repo}/builds</code> remains <code>{spec, workflow?, feature?, inputs?}</code> and starts a
 workflow run; see <a href="#work-items">Work items</a>.</p>
 <h2 id="example-a-run-with-a-review-gate">Example: a run with a review gate</h2>
-<figure class="docs-diagram"><a href="../assets/diagrams/api-5c51c9adf1bb6a5b.svg" data-image-viewer aria-label="Enlarge diagram: Example: a run with a review gate"><img src="../assets/diagrams/api-5c51c9adf1bb6a5b.svg" alt="You start a run, see it paused at the review gate, approve the gate, and read the costs when it ends." width="488" height="611" loading="lazy" decoding="async"></a><figcaption>Example: a run with a review gate</figcaption></figure>
+<figure class="docs-diagram"><a href="../assets/diagrams/api-5c51c9adf1bb6a5b.svg" data-image-viewer aria-label="Enlarge diagram: Example: a run with a review gate"><img src="../assets/diagrams/api-5c51c9adf1bb6a5b.svg" alt="You start a run, see it paused at the review gate, approve the gate, and read the costs when it ends." width="488" height="627" loading="lazy" decoding="async"></a><figcaption>Example: a run with a review gate</figcaption></figure>
 <pre><code class="language-bash">API=http://127.0.0.1:8765
 
 curl -s -X POST $API/repos -H 'content-type: application/json' \
