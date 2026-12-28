@@ -4,6 +4,8 @@ The Stedra app is where a team follows its work without using the CLI: what need
 what is running, which decisions are waiting, and what was done. It talks to one or more
 Stedra servers (`sted serve`, see [HTTP API](api.md)).
 
+<p align="center"><img src="https://raw.githubusercontent.com/mfgaspar/stedra/main/design/brand/stedra_readme_demo_25s.gif" alt="Stedra workflow demo" width="800"></p>
+
 It comes as a **web app** and as an **Electron desktop app**. Both have the same screens.
 
 ## How the app connects

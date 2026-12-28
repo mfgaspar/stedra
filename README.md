@@ -1,14 +1,23 @@
-<p align="center"><img src="design/brand/stedra-logo-vectorized.svg" alt="Stedra" width="256" height="248"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/mfgaspar/stedra/main/design/brand/stedra-logo-vectorized.svg" alt="Stedra" width="256" height="248"></p>
 
 # Stedra
 
 <p align="center">From intention to reliable results. <a href="https://mfgaspar.github.io/stedra/">Website</a></p>
 
+```bash
+pip install stedra
+```
+
 Stedra turns an idea into reviewed, tested work with the coding agent you already use: Claude
 Code, GitHub Copilot, Cursor, OpenAI Codex or Google Antigravity. You describe the change and
 choose where you want a say. Stedra runs the steps in between and records every one.
 
+<p align="center"><img src="https://raw.githubusercontent.com/mfgaspar/stedra/main/design/brand/stedra_readme_demo_25s.gif" alt="Stedra workflow demo" width="800"></p>
+
 ```bash
+# Run from the local clone of the GitHub repository you want to work on.
+sted init
+sted check
 sted build "Add a CSV export to the reports page"
 ```
 
@@ -116,7 +125,9 @@ sted check
 
 Want to try the workflow without using your own repo? Follow the [Todo Lite demo](app/dev/README.md).
 
-In the repository you want to work on:
+Clone the GitHub repository you want Stedra to work on, then run this from its local clone
+(not from the Stedra checkout). `sted init` prepares and registers that clone; it does not
+create a GitHub repository:
 
 ```bash
 sted init
