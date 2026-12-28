@@ -4,6 +4,10 @@
 
 <p align="center">From intention to reliable results. <a href="https://mfgaspar.github.io/stedra/">Website</a></p>
 
+```bash
+pip install stedra
+```
+
 Stedra turns an idea into reviewed, tested work with the coding agent you already use: Claude
 Code, GitHub Copilot, Cursor, OpenAI Codex or Google Antigravity. You describe the change and
 choose where you want a say. Stedra runs the steps in between and records every one.
@@ -56,6 +60,8 @@ Intel, and Linux x64. Neither needs a Stedra checkout, a source build, Python, o
   server. Extract it and run `./sted --help` on macOS or Linux, or `.\sted.exe --help` in
   Windows PowerShell, from the extracted `sted` folder. Use `serve` instead of `--help` to
   start the server. Keep the `_internal` folder next to the executable.
+- **Desktop + Server bundle** is an optional ZIP with both packages and a quick-start
+  README. Extract it, then install Desktop and set up Server separately.
 
 To use `sted` from any directory, add the extracted `sted` folder to your `PATH`. Running
 workflows still requires Git and a [configured coding agent](#1-sign-in-to-a-coding-agent).
