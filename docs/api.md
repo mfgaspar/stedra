@@ -115,6 +115,17 @@ Errors are JSON `{"detail": "..."}`:
 
 A run that starts returns 202 with the run brief plus `run_id` and any applicable `warnings`.
 
+## Registering a repository
+
+The project must be a Git repository. If it is new, run `git init`; if it already exists remotely,
+clone it locally. Before registering it with the server, run `sted --help`, then `sted init` from
+that checkout. This prepares and registers only the local checkout; it does not create a GitHub
+repository or commit the files it adds, and the server does not need to be running for this step.
+
+Server registration is separate. Before using a Git URL that the server will clone, commit and
+push the files added by `sted init`. For a `path`, make sure the checkout on the server contains
+the prepared files. Then register the server-side repository with `POST /repos`.
+
 ## Routes
 
 | method and path | what it does |

@@ -6,9 +6,12 @@ current directory. `sted <command> --help` shows the same options.
 
 ## Setup
 
-Before running workflows in a project, clone the GitHub repository you want to work on and run
-`sted init` from that local clone (or pass its path with `--path`). This prepares and registers the
-local checkout; it does not create a GitHub repository. Then use `sted check` to verify the setup.
+Before running workflows, the project must be a Git repository. If it is new, run `git init`; if
+it already exists remotely, clone it locally. From that local checkout (or by passing its path
+with `--path`) run `sted --help` to see the available commands, followed by `sted init`. The
+server does not need to be running.
+`sted init` prepares and registers the local checkout; it does not create a GitHub repository or
+commit the files it adds. Then use `sted check` as a separate step to verify the setup.
 
 | command | what it does |
 |---|---|

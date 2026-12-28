@@ -15,7 +15,8 @@ choose where you want a say. Stedra runs the steps in between and records every 
 <p align="center"><img src="https://raw.githubusercontent.com/mfgaspar/stedra/main/design/brand/stedra_readme_demo_25s.gif" alt="Stedra workflow demo" width="800"></p>
 
 ```bash
-# Run from the local clone of the GitHub repository you want to work on.
+# Run these from the target project's Git checkout (run git init or clone it first).
+sted --help
 sted init
 sted check
 sted build "Add a CSV export to the reports page"
@@ -111,11 +112,14 @@ sted check
 
 Want to try the workflow without using your own repo? Follow the [Todo Lite demo](app/dev/README.md).
 
-Clone the GitHub repository you want Stedra to work on, then run this from its local clone
-(not from the Stedra checkout). `sted init` prepares and registers that clone; it does not
-create a GitHub repository:
+The project you want Stedra to work on must be a Git repository. If it is new, run `git init`;
+if it already exists remotely, clone it locally. From that checkout (not the Stedra checkout) run
+`sted --help` to see the available commands, followed by `sted init`. This prepares and registers
+the local checkout; it does not create a GitHub repository or commit the files it adds, and the
+Stedra server does not need to be running:
 
 ```bash
+sted --help
 sted init
 ```
 

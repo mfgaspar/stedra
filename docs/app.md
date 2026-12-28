@@ -122,8 +122,15 @@ action needed, running and completed work, and test failures.
 
 ### Set up a project
 
-**New project** (`/new-project`) takes a repository path on the server or a Git URL.
-It then leads through three stages.
+Before using a project with Stedra, make sure it is a Git repository. If it is new, run `git init`;
+if it already exists remotely, clone it locally. From that clone, run `sted --help` followed by
+`sted init`. This prepares and registers the local checkout; it does not create a GitHub repository
+or commit the files it adds, and the Stedra server does not need to be running.
+
+App registration is a separate step. Use **New project** (`/new-project`) to register a repository
+path on the server or a Git URL. A server path must point to a checkout containing the prepared
+files; if the server will clone a Git URL, commit and push the files added by `sted init` first.
+The app then leads through three stages.
 
 ```mermaid
 flowchart LR

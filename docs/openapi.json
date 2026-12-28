@@ -1358,7 +1358,7 @@
   "info": {
     "description": "Spec-driven development workflows with traceability and cost tracking.",
     "title": "Stedra",
-    "version": "0.1.1"
+    "version": "0.1.1.post1"
   },
   "openapi": "3.1.0",
   "paths": {

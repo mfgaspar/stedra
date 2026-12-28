@@ -70,6 +70,34 @@ def test_cli_reference_covers_every_command() -> None:
     assert missing == []
 
 
+def test_repository_setup_guidance_prepares_before_registration() -> None:
+    readme = (ROOT / "README.md").read_text()
+    cli = (ROOT / "docs" / "cli.md").read_text()
+    app = (ROOT / "docs" / "app.md").read_text()
+    api = (ROOT / "docs" / "api.md").read_text()
+
+    assert "git init" in readme
+    assert readme.index("sted --help") < readme.index("sted init")
+    cli_setup = cli.split("## Setup", 1)[1].split("\n## Repos", 1)[0]
+    assert "Git repository" in cli_setup
+    assert "git init" in cli_setup
+    assert cli_setup.index("sted --help") < cli_setup.index("sted init")
+    assert "does not create a GitHub repository" in cli_setup
+    assert "server does not need to be running" in cli_setup
+    assert "commits nothing" in cli_setup
+
+    app_setup = app.split("### Set up a project", 1)[1].split("### The project dashboard", 1)[0]
+    assert "git init" in app_setup
+    assert "sted init" in app_setup
+    assert "Git URL" in app_setup
+    assert "commit and push" in app_setup
+    assert "server" in app_setup.lower()
+
+    assert "git init" in api
+    assert "sted init" in api
+    assert "commit and push" in " ".join(api.split()).lower()
+
+
 def test_documentation_uses_stedra_paths_and_cli_name() -> None:
     old_cli = re.compile(
         r"\bcompose\s+(?:init|check|build|run|serve|status|resume|abort|trace|changes|cost|repo|feature|workflow)\b",
