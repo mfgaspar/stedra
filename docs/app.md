@@ -37,8 +37,11 @@ Prefer a checkout? See [installing Stedra from source](../README.md#install) and
 
 Compare the download against the release's `SHA256SUMS` using `Get-FileHash -Algorithm SHA256`
 on Windows, `shasum -a 256` on macOS, or `sha256sum` on Linux. Preview builds are not
-Windows-signed or Apple-notarized; operating systems and managed-device policies may warn
-or block them.
+currently Windows-signed or Apple-notarized; operating systems and managed-device policies
+may warn or block them. If your device policy permits running Desktop, start it from a
+terminal to see launch diagnostics: in PowerShell, run `.\Stedra.exe` from its install
+folder; on macOS, run `/Applications/Stedra.app/Contents/MacOS/Stedra`. This does not bypass
+operating-system or managed-device protections.
 
 ## How the app connects
 
