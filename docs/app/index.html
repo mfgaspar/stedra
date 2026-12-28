@@ -230,8 +230,10 @@ weeks up to 84 days, then up to seven longer periods.</li>
 <strong>Show me</strong> starts a short tour of it. The <strong>+</strong> button adds a work item to that project.</li>
 </ul>
 <h3 id="set-up-a-project">Set up a project</h3>
-<p><strong>New project</strong> (<code>/new-project</code>) takes a repository path on the server or a Git URL.
-It then leads through three stages.</p>
+<p>Before using a project with Stedra, make sure it is a Git repository. If it is new, run <code>git init</code>;
+if it already exists remotely, clone it locally. From that clone, run <code>sted --help</code> followed by
+<code>sted init</code>. This prepares and registers the local checkout; it does not create a GitHub repository
+or commit the files it adds, and the Stedra server does not need to be running.</p>
 <figure class="docs-figure">
 <a href="../assets/stedra/new-project.png" data-image-viewer aria-label="Open full size: New project">
 <picture>
@@ -241,6 +243,10 @@ It then leads through three stages.</p>
 </a>
 <figcaption><strong>New project</strong> <span class="docs-figure-label">Demo screenshot</span><br>Point Stedra at a repository on the server, or give it a Git URL to clone.</figcaption>
 </figure>
+<p>App registration is a separate step. Use <strong>New project</strong> (<code>/new-project</code>) to register a repository
+path on the server or a Git URL. A server path must point to a checkout containing the prepared
+files; if the server will clone a Git URL, commit and push the files added by <code>sted init</code> first.
+The app then leads through three stages.</p>
 <figure class="docs-diagram"><a href="../assets/diagrams/app-6f297fc4269e8fd4.svg" data-image-viewer aria-label="Enlarge diagram: Set up a project"><img src="../assets/diagrams/app-6f297fc4269e8fd4.svg" alt="Register the repository, build its Intention and Foundation, configure the backlog, then launch." width="744" height="112" loading="lazy" decoding="async"></a><figcaption>Set up a project</figcaption></figure>
 <p>Stack tags and the description are kept on your device only.</p>
 <h3 id="the-project-dashboard">The project dashboard</h3>
@@ -706,7 +712,7 @@ the <strong>Light</strong> and <strong>Dark</strong> choice; until you pick one,
 <li><strong>Not available yet:</strong> Visual Builder editing, editing Foundation documents by hand, and an AI
 &quot;Enhance&quot; button on the work item form.</li>
 </ul>
-</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-prev" rel="prev" href="../software-factory/index.html"><span>Previous</span><strong>How Stedra works</strong></a><a class="docs-step docs-step-next" rel="next" href="../intention/index.html"><span>Next</span><strong>Intention Foundation</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/eadd34a19bda689c1babf191802570feb30389e2/docs/app.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-prev" rel="prev" href="../software-factory/index.html"><span>Previous</span><strong>How Stedra works</strong></a><a class="docs-step docs-step-next" rel="next" href="../intention/index.html"><span>Next</span><strong>Intention Foundation</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/fe5c7b366f0cf4dc031e338dd2ebac1826b1afc3/docs/app.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">

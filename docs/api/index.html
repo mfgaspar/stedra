@@ -67,7 +67,7 @@
           
         </div>
       </header>
-      <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li data-doc-audience="shared"><a href="#authentication-and-roles">Authentication and roles</a><ul><li data-doc-audience="shared"><a href="#sign-in">Sign-in</a></li><li data-doc-audience="shared"><a href="#roles">Roles</a></li><li data-doc-audience="shared"><a href="#server-me-and-members">Server, me and members</a></li><li data-doc-audience="shared"><a href="#settings">Settings</a></li></ul></li><li data-doc-audience="shared"><a href="#errors">Errors</a></li><li data-doc-audience="shared"><a href="#routes">Routes</a></li><li data-doc-audience="shared"><a href="#work-items">Work items</a><ul><li data-doc-audience="shared"><a href="#capacity-and-the-scheduler">Capacity and the scheduler</a></li></ul></li><li data-doc-audience="shared"><a href="#dashboard-and-sample-test-matrix">Dashboard and sample test matrix</a><ul><li data-doc-audience="shared"><a href="#project-backlog-integrations">Project backlog integrations</a></li><li data-doc-audience="shared"><a href="#sample-test-matrix">Sample test matrix</a></li></ul></li><li data-doc-audience="shared"><a href="#audit">Audit</a></li><li data-doc-audience="shared"><a href="#intention-foundation-grill">Intention Foundation Grill</a></li><li data-doc-audience="shared"><a href="#example-a-run-with-a-review-gate">Example: a run with a review gate</a></li><li data-doc-audience="shared"><a href="#events">Events</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p><code>sted serve</code> serves a JSON API on <code>http://127.0.0.1:8765</code> by default. The full OpenAPI
+      <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li data-doc-audience="shared"><a href="#authentication-and-roles">Authentication and roles</a><ul><li data-doc-audience="shared"><a href="#sign-in">Sign-in</a></li><li data-doc-audience="shared"><a href="#roles">Roles</a></li><li data-doc-audience="shared"><a href="#server-me-and-members">Server, me and members</a></li><li data-doc-audience="shared"><a href="#settings">Settings</a></li></ul></li><li data-doc-audience="shared"><a href="#errors">Errors</a></li><li data-doc-audience="shared"><a href="#registering-a-repository">Registering a repository</a></li><li data-doc-audience="shared"><a href="#routes">Routes</a></li><li data-doc-audience="shared"><a href="#work-items">Work items</a><ul><li data-doc-audience="shared"><a href="#capacity-and-the-scheduler">Capacity and the scheduler</a></li></ul></li><li data-doc-audience="shared"><a href="#dashboard-and-sample-test-matrix">Dashboard and sample test matrix</a><ul><li data-doc-audience="shared"><a href="#project-backlog-integrations">Project backlog integrations</a></li><li data-doc-audience="shared"><a href="#sample-test-matrix">Sample test matrix</a></li></ul></li><li data-doc-audience="shared"><a href="#audit">Audit</a></li><li data-doc-audience="shared"><a href="#intention-foundation-grill">Intention Foundation Grill</a></li><li data-doc-audience="shared"><a href="#example-a-run-with-a-review-gate">Example: a run with a review gate</a></li><li data-doc-audience="shared"><a href="#events">Events</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p><code>sted serve</code> serves a JSON API on <code>http://127.0.0.1:8765</code> by default. The full OpenAPI
 document is served at <code>/openapi.json</code> (a copy is in <a href="../openapi.json">openapi.json</a>), with
 interactive docs at <code>/docs</code>.</p>
 <p>Runs started through the API execute inside the server. The server and the CLI share one
@@ -241,6 +241,14 @@ or <code>{&quot;detail&quot;: &quot;This needs the Admin role&quot;}</code>.</li
 </tbody>
 </table></div>
 <p>A run that starts returns 202 with the run brief plus <code>run_id</code> and any applicable <code>warnings</code>.</p>
+<h2 id="registering-a-repository">Registering a repository</h2>
+<p>The project must be a Git repository. If it is new, run <code>git init</code>; if it already exists remotely,
+clone it locally. Before registering it with the server, run <code>sted --help</code>, then <code>sted init</code> from
+that checkout. This prepares and registers only the local checkout; it does not create a GitHub
+repository or commit the files it adds, and the server does not need to be running for this step.</p>
+<p>Server registration is separate. Before using a Git URL that the server will clone, commit and
+push the files added by <code>sted init</code>. For a <code>path</code>, make sure the checkout on the server contains
+the prepared files. Then register the server-side repository with <code>POST /repos</code>.</p>
 <h2 id="routes">Routes</h2>
 <div class="docs-table" tabindex="0"><table>
 <thead>
@@ -976,7 +984,7 @@ line is sent every 15 seconds when nothing happens.</li>
 </code></pre>
 <p>Steps of a called workflow (<code>type: workflow</code>) are logged in that child run's own log; its
 id is in <code>children</code> of <code>GET /runs/{run}</code>.</p>
-</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-prev" rel="prev" href="../workflow-reference/index.html"><span>Previous</span><strong>Workflow reference</strong></a><a class="docs-step docs-step-next" rel="next" href="../deploy/index.html"><span>Next</span><strong>Deploy the Stedra server</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/eadd34a19bda689c1babf191802570feb30389e2/docs/api.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-prev" rel="prev" href="../workflow-reference/index.html"><span>Previous</span><strong>Workflow reference</strong></a><a class="docs-step docs-step-next" rel="next" href="../deploy/index.html"><span>Next</span><strong>Deploy the Stedra server</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/fe5c7b366f0cf4dc031e338dd2ebac1826b1afc3/docs/api.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">

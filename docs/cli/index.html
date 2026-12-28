@@ -71,6 +71,12 @@
 same as the <a href="../api/index.html">HTTP API</a>). <code>--repo</code> defaults to the registered repo containing the
 current directory. <code>sted &lt;command&gt; --help</code> shows the same options.</p>
 <h2 id="setup">Setup</h2>
+<p>Before running workflows, the project must be a Git repository. If it is new, run <code>git init</code>; if
+it already exists remotely, clone it locally. From that local checkout (or by passing its path
+with <code>--path</code>) run <code>sted --help</code> to see the available commands, followed by <code>sted init</code>. The
+server does not need to be running.
+<code>sted init</code> prepares and registers the local checkout; it does not create a GitHub repository or
+commit the files it adds. Then use <code>sted check</code> as a separate step to verify the setup.</p>
 <div class="docs-table" tabindex="0"><table>
 <thead>
 <tr>
@@ -510,7 +516,7 @@ events) is in the run folder, so a run is traced from its id: <code>~/.stedra/ru
 Detail files are read and written through one storage interface, so they can move to blob
 storage later. The database is SQLite by default; <code>STEDRA_DATABASE_URL=&lt;scheme&gt;://…</code>
 selects another registered backend (only <code>sqlite</code> ships today).</p>
-</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-prev" rel="prev" href="../troubleshooting/index.html"><span>Previous</span><strong>Troubleshooting</strong></a><a class="docs-step docs-step-next" rel="next" href="../workflow-reference/index.html"><span>Next</span><strong>Workflow reference</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/eadd34a19bda689c1babf191802570feb30389e2/docs/cli.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-prev" rel="prev" href="../troubleshooting/index.html"><span>Previous</span><strong>Troubleshooting</strong></a><a class="docs-step docs-step-next" rel="next" href="../workflow-reference/index.html"><span>Next</span><strong>Workflow reference</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/fe5c7b366f0cf4dc031e338dd2ebac1826b1afc3/docs/cli.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">

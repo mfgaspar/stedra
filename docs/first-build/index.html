@@ -71,19 +71,16 @@
 <figure class="docs-diagram"><a href="../assets/diagrams/first-build-0095851526847579.svg" data-image-viewer aria-label="Enlarge diagram: Your first build"><img src="../assets/diagrams/first-build-0095851526847579.svg" alt="You describe the change, Stedra writes a spec, and you review it. Once approved, Stedra plans, builds and checks the work, which ends finished on a branch." width="1250" height="190" loading="lazy" decoding="async"></a><figcaption>Your first build</figcaption></figure>
 <p>Not installed yet? <a href="../install/index.html">Install Stedra</a> first. Want to look around without touching your code? <a href="../demo/index.html">Try the demo</a>.</p>
 <h2 id="add-your-project">Add your project</h2>
-<p><strong>Before you start:</strong> The project you add must already be a Git repository. Run <code>sted init</code> from your local clone of the GitHub project you want Stedra to work on. This prepares and registers that checkout; it does not create the remote GitHub repository.</p>
-<p>To see the available CLI commands, run:</p>
-<pre><code class="language-bash">sted --help
-</code></pre>
-<p>Then, in that project checkout, run:</p>
+<p><strong>Before you start:</strong> The project must be a Git repository. If it is new, run <code>git init</code>; if it already exists remotely, clone it locally. From the target project's local clone (not the Stedra source checkout), run <code>sted --help</code> to see the available commands, then initialize it with:</p>
 <pre><code class="language-bash">sted init
 </code></pre>
-<p>The Stedra server does not need to be running. Stedra uses Git branches and worktrees to keep each run isolated. Commit any new project instructions so your team gets them too.</p>
+<p><code>sted init</code> prepares and registers the local checkout, adds project instructions, and commits nothing. It does not create a remote GitHub repository, and the Stedra server does not need to be running. Commit the new files so your team gets them too. If the server will clone a Git URL, push that commit first; for a server-side path, make sure the checkout contains the prepared files.</p>
 <div class="docs-scoped-section" data-doc-audience="app">
 <h2 id="build-it-in-the-app">Build it in the app</h2>
 <p class="docs-section-audience"><span class="docs-audience">App</span></p>
 <ol>
-<li>Open your project from <strong>Projects</strong>. Not there? Add it with <strong>New project</strong>.</li>
+<li>Register the prepared repository on the Stedra server with <strong>New project</strong>, using its server-side path or Git URL. The server path must contain the prepared files; a Git URL must include the commit that added them.</li>
+<li>Open your project from <strong>Projects</strong>.</li>
 <li>Choose <strong>New Feature / Bug</strong>, then describe the change in your own words, such as &quot;Add a CSV export to the reports page&quot;.</li>
 <li>Answer the agent's questions, then confirm the title and specification it proposes. With an agent other than Claude Code or GitHub Copilot, switch to <strong>Edit</strong> and write them yourself.</li>
 <li>Choose <strong>Add and start</strong>.</li>

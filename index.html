@@ -102,7 +102,7 @@
           <p class="run-status">Paused after Plan. Is this the right approach?</p>
           <button class="button run-action" type="button" hidden>Approve</button>
         </div>
-        <figcaption>Example run. Select the space between two steps to add or remove a gate.</figcaption>
+        <figcaption>Example run. Before your first CLI build, prepare your Git project with <code>sted init</code>; see the <a href="./docs/first-build/index.html#add-your-project">project setup steps</a>. Select the space between two steps to add or remove a gate.</figcaption>
       </figure>
     </section>
 
@@ -277,7 +277,7 @@
           </details>
           <details>
             <summary>Can I use Stedra with an existing repository?</summary>
-            <p>Yes. From your local clone of the GitHub project, run <code>sted --help</code> to see the available commands, then run <code>sted init</code>. It prepares and registers that checkout; it does not create the remote GitHub repository, and the Stedra server does not need to be running. With the app, you can register repositories on your Stedra server.</p>
+            <p>Yes. Your project must be a Git repository; if needed, clone it or run <code>git init</code>. From its local checkout, run <code>sted --help</code>, then <code>sted init</code>. This prepares and registers the local checkout; it does not create a remote GitHub repository or commit the files, and the Stedra server need not be running. For app use, make the prepared files available to the server (commit and push them if it will clone a Git URL), then register the server-side path or URL separately.</p>
           </details>
           <details>
             <summary>Can my team define its own workflow?</summary>

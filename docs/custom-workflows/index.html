@@ -70,6 +70,9 @@
       <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li><a href="#1-start-from-the-skills">1. Start from the skills</a></li><li><a href="#2-add-a-review-gate-and-a-model">2. Add a review gate and a model</a></li><li><a href="#3-let-implement-run-your-tools">3. Let implement run your tools</a></li><li><a href="#4-add-hooks">4. Add hooks</a></li><li><a href="#5-loop-until-the-tests-pass">5. Loop until the tests pass</a></li><li><a href="#6-see-what-happened">6. See what happened</a></li><li><a href="#tips">Tips</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>A workflow is a YAML file that lists steps for Stedra to run against one feature. This
 guide builds one up step by step; the <a href="../workflow-reference/index.html">workflow reference</a> lists
 every field.</p>
+<p>Start in the local clone of the GitHub repository that should own the workflow. Run
+<code>sted init</code> there once to register the repository and prepare its skills and templates;
+this does not create a remote GitHub repository.</p>
 <figure class="docs-diagram"><a href="../assets/diagrams/custom-workflows-69dc5db7e34a1aec.svg" data-image-viewer aria-label="Enlarge diagram: Write your own workflow"><img src="../assets/diagrams/custom-workflows-69dc5db7e34a1aec.svg" alt="This guide in five steps: chain skills, add a gate, allow your tools, add hooks, and loop until tests pass." width="936" height="88" loading="lazy" decoding="async"></a><figcaption>Write your own workflow</figcaption></figure>
 <h2 id="1-start-from-the-skills">1. Start from the skills</h2>
 <p>Save this as <code>.stedra/workflows/ship-it/workflow.yml</code> in your repo:</p>
@@ -297,7 +300,7 @@ branch to GitHub. For another per-step commit, add a <code>shell</code> step or 
 <li>Use <code>{{ context.feature.dir }}</code> for the feature's specs folder, and <code>steps.&lt;id&gt;.cost_usd</code>
 or <code>steps.&lt;id&gt;.changes.files</code> to branch on what a step did.</li>
 </ul>
-</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-prev" rel="prev" href="../coding-agents/index.html"><span>Previous</span><strong>Choose your coding agent</strong></a><a class="docs-step docs-step-next" rel="next" href="../troubleshooting/index.html"><span>Next</span><strong>Troubleshooting</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/eadd34a19bda689c1babf191802570feb30389e2/docs/custom-workflows.md">View source on GitHub ↗</a></nav></div>
+</article><nav class="docs-steps" aria-label="Previous and next guide"><a class="docs-step docs-step-prev" rel="prev" href="../coding-agents/index.html"><span>Previous</span><strong>Choose your coding agent</strong></a><a class="docs-step docs-step-next" rel="next" href="../troubleshooting/index.html"><span>Next</span><strong>Troubleshooting</strong></a></nav><nav class="docs-actions" aria-label="Guide links"><a href="../index.html">All guides</a><a href="https://github.com/mfgaspar/stedra/blob/fe5c7b366f0cf4dc031e338dd2ebac1826b1afc3/docs/custom-workflows.md">View source on GitHub ↗</a></nav></div>
     </main>
   </div>
   <footer class="site-footer">

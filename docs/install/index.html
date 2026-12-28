@@ -67,17 +67,24 @@
           <div class="docs-filters"><fieldset class="docs-os" hidden><legend>Your system</legend><div><label><input type="radio" name="docs-os" value="all" checked><span>All</span></label><label><input type="radio" name="docs-os" value="windows"><span>Windows</span></label><label><input type="radio" name="docs-os" value="macos"><span>macOS</span></label><label><input type="radio" name="docs-os" value="linux"><span>Linux</span></label></div></fieldset></div><p class="docs-filter-note" hidden><span role="status"></span> <button type="button">Show all</button></p>
         </div>
       </header>
-      <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li data-doc-audience="shared"><a href="#before-you-start">Before you start</a></li><li data-doc-audience="shared"><a href="#1-download-stedra">1. Download Stedra</a></li><li data-doc-audience="shared"><a href="#2-set-up-a-coding-agent">2. Set up a coding agent</a></li><li data-doc-audience="shared"><a href="#3-start-stedra-and-open-the-web-app">3. Start Stedra and open the web app</a></li><li data-doc-audience="shared"><a href="#get-the-desktop-app">Get the Desktop app</a></li><li data-doc-audience="shared"><a href="#update-later">Update later</a></li><li data-doc-audience="shared"><a href="#advanced-install-from-a-source-checkout">Advanced: install from a source checkout</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>The <strong>Server</strong> package includes the <code>sted</code> CLI and serves the web app. Download it, set up a coding agent, start the server, and open the web app in your browser. You do not need to clone the repository or install the Desktop app.</p>
-<figure class="docs-diagram"><a href="../assets/diagrams/install-05e7f742e1b708c5.svg" data-image-viewer aria-label="Enlarge diagram: Install Stedra"><img src="../assets/diagrams/install-05e7f742e1b708c5.svg" alt="You use the terminal or the Stedra app. Both talk to Stedra, which drives your coding agent in your Git repository." width="936" height="176" loading="lazy" decoding="async"></a><figcaption>Install Stedra</figcaption></figure>
+      <details class="docs-toc" open><summary>On this page</summary><nav aria-label="On this page"><ul><li data-doc-audience="shared"><a href="#before-you-start">Before you start</a></li><li data-doc-audience="shared"><a href="#1-download-stedra">1. Download Stedra</a></li><li data-doc-audience="shared"><a href="#2-prepare-your-project">2. Prepare your project</a></li><li data-doc-audience="shared"><a href="#3-set-up-a-coding-agent">3. Set up a coding agent</a></li><li data-doc-audience="shared"><a href="#4-start-stedra-and-open-the-web-app">4. Start Stedra and open the web app</a></li><li data-doc-audience="shared"><a href="#get-the-desktop-app">Get the Desktop app</a></li><li data-doc-audience="shared"><a href="#update-later">Update later</a></li><li data-doc-audience="shared"><a href="#advanced-install-from-a-source-checkout">Advanced: install from a source checkout</a></li></ul></nav></details><div class="docs-reading"><article class="docs-content"><p>The <strong>Server</strong> package includes the <code>sted</code> CLI and serves the web app. Download it, prepare your Git project, set up a coding agent, then start the server and open the web app. You do not need to clone Stedra's source repository or install the Desktop app.</p>
+<figure class="docs-diagram"><a href="../assets/diagrams/install-d3e03be7fd224af0.svg" data-image-viewer aria-label="Enlarge diagram: Install Stedra"><img src="../assets/diagrams/install-d3e03be7fd224af0.svg" alt="You use the terminal or the Stedra app. Both talk to Stedra, which drives your coding agent in your Git repository." width="936" height="238" loading="lazy" decoding="async"></a><figcaption>Install Stedra</figcaption></figure>
 <h2 id="before-you-start">Before you start</h2>
-<p>You need <a href="https://git-scm.com/downloads">Git</a> and an account with one coding agent: Claude Code, GitHub Copilot, Cursor, OpenAI Codex or Google Antigravity.</p>
+<p>You need <a href="https://git-scm.com/downloads">Git</a> and an account with one coding agent: Claude Code, GitHub Copilot, Cursor, OpenAI Codex or Google Antigravity.
+The project you want Stedra to work on must be a Git repository. If it is new, run <code>git init</code>; if it already exists remotely, clone it locally.</p>
 <div data-doc-os="windows">
 <p>On Windows, install <a href="https://git-scm.com/download/win">Git for Windows</a>. Stedra uses the shell that comes with it.</p>
 </div>
 <h2 id="1-download-stedra">1. Download Stedra</h2>
 <p>Download the <strong>Server</strong> archive for your operating system and processor from <a href="https://github.com/mfgaspar/stedra/releases">Stedra Releases</a>. The separate <strong>Desktop</strong> installer is optional and does not include the CLI or server.</p>
 <p>Extract the archive. Keep the <code>_internal</code> folder beside the executable inside the extracted <code>sted</code> folder.</p>
-<h2 id="2-set-up-a-coding-agent">2. Set up a coding agent</h2>
+<h2 id="2-prepare-your-project">2. Prepare your project</h2>
+<p>From the project's local Git checkout (not the Stedra source repository), run:</p>
+<pre><code class="language-bash">sted --help
+sted init
+</code></pre>
+<p><code>sted init</code> prepares and registers this local checkout; it does not create a remote GitHub repository or commit the files it adds. The Stedra server does not need to be running for this step. Commit and push the files it adds before registering a Git URL that the server will clone. For a server-side path, make sure the checkout contains those files. App registration is separate; see <a href="../first-build/index.html#add-your-project">your first build</a>.</p>
+<h2 id="3-set-up-a-coding-agent">3. Set up a coding agent</h2>
 <p>Install your agent's command-line tool if you don't have it, then sign in:</p>
 <div class="docs-table" tabindex="0"><table>
 <thead>
@@ -110,7 +117,7 @@
 </tbody>
 </table></div>
 <p>Have more than one? Stedra uses the first that is ready, in this order. You can <a href="../coding-agents/index.html">choose another</a>.</p>
-<h2 id="3-start-stedra-and-open-the-web-app">3. Start Stedra and open the web app</h2>
+<h2 id="4-start-stedra-and-open-the-web-app">4. Start Stedra and open the web app</h2>
 <p>Open a terminal in the extracted <code>sted</code> folder and run:</p>
 <p>The Windows release is not code-signed, and the macOS release is not signed or notarized yet. Start the server from a terminal with the command below instead of opening the executable directly.</p>
 <div data-doc-os="macos linux">
