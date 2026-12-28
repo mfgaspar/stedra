@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Stedra</string>
+    <string name="title_activity_main">Stedra</string>
+    <string name="package_name">com.stedra.mobile</string>
+    <string name="custom_url_scheme">com.stedra.mobile</string>
+</resources>

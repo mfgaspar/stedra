@@ -2,6 +2,7 @@
 
 The desktop (Electron) and web app for Stedra servers. See [docs/app.md](../docs/app.md) for
 the screens, sign-in, several servers and what's sample or not built yet.
+The source-only iOS/Android hosted-web launcher is documented in [mobile/README.md](../mobile/README.md).
 
 To install without a checkout, use the [prebuilt Desktop download](../docs/app.md#download-and-install).
 It connects to a separately installed Stedra Server.

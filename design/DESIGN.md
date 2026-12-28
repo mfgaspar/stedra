@@ -1,9 +1,8 @@
 # Stedra design system
 
 This is the visual and interaction source of truth for Stedra's shared UI. It describes
-the current web and Electron application and its responsive mobile companion. The native
-mobile section is forward-looking guidance only: Stedra does not currently ship a
-native mobile client.
+the current web and Electron application, its responsive mobile companion, and the
+native iOS/Android launcher.
 
 For implemented platform capabilities, see [the application guide](../docs/app.md). The live
 token and component implementations are in `app/src/styles/` and `app/src/ui/`.
@@ -15,7 +14,7 @@ token and component implementations are in `app/src/styles/` and `app/src/ui/`.
 | Electron desktop | The React application runs in an Electron window; its minimum width is 1024 px. | Keep the shared shell and components. At wide, tall window sizes, panes may scroll independently; short windows and overflowing content must keep their controls reachable. |
 | Web app | The same React application runs in a browser and connects to one or more Stedra servers. | Preserve browser navigation, page scrolling, responsive layouts, and browser-compatible interactions. Do not assume Electron-only capabilities are available. |
 | Mobile companion | The web app adapts below 768 px. It provides mobile status, work-item cards, a vertical timeline, sticky gate actions, a chat-first Intention Foundation Grill with question cards and a collapsed document disclosure, and an import-only New work item flow with selectable issue cards and a file-viewer-style description Sheet. | Treat it as a focused read-and-act companion, not a squeezed desktop layout. Keep the Grill transcript as the main scroll area, its composer reachable, and secondary documents available without competing with chat. For imports, keep selection and batch actions touch-sized, avoid horizontal page scrolling, and leave manual creation/editing unavailable. |
-| Native mobile | No native client is currently implemented. | Future native work should reuse the product's semantic color, type, status, and interaction roles while adapting navigation and controls to platform conventions. Treat this as a direction, not a shipped specification; do not invent frameworks, screens, or token values here. |
+| Native mobile launcher | A Capacitor app for iOS and Android stores the hosted web-app URL and opens the existing responsive UI in Safari View Controller or a Chrome Custom Tab. Stedra UI and Dex sign-in remain in that hosted site. | Keep the local URL setup screen small and token-based. Preserve safe areas, touch reachability, and accessible labels. Use the platform's in-app system browser for the hosted UI and its sign-in; do not duplicate Stedra screens or imply offline/native workflow support. |
 
 The mobile web breakpoint and current feature coverage come from `docs/app.md` and the
 application's responsive implementation. Change this table when shipped behavior changes.
@@ -191,14 +190,17 @@ lockup reuses that same tile.
   controls in this layout.
 - Use touch-sized controls and avoid hover-only meaning or actions.
 
-### Future native mobile (proposed)
+### Native mobile launcher
 
-- Reuse the same semantic roles, status language, typography intent, and action hierarchy.
-- Adapt navigation, sheets, keyboard handling, safe areas, and touch interactions to the
-  chosen native platform rather than copying browser chrome or desktop pane layouts.
-- Keep these principles provisional until a native client, supported platforms, and their
-  requirements are defined. A future implementation must update this guide with observed
-  platform behavior and tested design decisions.
+- The Capacitor shell only configures and opens a hosted Stedra browser UI; all work-item,
+  gate, and sign-in flows remain in that web app.
+- Save only a validated hosted UI URL. Production URLs use HTTPS; loopback HTTP is for local
+  development only.
+- The hosted site opens in the platform's in-app system browser so its existing Dex web sign-in
+  runs in a browser context. Browser chrome and dismissal are platform-owned.
+- Style the local setup screen with the existing semantic tokens and accessible form patterns.
+  Do not add native workflow controls, offline behavior, or provider-specific OAuth without a
+  separate product decision.
 
 ## Applying and reviewing the system
 

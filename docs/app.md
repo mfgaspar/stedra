@@ -514,6 +514,18 @@ Under 768 px the web app becomes a companion for checking on work and answering 
 
 Guided tours are not available on a phone.
 
+## Native mobile launcher
+
+The source-only Capacitor app in [`mobile/`](../mobile/README.md) is available for iOS and
+Android. It saves the URL of the hosted **web interface** on the device and opens it in Safari
+View Controller on iOS or a Chrome Custom Tab on Android. Sign-in uses the hosted web app's
+existing Dex flow in that browser context.
+
+Enter the web-interface URL, not the Stedra server/API URL. After it opens, use the web app's
+Connect screen to add the API server and sign in. Production web interfaces must use HTTPS; local
+HTTP is accepted only for loopback addresses during development. The repository does not include
+signed or store-published mobile packages.
+
 ## Sample data and limits
 
 - **Sample data.** With `--sample-data`, completed items show a made-up test matrix marked
