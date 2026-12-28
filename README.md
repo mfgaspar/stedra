@@ -12,20 +12,6 @@ choose where you want a say. Stedra runs the steps in between and records every 
 sted build "Add a CSV export to the reports page"
 ```
 
-```mermaid
-flowchart LR
-  Spec["Feature or bug<br/>becomes a spec"] --> Plan["Plan<br/>and tasks"]
-  Plan --> Build["Implement"]
-  Build --> Check["Check"]
-  Check -->|Work remains| Build
-  Check --> Done["Branch or<br/>pull request"]
-  Spec -.-> You["You review"]
-  Plan -.-> You
-  Check -.-> You
-  classDef decide fill:#fbe9e3,stroke:#c13a17,color:#0e0e14
-  class You decide
-```
-
 - **You decide at the gates.** A workflow can pause for your review before it goes on.
 - **Checked against the work.** Convergence compares the code with its spec, plan and tasks; code
   review can stop a run for serious findings.
