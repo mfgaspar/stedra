@@ -16,3 +16,8 @@ as `sted/README.md` next to the `sted` executable. Keep its installation and con
 instructions current, and verify the extracted archives contain it before publishing.
 Use the [release packaging script](packaging/release.py) so this requirement applies to
 every supported platform; the Desktop installer does not include the Server or CLI.
+
+Keep the standalone downloads and publish one `stedra-bundle-<tag>-<target>.zip` per
+supported target. Use the same packaging script to bundle the unchanged Desktop installer,
+Server archive, and [bundle README](packaging/bundle/README.md), verify the contents, and
+include all three packages per target in `SHA256SUMS`.

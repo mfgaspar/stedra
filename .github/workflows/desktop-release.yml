@@ -74,9 +74,9 @@ jobs:
         run: |
           npm ci
           npm run desktop:dist -- ${{ matrix.desktop }} --publish never
-      - name: Stage both downloads
+      - name: Stage Desktop, Server, and combined downloads
         run: python packaging/release.py stage "$TARGET" "$RELEASE_TAG" app/release dist/server/sted dist/downloads
-      - name: Test the extracted downloads together
+      - name: Verify bundle and test Desktop with Server
         run: |
           if [[ "$RUNNER_OS" == Linux ]]; then
             xvfb-run -a python packaging/release.py verify "$TARGET" "$RELEASE_TAG" dist/downloads

@@ -6,6 +6,7 @@ import hashlib
 import shutil
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -24,7 +25,7 @@ def downloads(tmp_path: Path) -> list[Path]:
         ("macos-x64", "dmg", "tar.gz"),
         ("linux-x64", "AppImage", "tar.gz"),
     ):
-        for product, ext in (("desktop", desktop), ("server", server)):
+        for product, ext in (("desktop", desktop), ("server", server), ("bundle", "zip")):
             asset = tmp_path / f"stedra-{product}-v0.1.1-{platform}.{ext}"
             asset.write_bytes(asset.name.encode())
             files.append(asset)
@@ -40,7 +41,7 @@ def manifest(output: Path, files: list[Path]) -> subprocess.CompletedProcess[str
     )
 
 
-def test_manifest_contains_all_eight_checksums(downloads: list[Path], tmp_path: Path) -> None:
+def test_manifest_contains_all_twelve_checksums(downloads: list[Path], tmp_path: Path) -> None:
     output = tmp_path / "SHA256SUMS"
     result = manifest(output, downloads)
     assert result.returncode == 0, result.stderr
@@ -57,7 +58,7 @@ def test_manifest_contains_all_eight_checksums(downloads: list[Path], tmp_path: 
         ("linux-x64", "AppImage", "tar.gz", "sted"),
     ],
 )
-def test_stage_includes_installation_guide_in_server_archive(
+def test_stage_includes_installation_guides_and_bundles_the_standalone_downloads(
     tmp_path: Path, target: str, desktop_ext: str, server_ext: str, executable: str
 ) -> None:
     desktop = tmp_path / "desktop"
@@ -84,6 +85,56 @@ def test_stage_includes_installation_guide_in_server_archive(
     assert (extracted / "sted/README.md").read_bytes() == guide.read_bytes()
     assert (extracted / "sted" / executable).is_file()
     assert (extracted / "sted/_internal").is_dir()
+
+    installer = output / f"stedra-desktop-{tag}-{target}.{desktop_ext}"
+    with zipfile.ZipFile(output / f"stedra-bundle-{tag}-{target}.zip") as bundle:
+        assert sorted(bundle.namelist()) == sorted([installer.name, archive.name, "README.md"])
+        for asset in (installer, archive):
+            assert bundle.read(asset.name) == asset.read_bytes()
+        assert bundle.read("README.md") == (SCRIPT.parent / "bundle/README.md").read_bytes()
+
+
+@pytest.mark.parametrize("invalid", ["missing", "empty"])
+def test_bundle_rejects_unusable_standalone_download(tmp_path: Path, invalid: str) -> None:
+    (tmp_path / "stedra-desktop-v0.1.1-windows-x64.exe").write_bytes(b"desktop installer")
+    if invalid == "empty":
+        (tmp_path / "stedra-server-v0.1.1-windows-x64.zip").touch()
+
+    result = subprocess.run(
+        [sys.executable, str(SCRIPT), "bundle", "windows-x64", "v0.1.1", str(tmp_path)],
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert result.returncode != 0
+    assert "Missing or empty release file:" in result.stderr
+    assert not (tmp_path / "stedra-bundle-v0.1.1-windows-x64.zip").exists()
+
+
+def test_verify_rejects_bundle_with_mismatched_installer(tmp_path: Path) -> None:
+    tag = f"v{__version__}"
+    installer = tmp_path / f"stedra-desktop-{tag}-windows-x64.exe"
+    installer.write_bytes(b"desktop installer")
+    server = tmp_path / "sted"
+    server.mkdir()
+    shutil.copy2(SCRIPT.parent / "server/README.md", server / "README.md")
+    shutil.make_archive(str(tmp_path / f"stedra-server-{tag}-windows-x64"), "zip", tmp_path, "sted")
+    bundle = subprocess.run(
+        [sys.executable, str(SCRIPT), "bundle", "windows-x64", tag, str(tmp_path)],
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert bundle.returncode == 0, bundle.stderr
+    installer.write_bytes(b"different desktop installer")
+    result = subprocess.run(
+        [sys.executable, str(SCRIPT), "verify", "windows-x64", tag, str(tmp_path)],
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert result.returncode != 0
+    assert f"does not match standalone {installer.name}" in result.stderr
 
 
 def test_verify_rejects_server_archive_without_readme(tmp_path: Path) -> None:

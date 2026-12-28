@@ -10,6 +10,7 @@ import runpy
 import shutil
 import subprocess
 import tempfile
+import zipfile
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -18,6 +19,7 @@ from server.smoke import smoke
 
 ROOT = Path(__file__).resolve().parents[1]
 SERVER_README = ROOT / "packaging/server/README.md"
+BUNDLE_README = ROOT / "packaging/bundle/README.md"
 TARGETS = {
     "windows-x64": ("exe", "zip"),
     "macos-arm64": ("dmg", "tar.gz"),
@@ -29,6 +31,42 @@ TARGETS = {
 def names(tag: str, target: str) -> tuple[str, str]:
     desktop, server = TARGETS[target]
     return f"stedra-desktop-{tag}-{target}.{desktop}", f"stedra-server-{tag}-{target}.{server}"
+
+
+def bundle_name(tag: str, target: str) -> str:
+    return f"stedra-bundle-{tag}-{target}.zip"
+
+
+def require_release_file(asset: Path) -> None:
+    if not asset.is_file() or asset.stat().st_size == 0:
+        raise ValueError(f"Missing or empty release file: {asset}")
+
+
+def bundle(target: str, tag: str, directory: Path) -> None:
+    assets = [directory / name for name in names(tag, target)]
+    for asset in (*assets, BUNDLE_README):
+        require_release_file(asset)
+    with zipfile.ZipFile(directory / bundle_name(tag, target), "w", zipfile.ZIP_STORED) as archive:
+        for asset in assets:
+            archive.write(asset, asset.name)
+        archive.write(BUNDLE_README, "README.md")
+
+
+def verify_bundle(target: str, tag: str, directory: Path) -> None:
+    assets = names(tag, target)
+    path = directory / bundle_name(tag, target)
+    with zipfile.ZipFile(path) as archive:
+        if sorted(archive.namelist()) != sorted((*assets, "README.md")):
+            raise ValueError(f"{path.name} must contain {', '.join(assets)} and README.md")
+        for name in assets:
+            with archive.open(name) as bundled, (directory / name).open("rb") as standalone:
+                if (
+                    hashlib.file_digest(bundled, "sha256").digest()
+                    != hashlib.file_digest(standalone, "sha256").digest()
+                ):
+                    raise ValueError(f"{path.name}: {name} does not match standalone {name}")
+        if archive.read("README.md") != BUNDLE_README.read_bytes():
+            raise ValueError(f"{path.name} must include the current bundle README")
 
 
 def stage(target: str, tag: str, desktop: Path, server: Path, output: Path) -> None:
@@ -51,10 +89,12 @@ def stage(target: str, tag: str, desktop: Path, server: Path, output: Path) -> N
     fmt = "zip" if target.startswith("windows-") else "gztar"
     archive_base = output / server_name.removesuffix(f".{server_ext}")
     shutil.make_archive(str(archive_base), fmt, server.parent, server.name)
+    bundle(target, tag, output)
 
 
 def checksum_manifest(tag: str, assets: list[Path]) -> str:
     expected = {name for target in TARGETS for name in names(tag, target)}
+    expected.update(bundle_name(tag, target) for target in TARGETS)
     actual = {asset.name for asset in assets}
     if len(assets) != len(actual) or actual != expected:
         raise ValueError(
@@ -63,8 +103,7 @@ def checksum_manifest(tag: str, assets: list[Path]) -> str:
         )
     lines = []
     for asset in sorted(assets, key=lambda path: path.name):
-        if not asset.is_file() or asset.stat().st_size == 0:
-            raise ValueError(f"Missing or empty release file: {asset}")
+        require_release_file(asset)
         with asset.open("rb") as stream:
             digest = hashlib.file_digest(stream, "sha256").hexdigest()
         lines.append(f"{digest}  {asset.name}\n")
@@ -123,6 +162,7 @@ def verify(target: str, tag: str, directory: Path) -> None:
         readme = path / "sted/README.md"
         if not readme.is_file() or readme.read_bytes() != SERVER_README.read_bytes():
             raise ValueError(f"{server} must include the current Server README at sted/README.md")
+        verify_bundle(target, tag, directory)
         executable = path / "sted" / ("sted.exe" if fmt == "zip" else "sted")
         with installed_desktop(directory / desktop, target, path) as installed:
             smoke(executable, tag.removeprefix("v"), installed)
@@ -137,10 +177,11 @@ def main() -> None:
     stage_args.add_argument("desktop", type=Path)
     stage_args.add_argument("server", type=Path)
     stage_args.add_argument("output", type=Path)
-    verify_args = commands.add_parser("verify")
-    verify_args.add_argument("target", choices=TARGETS)
-    verify_args.add_argument("tag")
-    verify_args.add_argument("directory", type=Path)
+    for command in ("bundle", "verify"):
+        target_args = commands.add_parser(command)
+        target_args.add_argument("target", choices=TARGETS)
+        target_args.add_argument("tag")
+        target_args.add_argument("directory", type=Path)
     manifest_args = commands.add_parser("manifest")
     manifest_args.add_argument("tag")
     manifest_args.add_argument("output", type=Path)
@@ -150,6 +191,9 @@ def main() -> None:
         parser.error(f"Expected a vMAJOR.MINOR.PATCH release tag, got {args.tag!r}")
     if args.command == "stage":
         stage(args.target, args.tag, args.desktop, args.server, args.output)
+    elif args.command == "bundle":
+        bundle(args.target, args.tag, args.directory)
+        verify_bundle(args.target, args.tag, args.directory)
     elif args.command == "verify":
         verify(args.target, args.tag, args.directory.resolve())
     else:

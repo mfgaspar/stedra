@@ -8,11 +8,15 @@ It comes as a **web app** and as an **Electron desktop app**. Both have the same
 
 ## Download and install
 
-The [GitHub release assets](https://github.com/mfgaspar/stedra/releases) contain two independent
-downloads. **Desktop** is the graphical client and does not include the CLI. The **Server**
-archive contains the full [`sted` CLI](cli.md); `sted serve` is just one of its commands.
+The [GitHub release assets](https://github.com/mfgaspar/stedra/releases) offer independent
+Desktop and Server downloads. **Desktop** is the graphical client and does not include the CLI.
+The **Server** archive contains the full [`sted` CLI](cli.md); `sted serve` is just one of its commands.
 Download Server even if you only want the CLI, or download Desktop alone if you only want
 to connect to a server someone else runs.
+
+For both in one download, choose `stedra-bundle-…-<platform>.zip`. Extract it to get the
+matching Desktop installer, Server archive, and a quick-start README. Install each package
+separately using the same steps as for the standalone downloads.
 
 | Platform | Desktop client | Server and CLI |
 | --- | --- | --- |
