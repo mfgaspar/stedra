@@ -27,6 +27,7 @@ deploy/docker-compose/.env
 !/.github/workflows/
 /.github/workflows/*
 !/.github/workflows/desktop-release.yml
+!/.github/workflows/pypi.yml
 skills-lock.json
 /.superpowers
 /docs/superpowers

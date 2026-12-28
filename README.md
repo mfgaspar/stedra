@@ -1,8 +1,12 @@
-<p align="center"><img src="design/brand/stedra-logo-vectorized.svg" alt="Stedra" width="256" height="248"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/mfgaspar/stedra/main/design/brand/stedra-logo-vectorized.svg" alt="Stedra" width="256" height="248"></p>
 
 # Stedra
 
 <p align="center">From intention to reliable results. <a href="https://mfgaspar.github.io/stedra/">Website</a></p>
+
+```bash
+pip install stedra
+```
 
 Stedra turns an idea into reviewed, tested work with the coding agent you already use: Claude
 Code, GitHub Copilot, Cursor, OpenAI Codex or Google Antigravity. You describe the change and
