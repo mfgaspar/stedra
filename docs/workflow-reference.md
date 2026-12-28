@@ -17,6 +17,10 @@ repo. This page is the authoritative description of the format and its behavior.
 - [Expressions](#expressions)
 - [Errors, pausing and resuming](#errors-pausing-and-resuming)
 
+CLI examples that run workflows assume the target repository has been initialized. Run
+`sted init` from its local clone first; see the [CLI setup guide](cli.md#setup). This prepares
+the checkout but does not create a remote GitHub repository.
+
 ## Where workflows live
 
 | Source | Location | Notes |

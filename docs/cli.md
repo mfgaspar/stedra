@@ -6,6 +6,10 @@ current directory. `sted <command> --help` shows the same options.
 
 ## Setup
 
+Before running workflows in a project, clone the GitHub repository you want to work on and run
+`sted init` from that local clone (or pass its path with `--path`). This prepares and registers the
+local checkout; it does not create a GitHub repository. Then use `sted check` to verify the setup.
+
 | command | what it does |
 |---|---|
 | `sted init [--engine claude\|copilot\|cursor\|codex\|antigravity] [--path .]` | install skills and templates (`.claude/skills/` for Claude Code, `.github/skills/` for Copilot, `.agents/skills/` for Cursor, Codex and Antigravity), add a starter constitution and `.gitignore` entries, register the repo. Safe to run again; commits nothing |

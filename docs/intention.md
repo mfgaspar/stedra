@@ -104,9 +104,10 @@ The agent keeps `.intention/index.md`: a short project overview, with one row pe
 what it settles and when to read it. Feature and bug workflows load only that index and the
 constitution, then read the documents they need. This keeps context small.
 
-By hand, `sted feature context` prints what a stage would load. Add `--document <path>` for one
-document. Without an index, each stage loads the documents the manifest lists for it; `--all` forces
-that.
+By hand, `sted feature context` prints what a stage would load. Run it from an initialized local
+clone of the project (`sted init`; see the [CLI setup guide](cli.md#setup)). Add
+`--document <path>` for one document. Without an index, each stage loads the documents the manifest
+lists for it; `--all` forces that.
 
 ## Good to know
 

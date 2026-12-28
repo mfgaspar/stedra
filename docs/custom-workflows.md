@@ -4,6 +4,10 @@ A workflow is a YAML file that lists steps for Stedra to run against one feature
 guide builds one up step by step; the [workflow reference](workflow-reference.md) lists
 every field.
 
+Start in the local clone of the GitHub repository that should own the workflow. Run
+`sted init` there once to register the repository and prepare its skills and templates;
+this does not create a remote GitHub repository.
+
 ```mermaid
 flowchart LR
   Steps["1. Chain skills"] --> Gate["2. Add a gate"]
