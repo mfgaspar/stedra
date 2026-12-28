@@ -1,4 +1,4 @@
-<p align="center"><img src="design/brand/stedra-logo-vectorized.svg" alt="Stedra" width="256" height="248"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/mfgaspar/stedra/main/design/brand/stedra-logo-vectorized.svg" alt="Stedra" width="256" height="248"></p>
 
 # Stedra
 
