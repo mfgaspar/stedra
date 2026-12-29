@@ -3,12 +3,14 @@ name = "stedra"
 dynamic = ["version"]
 description = "stedra: spec-driven development workflows for coding engines, with traceability and cost tracking"
 readme = "README.md"
+license = { file = "LICENSE" }
 requires-python = ">=3.11"
 keywords = ["spec-driven development", "claude code", "workflows", "ai agents"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Environment :: Console",
     "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Topic :: Software Development",
