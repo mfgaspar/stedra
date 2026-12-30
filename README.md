@@ -2,7 +2,7 @@
 
 # Stedra
 
-<p align="center">From intention to reliable results. <a href="https://mfgaspar.github.io/stedra/">Website</a></p>
+<p align="center"><b>The real vibe coding.</b> Stay in the flow; Stedra runs the engineering underneath. <a href="https://mfgaspar.github.io/stedra/">Website</a></p>
 
 ```bash
 pip install stedra
@@ -32,6 +32,8 @@ sted build "Add a CSV export to the reports page"
   features can go in parallel.
 - **Your workflow.** Use a built-in one (`automated`, `quick`, `full-cycle`, `bugfix`) or
   [write your own](docs/custom-workflows.md).
+
+Stedra is open source (MIT) and has no token or crypto project.
 
 ## Stedra app
 
